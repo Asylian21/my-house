@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "release": "interior-textiles-workshop-20261119-r2",
+  "activeDesign": "C/B/B",
+  "streetAndRightSetbackMm": 3000,
+  "unrealEngine": "5.8.2",
+  "engineChangelist": 56702186,
+  "defaultMap": "/Game/Brezi/Maps/Brezi",
+  "packageReceiptSha256": "a825cb21eea1a0bb47fc03a802f782e4372963c93ac270ae25c42e2ef221bb43",
+  "sourceMapSha256": "fa40d5126924f897a0bf8e2e8838379fa30d3beba8009aa4a15a6fdadee9c0ff",
+  "editableSource": {
+    "filename": "dom-cbb-20261119-workshop-r2-editable.zip",
+    "bytes": 2169092379,
+    "sha256": "a6554071d79c98c15617ca7479ae6149e183decb90e732822142e6f40c8f0104",
+    "inventorySha256": "970ab191088d6046cba92cbdfa8f6d8a762a64ab683657c8600f059fef299298",
+    "fileCount": 5557
+  }
+}

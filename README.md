@@ -10,6 +10,9 @@ aj prepínače A/B sú dostupné cez **Archív**; hlavná navigácia aj z archí
 Staré hlavné odkazy s inými variantovými parametrami sa upravia na C/B/B.
 Otvorenie archívnej zostavy nemení hlavný návrh projektu.
 
+Aktuálnu editovateľnú scénu domu pre Unreal Engine 5.8.2 obnovíte po naklonovaní
+repozitára z overeného lokálneho archívu podľa [návodu na obnovu hlavnej verzie](docs/unreal-main-recovery.md).
+
 Pred ďalším vývojom si prečítať [projektové inštrukcie](AGENTS.md) a
 [záväzný návrh a pravidlá navigácie](docs/active-design.md).
 Pôdorys: `/podorys?variant=c&heating=b&living=b` alebo
@@ -39,7 +42,7 @@ Podrobnosti, ovládanie prechádzky a výstupy sú v [návode ArchViz](scripts/a
 Samostatná macOS vetva v Unreal Engine používa ten istý zdroj geometrie:
 [Unreal export, audit a build](scripts/unreal/README.md). `npm run unreal:export`
 vytvorí GLB aktívnej scény a oddelený technický archív s kontrolou rozmerov,
-revízií a pôvodu dát. Natívny projekt žije v `unreal/BreziTwin`.
+revízií a pôvodu dát. Šablóna natívneho projektu je v `unreal/BreziTwin`.
 
 Publikovaná 4K vizualizácia je dostupná tlačidlom **4K** v ovládaní modelu
 a priamo na `/archviz/garden-4k.jpg`. Web používa JPEG kópiu finálneho renderu;
