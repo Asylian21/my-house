@@ -55,3 +55,52 @@ ovládanie. Existujúca postava a herné ovládanie používajú nezmenené zdro
 Predchádzajúce balíky `kitchen-archviz-20260922` (R1 so súvislým horným
 rámom) a `archviz-game-20260922` zostávajú zachované. Predošlý aktuálny
 výber je uložený v R2 ako `previous-current-selection.json`.
+
+## Dosadenie linky na stenu · 18. 10. 2026
+
+Revízia `kitchen-wall-fit-20261018-r1` odstraňuje skutočnú 97 mm medzeru
+medzi zadnou kuchynskou zostavou a stenou WC / technickej miestnosti.
+Zadná linka, spotrebiče, horné skrinky a pracovné svetlo sa posúvajú
+k stene; pravé rameno sa predlžuje k rovnakému lícu. Ostrovček zostáva
+na svojom mieste. Pracovná ulička medzi doskami má 1 247 mm a bočný
+priechod 900 mm, rovnako ako vo webovom modeli.
+
+Základom je aktuálna aplikácia `avatar-height-20261017-r7`. Cielená oprava
+mení transformácie 97 zdrojových komponentov, 22 fotorealistických kópií,
+13 zaoblených detailov a jednej kolíznej obálky. Obnovujú sa aj dáta chôdze,
+kolízií, svetiel a dverí. Pôvodné siete, materiály, textúry a herný kód
+zostávajú bitovo zhodné s týmto základom.
+
+Uloženie a nové načítanie natívnej mapy, Metal cook, podpis a samostatné
+zábery kuchyne, ulice a terasy prešli. Dôkazy sú v
+`output/unreal/kitchen-wall-fit-20261018-r1/`, najmä
+`kitchen-wall-fit-plan.json`, `kitchen-wall-fit-native-report.json`
+a `visual-authoring-validation.json`; natívne snímky sú v `qa/`.
+Postup je v `scripts/unreal/kitchen-wall-fit.mjs` a jeho regresné testy
+v `tests/unreal-kitchen-wall-fit.test.mjs`.
+
+## Spoj parapetu pri kuchynskom okne EAST-04 · 18. 10. 2026
+
+Vnútorný parapet `DOM_00405` a pracovná doska pravého ramena `DOM_00770`
+mali spoločnú hornú plochu vo výške 900 mm. Ich presah 71 × 1 080 mm
+spôsoboval súboj hĺbky pri vykresľovaní. Predná hrana parapetu teraz končí
+2 mm za zadnou hranou pracovnej dosky. Otvor, výška parapetu, rám aj
+celá pracovná doska zostávajú na mieste; ostatných osem parapetov sa nemení.
+
+Web vytvára tento spoj priamo cez `interiorSillFrontMm` v
+`lib/babylon-openings.ts`. Natívna revízia používa jednu orezanú vizuálnu
+kópiu v `/Game/Brezi/VisualUpgrade/WindowSill`; pôvodný zdrojový parapet
+je skrytý. Pôvodné siete, materiály, navigácia a dáta chôdze zostávajú
+zachované. Import a nové načítanie mapy overili práve jednu viditeľnú
+reprezentáciu parapetu a presný rozmer spoja. Zmenili sa iba mapa a
+jeden nový vizuálny asset.
+
+Podklady sú v `output/unreal/display-sill-repair-20261018-r1/`:
+`kitchen-sill-repair-plan.json`, `visual-import-report.json` a
+`visual-authoring-validation.json`. Postup spravujú
+`scripts/unreal/kitchen-sill-repair.mjs` a
+`scripts/unreal/kitchen-sill-repair-import.py`; vonkajšie diagnostické
+pozície pre dva pohľady pripravuje `scripts/unreal/kitchen-sill-fixture.mjs`.
+Tento zápis potvrdzuje zdrojovú geometriu a natívny import; samotné
+zostavenie balíka, inštalácia a vizuálna kontrola pohybu kamery majú
+samostatné dôkazy.

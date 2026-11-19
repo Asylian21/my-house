@@ -1,0 +1,128 @@
+{
+  "sourceMapSha256": "e4ae062c6a3229999acbcf988f39f2ec810afbbc24f9adce19e93b5aba87f2ef",
+  "objects": [
+    {
+      "id": "DOM_01736",
+      "name": "VU_Clipped_DOM_01736 \u00b7 PH_DOM_01736 \u00b7 Predn\u00fd kryt\u00fd \u017e\u013eab \u00b7 vizualiza\u010dn\u00fd profil",
+      "enabled": true,
+      "boundsMm": {
+        "min": [
+          -8820.000610351562,
+          -7912.5006103515625,
+          3020.0003051757812
+        ],
+        "max": [
+          12900,
+          -7807.5006103515625,
+          3125.0003051757812
+        ]
+      },
+      "group": "Native",
+      "materialNames": [
+        "M_roof_730c0eefd5ed2529"
+      ],
+      "metadata": {
+        "photoreal_source_id": "DOM_01736",
+        "source_name": "Predn\u00fd kryt\u00fd \u017e\u013eab \u00b7 vizualiza\u010dn\u00fd profil",
+        "visual_only": "true",
+        "BreziSurfaceRepairPlanSha256": "fb00a3a4a6ffb62a959c5a9da27f99d3541fd94bdeebfc3a210c595da4557cae"
+      },
+      "native": {
+        "actor": "/Game/Brezi/Maps/Brezi.Brezi:PersistentLevel.StaticMeshActor_1304",
+        "component": "/Game/Brezi/Maps/Brezi.Brezi:PersistentLevel.StaticMeshActor_1304.StaticMeshComponent0",
+        "mesh": "/Game/Brezi/VisualUpgrade/SurfaceRepair20261018/SM_Clipped_DOM_01736.SM_Clipped_DOM_01736",
+        "transform": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "materials": [
+          {
+            "asset": "/Game/Brezi/Photoreal/Exterior/Materials/M_roof_730c0eefd5ed2529.M_roof_730c0eefd5ed2529",
+            "blend": "<BlendMode.BLEND_OPAQUE: 0>",
+            "twoSided": true,
+            "depthAudit": {
+              "base": "/Game/Brezi/Photoreal/Exterior/Materials/M_roof_730c0eefd5ed2529.M_roof_730c0eefd5ed2529",
+              "dynamicDepthRoots": [],
+              "materialAttributes": null,
+              "attributesDepthKnownStatic": true,
+              "staticDepthVerified": true
+            },
+            "WORLD_POSITION_OFFSET": false,
+            "MATERIAL_ATTRIBUTES": false,
+            "DISPLACEMENT": false,
+            "PIXEL_DEPTH_OFFSET": false
+          }
+        ],
+        "sourceId": "DOM_01736",
+        "triangles": 194,
+        "mobility": "<ComponentMobility.STATIC: 0>",
+        "tags": [
+          "BreziStrictCoplanarRepair",
+          "BreziVisualUpgrade20261008",
+          "DOM_01736"
+        ],
+        "dynamic": false
+      }
+    }
+  ],
+  "triangles": [
+    {
+      "objectId": "DOM_01736",
+      "points": [
+        [
+          12899.25048828125,
+          -7911.75048828125,
+          3020.0003051757812
+        ],
+        [
+          -8819.251098632812,
+          -7808.250732421875,
+          3020.0003051757812
+        ],
+        [
+          -8819.251098632812,
+          -7911.75048828125,
+          3020.0003051757812
+        ]
+      ],
+      "globalIndex": 1275475,
+      "triangleIndex": 176
+    },
+    {
+      "objectId": "DOM_01736",
+      "points": [
+        [
+          12848.250732421875,
+          -7808.250732421875,
+          3020.0003051757812
+        ],
+        [
+          -8819.251098632812,
+          -7808.250732421875,
+          3020.0003051757812
+        ],
+        [
+          12848.250732421875,
+          -7911.507568359375,
+          3020.0003051757812
+        ]
+      ],
+      "globalIndex": 1275484,
+      "triangleIndex": 185
+    }
+  ]
+}

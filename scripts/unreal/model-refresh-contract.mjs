@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url';
 export const EXPECTED_MODEL = Object.freeze({
   island: { x0: 23381, y0: 12880, x1: 26021, y1: 13800, z0: 880, z1: 900 },
   sink: { x0: 24091, y0: 12990, x1: 24691, y1: 13390, z0: 700, z1: 703 },
-  hob: { x0: 24596, y0: 11174, x1: 25396, y1: 11684 },
+  hob: { x0: 24596, y0: 11077, x1: 25396, y1: 11587 },
   oven: { x0: 23393, x1: 23989, z0: 850, z1: 1445 },
   dishwasher: { x0: 25393, x1: 25989 },
-  sidePassageMm: 900, workAisleMm: 1150,
+  sidePassageMm: 900, workAisleMm: 1247,
   office: { startXmm: 24442, widthMm: 2000, heightMm: 1600, sillMm: 900, frameWidthMm: 35, kind: 'fixed' },
   portal: { startXmm: 11990, widthMm: 2200, heightMm: 2400, sillMm: 0 },
 });
