@@ -10,4 +10,5 @@ class ABreziGameMode : public AGameModeBase
     GENERATED_BODY()
 public:
     ABreziGameMode();
+    virtual void StartPlay() override;
 };

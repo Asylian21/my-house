@@ -1,0 +1,15 @@
+{
+  "arrival": {
+    "id": "greenhouse",
+    "label": "Skleník",
+    "eyeCm": [-472, -621, 158.5],
+    "targetCm": [-940, -818, 100],
+    "horizontalFovDegrees": 72,
+    "walking": true
+  },
+  "relocation": {
+    "id": "exterior-garden",
+    "from": {"eyeCm": [-1060, -830, 145], "targetCm": [-900, -430, 35]},
+    "to": {"eyeCm": [-1140, -690, 140], "targetCm": [-934, -403, 40]}
+  }
+}

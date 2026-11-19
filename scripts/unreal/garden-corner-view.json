@@ -1,0 +1,13 @@
+{
+  "id": "greenhouse",
+  "from": {
+    "eyeCm": [-472, -621, 158.5],
+    "targetCm": [-940, -818, 100],
+    "horizontalFovDegrees": 72
+  },
+  "to": {
+    "eyeCm": [-1224, -478.5, 180.5],
+    "targetCm": [-1406.3, -922.5, 68.5],
+    "horizontalFovDegrees": 63
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "title": "Thuja occidentalis: High-Resolution Scans of Leaves (IFML Dataset 038)",
+  "creator": "Eli Willard / Iowa Forestry Media Library",
+  "source": "https://doi.org/10.5281/zenodo.21463184",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Image courtesy of Eli Willard / Iowa Forestry Media Library (CC-BY 4.0).",
+  "modifications": "Cropped and rotated adaxial and abaxial twig samples, edge-padded and packed the photographic color and coverage. Estimated normal and roughness maps from the registered images. Placed samples on newly modeled three-dimensional arborescent shoots.",
+  "adaxial": {
+    "file": "Thuja_occidentalis_Preview.jpg",
+    "sourceMd5": "8d0b18a93a4f011bb71c7e4dc3742f08"
+  },
+  "abaxial": {
+    "file": "Thuja_occidentalis_Access_Package/WEB/Thuja_occidentalis_Back_RAW_Scan01.tif_WEB_ACCESS_TRANSPARENT.png",
+    "sha256": "773a8bfb4c80a3739ac563219fce82ba964d8ce4ff2637d5f60c1e2a30714e49"
+  },
+  "bark": {
+    "title": "Fir Sapling Medium",
+    "source": "https://polyhaven.com/a/fir_sapling_medium",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "photography": "Rob Tuytel",
+    "modeling": "Rico Cilliers",
+    "modifications": "Two bark-only swatches cropped and resized. Original calibrated texture maps retained at both UV swatches.",
+    "upstreamSha256": {
+      "fir_sapling_medium_twigs_nor_gl_2k.png": "03f6a70cebfe684ba61d84a6abbfab078a6a252ec52f6bbe8fcdb87de62add0a",
+      "fir_sapling_medium_twigs_diff_2k.png": "013b359c023bf3b879ef472e0949c7cc1d048162cf3c26e76ed0a5a599098c69",
+      "fir_sapling_medium_twigs_rough_2k.png": "3215a92d9b4f2cb088a5215a27a526b00c68a91691c4b5298b2b6e41e2cd9101",
+      "fir_sapling_medium_twigs_alpha_2k.png": "6eecd1cf1e059488be2a41d15bb3c8cb3d844765ed11be8087e6e02acd58b181"
+    }
+  },
+  "files": {
+    "T_ConiferNormal.png": "bf7dea434273e66c1b83379fc25bebae4620733e17bdf7982e36d2bb389d2609",
+    "T_ConiferRoughness.png": "667ff5f0a1dae0c8713afb61a016e12519ee2e8bb175787d7d4429dbbef26ce4",
+    "T_ConiferColor.png": "8a8fa5e8ea92077753533db330ec338ef481931cd779d950d551c598dbf6e7bb"
+  }
+}

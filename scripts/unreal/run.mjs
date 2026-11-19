@@ -112,7 +112,9 @@ async function run(command, args, env = {}, logFile = null, nativeLaunch = null)
 async function prepare() {
   await run(process.execPath, ["scripts/unreal/validate.mjs"]);
   await run(process.execPath, ["scripts/unreal/exterior-lighting.mjs"]);
+  await run(process.execPath, ["scripts/unreal/garden-firewood-export.mjs"], { DOM_VISUAL_OUTPUT: output });
   await mkdir(resolve(root, "unreal/BreziTwin/Content/Data"), { recursive: true });
+  await copyFile(resolve(output, "assets/firewood/firewood.json"), resolve(root, "unreal/BreziTwin/Content/Data/firewood.json"));
   await copyFile(resolve(output, "viewpoints.json"), resolve(root, "unreal/BreziTwin/Content/Data/viewpoints.json"));
   await copyFile(resolve(output, "walking.json"), resolve(root, "unreal/BreziTwin/Content/Data/walking.json"));
   await copyFile(resolve(output, "hidden-collision.json"), resolve(root, "unreal/BreziTwin/Content/Data/hidden-collision.json"));
