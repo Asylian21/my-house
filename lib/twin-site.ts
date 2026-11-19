@@ -408,6 +408,13 @@ export const SOURCES = {
     date: "21. 8. 2026",
     kind: "CLIENT_REVISION",
   },
+  clientFirewoodRack: {
+    id: "SRC-CLIENT-FIREWOOD-20261119",
+    title: "Stojan na drevo pri technickej miestnosti",
+    detail: "Stavebník požaduje zásobu palivového dreva pre oba krby v stojane pri pravom plote, na dosah z vonkajších dverí technickej miestnosti.",
+    date: "19. 11. 2026",
+    kind: "CLIENT_REVISION",
+  },
   clientExteriorRevision20260821: {
     id: "SRC-CLIENT-EXTERIOR-20260821",
     title: "Aktuálna revízia exteriéru stavebníka",

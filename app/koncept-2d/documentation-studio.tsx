@@ -293,7 +293,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
             if(event.key.toLowerCase()==='v')changeTool('select');if(event.key.toLowerCase()==='h')changeTool('pan');if(event.key.toLowerCase()==='m')changeTool('measure');
             if(event.key.startsWith('Arrow')){event.preventDefault();setView(v=>({...v,x:v.x+(event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0)*v.width*.08,y:v.y+(event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0)*v.height*.08}));}
           }}>
-            {siteVisible&&<ParcelGeometry dimensions={dimensions}/>}
+            {siteVisible&&<ParcelGeometry dimensions={dimensions} showFirewood={!archive}/>}
             <PlanGeometry layers={layers} details={details||zoom>250} overhead={overhead} selectedId={selectedId} componentId={componentId} roomId={roomId} labels={zoom<600&&!(roomId==='ROOM-1-07'&&clearances)} dimensions={dimensions} unit={unit} unitsPerPixel={view.width/canvasWidth} livingLayout={livingLayout} heatingLayout={heatingLayout}/>
             {roomId==='ROOM-1-07'&&clearances&&<TechnicalClearances heatingLayout={heatingLayout}/>}
             {selected&&<g pointerEvents="none"><Box r={component?.rect??selected.nominal??selected.rect} fill="none" stroke="#2763d5" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeDasharray="5 3"/><PlanDimensions rect={component?.rect??selected.nominal??selected.rect} unit={unit} size={view.width/canvasWidth*12}/></g>}

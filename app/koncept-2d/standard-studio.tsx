@@ -10,6 +10,7 @@ import { ArrowLeft, ArrowUpRight, Check, Download, Expand, LockKeyhole, Minus, P
 import { HOUSE } from '@/lib/twin-site';
 import { withChildrenWindow } from '@/lib/twin-children-design';
 import { CHILDRENS_BEDROOM_FITOUTS } from '@/lib/twin-interior';
+import { studyKitchenRunRect } from '@/lib/kitchen-wall-alignment';
 import { area, createConcept, DEFAULT_CONCEPT, DEFAULT_NESTED_CONCEPT, NESTED_MAX_EXPANSION, rect, type ConceptSettings } from '@/lib/floor-plan-concept';
 import './studio.css';
 import { Box, Label, Dimension, VerticalDimension, Door, BuiltInCabinet } from './plan-svg';
@@ -113,7 +114,7 @@ export function StandardFloorPlanStudio({rawSettings,setSettings,variant,onVaria
               <Box r={model.bed} rx="70" className="fp-bed"/>
               {original?<><Box r={rect(model.bed.x0+110,model.bed.y0+130,model.bed.x0+840,model.bed.y0+540)} rx="75"/><Box r={rect(model.bed.x0+960,model.bed.y0+130,model.bed.x1-110,model.bed.y0+540)} rx="75"/></>:<><Box r={rect(model.bed.x0+110,model.bed.y0+110,model.bed.x0+540,model.bed.y0+settings.bedWidth/2-60)} rx="75"/><Box r={rect(model.bed.x0+110,model.bed.y0+settings.bedWidth/2+60,model.bed.x0+540,model.bed.y1-110)} rx="75"/><path d={`M${model.bed.x0+650},${-model.bed.y0}v${-settings.bedWidth}`}/></>}
               <Label x={(model.bed.x0+model.bed.x1)/2+100} y={(model.bed.y0+model.bed.y1)/2} className="fp-bed-label">2,20 × {m(original?1800:settings.bedWidth)}</Label>
-              <Box r={rect(25500,17200,27250,19000)} rx="90"/><Box r={rect(23700,13300,25300,14200)} rx="150"/><Box r={rect(23000,10900,25450,11500)}/>
+              <Box r={rect(25500,17200,27250,19000)} rx="90"/><Box r={rect(23700,13300,25300,14200)} rx="150"/><Box r={studyKitchenRunRect(model.walls)} data-kitchen-back="wall-aligned"/>
             </g>
             {model.doors.map(door=><Door key={door.id} door={door}/>)}<Door door={model.gardenDoor}/>
             {privacy&&route&&<g className="fp-route fp-shared-route" aria-label="Cesty z domu do kúpeľne a garáže mimo spálne"><path d={settings.garageConnected?`M${model.suiteRight+1000},-7100H${model.suiteRight-650}V-6244H10400`:`M${model.suiteRight+1000},-7100H${model.suiteRight-650}V-6244`} markerEnd={settings.garageConnected?'url(#fp-arrow)':undefined}/><path d={`M${model.suiteRight-650},-6244H${model.suiteRight-960}V-5140`} markerEnd="url(#fp-arrow)"/></g>}

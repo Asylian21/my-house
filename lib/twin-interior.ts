@@ -237,26 +237,26 @@ export const CHILDRENS_BEDROOM_FITOUTS:readonly ChildBedroomFitout[]=[boy,girl];
 // 12. 9. 2026: the kitchen's back wall is 300 mm load-bearing masonry (ring beam
 // and steel roof frames of the cathedral ceiling), running in one line from the
 // corridor mouth to the east facade with the technical-room door in it. The back
-// run keeps its 97 mm installation gap behind the carcasses and follows the
-// wall's north face; the peninsula and appliances stay
-// where they are; the east return now reaches this same back wall. The rear
+// run meets the wall's north face. The 18 Oct 2026 correction removes the
+// inherited 97 mm gap by moving the complete back run, appliances and upper
+// cabinets toward the wall, retaining their depth and the island's position.
+// The east return reaches this same back wall. The rear
 // counter stops 80 mm before the door opening. The 13–14. 9. 2026 revisions move
 // the door 150 + 50 mm east; this shared edge extends the rear cabinets, worktop,
-// splashback and upper cabinets by 200 mm. The working aisle is 1 180 mm. Shared by
+// splashback and upper cabinets by 200 mm. The finished working aisle is 1 247 mm. Shared by
 // living layouts A and B.
 export const KITCHEN_BEARING_WALL:RectMm=ACTIVE_CONCEPT.kitchenBearingWall!;
 /** The 660 mm piece between the technical-room door and the east facade. */
 export const KITCHEN_BEARING_WALL_EAST:RectMm=ACTIVE_CONCEPT.kitchenBearingWallEast!;
-const kitchenGapMm=original.KITCHEN_RUN.rectMm.y0-original.INTERIOR_WALLS.find(w=>w.id==='IW-KITCHEN-BACK')!.rectMm.y1;
-const kitchenShiftMm=KITCHEN_BEARING_WALL.y1+kitchenGapMm-original.KITCHEN_RUN.rectMm.y0;
+const kitchenShiftMm=KITCHEN_BEARING_WALL.y1-original.KITCHEN_RUN.rectMm.y0;
 // 14 Sep correction: align the island's finished east edge with the back
 // worktop, and retain the full former peninsula depth beside the east wall.
 const kitchenBackRunRectMm={...shift(original.KITCHEN_RUN.rectMm,0,kitchenShiftMm),x1:KITCHEN_BEARING_WALL.x1-80};
 export const KITCHEN_RUN:original.KitchenRun=Object.freeze({
-  ...original.KITCHEN_RUN,backRunRevisionSourceId:'C-KITCHEN-DOOR-SHIFT-2026-09-14',
+  ...original.KITCHEN_RUN,backRunRevisionSourceId:'C-KITCHEN-WALL-FIT-2026-10-18',
   designSourceId:'C-KITCHEN-OPEN-DOORWAY-2026-09-22',
   rectMm:kitchenBackRunRectMm,
-  eastReturnRectMm:{...original.KITCHEN_RUN.eastReturnRectMm,y0:KITCHEN_BEARING_WALL.y1+kitchenGapMm,
+  eastReturnRectMm:{...original.KITCHEN_RUN.eastReturnRectMm,y0:KITCHEN_BEARING_WALL_EAST.y1,
     y1:original.KITCHEN_RUN.peninsulaRectMm.y1},
   fridgeUnitRectMm:shift(original.KITCHEN_RUN.fridgeUnitRectMm,0,kitchenShiftMm),
   sinkCenterXmm:24391,
@@ -294,7 +294,7 @@ export const KITCHEN_DESIGN=Object.freeze({
   ovenTowerRectMm:rect(23391,kitchenBackRunRectMm.y0,23991,kitchenBackRunRectMm.y1),
   backWorktopRectMm:rect(23991,kitchenBackRunRectMm.y0,kitchenBackRunRectMm.x1+20,kitchenBackRunRectMm.y1+20),
   oven:{bottomMm:850,heightMm:595,widthMm:596,depthMm:548,door:'fully-retracting' as const},
-  hobRectMm:rect(24596,11174,25396,11684),
+  hobRectMm:rect(24596,kitchenBackRunRectMm.y0+65,25396,kitchenBackRunRectMm.y0+575),
   sinkBowlRectMm:rect(24091,12990,24691,13390),
   sinkDepthMm:200,
   dishwasherRectMm:rect(25391,12890,25991,13490),
@@ -309,7 +309,7 @@ export const KITCHEN_DESIGN=Object.freeze({
   ] as const,
   backModules:[23991,24501,25491,26001] as const,
   livingStorageRectMm:rect(23391,13510,26011,13770),
-  eastStorageRectMm:rect(26941,11109,27541,13780),
+  eastStorageRectMm:rect(26941,KITCHEN_RUN.eastReturnRectMm.y0,27541,13780),
   // Revised elevation: the oak bank ends at the cooking niche. The utility
   // doorway and east sideboard retain an uninterrupted light wall above them.
   upperExtension:{

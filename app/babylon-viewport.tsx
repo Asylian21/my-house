@@ -29,6 +29,7 @@ import type {
 } from "@/lib/babylon-scene";
 import {
   doorInteractionPromptLabel,
+  sameDoorInteractionPrompt,
   type DoorInteractionSnapshot,
 } from "@/lib/babylon-doors";
 import type { FoundationStrip, LayerId, ViewMode } from "@/lib/twin-site";
@@ -267,6 +268,7 @@ export const BabylonViewport = forwardRef<
           {
             ...(initialDesignRef.current.design ?? designFromSearch(new URLSearchParams(window.location.search))),
             archive: initialDesignRef.current.archive,
+            showFirewoodRack: Boolean(initialDesignRef.current.design),
           },
         );
         controller = createdController;
@@ -355,7 +357,10 @@ export const BabylonViewport = forwardRef<
       setWalkBlocked(controllerRef.current?.isWalkBlocked() ?? false);
       setWalkTravel(controllerRef.current?.getWalkTravelStatus() ?? "idle");
       setWalkView(controllerRef.current?.getWalkView() ?? "first");
-      setDoorInteraction(controllerRef.current?.getDoorInteraction() ?? null);
+      const nextInteraction = controllerRef.current?.getDoorInteraction() ?? null;
+      // A fresh distance/point snapshot does not change the prompt. Retain the
+      // state object so an unchanged poll cannot redraw the entire viewport.
+      setDoorInteraction(previous => sameDoorInteractionPrompt(previous, nextInteraction) ? previous : nextInteraction);
       setGarageParkingState(
         controllerRef.current?.getGarageParkingState() ?? "away",
       );

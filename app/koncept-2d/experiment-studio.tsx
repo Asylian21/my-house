@@ -5,6 +5,7 @@ import Link from '@/app/project-link';
 import { designHref } from '@/lib/twin-design-selection';
 import { ArrowLeft, ArrowUpRight, Check, Download, Expand, LockKeyhole, Minus, Plus, RotateCcw, Ruler, SlidersHorizontal } from 'lucide-react';
 import { HOUSE } from '@/lib/twin-site';
+import { studyKitchenRunRect } from '@/lib/kitchen-wall-alignment';
 import { area, rect } from '@/lib/floor-plan-concept';
 import { createExperiment, DEFAULT_EXPERIMENT, normalizeExperiment, bedroomDoorOffsetMax, type ExperimentSettings } from '@/lib/floor-plan-experiment';
 import './studio.css';
@@ -80,7 +81,7 @@ export function ExperimentalFloorPlanStudio({rawSettings,setSettings,variant,onV
               <Box r={model.bed} rx="70" className="fp-bed"/>
               <><Box r={rect(model.bed.x0+110,model.bed.y0+110,model.bed.x0+540,model.bed.y0+settings.bedWidth/2-60)} rx="75"/><Box r={rect(model.bed.x0+110,model.bed.y0+settings.bedWidth/2+60,model.bed.x0+540,model.bed.y1-110)} rx="75"/><path d={`M${model.bed.x0+650},${-model.bed.y0}v${-settings.bedWidth}`}/></>
               <Label x={(model.bed.x0+model.bed.x1)/2+100} y={(model.bed.y0+model.bed.y1)/2} className="fp-bed-label">2,20 × {m(settings.bedWidth)}</Label>
-              <Box r={rect(25500,17200,27250,19000)} rx="90"/><Box r={rect(23700,13300,25300,14200)} rx="150"/><Box r={rect(23000,10900,25450,11500)}/>
+              <Box r={rect(25500,17200,27250,19000)} rx="90"/><Box r={rect(23700,13300,25300,14200)} rx="150"/><Box r={studyKitchenRunRect(model.walls)} data-kitchen-back="wall-aligned"/>
             </g>
             {model.doors.map(door=><Door key={door.id} door={door}/>)}<Door door={model.gardenDoor}/>
             <GarageLoggiaLabel garage={model} dimensions={dimensions}/>

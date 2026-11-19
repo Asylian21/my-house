@@ -6,6 +6,7 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { retainOriginalSurfaceCollider } from './babylon-surface-cleanup';
 import type { Scene } from "@babylonjs/core/scene";
 
 import {
@@ -71,6 +72,8 @@ export interface OpeningSpec {
   readonly frameMaterial: PBRMaterial;
   /** Visible face width of the perimeter profile; defaults to a standard 78 mm frame. */
   readonly frameWidthMm?: number;
+  /** Absolute plan coordinate of the interior sill's front edge when adjacent joinery occupies its nosing. */
+  readonly interiorSillFrontMm?: number;
   /** Entity id attached to pickable parts. */
   readonly entityId?: string;
   /** Enables GTA-style walk interaction for a door, slider or portal. */
@@ -416,15 +419,22 @@ export function buildOpening(context: OpeningBuildContext, spec: OpeningSpec): M
         context.materials.sillExterior,
       );
     }
-    // Interior postformed sill board with 40 mm ears and a 40 mm nosing.
-    const intSillDepth = spec.wallThicknessMm - (GLAZING_PLANE_DEPTH_MM + FRAME_DEPTH_MM / 2) + 40;
+    // Adjacent worktops can meet the sill with a small joint instead of two
+    // overlapping top faces. The frame-side edge and opening height stay fixed.
+    const intSillFrontDepth = spec.interiorSillFrontMm === undefined
+      ? spec.wallThicknessMm + 40
+      : outward * (spec.faceMm - spec.interiorSillFrontMm);
+    const intSillDepth = intSillFrontDepth - (GLAZING_PLANE_DEPTH_MM + FRAME_DEPTH_MM / 2);
+    if (!Number.isFinite(intSillDepth) || intSillDepth <= 0 || intSillFrontDepth > spec.wallThicknessMm + 40) {
+      throw new Error(`Neplatná predná hrana vnútorného parapetu pre ${spec.name}.`);
+    }
     solid(
       context,
       spec,
       `${spec.name} · vnútorný parapet`,
       {
         alongMm: spec.centerMm,
-        acrossMm: inward(spec.wallThicknessMm + 40 - intSillDepth / 2),
+        acrossMm: inward(intSillFrontDepth - intSillDepth / 2),
       },
       spec.widthMm + 80,
       intSillDepth,
@@ -497,6 +507,17 @@ export function buildOpening(context: OpeningBuildContext, spec: OpeningSpec): M
         spec.heightMm - frameWidthMm - sashWidthMm,
         leaf.across,
       );
+      if (!leaf.moving) {
+        // A 70 mm fixed sash and the sliding sash used to share 8 mm of
+        // depth. Seat the fixed track 10 mm farther out, leaving a real
+        // 2 mm joint. The moving track, hinge contract and collision stay.
+        for (const mesh of [...leafMeshes, glass]) {
+          retainOriginalSurfaceCollider(mesh, collider => context.register(collider, 'building'));
+          if (spec.axis === 'X') mesh.position.x += outward * .01;
+          else mesh.position.z -= outward * .01;
+          mesh.metadata = { ...mesh.metadata, surfaceConstructiveRepair: 'fixed-sliding-track-2mm-joint' };
+        }
+      }
       built.push(glass);
       if (leaf.moving && movingRoot) {
         movingGlass = glass;

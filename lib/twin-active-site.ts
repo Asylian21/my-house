@@ -70,6 +70,46 @@ export const SITE_FENCE = Object.freeze({
   },
 });
 
+// Follow the physical fence (already inset from the cadastral line) on the
+// frontage side of the wicket, leaving its approach clear for carrying wood.
+const rackFence = SITE_FENCE.physicalFixedRuns.find(run => run.id === 'FENCE-PHYSICAL-EAST-UPPER')!;
+const [fenceStart, wicket] = rackFence.pointsMm;
+const dx = wicket.x - fenceStart.x;
+const dy = wicket.y - fenceStart.y;
+const fenceLength = Math.hypot(dx, dy);
+const along = { x: dx / fenceLength, y: dy / fenceLength };
+const inward = { x: -along.y, y: along.x };
+const rackSize = { widthMm: 2400, depthMm: 500, heightMm: 1600 };
+const distanceFromWicketMm = 1250 + rackSize.widthMm / 2;
+const distanceFromFenceAxisMm = (SITE_FENCE.visualProposal.curbDepthMm + rackSize.depthMm) / 2;
+const rackCenter = {
+  x: wicket.x - along.x * distanceFromWicketMm + inward.x * distanceFromFenceAxisMm,
+  y: wicket.y - along.y * distanceFromWicketMm + inward.y * distanceFromFenceAxisMm,
+};
+
+/** Millimetres from rack center. Positive inward faces the house, positive along faces the wicket. */
+export function firewoodRackPoint(alongMm: number, inwardMm: number): Point2Mm {
+  return {
+    x: rackCenter.x + along.x * alongMm + inward.x * inwardMm,
+    y: rackCenter.y + along.y * alongMm + inward.y * inwardMm,
+  };
+}
+
+export const FIREWOOD_RACK = Object.freeze({
+  id: 'SITE-FIREWOOD-RACK',
+  label: 'Stojan na palivové drevo',
+  ...rackSize,
+  centerMm: rackCenter,
+  along,
+  inward,
+  footprintMm: [
+    firewoodRackPoint(-rackSize.widthMm / 2, -rackSize.depthMm / 2),
+    firewoodRackPoint( rackSize.widthMm / 2, -rackSize.depthMm / 2),
+    firewoodRackPoint( rackSize.widthMm / 2,  rackSize.depthMm / 2),
+    firewoodRackPoint(-rackSize.widthMm / 2,  rackSize.depthMm / 2),
+  ],
+});
+
 const approach = c3.SITE_SURFACES.sideEntryApproach;
 const eastFaceX = c3.HOUSE.facades.east.faceXmm;
 const approachBoundaryX = Math.min(...approach.privatePolygonMm.filter(p => p.x > eastFaceX + 2000).map(p => p.x));

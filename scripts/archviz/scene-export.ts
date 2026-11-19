@@ -177,6 +177,7 @@ function capture() {
       housePlacement: site.ACTIVE_HOUSE_PLACEMENT,
       siteAxis: site.SITE_AXIS,
       sceneCenterMm: SCENE_CENTER_MM,
+      surfaceCleanup: controller.surfaceCleanupReport,
       collisionProvenance: {
         checkCollisionsSource: "Babylon AbstractMesh.checkCollisions at scene capture",
         exportedCheckCollisionObjects: meshes.filter((mesh) => mesh.metadata.babylonCheckCollisions).length,

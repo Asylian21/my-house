@@ -60,6 +60,7 @@ import {
 } from "@/lib/twin-ui-mode";
 import {
   DEFAULT_LAYER_VISIBILITY,
+  FIREWOOD_RACK,
   FOUNDATIONS,
   GARDEN_POOL,
   LAYERS,
@@ -209,6 +210,25 @@ function getEntityDetail(
 
   const utility = utilityDetail(id);
   if (utility) return utility;
+
+  if (id === FIREWOOD_RACK.id) {
+    return {
+      id,
+      code: "DR",
+      eyebrow: "VYBAVENIE ZÁHRADY",
+      title: FIREWOOD_RACK.label,
+      subtitle: "Pravý plot pri technickej miestnosti",
+      status: "Návrh podľa zadania stavebníka",
+      statusTone: "design",
+      rows: [
+        { label: "Dĺžka pozdĺž plota", value: fmt(FIREWOOD_RACK.widthMm), unit: "mm" },
+        { label: "Hĺbka", value: fmt(FIREWOOD_RACK.depthMm), unit: "mm" },
+        { label: "Výška", value: fmt(FIREWOOD_RACK.heightMm), unit: "mm" },
+      ],
+      sourceIds: [SOURCES.clientFirewoodRack.id],
+      note: "Polená sa vyberajú zo strany domu. Dve kryté polia stoja vedľa chodníka k bočnej bránke.",
+    };
+  }
 
   if (id === SITE_FENCE.id) {
     const tracedLengthMm = SITE_FENCE.annotatedCenterlineRuns.reduce(
@@ -536,6 +556,7 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
 
   const viewMode = viewModeForWorkspace(workspace);
   const immersivePreview = Boolean(design) && workspace === "experience";
+  const showFirewoodRack = Boolean(design) && !archive;
   const chrome = chromeContract(workspace, movement);
   const overlayPanels = !chrome.dockedPanels || isCompact;
   const panelOpen = explorerOpen || inspectorOpen;
@@ -984,7 +1005,7 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
           )}
 
           <details open>
-            <summary><Map size={15} /><span>Areál a komunikácia</span><small>7</small></summary>
+            <summary><Map size={15} /><span>Areál a komunikácia</span><small>{showFirewoodRack ? 8 : 7}</small></summary>
             <div role="group">
               {matches("miestna komunikácia 6012/1") && (
                 <button role="treeitem" aria-selected={selectionId === "ROAD-6012-1"} className="tree-item" onClick={() => select("ROAD-6012-1")}>
@@ -1012,6 +1033,11 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
               {matches("plot oplotenie súkromná záhrada") && (
                 <button role="treeitem" aria-selected={selectionId === SITE_FENCE.id} className="tree-item" onClick={() => select(SITE_FENCE.id)}>
                   <span className="entity-token house">OP</span><span><strong>Oplotenie záhrady</strong><small>náčrt stavebníka · návrh</small></span>
+                </button>
+              )}
+              {showFirewoodRack && matches(`${FIREWOOD_RACK.label} drevník polená krb`) && (
+                <button role="treeitem" aria-selected={selectionId === FIREWOOD_RACK.id} className="tree-item" onClick={() => select(FIREWOOD_RACK.id)}>
+                  <span className="entity-token house">DR</span><span><strong>{FIREWOOD_RACK.label}</strong><small>pri technickej miestnosti</small></span>
                 </button>
               )}
               {matches("brána teleskopická záhrada") && (

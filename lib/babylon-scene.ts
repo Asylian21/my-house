@@ -5,6 +5,7 @@ import type { TwinDesignSelection } from './twin-design-selection';
 export interface TwinSceneOptions extends Partial<TwinDesignSelection> {
   readonly loadArchviz?: boolean;
   readonly archive?: boolean;
+  readonly showFirewoodRack?: boolean;
 }
 import { HOUSE, SIDE_ENTRY_APPROACH, PARCEL_LAWN_INTERIOR_CUTOUTS_MM } from "./twin-active-house";
 import { EXTERIOR_LIGHTING, EXTERIOR_LIGHTING_SOURCE_GEOMETRY } from "./twin-exterior-lighting";
@@ -23,6 +24,7 @@ import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator"
 import { HighlightLayer } from "@babylonjs/core/Layers/highlightLayer";
 import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration";
 import type { Material } from "@babylonjs/core/Materials/material";
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture";
@@ -69,6 +71,7 @@ import earcut from "earcut";
 
 import {
   CADASTRAL_PARCELS,
+  FIREWOOD_RACK,
   GARDEN_POOL,
   LAYERS,
   POOL_SURROUND_DECK,
@@ -144,9 +147,12 @@ import {
   type DoorInteractionSnapshot,
 } from "./babylon-doors";
 import { captureNativeDoorMotion } from "./babylon-door-export";
+import { cleanCoplanarSceneSurfaces, retainOriginalSurfaceCollider } from "./babylon-surface-cleanup";
 import { buildGarageSuperbVehicle } from "./babylon-garage-vehicle";
+import { createFirewoodRack } from "./babylon-firewood-rack";
 import {
   INTERIOR_ROOMS,
+  KITCHEN_ISLAND,
   OFFICE_FITOUT,
   roomAt,
   type InteriorRoom,
@@ -953,9 +959,11 @@ function walkLookTargetMm(room: InteriorRoom, heatingLayout: HeatingLayoutId): P
 }
 
 export class TwinSceneController {
+  readonly surfaceCleanupReport: ReturnType<typeof cleanCoplanarSceneSurfaces>;
   private readonly heatingLayout:HeatingLayoutId;
   private readonly livingLayout: LivingLayoutId;
   private readonly archiveRoof: boolean;
+  private readonly showFirewoodRack: boolean;
   private roofGeometry?: JoinedRoofGeometry;
   // Plan extraction reuses the prototype builders without the browser constructor.
   // Its absent archive flag intentionally resolves to the active roof.
@@ -1053,6 +1061,7 @@ export class TwinSceneController {
     this.heatingLayout=options.heatingLayout??DEFAULT_HEATING_LAYOUT_ID;
     this.livingLayout=options.livingLayout??DEFAULT_LIVING_LAYOUT_ID;
     this.archiveRoof=options.archive??false;
+    this.showFirewoodRack = !options.archive && (options.showFirewoodRack ?? true);
     canvas.dataset.livingLayout=this.livingLayout;
     canvas.dataset.heatingLayout=this.heatingLayout;
     canvas.dataset.planVariant='C';
@@ -1596,8 +1605,8 @@ export class TwinSceneController {
       paverContext.fillRect(x, y, size, size);
     }
     paverTexture.update(false);
-    paverTexture.wrapU = Texture.WRAP_ADDRESS;
-    paverTexture.wrapV = Texture.WRAP_ADDRESS;
+    paverTexture.wrapU = Texture.WRAP_ADDRESSMODE;
+    paverTexture.wrapV = Texture.WRAP_ADDRESSMODE;
     paverTexture.anisotropicFilteringLevel = this.renderQuality.anisotropy;
 
     const paverNormal = new DynamicTexture(
@@ -1630,8 +1639,8 @@ export class TwinSceneController {
       }
     }
     paverNormal.update(false);
-    paverNormal.wrapU = Texture.WRAP_ADDRESS;
-    paverNormal.wrapV = Texture.WRAP_ADDRESS;
+    paverNormal.wrapU = Texture.WRAP_ADDRESSMODE;
+    paverNormal.wrapV = Texture.WRAP_ADDRESSMODE;
     paverNormal.anisotropicFilteringLevel = this.renderQuality.anisotropy;
     this.realisticMaterials.road.albedoColor = Color3.White();
     this.realisticMaterials.road.albedoTexture = paverTexture;
@@ -1744,6 +1753,14 @@ export class TwinSceneController {
     this.doors.assertInventory(INTERACTIVE_DOOR_INVENTORY);
     this.avatar.setPassages(this.doors.passages());
     this.buildUtilities();
+    this.surfaceCleanupReport = cleanCoplanarSceneSurfaces(this.scene.meshes, {
+      materialFor: mesh => this.appearances.get(mesh)?.realistic ?? mesh.material,
+      preserveCollider: (collider, source) => {
+        for (const [layer, members] of this.layerMeshes) {
+          if (members.includes(source)) this.register(collider, layer, source.metadata?.entityId);
+        }
+      },
+    });
     // Capture the original rest matrices before any user can move a door.
     // The Blender layer replaces appearance; these meshes retain navigation,
     // collision, floor heights and every existing animated mechanism.
@@ -5281,6 +5298,8 @@ export class TwinSceneController {
         opening.id === "EAST-03"
           ? { id: opening.id, label: "Bočné dvere technickej miestnosti", layout:'SINGLE_LEAF_OUTWARD' }
           : undefined,
+        undefined,
+        opening.id === "EAST-04" ? KITCHEN_ISLAND.eastReturnWorktopRectMm.x1 + 2 : undefined,
       );
     }
     const garageSideWindow = HOUSE.facades.west.garageWindow;
@@ -5667,6 +5686,32 @@ export class TwinSceneController {
     this.appearance(pane, this.materials.glass, this.realisticMaterials.glass);
     pane.isPickable = false;
     pane.checkCollisions = true;
+    retainOriginalSurfaceCollider(pane, collider => this.register(collider, 'building', HOUSE.id));
+    // Two millimetres of glazing joint separate the glass edge from its
+    // bottom rail and vertical mullion; their exposed end caps cannot fight.
+    const panePositions = pane.getVerticesData(VertexBuffer.PositionKind)!;
+    const paneBounds = pane.getBoundingInfo().boundingBox;
+    const paneCenter = paneBounds.center;
+    const paneSize = paneBounds.maximum.subtract(paneBounds.minimum);
+    const paneScaleX = (paneSize.x - .004) / paneSize.x;
+    // verticalProfileSolid pitches its local XZ profile upright; local Y
+    // is the extrusion thickness, so only X and Z receive the glazing joint.
+    const paneScaleZ = (paneSize.z - .004) / paneSize.z;
+    const insetPanePositions = Array.from(panePositions);
+    for (let i = 0; i < insetPanePositions.length; i += 3) {
+      insetPanePositions[i] = paneCenter.x + (insetPanePositions[i] - paneCenter.x) * paneScaleX;
+      insetPanePositions[i + 2] = paneCenter.z + (insetPanePositions[i + 2] - paneCenter.z) * paneScaleZ;
+    }
+    pane.makeGeometryUnique();
+    pane.setVerticesData(VertexBuffer.PositionKind, insetPanePositions);
+    const paneNormals = Array.from(pane.getVerticesData(VertexBuffer.NormalKind)!);
+    for (let i = 0; i < paneNormals.length; i += 3) {
+      const normal = new Vector3(paneNormals[i] / paneScaleX, paneNormals[i + 1], paneNormals[i + 2] / paneScaleZ).normalize();
+      paneNormals.splice(i, 3, normal.x, normal.y, normal.z);
+    }
+    pane.setVerticesData(VertexBuffer.NormalKind, paneNormals);
+    pane.refreshBoundingInfo({ applySkeleton: false, applyMorph: false });
+    pane.metadata = { ...pane.metadata, surfaceConstructiveRepair: 'gable-glazing-2mm-joint' };
     this.register(pane, "building");
     const bottomRail = boxAtPlan(
       this.scene,
@@ -6035,6 +6080,7 @@ export class TwinSceneController {
     wallThicknessMm = 530,
     interaction?: OpeningInteraction,
     frameWidthMm?: number,
+    interiorSillFrontMm?: number,
   ) {
     buildOpening(this.openingContext(), {
       name,
@@ -6048,6 +6094,7 @@ export class TwinSceneController {
       wallThicknessMm,
       kind,
       frameWidthMm,
+      interiorSillFrontMm,
       frameMaterial: frameMaterial ?? this.realisticMaterials.glassFrame,
       entityId: interaction?.id ?? HOUSE.id,
       interaction,
@@ -7593,6 +7640,14 @@ export class TwinSceneController {
     this.updateFoundations(snapshot.foundations);
     // Append after the first foundation update so existing export IDs stay in order.
     this.buildVisualizationBackground();
+    if (this.showFirewoodRack && !this.entityMeshes.has(FIREWOOD_RACK.id)) {
+      const { frame, firewood, collider } = createFirewoodRack(this.scene);
+      for (const mesh of [frame, ...firewood]) {
+        this.castShadow(mesh);
+        this.register(mesh, "street", FIREWOOD_RACK.id);
+      }
+      this.register(collider, "street", FIREWOOD_RACK.id);
+    }
     for (const [layer, meshes] of this.layerMeshes) {
       const visible =
         snapshot.visibleLayers[layer] ||

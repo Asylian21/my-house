@@ -7,7 +7,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildInterior } from '../lib/babylon-interior';
 import { matchingSource, sourceRestBounds } from '../lib/babylon-archviz';
-import { INTERIOR_DOORS, KITCHEN_DESIGN, KITCHEN_ISLAND, KITCHEN_RUN, type RectMm } from '../lib/twin-interior';
+import { INTERIOR_DOORS, KITCHEN_BEARING_WALL, KITCHEN_BEARING_WALL_EAST, KITCHEN_DESIGN, KITCHEN_ISLAND, KITCHEN_RUN, type RectMm } from '../lib/twin-interior';
 import { KITCHEN_RUN as archivedKitchen } from '../lib/twin-interior-baseline';
 import { LIVING_LAYOUTS } from '../lib/twin-living-layouts';
 import { PLAN_ITEM_BY_ID } from '../lib/plan-documentation';
@@ -47,12 +47,34 @@ describe('freestanding kitchen island in the active C/B/B design',()=>{
     expect(KITCHEN_ISLAND.eastReturnWorktopRectMm.y1).toBe(archivedKitchen.peninsulaRectMm.y1+archivedKitchen.peninsulaOverhangMm);
     expect(KITCHEN_ISLAND.eastReturnWorktopRectMm.y1).toBe(top.y1);
     expect(KITCHEN_ISLAND.eastReturnWorktopRectMm.x0-top.x1).toBe(900);
-    expect(KITCHEN_ISLAND.workAisleMm).toBe(1150);
+    expect(KITCHEN_ISLAND.workAisleMm).toBe(1247);
     expect(top.x1-KITCHEN_DESIGN.sinkBowlRectMm.x1).toBeGreaterThanOrEqual(1300);
     expect(KITCHEN_DESIGN.sinkBowlRectMm.x0-top.x0).toBeGreaterThanOrEqual(700);
     expect(LIVING_LAYOUTS.B.fitout.sofa.mainRectMm.y0-top.y1).toBe(800);
     // Historical source remains the connected peninsula, without imposing its old appliance positions.
     expect(archivedKitchen.peninsulaRectMm.x1).toBe(27541);
+  });
+
+  it('fits the complete rear joinery to the WC/technical wall in the model and measured plan',()=>{
+    expect(KITCHEN_RUN.rectMm.y0).toBe(KITCHEN_BEARING_WALL.y1);
+    expect(KITCHEN_RUN.fridgeUnitRectMm.y0).toBe(KITCHEN_BEARING_WALL.y1);
+    expect(KITCHEN_RUN.rectMm.y1-KITCHEN_RUN.rectMm.y0).toBe(archivedKitchen.rectMm.y1-archivedKitchen.rectMm.y0);
+    expect(KITCHEN_RUN.eastReturnRectMm.y0).toBe(KITCHEN_BEARING_WALL_EAST.y1);
+    expect(KITCHEN_ISLAND.eastReturnWorktopRectMm.y0).toBe(KITCHEN_BEARING_WALL_EAST.y1);
+    for(const name of ['FRIDGE-600 · dubový blok 2026','OVEN-TOWER · dubový blok 2026',
+      'nika · spodné korpusy 2026','nika · minerálna pracovná doska',
+      'nika · súvislý minerálny obklad','horné skrinky · matná nika 2026',
+      'horné skrinky · nadstavba · zapustený korpus']){
+      expect(bounds(scene.getMeshByName(`KITCHEN-RUN · ${name}`)!).y0,name).toBeCloseTo(KITCHEN_BEARING_WALL.y1,1);
+    }
+    for(const id of ['kitchen-fridge','kitchen-oven-tower','kitchen-back','kitchen-upper','kitchen-return']){
+      expect(PLAN_ITEM_BY_ID.get(id)!.rect.y0,id).toBeCloseTo(KITCHEN_BEARING_WALL.y1,1);
+    }
+    // A downward ray through the former white strip must now hit real stone.
+    const hit=scene.pickWithRay(new Ray(new Vector3((25000-15200)/1000,1,(10800-11060)/1000),Vector3.Down(),1),
+      mesh=>mesh.isVisible&&mesh.name==='KITCHEN-RUN · nika · minerálna pracovná doska');
+    expect(hit?.hit).toBe(true);
+    expect(hit?.pickedPoint?.y).toBeCloseTo(.9,3);
   });
 
   it('uses the finished stone outlines for both visible 3D surfaces and their collision guards',()=>{
@@ -132,10 +154,10 @@ describe('freestanding kitchen island in the active C/B/B design',()=>{
     expect(opened.x1).toBe(dishwasher.x1);
     expect(opened.y1).toBe(dishwasher.y0);
     expect(opened.y1-opened.y0).toBe(600);
-    expect(opened.y0-KITCHEN_RUN.rectMm.y1).toBe(580);
+    expect(opened.y0-KITCHEN_RUN.rectMm.y1).toBe(677);
     const backTop=bounds(scene.getMeshByName('KITCHEN-RUN · nika · minerálna pracovná doska')!);
     // The open door leaves an appliance-use zone to the stone, not a second through-route.
-    expect(opened.y0-backTop.y1).toBeCloseTo(560,1);
+    expect(opened.y0-backTop.y1).toBeCloseTo(657,1);
     const oven=bounds(scene.getMeshByName('KITCHEN-RUN · OVEN-ELEVATED · rúra so zasúvacím krídlom')!);
     expect(oven.x1).toBeLessThan(opened.x0);
     expect(swingHits(INTERIOR_DOORS.find(door=>door.id==='DOOR-103-107')!,opened)).toBe(false);

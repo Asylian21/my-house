@@ -2393,10 +2393,13 @@ function buildBathroomFitout(context: InteriorBuildContext, materials: InteriorM
     rectCenter(panel),
     panel.x1 - panel.x0,
     panel.y1 - panel.y0,
-    2.1,
-    0,
+    // The finished shower floor ends at +13 mm. A 2 mm sealed joint keeps
+    // the glass side cap from sharing the floor edge and profile end caps.
+    2.085,
+    0.015,
     1,
   );
+  glass.metadata = { ...glass.metadata, surfaceConstructiveRepair: 'shower-glass-2mm-finished-floor-joint' };
   finish(context, glass, materials.showerGlass, { shadow: true, pickable: true });
   for (const [index, yMm] of [panel.y0, panel.y1].entries()) {
     const post = texturedBox(

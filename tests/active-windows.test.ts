@@ -34,11 +34,13 @@ describe('C facade revision at the current furniture',()=>{
     expect(row.sub![index].replaceAll('\u00a0',' ')).toBe('2 400 (0)');
   });
 
-  it('centres kitchen and bath openings, preserves the shower opening across H200 revisions and positions office glazing',()=>{
+  it('preserves kitchen and shower openings across interior revisions, centres bath glazing and positions office glazing',()=>{
     const east=(id:string)=>HOUSE.facades.east.openings.find(o=>o.id===id)!;
     const front=(id:string)=>HOUSE.facades.front.openings.find(o=>o.id===id)!;
     const kitchen=east('EAST-04');
-    expect(kitchen.startYmm-KITCHEN_RUN.rectMm.y1).toBe(KITCHEN_RUN.peninsulaRectMm.y0-kitchen.startYmm-kitchen.widthMm);
+    expect(kitchen.startYmm).toBe(11800);
+    expect(kitchen.startYmm-KITCHEN_RUN.rectMm.y1).toBe(187);
+    expect(KITCHEN_RUN.peninsulaRectMm.y0-kitchen.startYmm-kitchen.widthMm).toBe(90);
     const showerBay=INTERIOR_ROOMS.find(r=>r.number==='1.05')!.rectsMm.find(r=>r.x1===27541)!;
     const shower=east('EAST-02');
     expect(shower.startYmm).toBe(6801.5);

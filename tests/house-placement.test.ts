@@ -58,6 +58,21 @@ describe('client placement: street and right boundary at 3 m', () => {
     samePoint(site.SITE_FENCE.physicalFixedRuns.find(r => r.id.endsWith('EAST-LOWER'))!.pointsMm[0], gate.physicalEndMm);
   });
 
+  it('keeps the firewood rack against the physical east fence and clear of the side entrance', () => {
+    const rack = site.FIREWOOD_RACK;
+    const fence = site.SITE_FENCE.physicalFixedRuns.find(run => run.id === 'FENCE-PHYSICAL-EAST-UPPER')!;
+    const [start, end] = fence.pointsMm;
+    const curbInset = site.SITE_FENCE.visualProposal.curbDepthMm / 2;
+    for (const corner of rack.footprintMm.slice(0, 2)) {
+      expect(distanceToLine(corner, start, end)).toBeCloseTo(curbInset, 5);
+    }
+    const housewardEdge = rack.footprintMm.slice(2);
+    const houseClearance = Math.min(...housewardEdge.map(p => p.x - HOUSE.facades.east.faceXmm));
+    expect(houseClearance).toBeGreaterThan(2389);
+    const approach = site.SITE_SURFACES.sideEntryApproach.privatePolygonMm;
+    expect(Math.max(...rack.footprintMm.map(p => p.y))).toBeLessThan(Math.min(...approach.map(p => p.y)));
+  });
+
   it('joins the road, side access and lawn cutout while retaining front entry widths', () => {
     const delta = ACTIVE_HOUSE_PLACEMENT.translationMm.x;
     for (let i = 0; i < site.ROAD_CONTEXT.cornerParcelEdgeMm.length; i++) {

@@ -1,11 +1,12 @@
 import { GARAGE_DEPTH_REVISION, HOUSE as baseline, SITE_SURFACES, ACTIVE_HOUSE_PLACEMENT, PARCEL_LAWN_INTERIOR_CUTOUTS_MM as siteCutouts, type Point2Mm } from './twin-active-site';
-import { ACTIVE_CONCEPT, ACTIVE_LAYOUT_ID, KITCHEN_RUN, OFFICE_FITOUT, totalActiveFloorAreaM2 } from './twin-interior';
+import { ACTIVE_CONCEPT, ACTIVE_LAYOUT_ID, OFFICE_FITOUT, totalActiveFloorAreaM2 } from './twin-interior';
 import { withChildrenWindow } from './twin-children-design';
 import { SERVICE_CORE_REVISION } from './technical-design';
 /** Same exterior/roof; C suite openings and client-approved children's glazing. */
 /** Client revision, 13 Sep 2026: axes follow the current rooms and kitchen aisle. */
 export const ACTIVE_WINDOW_POSITIONS = {
-  kitchenStartYmm:(KITCHEN_RUN.rectMm.y1+KITCHEN_RUN.peninsulaRectMm.y0)/2-500,
+  // Keep the approved facade opening when the back joinery is fitted to its wall.
+  kitchenStartYmm:11800,
   // Preserve the approved opening when H200 moves 50 mm toward the office.
   showerStartYmm:6801.5,
   // Preserve the approved facade opening when the office gains 50 mm at its north wall.

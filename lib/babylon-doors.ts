@@ -68,6 +68,15 @@ export interface DoorInteractionSnapshot {
   readonly blockedMessage: string | null;
 }
 
+/** HUD equality excludes probe coordinates; interaction itself uses a fresh live target. */
+export function sameDoorInteractionPrompt(left: DoorInteractionSnapshot | null, right: DoorInteractionSnapshot | null) {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  return left.id === right.id && left.label === right.label && left.kind === right.kind &&
+    left.subject === right.subject && left.phase === right.phase && left.action === right.action &&
+    left.blockedMessage === right.blockedMessage;
+}
+
 export interface DoorDebugSnapshot {
   readonly id: string;
   readonly kind: DoorMotionKind;

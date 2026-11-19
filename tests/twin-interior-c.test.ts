@@ -106,7 +106,7 @@ describe('active 3D house matches the approved default C plan',()=>{
     expect(INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-02')!.rectsMm.some(r=>r.x1===wall.rectMm.x0&&r.y1===11550)).toBe(true);
     expect(INTERIOR_WALLS.find(w=>w.id==='IW-SPINE-EAST-3')!.rectMm).toEqual(rect(22639,11012,22783,11550));
     expect(INTERIOR_WALLS.find(w=>w.id==='C-WC-DOOR-JAMB')!.rectMm).toEqual(rect(22639,10666,22783,10712));
-    // The kitchen bay starts on the wall's north face and reaches the east facade; the back run follows with its 97 mm installation gap.
+    // The kitchen bay and rear joinery both start on the wall's north face.
     const [living,bay]=INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-03')!.rectsMm;
     expect(bay).toEqual(rect(22783,11012,27541,11550));
     expect(bay.y0).toBe(wall.rectMm.y1);
@@ -114,30 +114,30 @@ describe('active 3D house matches the approved default C plan',()=>{
     // 5 998 × 7 983 + 4 758 × 538: 0.9953 m² more than the first step's bay, 0.53002 m² more than the source.
     expect(roomAreaM2(INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-03')!)).toBeCloseTo(50.441838,6);
     expect(roomAreaM2(INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-03')!)-roomAreaM2(baseline.INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-03')!)).toBeCloseTo(0.53002,6);
-    expect(KITCHEN_RUN.rectMm).toEqual(rect(22791,11109,26001,11710));
-    expect(KITCHEN_RUN.eastReturnRectMm.y0).toBe(11109);
-    expect(baseline.KITCHEN_RUN.eastReturnRectMm.y0-KITCHEN_RUN.eastReturnRectMm.y0).toBe(441);
-    expect(KITCHEN_RUN.fridgeUnitRectMm).toEqual(rect(22791,11109,23391,11710));
-    expect(KITCHEN_RUN.rectMm.y0-wall.rectMm.y1).toBe(baseline.KITCHEN_RUN.rectMm.y0-baseline.INTERIOR_WALLS.find(w=>w.id==='IW-KITCHEN-BACK')!.rectMm.y1);
-    expect(KITCHEN_RUN.rectMm.y0-baseline.KITCHEN_RUN.rectMm.y0).toBe(160);
-    expect(KITCHEN_RUN.peninsulaRectMm.y0-KITCHEN_RUN.fridgeUnitRectMm.y1).toBe(1180);
+    expect(KITCHEN_RUN.rectMm).toEqual(rect(22791,11012,26001,11613));
+    expect(KITCHEN_RUN.eastReturnRectMm.y0).toBe(11012);
+    expect(baseline.KITCHEN_RUN.eastReturnRectMm.y0-KITCHEN_RUN.eastReturnRectMm.y0).toBe(538);
+    expect(KITCHEN_RUN.fridgeUnitRectMm).toEqual(rect(22791,11012,23391,11613));
+    expect(KITCHEN_RUN.rectMm.y0-wall.rectMm.y1).toBe(0);
+    expect(KITCHEN_RUN.rectMm.y0-baseline.KITCHEN_RUN.rectMm.y0).toBe(63);
+    expect(KITCHEN_RUN.peninsulaRectMm.y0-KITCHEN_RUN.fridgeUnitRectMm.y1).toBe(1277);
     // The island's agreed outline remains aligned, while the cooking/sink revision is checked separately.
     expect(KITCHEN_RUN.peninsulaRectMm).toEqual({...baseline.KITCHEN_RUN.peninsulaRectMm,x1:26011});
-    // The 601 mm deep run stays in the bay and stands 160 mm proud of the spine's north end, inside the main floor.
+    // The 601 mm deep run stays in the bay and stands 63 mm beyond its north edge, inside the main floor.
     expect(KITCHEN_RUN.rectMm.x0).toBeGreaterThanOrEqual(bay.x0);
     expect(KITCHEN_RUN.rectMm.x1).toBeLessThanOrEqual(bay.x1);
-    expect(KITCHEN_RUN.rectMm.y1-bay.y1).toBe(160);
+    expect(KITCHEN_RUN.rectMm.y1-bay.y1).toBe(63);
     expect(contains(living,rect(KITCHEN_RUN.rectMm.x0,bay.y1,KITCHEN_RUN.rectMm.x1,KITCHEN_RUN.rectMm.y1))).toBe(true);
     expect(baseline.KITCHEN_RUN.rectMm.y0).toBe(10949);
     // The exterior door of the technical room is a 900 mm single leaf moved 300 mm south to free storage wall.
     expect(HOUSE.facades.east.openings.find(o=>o.id==='EAST-03')).toEqual({id:'EAST-03',startYmm:9000,widthMm:900,heightMm:2250,sillMm:0});
     expect(east.rectMm.y0-(9000+900)).toBe(812);
-    // Both living layouts document the wall, the door and the 1 180 mm aisle.
+    // Both living layouts document the wall, the door and the corrected aisle.
     for(const layout of Object.values(LIVING_LAYOUTS)){
       expect(layout.notes.some(n=>/nosné murivo hr\. 300 mm \(10 712–11 012 mm\)/.test(n))).toBe(true);
       expect(layout.notes.some(n=>/po východnú fasádu \(27 541 mm\); prerušujú ju iba dvere do technickej miestnosti 800 mm \(26 081–26 881 mm\)/.test(n))).toBe(true);
       expect(layout.notes.some(n=>/ešte 660 mm muriva/.test(n)&&/EAST-03 majú kvôli statike fasády 900 mm namiesto 1 700 mm/.test(n))).toBe(true);
-      expect(layout.notes.some(n=>/1 150 mm medzi doskami \(1 180 mm medzi korpusmi\)/.test(n))).toBe(true);
+      expect(layout.notes.some(n=>/1 247 mm medzi doskami \(1 277 mm medzi korpusmi\)/.test(n))).toBe(true);
     }
   });
   it('meshes wall corners only once while retaining every boundary',()=>{

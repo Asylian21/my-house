@@ -7,13 +7,69 @@ import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.pure";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { Ray } from "@babylonjs/core/Culling/ray";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 
-import { anchorToSource, archvizMaterialForFaces, hasDuplicatedBackFaces, matchingSource, sourceBounds, sourceRestBounds, bindSourceSolarMaterial, bindSourceFacadeFrameMaterial } from "../lib/babylon-archviz";
+import { anchorToSource, archvizMaterialForFaces, hasDuplicatedBackFaces, matchingSource, sourceBounds, sourceRestBounds, bindSourceSolarMaterial, bindSourceFacadeFrameMaterial, freezeStaticArchvizVisual, isMovingSource } from "../lib/babylon-archviz";
 import { deriveArchvizRenderQualityProfile } from "../lib/twin-viewport-contract";
 
 describe("Blender presentation keeps the live house authoritative", () => {
+  it("caches static house transforms while preserving bounds, picking and live layer visibility", () => {
+    const engine = new NullEngine(), scene = new Scene(engine);
+    try {
+      const parent = new TransformNode("static imported group", scene);
+      parent.position.set(2, 1, 0);
+      parent.scaling.set(2, 1, 0.5);
+      const visual = CreateBox("static window frame", {}, scene);
+      visual.parent = parent;
+      visual.checkCollisions = true;
+      const matrix = Array.from(visual.computeWorldMatrix(true).asArray());
+      const bounds = visual.getBoundingInfo().boundingBox;
+      const minimum = bounds.minimumWorld.clone(), maximum = bounds.maximumWorld.clone();
+      const ray = new Ray(new Vector3(2, 1, -3), new Vector3(0, 0, 1), 5);
+      const before = ray.intersectsMesh(visual, false);
+      expect(before.hit).toBe(true);
+      expect(freezeStaticArchvizVisual(visual)).toBe(true);
+      expect(visual.isWorldMatrixFrozen).toBe(true);
+      expect(Array.from(visual.computeWorldMatrix().asArray())).toEqual(matrix);
+      expect(visual.getBoundingInfo().boundingBox.minimumWorld.equals(minimum)).toBe(true);
+      expect(visual.getBoundingInfo().boundingBox.maximumWorld.equals(maximum)).toBe(true);
+      expect(ray.intersectsMesh(visual, false).distance).toBe(before.distance);
+      visual.setEnabled(false);
+      expect(visual.isEnabled()).toBe(false);
+      visual.setEnabled(true);
+      visual.visibility = 0;
+      expect(visual.checkCollisions).toBe(true);
+      expect(ray.intersectsMesh(visual, false).hit).toBe(true);
+    } finally { scene.dispose(); engine.dispose(); }
+  });
+
+  it("keeps door, vehicle and camera-dependent hierarchies movable", () => {
+    const engine = new NullEngine(), scene = new Scene(engine);
+    try {
+      for (const metadata of [{ doorId: "door" }, { dynamicCameraOccluder: true }, { vehicleId: "car" }]) {
+        const parent = new TransformNode("moving root", scene);
+        parent.metadata = metadata;
+        const visual = CreateBox("moving child", {}, scene);
+        visual.parent = parent;
+        expect(isMovingSource(visual)).toBe(true);
+        expect(freezeStaticArchvizVisual(visual)).toBe(false);
+        parent.position.x = 3;
+        expect(visual.computeWorldMatrix(true).getTranslation().x).toBe(3);
+        expect(visual.isWorldMatrixFrozen).toBe(false);
+      }
+      const cameraRelative = CreateBox("camera-relative sky", {}, scene);
+      cameraRelative.infiniteDistance = true;
+      expect(freezeStaticArchvizVisual(cameraRelative)).toBe(false);
+      const billboardParent = new TransformNode("label parent", scene);
+      billboardParent.billboardMode = TransformNode.BILLBOARDMODE_ALL;
+      const label = CreateBox("label", {}, scene);
+      label.parent = billboardParent;
+      expect(freezeStaticArchvizVisual(label)).toBe(false);
+    } finally { scene.dispose(); engine.dispose(); }
+  });
+
   it("shares the live anthracite finish with exported frames without taking ownership or recoloring other surfaces", () => {
     const engine = new NullEngine(), scene = new Scene(engine);
     try {

@@ -13,6 +13,7 @@ import "@babylonjs/loaders/glTF";
 
 import type { LayerId } from "./twin-site";
 import { warmLivingMaterial } from "./babylon-living-palette";
+import { cleanCoplanarSceneSurfaces } from './babylon-surface-cleanup';
 
 export type ArchvizStatus = "loading" | "ready" | "fallback";
 
@@ -214,15 +215,27 @@ function sourceNode(mesh: AbstractMesh): { node: TransformNode; extras: SourceEx
 
 export function isMovingSource(mesh: AbstractMesh) {
   for (let node: Node | null = mesh; node; node = node.parent) {
-    if (node.metadata?.doorId || node.metadata?.doorMotion || node.metadata?.dynamicCameraOccluder) return true;
+    if (node.metadata?.doorId || node.metadata?.doorMotion || node.metadata?.dynamicCameraOccluder || node.metadata?.vehicleId) return true;
   }
   return false;
 }
 
+/** Only immutable imported visuals opt in; camera-relative and animated nodes stay live. */
+export function freezeStaticArchvizVisual(mesh: AbstractMesh) {
+  if (mesh.isDisposed() || mesh.skeleton || mesh.morphTargetManager || isMovingSource(mesh)) return false;
+  for (let node: Node | null = mesh; node; node = node.parent) {
+    if (node.animations.length || (node instanceof TransformNode && node.isWorldMatrixCameraDependent())) return false;
+  }
+  mesh.freezeWorldMatrix();
+  return true;
+}
+
 /** Visual assets augment the original interaction/collision model atomically. */
 export class ArchvizPresentation {
+  surfaceCleanupReport: ReturnType<typeof cleanCoplanarSceneSurfaces> | null = null;
   readonly ready: Promise<void>;
   readonly sources: NativeSource[];
+  private readonly sourcesByName = new Map<string, NativeSource[]>();
   private readonly containers: AssetContainer[] = [];
   private readonly visuals: AbstractMesh[] = [];
   private readonly casters: AbstractMesh[] = [];
@@ -254,6 +267,11 @@ export class ArchvizPresentation {
         cullDuplicatedFaces: !!host.realisticMaterial(mesh)?.backFaceCulling && hasDuplicatedBackFaces(mesh),
       };
     }));
+    for (const source of this.sources) {
+      const group = this.sourcesByName.get(source.mesh.name) ?? [];
+      group.push(source);
+      this.sourcesByName.set(source.mesh.name, group);
+    }
     this.ready = this.load();
   }
 
@@ -339,7 +357,7 @@ export class ArchvizPresentation {
         if (mesh.getTotalVertices() === 0) continue;
         if (container === this.grassContainer) continue;
         const provenance = sourceNode(mesh);
-        const source = provenance ? matchingSource(this.sources, provenance.extras) : null;
+        const source = provenance ? matchingSource(this.sourcesByName.get(provenance.extras.source_name ?? "") ?? [], provenance.extras) : null;
         if (provenance && (
           provenance.extras.source_enabled === false ||
           (!source && provenance.extras.visualization_only !== true)
@@ -352,8 +370,8 @@ export class ArchvizPresentation {
         const sourceMaterial = source ? this.host.realisticMaterial(source.mesh) : null;
         const usesSourceMaterial = bindSourceSolarMaterial(mesh, sourceMaterial) || bindSourceFacadeFrameMaterial(mesh, sourceMaterial);
         if (!usesSourceMaterial && provenance && mesh.material instanceof PBRMaterial) {
-          mesh.material = archvizMaterialForFaces(mesh.material, source?.cullDuplicatedFaces ?? false, this.faceMaterials);
-          mesh.material = warmLivingMaterial(this.host.scene, provenance.extras.source_name ?? "", mesh.material);
+          const material = archvizMaterialForFaces(mesh.material, source?.cullDuplicatedFaces ?? false, this.faceMaterials);
+          mesh.material = warmLivingMaterial(this.host.scene, provenance.extras.source_name ?? "", material);
         }
         registrations.push({ mesh, source, layer: source?.layer ?? "street" });
       }
@@ -366,6 +384,22 @@ export class ArchvizPresentation {
       }
       this.replaced.add(source);
     }
+
+    // Cached Blender assets can contain the same coplanar construction joins
+    // as the source model. Clean each original visual before batching loses
+    // its finish role. Moving members cannot cut themselves or static walls.
+    for (const { mesh, source } of registrations) {
+      mesh.metadata = { ...mesh.metadata, surfaceRoleName: source?.mesh.name ?? mesh.name,
+        ...(source && isMovingSource(source.mesh) ? { dynamicCameraOccluder: true } : {}) };
+    }
+    const hiddenSourceNames = new Set(manifest.appearanceHiddenSourceNames ?? []);
+    const fallbackSources = this.sources.filter(source => !this.replaced.has(source) && !hiddenSourceNames.has(source.mesh.name));
+    this.surfaceCleanupReport = cleanCoplanarSceneSurfaces([
+      ...fallbackSources.map(source => source.mesh), ...registrations.map(item => item.mesh),
+    ], { preserveCollider: (collider, source) => {
+      const sourceEntry = fallbackSources.find(entry => entry.mesh === source);
+      if (sourceEntry) this.host.register(collider, sourceEntry.layer, source.metadata?.entityId);
+    } });
 
     // Hundreds of cabinetry/roof details share a material and an entity. Batch
     // only their static, opaque visual geometry; all original colliders and
@@ -395,6 +429,7 @@ export class ArchvizPresentation {
       rendered.push({ ...group[0], mesh: merged });
     }
 
+    const hasImportedAnimations = this.containers.some(container => container.animationGroups.length > 0);
     for (const { mesh, source, layer } of rendered) {
       mesh.receiveShadows = true;
       mesh.checkCollisions = false;
@@ -413,6 +448,10 @@ export class ArchvizPresentation {
       this.visuals.push(mesh);
       if (source?.castsShadow ?? true) this.casters.push(mesh);
       this.host.register(mesh, layer, original?.entityId);
+      // Geometry, parent transforms and collision repairs have settled. These
+      // known static visuals need no transform/cache walk for each colour,
+      // shadow and depth pass; visibility, selection and culling remain live.
+      if (source && !isMovingSource(source.mesh) && !hasImportedAnimations) freezeStaticArchvizVisual(mesh);
     }
     for (const name of manifest.appearanceHiddenSourceNames ?? []) {
       for (const source of this.sources) {
@@ -420,6 +459,12 @@ export class ArchvizPresentation {
       }
     }
     this.installGrass();
+    // Replaced originals remain enabled for collisions and interaction. Babylon
+    // evaluates their transforms even at visibility=0, so cache immutable house
+    // pieces too. Editable foundations, labels, vehicles and doors stay live.
+    for (const source of this.sources) {
+      if (source.layer === "building") freezeStaticArchvizVisual(source.mesh);
+    }
   }
 
   private installGrass() {
@@ -460,6 +505,7 @@ export class ArchvizPresentation {
       patch.checkCollisions = false;
       patch.metadata = { archviz: true, grass: true };
       patch.setEnabled(true);
+      freezeStaticArchvizVisual(patch);
       this.visuals.push(patch);
       this.host.register(patch, "street");
     }

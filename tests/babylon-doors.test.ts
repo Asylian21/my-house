@@ -15,11 +15,13 @@ import {
   LIFT_SLIDE_MOTION,
   POOL_ACCESS_INVENTORY,
   selectDoorInteractionTarget,
+  sameDoorInteractionPrompt,
   slidingDoorActorDisplacement,
   slidingDoorPathIsClear,
   smootherStep01,
   type DoorMotionKind,
   type DoorActorState,
+  type DoorInteractionSnapshot,
 } from "../lib/babylon-doors";
 
 const actor = (
@@ -33,6 +35,23 @@ const actor = (
 });
 
 describe("animated architectural doors", () => {
+  it("updates the HUD for every visible prompt change without redrawing for probe-only movement", () => {
+    const prompt: DoorInteractionSnapshot = {
+      id: "door", label: "Test door", kind: "HINGED", subject: "DOOR",
+      interactionPoint: { x: 1, z: 2 }, phase: "CLOSED", action: "OPEN", distanceM: 1, blockedMessage: null,
+    };
+    expect(sameDoorInteractionPrompt(prompt, { ...prompt, distanceM: 0.9, interactionPoint: { x: 1.1, z: 2 } })).toBe(true);
+    for (const change of [
+      { id: "next-door" }, { label: "Next label" }, { kind: "SLIDING" }, { subject: "ACCESS_HATCH" },
+      { phase: "OPENING" }, { action: null }, { blockedMessage: "Ustúpte z dráhy dverí" },
+    ] as Partial<DoorInteractionSnapshot>[]) {
+      expect(sameDoorInteractionPrompt(prompt, { ...prompt, ...change })).toBe(false);
+    }
+    expect(sameDoorInteractionPrompt(null, null)).toBe(true);
+    expect(sameDoorInteractionPrompt(prompt, null)).toBe(false);
+    expect(sameDoorInteractionPrompt(null, prompt)).toBe(false);
+  });
+
   it("keeps 16 variant C architectural systems plus appliance and pool access interactions", () => {
     expect(ARCHITECTURAL_DOOR_INVENTORY).toHaveLength(16);
     expect(new Set(ARCHITECTURAL_DOOR_INVENTORY.map(({ id }) => id)).size).toBe(16);
