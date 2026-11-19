@@ -10,7 +10,7 @@ class SWidget;
 class SViewport;
 class ISlateViewport;
 
-/** An aspect-preserving macOS scene target sized by Slate, with explicit fixed 4K capture. */
+/** A full-client macOS scene target sized by Slate, with explicit aspect-preserving fixed 4K capture. */
 UCLASS()
 class UBreziGameViewportClient : public UGameViewportClient
 {

@@ -2,9 +2,28 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 
 namespace BreziDoorSelection
 {
+    // The contract is sorted and has at least two samples. Keep the original
+    // interpolation interval at exact sample boundaries, including both ends.
+    inline std::size_t PoseUpperIndex(const double* Samples, std::size_t Count, double Progress)
+    {
+        if (Count < 2) return 0;
+        return std::lower_bound(Samples + 1, Samples + Count - 1, Progress) - Samples;
+    }
+
+    // Visibility is the expensive part of selection (complex scene traces).
+    // A candidate that cannot improve the visible best never needs those rays.
+    template <typename Visibility>
+    inline bool ImproveVisibleBest(double Score, double& Best, Visibility&& IsVisible)
+    {
+        if (!(Score < Best) || !IsVisible()) return false;
+        Best = Score;
+        return true;
+    }
+
     // Architectural doors keep their web planar selection. Closures stacked
     // at the same XY must respond to where the eye is pointing vertically.
     inline double Score(double DistanceCm, double HorizontalDot, bool bSpatialAim,

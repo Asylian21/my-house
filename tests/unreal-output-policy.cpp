@@ -29,7 +29,8 @@ int main()
     const Pixels UHD{3840, 2160}, Missing{0, 0};
     // Inputs are Slate's already-scaled and endpoint-rounded draw dimensions.
     // Window points, profile percentages, and a second DPI multiplier have no role.
-    for (Pixels Draw : {Pixels{1600, 900}, Pixels{2560, 1440}, Pixels{3024, 1701}, UHD})
+    for (Pixels Draw : {Pixels{1600, 900}, Pixels{2560, 1440}, Pixels{3024, 1890}, Pixels{3440, 1440},
+        Pixels{5120, 1440}, Pixels{1440, 2560}, Pixels{1001, 777}, UHD})
     {
         Check(Matches(Mode::Retina, false, true, Draw, Draw, Draw, Draw), "adaptive accepts actual drawable dimensions, not one fixed 1440p size");
         const Pixels Twice{Draw.X * 2, Draw.Y * 2};
@@ -47,5 +48,16 @@ int main()
     Check(!Matches(Mode::Retina, false, true, Missing, Missing, Missing, Missing), "minimized/zero geometry never accepted");
     Check(!Matches(Mode::Retina, false, true, Pixels{-1, 900}, Before, Before, Before), "invalid rectangle rejected");
     Check(!Matches(Mode::Invalid, false, true, Before, Before, Before, Before), "invalid CLI cannot claim readiness");
+    Check(!FixedAspect(Mode::Retina) && FixedAspect(Mode::FourK), "only explicit 4K output constrains presentation aspect");
+    for (Rect Host : {Rect{0, 0, 3440, 1440}, Rect{-5120, 50, 0, 1490}, Rect{20, 30, 1460, 2590}, Rect{0, 0, 3024, 1890}})
+    {
+        Check(FillsHost(Host, Host), "full viewport covers arbitrary external monitor size and origin");
+        Check(FillsHost(Host, Rect{Host.Left + 1, Host.Top, Host.Right, Host.Bottom - 1}), "one pixel endpoint rounding is allowed");
+        Check(!FillsHost(Host, Rect{Host.Left + 2, Host.Top, Host.Right, Host.Bottom}), "cropped left edge cannot claim full client readiness");
+    }
+    Check(!FillsHost(Rect{0, 0, 3440, 1440}, Rect{440, 0, 3000, 1440}), "old 16:9 ultrawide pillarboxing is rejected");
+    Check(!FillsHost(Rect{0, 0, 3024, 1890}, Rect{0, 94, 3024, 1795}), "old 16:9 laptop letterboxing is rejected");
+    Check(!FillsHost(Rect{0, 0, 3440, 1440}, Rect{-1, 0, 2559, 1440}), "matching target dimensions cannot hide an offset scene");
+    Check(!FillsHost(Rect{0, 0, 0, 0}, Rect{0, 0, 0, 0}), "minimized host cannot be certified");
     std::cout << Checks << " output policy checks passed\n";
 }

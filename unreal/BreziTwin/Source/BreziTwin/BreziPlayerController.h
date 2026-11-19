@@ -5,10 +5,13 @@
 #include "Engine/TimerHandle.h"
 #include "BreziNativeAccessibility.h"
 #include "BreziRenderQualityPolicy.h"
+#include "BreziAdaptiveQualityPolicy.h"
 #include "BreziNavigationPolicy.h"
 #include "BreziPlayerController.generated.h"
 
 class SWidget;
+class FJsonObject;
+class FJsonValue;
 class FReply;
 struct FKeyEvent;
 struct FPointerEvent;
@@ -41,6 +44,7 @@ public:
     void RefreshInterface();
     UBreziDoors* GetDoorSystem() const;
     bool IsGameplayActive() const;
+    TSharedRef<FJsonObject> GetGameplayUIDiagnostics() const;
     // Only the validated, explicitly requested walkthrough harness may arm this.
     // It drives engine inputs without any native pointer capture or Slate focus.
     bool BeginWalkthroughAutomation();
@@ -111,6 +115,7 @@ private:
     void ApplyDisplayPreferences(FBreziDisplayPreferences Preferences);
     void InitializeRenderQuality();
     void RefreshRenderQualityScenePolicy();
+    void TickAdaptiveRenderQuality();
     bool CanChangeRenderQuality() const;
     bool IsRenderQualitySelected(BreziRenderQuality::Profile Profile) const;
     void SelectRenderQuality(BreziRenderQuality::Profile Profile);
@@ -120,6 +125,17 @@ private:
         float PriorScreen, float PriorHistory, bool bSaved);
     TSharedRef<SWidget> BuildRenderQualityChoices();
     TSharedRef<SWidget> BuildControlsMenu();
+    TSharedRef<SWidget> BuildAvatarHeightChoices();
+    void ApplyCustomAvatarHeight();
+    void TickAvatarHeightRegression();
+    bool bAvatarHeightRegressionFinished = false;
+    double AvatarHeightRegressionStartedAt = 0;
+    int32 AvatarHeightRegressionPhase = 0;
+    TArray<TSharedPtr<FJsonValue>> AvatarHeightRegressionSteps;
+    FString AvatarHeightRegressionError;
+    FString AvatarHeightRegressionPreference;
+    FVector AvatarHeightRegressionCenter = FVector::ZeroVector;
+    double AvatarHeightRegressionFeetZ = 0;
     void UpdateViewButtons();
     void SetMenuSection(int32 Section);
     float GetViewDockWidth() const;
@@ -142,6 +158,10 @@ private:
     TArray<TSharedPtr<SWidget>> MenuSectionControls;
     TArray<TSharedPtr<SWidget>> AtmosphereControls;
     TArray<TSharedPtr<SWidget>> InputControls;
+    TArray<TSharedPtr<SWidget>> AvatarHeightControls;
+    TSharedPtr<class SEditableTextBox> AvatarHeightInput;
+    FText AvatarHeightDraft;
+    FText AvatarHeightInputError;
     int32 MenuSection = 0;
     TSharedPtr<SWidget> WalkingModeControl;
     TSharedPtr<class SButton> NavigationFeedback;
@@ -166,10 +186,12 @@ private:
     TSet<FKey> HudMovementKeys;
     TMap<FKey, double> HudPressTimes;
     TMap<FKey, double> HudReleaseTimes;
-    float MouseSensitivity = 1.0f;
+    float MouseSensitivity = 1.2f;
     FDelegateHandle ApplicationDeactivatedHandle;
     FDelegateHandle ApplicationBackgroundHandle;
     BreziRenderQuality::Origin RenderQualityOrigin = BreziRenderQuality::Origin::FreshDefault;
+    BreziRenderQuality::Profile RenderQualityProfile = BreziRenderQuality::Profile::Unknown;
+    BreziAdaptiveQuality::Controller AdaptiveQuality;
     bool bRenderQualityLocked = false;
     bool bRenderQualityApplyFailed = false;
     bool bRenderQualitySaveFailed = false;

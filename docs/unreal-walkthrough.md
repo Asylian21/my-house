@@ -10,6 +10,14 @@ Spustenie cez `npm run unreal:open` vyberá aktuálne overený balík, obraz 1 9
 
 Esc zastaví pohyb a otvorí pauzu s voľným kurzorom. Tlačidlo Pokračovať obnoví chôdzu a zachytenie myši. Strata fokusu aplikácie takisto zastaví pohyb. Pauza obsahuje pohľady na dom, citlivosť myši, obrazové nastavenia a obmedzenie pohybu. Koliesko slúži na približovanie v prehľadovom pohľade.
 
+### Výška postavy
+
+V pauze otvorte **Ovládanie → Výška postavy**. K dispozícii sú **198 cm**, **161 cm** a **Vlastná**. Pri vlastnej výške zadajte 100–230 cm (aj s desatinnou čiarkou) a potvrďte klávesom Enter alebo tlačidlom **Použiť**. Predvolená výška je 198 cm; výber aj posledná vlastná hodnota sa ukladajú na ďalšie spustenie.
+
+Mení sa mierka postavy, výška kolíznej kapsuly aj kamera. Pohľad z očí je modelovaný 11 cm pod temenom, teda 187 cm pri postave 198 cm a 150 cm pri postave 161 cm. Kláves **V** prepína medzi pohľadom na postavu a pohľadom z očí. Zmena pri státí zachová polohu chodidiel; ak by sa vyššia postava nezmestila pod prekážku, zostane pôvodná výška a zobrazí sa vysvetlenie. Prehľadový pohľad a prelet sa pri zmene nastavenia neposúvajú.
+
+Hodnota je osobná preferencia; exportovaná geometria C/B/B ani historický podklad `walking.json` sa nemenia. Diagnostické spustenie môže použiť jednorazové `-BreziAvatarHeight=198` (alebo inú platnú výšku), ktoré preferenciu neprepisuje.
+
 ## Dvere a kolízie
 
 Export ukladá skutočné transformácie mechaník Babylon: otočné krídla, HS portály, sekcie garážovej brány, spotrebiče a poklop bazénovej šachty. `doors.json` spája ich diely so zdrojovou identitou a zatvoreným geometrickým stavom. Natívny import kontroluje všetky väzby aj po uložení a novom načítaní mapy.
@@ -44,3 +52,13 @@ Opakovanie natívneho testu:
 node scripts/unreal/walkthrough-qa.mjs --close-reopen --screenshots
 BREZI_MODEL_OUTPUT=output/unreal/walk-game-20260922 node scripts/unreal/model-refresh-qa.mjs interior --walk
 ```
+
+### 18. 10. 2026 — externý ultrawide monitor a kuchynská parapeta
+
+Bežný adaptívny výstup používa celý obsah okna bez pevného pomeru strán. Obe kamery zachovávajú vertikálny záber referenčného 16:9 objektívu; širší monitor pridáva scénu po stranách. Výslovný 4K záznam zostáva 3840 × 2160. macOS okno neuzamyká pôvodný pomer strán a zmena samostatného renderovacieho cieľa už spätne nevyvoláva ďalšiu zmenu natívneho okna.
+
+Nainštalovaná oprava vychádza z izolovaného `output/unreal/display-sill-repair-20261018-r1`. Na fyzickom Delli U3425WE bolo zaznamenané okno, celý viewport aj skutočný GPU cieľ **3440 × 1440**. Horizontálny záber narástol zo 76,09° na 92,88° pri nezmenených vertikálnych 47,52°. Tri vstupy do fullscreen na Retina displeji, tri na Delli a tri presuny prešli bez nového pádu; ide o rozsah vykonaného testu, nie všeobecnú záruku odstránenia pôvodnej chyby AppKit. Samostatne bola otvorená nainštalovaná `/Applications/Dom.app`, presunutá na Dell, zobrazená na celú obrazovku bez okrajových pásov a overené menu. Pôvodná neupravená snímka je v `qa/installed-dell-fullscreen.png` v uvedenom výstupe.
+
+Parapeta EAST-04 už nemá koplanárne prekrytie s pracovnou doskou. Zdrojový model aj natívne zobrazenie používajú 2 mm spoj; rozmery okna a dosky zostali. Natívny model prešiel uložením a opätovným načítaním, pôvodné podklady zostali zachované. Povrch bol skontrolovaný aj po otočení a posune cez ručné ovládanie; snímky `qa/sill-oblique-2.png` a `qa/sill-oblique-3.png` zostali neupravené.
+
+Pri automatickej prechádzke sa odhalila staršia chyba predchodcu `kitchen-wall-fit-20261018-r1`: mapové väzby dverí majú starý hash oproti `doors.json`. Táto oprava ich nemení; automatická kontrola všetkých dverí a celej trasy preto nie je prijatá. Zostáva samostatným otvoreným bodom. Výkon ani univerzálna stabilita fullscreen nie sú týmto záznamom schválené.

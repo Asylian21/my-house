@@ -171,15 +171,27 @@ export async function prepareWalkthrough(output, closeReopen = false) {
   return { path, fixture, walking, bytes: await readFile(path) };
 }
 
-export async function runWalkthrough(output, closeReopen = false, screenshots = false, presentation = false) {
-  const packagePath = resolve(output, 'model-package.json'), packageBytes = await readFile(packagePath), receipt = JSON.parse(packageBytes);
-  assert.equal(receipt.status, 'current-model-packaged');
+export async function runWalkthrough(output, closeReopen = false, screenshots = false, presentation = false, options = {}) {
+  const visual = options.visual === true;
+  const packagePath = resolve(output, visual ? 'visual-package.json' : 'model-package.json');
+  const packageBytes = await readFile(packagePath), receipt = JSON.parse(packageBytes);
+  let sourceManifestSha256 = receipt.sourceManifestSha256;
+  let verifyVisualTarget = null;
+  if (visual) {
+    const { checkPackage, configuration } = await import('./visual-upgrade.mjs');
+    const config = configuration({ ...process.env, DOM_VISUAL_OUTPUT: output });
+    verifyVisualTarget = () => checkPackage(config);
+    await verifyVisualTarget();
+    const walking = JSON.parse(await readFile(resolve(config.project, 'Content/Data/walking.json')));
+    sourceManifestSha256 = walking.provenance.sceneSha256;
+  } else assert.equal(receipt.status, 'current-model-packaged');
   const prepared = await prepareWalkthrough(output, closeReopen);
-  assert.equal(prepared.fixture.sceneSha256, receipt.sourceManifestSha256);
+  assert.equal(prepared.fixture.sceneSha256, sourceManifestSha256);
   for (const name of ['BreziWalkingTraversal.cpp', 'BreziWalkingTraversal.h', 'BreziDoors.cpp', 'BreziDoors.h', 'BreziPawn.cpp', 'BreziPlayerController.cpp']) {
     const staged = resolve(output, 'Project/BreziTwin/Source/BreziTwin', name);
-    assert.equal(sha(await readFile(staged)), receipt.inputs[staged], `Unpinned packaged QA source: ${name}`);
-    assert.equal(sha(await readFile(resolve(ROOT, 'unreal/BreziTwin/Source/BreziTwin', name))), receipt.inputs[staged], `Changed QA source: ${name}`);
+    const pinned = visual ? sha(await readFile(staged)) : receipt.inputs[staged];
+    assert.equal(sha(await readFile(staged)), pinned, `Unpinned packaged QA source: ${name}`);
+    assert.equal(sha(await readFile(resolve(ROOT, 'unreal/BreziTwin/Source/BreziTwin', name))), pinned, `Changed QA source: ${name}`);
   }
   const before = await verifyPackagedPayload(receipt.appPath, receipt.bundle), launch = await resolveAppLaunch(receipt.appPath, receipt.bundle);
   await requireIdleApp();
@@ -190,8 +202,8 @@ export async function runWalkthrough(output, closeReopen = false, screenshots = 
   const fixturePath = resolve(sandbox, 'fixture.json'); await writeFile(fixturePath, prepared.bytes);
   await writeFile(resolve(evidence, 'fixture.json'), prepared.bytes); await writeFile(resolve(evidence, 'package.json'), packageBytes);
   const args = ['-windowed', '-ResX=1920', '-ResY=1080', `-UserDir=${sandbox}/`, `-abslog=${resolve(sandbox, 'runtime.log')}`,
-    '-BreziOutput=retina', '-BreziRenderProfile=performance', `-BreziWalkthrough=${fixturePath}`, '-BreziTraversalExit', ...(presentation ? ['-BreziPresentationQA'] : []),
-    ...(screenshots ? ['-BreziWalkthroughScreenshots'] : [])];
+    '-BreziOutput=retina', `-BreziRenderProfile=${visual ? 'full' : 'performance'}`, `-BreziWalkthrough=${fixturePath}`, '-BreziTraversalExit', ...(presentation ? ['-BreziPresentationQA'] : []),
+    ...(screenshots ? ['-BreziWalkthroughScreenshots'] : []), ...(options.offscreen ? ['-RenderOffScreen', '-unattended'] : [])];
   const helperHashes = Object.fromEntries(await Promise.all(['walkthrough-qa.mjs', 'walkthrough-contract.mjs'].map(async name => [name, sha(await readFile(resolve(ROOT, 'scripts/unreal', name)))])));
   await save(resolve(evidence, 'invocation.json'), { invocation, output, sandbox, evidence, launch, args, fixtureSha256: sha(prepared.bytes), helperHashes });
   const startedAt = new Date().toISOString(), chunks = [], stdout = [], stderr = [];
@@ -247,6 +259,7 @@ export async function runWalkthrough(output, closeReopen = false, screenshots = 
   } catch (error) { errors.push('Fresh runtime evidence: ' + error.message); }
   try {
     after = await verifyPackagedPayload(receipt.appPath, receipt.bundle); assert.equal(sha(await readFile(packagePath)), sha(packageBytes));
+    if (verifyVisualTarget) await verifyVisualTarget();
     for (const [name, hash] of Object.entries(helperHashes)) assert.equal(sha(await readFile(resolve(ROOT, 'scripts/unreal', name))), hash);
   } catch (error) { errors.push('Post-run package/helper integrity: ' + error.message); }
   const validation = inspectWalkthrough({ fixture: prepared.fixture, runtime, walking: prepared.walking });
@@ -262,7 +275,8 @@ export async function runWalkthrough(output, closeReopen = false, screenshots = 
   validation.errors.push(...errors); if (validation.errors.length) validation.status = 'failed';
   const report = { ...validation, generatedAt: new Date().toISOString(), invocation, evidence, sandbox, outcome, launch, launchValidation,
     payloadBefore: before.status, payloadAfter: after?.status, packageSha256: sha(packageBytes), fixtureSha256: sha(prepared.bytes), helperHashes,
-    sourceManifestSha256: receipt.sourceManifestSha256, runtimeSha256: runtimeBytes ? sha(runtimeBytes) : null,
+    sourceManifestSha256, packageKind: visual ? 'visual-upgrade' : 'model', sourceMapSha256: receipt.sourceMapSha256 ?? null,
+    runtimeSha256: runtimeBytes ? sha(runtimeBytes) : null,
     processLogSha256: sha(processLog), nativeLogSha256: nativeLog ? sha(nativeLog) : null, screenshotValidation, images, presentationRequested: presentation, presentation: p ?? null,
     scope: 'Explicit background standalone QA uses engine-input M/F2/W/Q/E from one initial placement with no OS input capture or Slate focus changes. Physical path and complete architectural region/door coverage. Native room images when requested. Foreground behavior, visual quality, OS keyboard operation and frame-rate acceptance remain separate.' };
   await save(resolve(evidence, 'qa.json'), report);
@@ -274,7 +288,8 @@ export async function runWalkthrough(output, closeReopen = false, screenshots = 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const output = resolve(ROOT, process.env.BREZI_MODEL_OUTPUT ?? 'output/unreal/walk-game-20260922');
   const flags = process.argv.slice(2);
-  assert(new Set(flags).size === flags.length && flags.every(f => ['--prepare', '--close-reopen', '--screenshots', '--presentation'].includes(f)), 'Usage: walkthrough-qa.mjs [--prepare] [--close-reopen] [--screenshots]');
+  assert(new Set(flags).size === flags.length && flags.every(f => ['--prepare', '--close-reopen', '--screenshots', '--presentation', '--visual', '--offscreen'].includes(f)), 'Usage: walkthrough-qa.mjs [--prepare] [--close-reopen] [--screenshots] [--visual] [--offscreen]');
   if (flags.includes('--prepare')) { const result = await prepareWalkthrough(output, flags.includes('--close-reopen')); console.log(JSON.stringify({ path: result.path, counts: result.fixture.counts })); }
-  else await runWalkthrough(output, flags.includes('--close-reopen'), flags.includes('--screenshots'), flags.includes('--presentation'));
+  else await runWalkthrough(output, flags.includes('--close-reopen'), flags.includes('--screenshots'), flags.includes('--presentation'),
+    { visual: flags.includes('--visual'), offscreen: flags.includes('--offscreen') });
 }

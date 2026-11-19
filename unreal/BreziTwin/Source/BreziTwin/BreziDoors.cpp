@@ -147,6 +147,9 @@ bool UBreziDoors::Initialize(UWorld* InWorld)
             || !Vector(*O, TEXT("interactionPointCm"), Door.InteractionPoint)
             || !Number(*O, TEXT("openingSeconds"), Door.OpeningSeconds, .1, 10)
             || !Number(*O, TEXT("closingSeconds"), Door.ClosingSeconds, .1, 10)) return false;
+        Door.SelectionTag = FName(*FString(TEXT("BreziDoorId=") + Door.Id));
+        Door.OpenPrompt = FText::FromString(FString(TEXT("E · Otvoriť ")) + Door.Label);
+        Door.ClosePrompt = FText::FromString(FString(TEXT("E · Zavrieť ")) + Door.Label);
         Ids.Add(Door.Id);
         if (Door.bArchitectural) Architectural.Add(Door.Id);
         const TArray<TSharedPtr<FJsonValue>>* Members = nullptr;
@@ -218,8 +221,7 @@ bool UBreziDoors::GetClosedBounds(const UPrimitiveComponent* Component, FBox& Ou
 
 FTransform UBreziDoors::PoseAt(const FBreziDoorMember& Member, double Progress, double Depression) const
 {
-    int32 Upper = 1;
-    while (Upper < Samples.Num() - 1 && Samples[Upper] < Progress) ++Upper;
+    const int32 Upper = int32(BreziDoorSelection::PoseUpperIndex(Samples.GetData(), Samples.Num(), Progress));
     const int32 Lower = Upper - 1;
     const double Alpha = FMath::Clamp((Progress - Samples[Lower]) / (Samples[Upper] - Samples[Lower]), 0., 1.);
     FTransform Leaf, HandlePose, Result;
@@ -299,29 +301,28 @@ void UBreziDoors::UpdateTarget(APlayerController* Controller)
         if (Distance > MaxDistanceCm || FMath::Abs(Delta.Z) > 220) continue;
         const double Dot = FVector::DotProduct(Forward, Delta.GetSafeNormal2D());
         if (Distance > NearDistanceCm && Dot < MinimumFacingDot) continue;
-        const FName DoorTag(*FString(TEXT("BreziDoorId=") + Door.Id));
-        const auto Visible = [&](const FVector& Point)
-        {
-            FHitResult Hit;
-            return !DoorWorld->LineTraceSingleByChannel(Hit, Eye, Point, ECC_Visibility, Params)
-                || (Hit.GetActor() && Hit.GetActor()->ActorHasTag(DoorTag));
-        };
-        bool bVisible = Visible(Door.InteractionPoint);
-        // HS interaction points lie on the center mullion. From the exterior,
-        // its fixed pane can cover that point while the movable sash is visible.
-        // A second ray into an actual closed leaf keeps both sides usable and
-        // still rejects doors hidden behind room walls.
-        if (!bVisible) for (const auto& Member : Door.Members)
-        {
-            if (Member.bCollision && Visible(Member.ClosedBounds.GetCenter())) { bVisible = true; break; }
-        }
-        if (!bVisible) continue;
         const FVector ViewDirection = ViewRotation.Vector();
         const FVector EyeToTarget = Door.InteractionPoint - Eye;
         const bool bSpatialAim = Door.Subject == TEXT("APPLIANCE_DOOR") || Door.Subject == TEXT("ACCESS_HATCH");
         const double Score = BreziDoorSelection::Score(Distance, Dot, bSpatialAim,
             {ViewDirection.X, ViewDirection.Y, ViewDirection.Z}, {EyeToTarget.X, EyeToTarget.Y, EyeToTarget.Z});
-        if (Score < Best) { Best = Score; Selected = I; }
+        const auto Visible = [&](const FVector& Point)
+        {
+            FHitResult Hit;
+            return !DoorWorld->LineTraceSingleByChannel(Hit, Eye, Point, ECC_Visibility, Params)
+                || (Hit.GetActor() && Hit.GetActor()->ActorHasTag(Door.SelectionTag));
+        };
+        if (BreziDoorSelection::ImproveVisibleBest(Score, Best, [&]
+        {
+            if (Visible(Door.InteractionPoint)) return true;
+            // HS interaction points lie on the center mullion. From the exterior,
+            // its fixed pane can cover that point while the movable sash is visible.
+            // A second ray into an actual closed leaf keeps both sides usable and
+            // still rejects doors hidden behind room walls.
+            for (const auto& Member : Door.Members)
+                if (Member.bCollision && Visible(Member.ClosedBounds.GetCenter())) return true;
+            return false;
+        })) Selected = I;
     }
 }
 
@@ -360,8 +361,12 @@ FText UBreziDoors::GetPrompt() const
 {
     if (!bReady || !Doors.IsValidIndex(Selected)) return FText::GetEmpty();
     const auto& Door = Doors[Selected];
-    if (Door.BlockedUntil > Clock) return FText::FromString(TEXT("Ustúpte z dráhy dverí · E zmeniť smer"));
-    return FText::FromString(FString(TEXT("E · ")) + (Door.TargetProgress < .5 ? TEXT("Otvoriť ") : TEXT("Zavrieť ")) + Door.Label);
+    if (Door.BlockedUntil > Clock)
+    {
+        static const FText BlockedPrompt = FText::FromString(TEXT("Ustúpte z dráhy dverí · E zmeniť smer"));
+        return BlockedPrompt;
+    }
+    return Door.TargetProgress < .5 ? Door.OpenPrompt : Door.ClosePrompt;
 }
 
 TSharedPtr<FJsonObject> UBreziDoors::GetDiagnostics() const

@@ -22,6 +22,7 @@
 #include "Mac/CocoaThread.h"
 #if WITH_ACCESSIBILITY
 #include "GenericPlatform/Accessibility/GenericAccessibleInterfaces.h"
+#include "Mac/Accessibility/CocoaAccessibilityView.h"
 #include "Mac/Accessibility/MacAccessibilityManager.h"
 #include "Mac/Accessibility/MacAccessibilityElement.h"
 #include "Widgets/Accessibility/SlateAccessibleWidgetCache.h"
@@ -128,8 +129,23 @@ namespace
         if (!Handler->IsActive()) return true;
         const TSharedPtr<IAccessibleWidget> AccessibleWindow = Handler->GetAccessibleWindow(Window->GetNativeWindow().ToSharedRef());
         if (!AccessibleWindow.IsValid()) return true;
-        TSharedPtr<IAccessibleWidget> Target = FSlateAccessibleWidgetCache::GetAccessibleWidgetChecked(Focused);
-        if (!Target.IsValid() || Target->IsHidden() || !Target->IsEnabled() || !Target->SupportsFocus()) Target = AccessibleWindow;
+        TSharedPtr<IAccessibleWidget> Target;
+        TSharedPtr<SWidget> FocusCandidate = Focused;
+        // Composite controls keep keyboard focus on an inner widget while their
+        // outer control owns AX. Preserve that accessible control before using
+        // the window fallback; bound traversal even for a malformed parent chain.
+        for (int32 Depth = 0; Depth < 64 && FocusCandidate.IsValid(); ++Depth)
+        {
+            TSharedPtr<IAccessibleWidget> Candidate = FSlateAccessibleWidgetCache::GetAccessibleWidgetChecked(FocusCandidate);
+            if (Candidate.IsValid() && !Candidate->IsHidden() && Candidate->IsEnabled() && Candidate->SupportsFocus()
+                && Slate.FindWidgetWindow(FocusCandidate.ToSharedRef()) == Window)
+            {
+                Target = Candidate;
+                break;
+            }
+            FocusCandidate = FocusCandidate->GetParentWidget();
+        }
+        if (!Target.IsValid()) Target = AccessibleWindow;
         const AccessibleWidgetId TargetId = Target->GetId();
         const AccessibleWidgetId WindowId = AccessibleWindow->GetId();
         if (TargetId == IAccessibleWidget::InvalidAccessibleWidgetId) return true;
@@ -138,14 +154,44 @@ namespace
         __block bool bComplete = false;
         MainThreadCall(^{
             if (NativeWidgetShuttingDown.load() || Revision != NativeFocusRevision.load()) return;
-            // This bridge updates accessibility only in this app's active game
-            // window. It never makes the app/window key or calls SetUserFocus.
-            if (![NSApp isActive] || [NSApp keyWindow] != (NSWindow*)NativeWindow)
-            { bComplete = true; return; }
             FMacAccessibilityManager* Manager = [FMacAccessibilityManager AccessibilityManager];
             // Never create a native cache entry from a focus callback. These
             // lookups cannot enqueue stale initialization after widget teardown.
-            if (![Manager AccessibilityElementExists:TargetId] || ![Manager AccessibilityElementExists:WindowId]) return;
+            if (![Manager AccessibilityElementExists:WindowId]) return;
+            FMacAccessibilityElement* WindowElement = [Manager GetAccessibilityElement:WindowId];
+            if (WindowElement == nil || WindowElement.Id != WindowId || WindowElement.accessibilityRole.length == 0
+                || WindowElement.OwningWindowId != WindowId) return;
+            NSWindow* RegisteredWindow = nil;
+            for (NSWindow* Candidate in [NSApp windows])
+            {
+                if ((void*)Candidate == NativeWindow && [Candidate isKindOfClass:[NSWindow class]])
+                { RegisteredWindow = Candidate; break; }
+            }
+            if (RegisteredWindow == nil) return;
+            NSView* ContentView = [RegisteredWindow contentView];
+            const Class AccessibilityViewClass = NSClassFromString(@"FCocoaAccessibilityView");
+            if (AccessibilityViewClass == Nil || ![ContentView isKindOfClass:AccessibilityViewClass]) return;
+            FCocoaAccessibilityView* AccessibilityView = (FCocoaAccessibilityView*)ContentView;
+            if ([AccessibilityView window] != RegisteredWindow || AccessibilityView.AccessibleWindow != WindowElement) return;
+            // UE assigns AXParent on the old AccessibleWindow before installing
+            // the new wrapper. Its first attachment therefore leaves no native
+            // ancestor. Repair only the wrapper actually installed in this live
+            // content view, after its Main-thread identity and lifetime checks.
+            const bool bRepairParent = WindowElement.accessibilityParent != AccessibilityView;
+            if (bRepairParent) WindowElement.accessibilityParent = AccessibilityView;
+            if (WindowElement.accessibilityParent != AccessibilityView) return;
+            if (bRepairParent)
+                UE_LOG(LogTemp, Display, TEXT("BreziAXParent: windowId=%d registeredNativeWindow=1 installedContentViewWrapper=1 parentReadback=1"), WindowId);
+            // The initializer binds AXWindow directly to the registered NSWindow;
+            // retain this narrow fallback for a still self-referencing wrapper.
+            if (WindowElement.accessibilityWindow == WindowElement)
+                WindowElement.accessibilityWindow = RegisteredWindow;
+            // The cached window relation must be valid in the background too.
+            // Focus forwarding still belongs only to this app's active game
+            // window. It never makes the app/window key or calls SetUserFocus.
+            if (![NSApp isActive] || [NSApp keyWindow] != RegisteredWindow)
+            { bComplete = true; return; }
+            if (![Manager AccessibilityElementExists:TargetId]) return;
             FMacAccessibilityElement* Element = [Manager GetAccessibilityElement:TargetId];
             if (Element == nil || Element.accessibilityRole.length == 0
                 || (TargetId != WindowId && Element.OwningWindowId != WindowId)) return;

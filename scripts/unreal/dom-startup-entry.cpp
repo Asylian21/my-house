@@ -1,5 +1,5 @@
 // Dom's app-owned LC_MAIN entry. The accepted scene and installed engine are unchanged.
-// Finder receives the accepted exterior viewer defaults; explicit CLI/QA arguments
+// Finder starts a walking tour in the living room; explicit CLI/QA arguments
 // retain their full semantics, including capture size and camera ownership.
 #if defined(__APPLE__) && (defined(BREZI_STARTUP_ENTRY_FIXTURE) || (defined(UE_GAME) && UE_GAME))
 #include <errno.h>
@@ -16,7 +16,7 @@ extern "C" int BreziEngineMain(int argc, char** argv) __asm("_main");
 namespace {
 constexpr int MaxArguments = 4096;
 constexpr const char* DomDefaults[] = {"-windowed", "-ResX=1920", "-ResY=1080", "-BreziOutput=retina",
-    "-BreziRenderProfile=full", "-BreziView=exterior-neighborhood-ground-r38"};
+    "-BreziView=interior", "-BreziGameplay"};
 constexpr int DomDefaultCount = sizeof(DomDefaults) / sizeof(DomDefaults[0]);
 int Fail(const char* message)
 {
@@ -80,7 +80,7 @@ extern "C" __attribute__((visibility("default"), used)) int BreziMain(int argc, 
     if (addDomDefaults)
     {
         for (const char* argument : DomDefaults) forwarded[destination++] = (char*)argument;
-        fprintf(stderr, "DomStartupDefaults: pid=%d camera=exterior-neighborhood-ground-r38 profile=full output=retina\n", (int)getpid());
+        fprintf(stderr, "DomStartupDefaults: pid=%d camera=interior navigation=walking profile=saved-or-automatic output=retina\n", (int)getpid());
     }
     for (int index = 1; index < argc; ++index) forwarded[destination++] = argv[index];
     fprintf(stderr, "BreziStartupEntry: pid=%d phase=self-exec forcedFlags=-LLM,-DetectHitchesWithLLM\n", (int)getpid());

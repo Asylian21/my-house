@@ -19,9 +19,9 @@ const exec = promisify(execFile), sha = bytes => createHash('sha256').update(byt
 const need = (ok, why) => { if (!ok) throw Error(why); };
 const save = async (file, value) => writeFile(file, JSON.stringify(value, null, 2) + '\n');
 const launchArgs = ['-windowed', '-ResX=1920', '-ResY=1080', '-BreziOutput=retina',
-  '-BreziRenderProfile=full', '-BreziView=exterior-neighborhood-ground-r38'];
+  '-BreziView=interior', '-BreziGameplay'];
 const renderSourceFiles = ['BreziRenderQualityPolicy.h', 'BreziRenderQuality.cpp',
-  'BreziPlayerController.h', 'BreziPlayerController.cpp'];
+  'BreziPlayerController.h', 'BreziPlayerController.cpp', 'BreziPawn.h'];
 
 async function inventory(directory) {
   const hashes = {};
@@ -136,8 +136,8 @@ async function buildDomEntry() {
     renderSourceHashes['BreziTwin/' + name] = sha(bytes);
   }
   await save(resolve(output, 'dom-entry-source.json'), { schemaVersion: 1,
-    status: 'isolated-dom-viewer-startup-defaults', source, originalSha256: sha(before), domEntrySha256: sha(domEntry),
-    launchArgs, renderSourceHashes, policy: 'Viewer defaults only with no explicit arguments except LLM/hitch and macOS psn tokens; explicit CLI/QA is preserved.',
+    status: 'isolated-dom-walking-startup-defaults', source, originalSha256: sha(before), domEntrySha256: sha(domEntry),
+    launchArgs, renderSourceHashes, policy: 'Living-room walking defaults only with no explicit arguments except LLM/hitch and macOS psn tokens; explicit CLI/QA is preserved.',
     scope: 'App-owned startup entry and maintained render policy/UI replaced in isolated clone; accepted project and cloned Config/Content unchanged.' });
   await save(resolve(output, 'profile.json'), { gameConfiguration: 'Shipping' });
   const descriptor = resolve(project, 'BreziTwin.uproject');

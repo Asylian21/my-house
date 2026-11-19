@@ -5,6 +5,7 @@
 #include "BreziWalkingContract.h"
 #include "BreziViewTransitionPolicy.h"
 #include "BreziFlightPolicy.h"
+#include "BreziAvatarHeightPolicy.h"
 #include "BreziPawn.generated.h"
 
 class UCameraComponent;
@@ -47,6 +48,12 @@ public:
     void Zoom(float Direction);
     void ZoomCamera(float SignedSteps);
     void TogglePersonCamera();
+    bool SetAvatarHeight(BreziAvatarHeight::Mode Mode, double CustomCm, bool bSave = true);
+    BreziAvatarHeight::Mode GetAvatarHeightMode() const { return AvatarHeightMode; }
+    double GetAvatarHeightCm() const { return BreziAvatarHeight::Resolve(AvatarHeightMode, CustomAvatarHeightCm).BodyHeightCm; }
+    double GetCustomAvatarHeightCm() const { return CustomAvatarHeightCm; }
+    double GetAvatarEyeHeightCm() const { return WalkingContract.EyeHeightCm; }
+    const FText& GetAvatarHeightMessage() const { return AvatarHeightMessage; }
     void RecenterCamera();
     void TurnFromScreen(float DeltaDegrees);
     bool IsThirdPersonCamera() const { return bThirdPersonPreferred; }
@@ -85,6 +92,9 @@ private:
     void LookHorizontal(float Value) { LookInput.X = bMouseLookEnabled ? Value : 0; }
     void LookVertical(float Value) { LookInput.Y = bMouseLookEnabled ? Value : 0; }
     void InitializeAvatar();
+    void LoadAvatarHeight();
+    void ResizeAvatarMesh();
+    bool SaveAvatarHeight();
     void UpdateAvatarCamera(float DeltaSeconds);
     void InterruptTransition();
     bool IsPresetPathObstructed(const FVector& Start, const FVector& End);
@@ -118,6 +128,9 @@ private:
     double AvatarOpacity = 1;
     double AvatarFacingYaw = 0;
     double AvatarFloorOffsetCm = 0;
+    BreziAvatarHeight::Mode AvatarHeightMode = BreziAvatarHeight::Mode::Tall198;
+    double CustomAvatarHeightCm = BreziAvatarHeight::DefaultCustomHeightCm;
+    FText AvatarHeightMessage;
     int64 BoomSamples = 0;
     int64 BoomOccludedSamples = 0;
     int64 AvatarAnimatedSamples = 0;
@@ -134,7 +147,7 @@ private:
     float RightInput = 0;
     float UpInput = 0;
     BreziFlight::Bounds FlightBounds;
-    float LookSensitivity = 1.0f;
+    float LookSensitivity = 1.2f;
     FVector2D LookInput = FVector2D::ZeroVector;
     EBreziCameraMode CameraMode = EBreziCameraMode::Orbit;
     bool bNavigating = false;

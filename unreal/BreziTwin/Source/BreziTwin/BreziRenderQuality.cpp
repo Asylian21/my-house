@@ -3,6 +3,8 @@
 #include "BreziDoubleGlassActor.h"
 #include "BreziExteriorLighting.h"
 #include "BreziVegetationPatch.h"
+#include "BreziPawn.h"
+#include "CoreGlobals.h"
 #include "Components/RectLightComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/RectLight.h"
@@ -14,6 +16,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "RenderUtils.h"
+#include "RenderTimer.h"
 #include "RHI.h"
 #include "SceneView.h"
 #include "SceneViewExtension.h"
@@ -85,6 +88,9 @@ bool FBreziRenderQualityPersistenceTest::RunTest(const FString&)
     Write(TEXT("[Brezi.RenderQuality]\nProfileV1=full\n"));
     TestTrue(TEXT("Appended Full profile restores from the existing schema"), Verify(TEXT("full")));
     TestFalse(TEXT("Full disk preference cannot pretend to restore Cinematic"), Verify(TEXT("cinematic")));
+    Write(TEXT("[Brezi.RenderQuality]\nProfileV1=automatic\n"));
+    TestTrue(TEXT("Automatic restores from the existing schema"), Verify(TEXT("automatic")));
+    TestFalse(TEXT("Automatic is distinct from a deliberate fixed Full choice"), Verify(TEXT("full")));
     Write(TEXT("[Brezi.RenderQuality]\n!ProfileV1=ClearArray\n"));
     TestFalse(TEXT("Delta removal command is not an omitted default"), Verify(TEXT("performance")));
     Write(TEXT(""));
@@ -146,7 +152,9 @@ template<typename Visitor> void VisitSettings(Profile Value, Visitor&& Visit)
     Visit(TEXT("r.ScreenPercentage.MaxResolution"), float(S.RenderLines));
     Visit(TEXT("r.Brezi.OutputLines"), float(S.OutputLines));
     Visit(TEXT("r.Lumen.Reflections.DownsampleFactor"), float(S.ReflectionDownsample));
+    Visit(TEXT("r.Lumen.Reflections.MaxRoughnessToTraceClamp"), MaxReflectionRoughnessClamp(Value));
     Visit(TEXT("r.Shadow.Virtual.ResolutionLodBiasLocal"), S.LocalShadowLodBias);
+    Visit(TEXT("r.Lumen.ScreenProbeGather.RadianceCache.NumProbesToTraceBudget"), float(S.RadianceProbeBudget));
     Visit(TEXT("r.Brezi.Lumen.FinalGatherQuality"), S.FinalGather);
     Visit(TEXT("r.Brezi.Lumen.ReflectionQuality"), S.ReflectionQuality);
     Visit(TEXT("r.Brezi.Lumen.SceneLightingQuality"), S.SceneLighting);
@@ -163,6 +171,15 @@ bool Writable(const IConsoleVariable* Variable)
 {
     return Variable && (Variable->GetFlags() & (ECVF_ReadOnly | ECVF_Unregistered)) == 0
         && (Variable->GetFlags() & ECVF_SetByMask) <= UserPriority;
+}
+
+float AdaptiveSetting(const TCHAR* Name, float Expected, const BreziAdaptiveQuality::Controller& Adaptive)
+{
+    if (FCString::Strcmp(Name, TEXT("r.ScreenPercentage")) == 0) return Adaptive.Screen;
+    if (FCString::Strcmp(Name, TEXT("r.ScreenPercentage.MaxResolution")) == 0)
+        return BreziAdaptiveQuality::RenderLines(Adaptive.Screen);
+    if (FCString::Strcmp(Name, TEXT("r.Brezi.OutputLines")) == 0) return Adaptive.OutputLines;
+    return Expected;
 }
 
 class FRenderQualityView final : public FWorldSceneViewExtension
@@ -201,11 +218,11 @@ const TCHAR* ProfileName(Profile Value)
 {
     return Value == Profile::Native ? TEXT("native") : Value == Profile::Balanced ? TEXT("balanced")
         : Value == Profile::Performance ? TEXT("performance") : Value == Profile::Cinematic ? TEXT("cinematic")
-        : Value == Profile::RealtimeFull ? TEXT("full") : TEXT("unknown");
+        : Value == Profile::RealtimeFull ? TEXT("full") : Value == Profile::Automatic ? TEXT("automatic") : TEXT("unknown");
 }
 Profile ParseProfile(const FString& Value)
 {
-    for (Profile Item : {Profile::Native, Profile::Balanced, Profile::Performance, Profile::Cinematic, Profile::RealtimeFull})
+    for (Profile Item : {Profile::Native, Profile::Balanced, Profile::Performance, Profile::Cinematic, Profile::RealtimeFull, Profile::Automatic})
         if (Value == ProfileName(Item)) return Item;
     return Profile::Unknown;
 }
@@ -286,16 +303,20 @@ bool ABreziPlayerController::CanChangeRenderQuality() const
 
 bool ABreziPlayerController::IsRenderQualitySelected(BreziRenderQuality::Profile Value) const
 {
+    const bool bAutomatic = Value == Profile::Automatic;
+    if (RenderQualityOrigin == Origin::External || (bAutomatic && RenderQualityProfile != Value)
+        || (!bAutomatic && RenderQualityProfile == Profile::Automatic)) return false;
     const auto* AA = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod"));
     const auto* Dynamic = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DynamicRes.OperationMode"));
     const auto* Secondary = IConsoleManager::Get().FindConsoleVariable(TEXT("r.SecondaryScreenPercentage.GameViewport"));
     if (!BreziRenderQuality::IsValid(Value) || !AA || !Dynamic || !Secondary
         || !BreziRenderQuality::CompatiblePipeline(AA->GetInt(), Dynamic->GetInt(), Secondary->GetFloat())) return false;
     bool bMatches = true;
-    VisitSettings(Value, [&bMatches](const TCHAR* Name, float Expected)
+    VisitSettings(Value, [this, bAutomatic, &bMatches](const TCHAR* Name, float Expected)
     {
+        if (bAutomatic) Expected = AdaptiveSetting(Name, Expected, AdaptiveQuality);
         const IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(Name);
-        bMatches &= Variable && FMath::IsNearlyEqual(Variable->GetFloat(), Expected);
+        bMatches &= Variable && FMath::IsNearlyEqual(Variable->GetFloat(), Expected) && (!bAutomatic || Writable(Variable));
     });
     return bMatches;
 }
@@ -303,13 +324,18 @@ bool ABreziPlayerController::IsRenderQualitySelected(BreziRenderQuality::Profile
 bool ABreziPlayerController::ApplyRenderQuality(BreziRenderQuality::Profile Value, bool bDeliberateSelection)
 {
     if (!BreziRenderQuality::IsValid(Value) || !CanChangeRenderQuality()) return false;
+    const bool bKeepAdaptedSampling = Value == Profile::Automatic && IsRenderQualitySelected(Value);
+    if (RenderQualityOrigin == Origin::External) RenderQualityOrigin = Origin::UserSelection;
+    RenderQualityProfile = Value;
+    if (!bKeepAdaptedSampling) AdaptiveQuality.Reset(FPlatformTime::Seconds());
     IConsoleVariable* Screen = ScreenVariable();
     IConsoleVariable* History = HistoryVariable();
     const float PriorScreen = Screen->GetFloat(), PriorHistory = History->GetFloat();
     // User override is stronger than project/device defaults and weaker than CLI/console.
     // Do not use SetByCode/Console or rewrite priority bits to defeat an external override.
-    VisitSettings(Value, [](const TCHAR* Name, float Expected)
+    VisitSettings(Value, [this, Value](const TCHAR* Name, float Expected)
     {
+        if (Value == Profile::Automatic) Expected = AdaptiveSetting(Name, Expected, AdaptiveQuality);
         IConsoleManager::Get().FindConsoleVariable(Name)->Set(Expected, UserPriority);
     });
     // Hardware tracing is a capability preference. A stronger explicit CLI/console
@@ -350,6 +376,37 @@ bool ABreziPlayerController::ApplyRenderQuality(BreziRenderQuality::Profile Valu
     return !bRenderQualityApplyFailed;
 }
 
+void ABreziPlayerController::TickAdaptiveRenderQuality()
+{
+    if (RenderQualityProfile != Profile::Automatic) return;
+    // Stronger console/CLI ownership and external recipe edits stop adaptation.
+    // Named Automatic diagnostics may observe it, while fixed QA recipes remain fixed.
+    if (!IsRenderQualitySelected(Profile::Automatic))
+    {
+        RenderQualityProfile = Profile::Unknown;
+        RenderQualityOrigin = Origin::External;
+        return;
+    }
+    const UBreziGameViewportClient* Presentation = GEngine ? Cast<UBreziGameViewportClient>(GEngine->GameViewport) : nullptr;
+    const bool bNamedDiagnostic = RenderQualityOrigin == Origin::NamedDiagnostic;
+    const IConsoleVariable* FrameLimit = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"));
+    const bool bEligible = HasForegroundWindow() && (!bControlsOpen || bNamedDiagnostic)
+        && !InitialTour.IsPending() && !bTimeOfDayTransitioning && !IsAsyncLoading()
+        && (!FrameLimit || FrameLimit->GetFloat() <= 0 || FrameLimit->GetFloat() >= 30)
+        && TwinPawn() && TwinPawn()->HasViewpoints()
+        && (!Presentation || GIsEditor || Presentation->IsPresentationReadyForCurrentOutput());
+    const float Prior = ScreenVariable()->GetFloat();
+    if (!AdaptiveQuality.Observe(FPlatformTime::Seconds(), bEligible, FPlatformTime::ToMilliseconds(GGameThreadTime))) return;
+    ScreenVariable()->Set(float(AdaptiveQuality.Screen), UserPriority);
+    IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage.MaxResolution"))->Set(
+        BreziAdaptiveQuality::RenderLines(AdaptiveQuality.Screen), UserPriority);
+    IConsoleManager::Get().FindConsoleVariable(TEXT("r.Brezi.OutputLines"))->Set(AdaptiveQuality.OutputLines, UserPriority);
+    if (AdaptiveQuality.Changes <= 24)
+        UE_LOG(LogTemp, Display, TEXT("BreziAutomaticQuality: change=%d screenBefore=%.0f screen=%d renderLines=%d outputLines=%d smoothedFrameMs=%.3f gameThreadMs=%.3f cpuLimited=%d targetFps=30"),
+            AdaptiveQuality.Changes, Prior, AdaptiveQuality.Screen, BreziAdaptiveQuality::RenderLines(AdaptiveQuality.Screen),
+            AdaptiveQuality.OutputLines, AdaptiveQuality.SmoothedMs, AdaptiveQuality.GameThreadMs, AdaptiveQuality.CpuLimited);
+}
+
 void ABreziPlayerController::SelectRenderQuality(BreziRenderQuality::Profile Value)
 {
     if (ApplyRenderQuality(Value, true)) return;
@@ -360,12 +417,17 @@ void ABreziPlayerController::SelectRenderQuality(BreziRenderQuality::Profile Val
 
 FText ABreziPlayerController::RenderQualityStatus() const
 {
+    if (RenderQualityOrigin == Origin::External) return LOCTEXT("QualityCustom", "Vlastné nastavenia obrazu.");
     if (RenderQualityOrigin == Origin::NamedDiagnostic) return LOCTEXT("QualityNamedDiagnostic", "Overovací beh používa pomenovaný profil.");
     if (RenderQualityOrigin == Origin::Diagnostic) return LOCTEXT("QualityDiagnostic", "Profil riadia overovacie parametre.");
     if (RenderQualityOrigin == Origin::InvalidCommandLine) return LOCTEXT("QualityInvalid", "Neplatný profil pri spustení.");
     if (bRenderQualityLocked || !CanChangeRenderQuality()) return LOCTEXT("QualityExternal", "Profil riadia parametre spustenia alebo konzola.");
     if (bRenderQualityApplyFailed) return LOCTEXT("QualityApplyFailed", "Profil sa nepodarilo použiť.");
     if (bRenderQualitySaveFailed) return LOCTEXT("QualitySaveFailed", "Voľba platí teraz; uloženie sa nepodarilo.");
+    if (RenderQualityProfile != Profile::Unknown && !IsRenderQualitySelected(RenderQualityProfile))
+        return LOCTEXT("QualityCustom", "Vlastné nastavenia obrazu.");
+    if (IsRenderQualitySelected(Profile::Automatic))
+        return LOCTEXT("QualityAutomaticStatus", "Kvalita sa priebežne prispôsobuje výkonu. Celý model zostáva zobrazený.");
     const UBreziGameViewportClient* Presentation = GEngine ? Cast<UBreziGameViewportClient>(GEngine->GameViewport) : nullptr;
     if (Presentation && !Presentation->IsOutputSelectionValid())
         return LOCTEXT("QualityInvalidOutput", "Neplatné rozlíšenie pri spustení.");

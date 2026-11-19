@@ -1,6 +1,7 @@
 #include "BreziAXInitializer.h"
 #include "BuildSettings.h"
 #include "Dom/JsonObject.h"
+#include "GenericPlatform/GenericWindow.h"
 #include "HAL/FileManager.h"
 #include "Mac/CocoaThread.h"
 #include "Mac/MacApplication.h"
@@ -26,6 +27,7 @@ namespace
     // logging, engine singletons, allocators or Cocoa dispatch queues in +load.
     std::atomic<bool> Stopping{false};
     std::atomic<uint64> Queued{0}, Applied{0}, MissingWidget{0}, MissingCache{0}, StaleGeneration{0}, ShutdownDrops{0}, Outstanding{0};
+    std::atomic<uint64> NativeWindowBindings{0}, NativeWindowBindingMisses{0};
     uint64 NextGeneration = 0; // Main thread only.
     char GenerationKey;
     IMP OriginalInitializer = nullptr;
@@ -47,6 +49,7 @@ namespace
         FVariant Value;
         AccessibleWidgetId Parent = IAccessibleWidget::InvalidAccessibleWidgetId;
         AccessibleWidgetId Window = IAccessibleWidget::InvalidAccessibleWidgetId;
+        void* NativeWindow = nullptr;
         EAccessibleWidgetType Type = EAccessibleWidgetType::Unknown;
         bool bReadOnly = false;
         bool bPassword = false;
@@ -164,12 +167,29 @@ namespace
     self.ParentId = Values.Parent;
     self.OwningWindowId = Values.Window;
     FMacAccessibilityManager* Manager = [FMacAccessibilityManager AccessibilityManager];
-    // The receiver is already generation-checked. Preserve UE's ancestor lookup
+    // The receiver is already generation-checked. Preserve UE's parent lookup
     // semantics; any newly required ancestor uses this same safe initializer.
     if (Values.Parent != IAccessibleWidget::InvalidAccessibleWidgetId)
         self.accessibilityParent = [Manager GetAccessibilityElement:Values.Parent];
     if (Values.Window != IAccessibleWidget::InvalidAccessibleWidgetId)
-        self.accessibilityWindow = [Manager GetAccessibilityElement:Values.Window];
+    {
+        // AXWindow must resolve directly to the registered native window rather
+        // than a Slate wrapper. The GT value is only an identity token: never
+        // message or dereference it after crossing threads. Match live Main-
+        // thread objects first; a window closed meanwhile safely resolves nil.
+        NSWindow* ActualWindow = nil;
+        for (NSWindow* Window in [NSApp windows])
+        {
+            if ((void*)Window == Values.NativeWindow && [Window isKindOfClass:[NSWindow class]])
+            {
+                ActualWindow = Window;
+                break;
+            }
+        }
+        self.accessibilityWindow = ActualWindow;
+        if (ActualWindow != nil && self.accessibilityWindow == ActualWindow) ++NativeWindowBindings;
+        else ++NativeWindowBindingMisses;
+    }
     self.accessibilitySubrole = nil;
     NSAccessibilityRole Role = NSAccessibilityUnknownRole;
     switch (Values.Type)
@@ -249,7 +269,15 @@ namespace
                 const TSharedPtr<IAccessibleWidget> Parent = Widget->GetParent();
                 const TSharedPtr<IAccessibleWidget> Window = Widget->GetWindow();
                 if (Parent.IsValid()) Values.Parent = Parent->GetId();
-                if (Window.IsValid()) Values.Window = Window->GetId();
+                if (Window.IsValid())
+                {
+                    Values.Window = Window->GetId();
+                    if (IAccessibleWindow* AccessibleWindow = Window->AsWindow())
+                    {
+                        const TSharedPtr<FGenericWindow> NativeWindow = AccessibleWindow->GetNativeWindow();
+                        if (NativeWindow.IsValid()) Values.NativeWindow = NativeWindow->GetOSWindowHandle();
+                    }
+                }
                 Values.Type = Widget->GetWidgetType();
             } // All Slate widget shared pointers die on GT before the next block.
             MainThreadCall(^{
@@ -357,6 +385,9 @@ void BreziAXInitializer::WriteReceipt(const char* Phase)
     Receipt->SetNumberField(TEXT("staleGenerationDrops"), StaleGeneration.load());
     Receipt->SetNumberField(TEXT("shutdownDrops"), ShutdownDrops.load());
     Receipt->SetNumberField(TEXT("outstanding"), Outstanding.load());
+    Receipt->SetNumberField(TEXT("nativeWindowBindings"), NativeWindowBindings.load());
+    Receipt->SetNumberField(TEXT("nativeWindowBindingMisses"), NativeWindowBindingMisses.load());
+    Receipt->SetStringField(TEXT("nativeWindowBindingPolicy"), TEXT("registered-NSWindow-pointer-identity-class-and-AXWindow-property-readback"));
     Receipt->SetBoolField(TEXT("stressRequested"), bStressRequested);
     Receipt->SetBoolField(TEXT("stressFinished"), bStressFinished);
     Receipt->SetBoolField(TEXT("stressPassed"), bStressPassed);

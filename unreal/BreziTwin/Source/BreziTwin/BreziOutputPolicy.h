@@ -18,6 +18,19 @@ constexpr Decision Select(bool Named, Mode Requested, bool Capture4K, bool Captu
 struct Pixels { int X; int Y; };
 constexpr bool Positive(Pixels P) { return P.X > 0 && P.Y > 0; }
 constexpr bool Equal(Pixels A, Pixels B) { return A.X == B.X && A.Y == B.Y; }
+constexpr bool FixedAspect(Mode Output) { return Output == Mode::FourK; }
+// Rounded absolute Slate endpoints, in the same space for host and scene.
+// Adaptive readiness must include the whole host, not only an internally
+// consistent but letterboxed child target.
+struct Rect { int Left; int Top; int Right; int Bottom; };
+constexpr bool Near(int A, int B, int Tolerance = 1) { return A >= B - Tolerance && A <= B + Tolerance; }
+constexpr bool FillsHost(Rect Host, Rect Scene)
+{
+    return Host.Right > Host.Left && Host.Bottom > Host.Top
+        && Scene.Right > Scene.Left && Scene.Bottom > Scene.Top
+        && Near(Host.Left, Scene.Left) && Near(Host.Top, Scene.Top)
+        && Near(Host.Right, Scene.Right) && Near(Host.Bottom, Scene.Bottom);
+}
 constexpr bool Matches(Mode Output, bool Fixed, bool GeometryValid, Pixels Drawable, Pixels Viewport, Pixels Target, Pixels Rhi)
 {
     if (Output == Mode::Invalid || !GeometryValid || !Positive(Drawable)) return false;

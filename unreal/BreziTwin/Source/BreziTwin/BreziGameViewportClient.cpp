@@ -84,6 +84,14 @@ FIntPoint DrawablePixels(const FGeometry& Geometry)
     return FIntPoint(FMath::RoundToInt(BottomRight.X) - FMath::RoundToInt(TopLeft.X),
         FMath::RoundToInt(BottomRight.Y) - FMath::RoundToInt(TopLeft.Y));
 }
+BreziOutput::Rect DrawableRect(const FGeometry& Geometry)
+{
+    const FVector2D TopLeft = Geometry.GetAbsolutePosition();
+    const FIntPoint Size = DrawablePixels(Geometry);
+    if (Size.X <= 0 || Size.Y <= 0) return {0, 0, 0, 0};
+    const int32 Left = FMath::RoundToInt(TopLeft.X), Top = FMath::RoundToInt(TopLeft.Y);
+    return {Left, Top, Left + Size.X, Top + Size.Y};
+}
 BreziOutput::Pixels Pixels(FIntPoint Value) { return {Value.X, Value.Y}; }
 FIntPoint TexturePixels(const FSceneViewport& Scene)
 {
@@ -137,7 +145,8 @@ TSharedRef<FSceneViewport> UBreziGameViewportClient::CreateViewport(TSharedPtr<S
     {
         // MoviePlayer restores the engine's SViewport as window content on every
         // frame, even with no movie. Keep that host intact and put the actual
-        // scene/input viewport inside an aspect-constrained child container.
+        // scene/input viewport inside a child container. Only explicit 4K
+        // capture constrains its aspect; normal use fills every monitor shape.
         WindowHostWidget = Widget;
         WindowHostWidget->SetRenderDirectlyToWindow(true);
         const TSharedRef<SBreziSceneViewport> SceneWidget = SNew(SBreziSceneViewport)
@@ -146,10 +155,14 @@ TSharedRef<FSceneViewport> UBreziGameViewportClient::CreateViewport(TSharedPtr<S
         const TSharedRef<FSceneViewport> Scene = Super::CreateViewport(SceneWidget);
         WindowHostInterface = MakeShared<FBreziWindowHostViewport>(Scene);
         WindowHostWidget->SetViewportInterface(WindowHostInterface.ToSharedRef());
+        const TSharedRef<SBox> SceneContainer = SNew(SBox).HAlign(HAlign_Fill).VAlign(VAlign_Fill)[SceneWidget];
+        if (BreziOutput::FixedAspect(OutputMode))
+        {
+            SceneContainer->SetMinAspectRatio(16.0f / 9.0f);
+            SceneContainer->SetMaxAspectRatio(16.0f / 9.0f);
+        }
         PresentationRoot = SNew(SBorder).Padding(0).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-            .BorderBackgroundColor(FLinearColor::Black)
-            [SNew(SBox).MinAspectRatio(16.0f / 9.0f).MaxAspectRatio(16.0f / 9.0f)
-                .HAlign(HAlign_Fill).VAlign(VAlign_Fill)[SceneWidget]];
+            .BorderBackgroundColor(FLinearColor::Black)[SceneContainer];
         WindowHostWidget->SetContent(PresentationRoot);
         return Scene;
     }
@@ -209,7 +222,10 @@ bool UBreziGameViewportClient::InitializePresentation()
         const float AvailableHeight = FMath::Max(180.0f, Work.GetSize().Y - 2 * Margin - Border.Top - Border.Bottom);
         const FVector2D CurrentClient = Window->GetClientSizeInScreen();
         const float Width = FMath::Max(320.0f, FMath::Min3(static_cast<float>(CurrentClient.X), AvailableWidth, AvailableHeight * 16.0f / 9.0f));
-        const FVector2D ClientSize(Width, Width * 9.0f / 16.0f);
+        const double FitScale = FMath::Min3(1.0, AvailableWidth / FMath::Max(1.0, CurrentClient.X),
+            AvailableHeight / FMath::Max(1.0, CurrentClient.Y));
+        const FVector2D ClientSize = BreziOutput::FixedAspect(OutputMode)
+            ? FVector2D(Width, Width * 9.0f / 16.0f) : CurrentClient * FitScale;
         Window->Resize(ClientSize);
         const FVector2D FittedOuter = ClientSize + FVector2D(Border.Left + Border.Right, Border.Top + Border.Bottom);
         Window->MoveWindowTo(FVector2D(Work.Left + (Work.GetSize().X - FittedOuter.X) * 0.5f,
@@ -230,7 +246,9 @@ bool UBreziGameViewportClient::PresentationMatchesOutput() const
     const TSharedPtr<SViewport> Widget = GetGameViewportWidget();
     if (!Scene || !Widget.IsValid()) return false;
     const FIntPoint Drawable = DrawablePixels(Widget->GetCachedGeometry());
-    return BreziOutput::Matches(OutputMode, Scene->HasFixedSize(), Drawable.X > 0 && Drawable.Y > 0,
+    const bool bHostCovered = BreziOutput::FixedAspect(OutputMode) || (WindowHostWidget.IsValid()
+        && BreziOutput::FillsHost(DrawableRect(WindowHostWidget->GetCachedGeometry()), DrawableRect(Widget->GetCachedGeometry())));
+    return bHostCovered && BreziOutput::Matches(OutputMode, Scene->HasFixedSize(), Drawable.X > 0 && Drawable.Y > 0,
         Pixels(Drawable), Pixels(Scene->GetSizeXY()), Pixels(Scene->GetRenderTargetTextureSizeXY()), Pixels(TexturePixels(*Scene)));
 }
 
@@ -296,7 +314,7 @@ TSharedRef<FJsonObject> UBreziGameViewportClient::GetPresentationDiagnostics() c
     Result->SetBoolField(TEXT("targetMatchesOutputContract"), PresentationMatchesOutput());
     Result->SetBoolField(TEXT("windowFittedAtStartup"), bWindowFitted);
     Result->SetNumberField(TEXT("initializationAttempts"), InitializationAttempts);
-    Result->SetNumberField(TEXT("presentationAspectRatio"), 16.0 / 9.0);
+    Result->SetBoolField(TEXT("presentationAspectConstrained"), BreziOutput::FixedAspect(OutputMode));
     Result->SetBoolField(TEXT("windowHostViewportInterfaceValid"), WindowHostWidget.IsValid()
         && WindowHostWidget->GetViewportInterface().IsValid());
     if (const FSceneViewport* Scene = GetGameViewport())
@@ -313,6 +331,7 @@ TSharedRef<FJsonObject> UBreziGameViewportClient::GetPresentationDiagnostics() c
     {
         const FVector2D Position = Window->GetPositionInScreen(), Size = Window->GetSizeInScreen();
         const FVector2D Client = Window->GetClientSizeInScreen(), Backbuffer = Window->GetViewportSize();
+        Result->SetBoolField(TEXT("windowPreservesAspectRatio"), Window->ShouldPreserveAspectRatio());
         Result->SetBoolField(TEXT("aspectContainerAttachedToWindow"), PresentationRoot.IsValid()
             && WindowHostWidget.IsValid() && Window->GetContent() == WindowHostWidget
             && WindowHostWidget->GetContent() == PresentationRoot);
@@ -332,6 +351,12 @@ TSharedRef<FJsonObject> UBreziGameViewportClient::GetPresentationDiagnostics() c
     {
         const FGeometry& Geometry = Widget->GetCachedGeometry();
         const FVector2D LocalSize = Geometry.GetLocalSize(), DrawSize = Geometry.GetDrawSize();
+        Result->SetNumberField(TEXT("presentationAspectRatio"), DrawSize.Y > 0 ? DrawSize.X / DrawSize.Y : 0);
+        Result->SetBoolField(TEXT("sceneFillsWindowClient"), WindowHostWidget.IsValid()
+            && BreziOutput::FillsHost(DrawableRect(WindowHostWidget->GetCachedGeometry()), DrawableRect(Geometry)));
+        if (WindowHostWidget.IsValid())
+            Result->SetArrayField(TEXT("windowHostViewportRectScreenUnits"),
+                RectangleJson(WindowHostWidget->GetCachedGeometry().GetRenderBoundingRect()));
         const FIntPoint Drawable = DrawablePixels(Geometry);
         Result->SetArrayField(TEXT("expectedDrawablePixels"), Pair(Drawable.X, Drawable.Y));
         const FSceneViewport* Scene = GetGameViewport();
@@ -344,7 +369,7 @@ TSharedRef<FJsonObject> UBreziGameViewportClient::GetPresentationDiagnostics() c
     Result->SetStringField(TEXT("interpretation"), OutputMode == BreziOutput::Mode::FourK
         ? TEXT("Scene output target is fixed 3840x2160; internal sampling percentages are reported separately. Slate presents it aspect-preserved within the monitor-fitting window. Window/UI and scene screenshot dimensions are distinct. Window reported backbuffer dimensions are Slate allocation metadata, not a GPU texture readback.")
         : OutputMode == BreziOutput::Mode::Retina
-        ? TEXT("Scene output target follows Slate's rounded absolute viewport draw endpoints, including the existing application/window scale once. Retina names this adaptive sizing policy, not a fixed resolution. Internal sampling percentages are separate. A resize may temporarily mismatch drawable and target; actual RHI texture dimensions are reported separately from window backbuffer allocation metadata.")
+        ? TEXT("Scene fills the entire window client at its current aspect ratio and follows Slate's rounded absolute draw endpoints, including the existing application/window scale once. Retina names this adaptive sizing policy, not a fixed resolution. The camera preserves the authored 16:9 vertical field of view and reveals more horizontally on wider displays. Internal sampling percentages are separate. A resize may temporarily mismatch drawable and target; actual RHI texture dimensions are reported separately from window backbuffer allocation metadata.")
         : TEXT("Invalid output arguments; presentation is not accepted."));
     return Result;
 }

@@ -24,6 +24,8 @@ struct FBreziDoorMember
 struct FBreziAnimatedDoor
 {
     FString Id, Label, Kind, Subject;
+    FName SelectionTag;
+    FText OpenPrompt, ClosePrompt;
     FVector InteractionPoint = FVector::ZeroVector;
     TArray<FBreziDoorMember> Members;
     bool bArchitectural = false;

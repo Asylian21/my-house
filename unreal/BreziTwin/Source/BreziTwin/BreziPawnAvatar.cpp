@@ -53,7 +53,7 @@ void ABreziPawn::InitializeAvatar()
         AvatarStatus = TEXT("imported-rig-height-invalid");
         return;
     }
-    const double Scale = 170.0 / Height;
+    const double Scale = GetAvatarHeightCm() / Height;
     AvatarFloorOffsetCm = -(Bounds.Origin.Z - Bounds.BoxExtent.Z) * Scale;
     GetMesh()->SetSkeletalMeshAsset(Mesh);
     GetMesh()->SetRelativeScale3D(FVector(Scale));
@@ -61,14 +61,23 @@ void ABreziPawn::InitializeAvatar()
     GetMesh()->SetGenerateOverlapEvents(false);
     GetMesh()->SetCanEverAffectNavigation(false);
     GetMesh()->SetCastShadow(true);
-    GetMesh()->bCastHiddenShadow = true;
+    GetMesh()->SetCastHiddenShadow(false);
     GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
     GetMesh()->SetAnimationMode(EAnimationMode::AnimationSingleNode);
     GetMesh()->PlayAnimation(AvatarLocomotion, true);
     AvatarMaterial = GetMesh()->CreateDynamicMaterialInstance(0);
     bAvatarReady = true;
     AvatarStatus = TEXT("source-skeletal-rig-and-three-clips-ready");
-    UE_LOG(LogTemp, Display, TEXT("BreziAvatar: Michelle ready importedHeightCm=%.3f visualHeightCm=170 scale=%.6f collision=disabled"), Height, Scale);
+    UE_LOG(LogTemp, Display, TEXT("BreziAvatar: Michelle ready importedHeightCm=%.3f visualHeightCm=%.3f scale=%.6f collision=disabled"), Height, GetAvatarHeightCm(), Scale);
+}
+
+void ABreziPawn::ResizeAvatarMesh()
+{
+    if (!bAvatarReady || !GetMesh()->GetSkeletalMeshAsset()) return;
+    const FBoxSphereBounds Bounds = GetMesh()->GetSkeletalMeshAsset()->GetBounds();
+    const double Scale = GetAvatarHeightCm() / (Bounds.BoxExtent.Z * 2);
+    AvatarFloorOffsetCm = -(Bounds.Origin.Z - Bounds.BoxExtent.Z) * Scale;
+    GetMesh()->SetRelativeScale3D(FVector(Scale));
 }
 
 UCameraComponent* ABreziPawn::GetPresentationCamera() const
@@ -144,6 +153,7 @@ void ABreziPawn::UpdateAvatarCamera(float DeltaSeconds)
     const FVector Velocity = GetVelocity();
     if (bAvatarReady)
     {
+        GetMesh()->SetCastHiddenShadow(true);
         GetMesh()->SetComponentTickEnabled(true);
         const double TargetYaw = Velocity.SizeSquared2D() > 9 ? Velocity.Rotation().Yaw : GetActorRotation().Yaw;
         const double Blend = DeltaSeconds > 0 ? 1 - FMath::Exp(-FMath::Min(DeltaSeconds, 0.1f) / 0.075f) : 1;

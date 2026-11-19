@@ -1,4 +1,5 @@
 #include "BreziPawn.h"
+#include "BreziFirewood.h"
 #include "BreziPlayerController.h"
 #include "BreziCharacterMovementComponent.h"
 #include "BreziNavigationPolicy.h"
@@ -95,6 +96,21 @@ void ABreziPawn::LoadViewpoints()
         ActiveViewId = Viewpoints.IsEmpty() ? FString() : Viewpoints[0].Id;
     }
     UE_LOG(LogTemp, Display, TEXT("Březí: loaded %d canonical viewpoints."), Viewpoints.Num());
+    if (!SeenIds.Contains(TEXT("firewood")))
+    {
+        if (const UPrimitiveComponent* Hull = FindBreziFirewoodHull(*GetWorld()))
+        {
+            FBreziViewpoint View;
+            View.Id = TEXT("firewood");
+            View.Label = TEXT("Drevník pri technickej miestnosti");
+            View.TargetCm = Hull->GetComponentLocation();
+            // View from the open face, standing on the house side toward the wicket.
+            View.EyeCm = View.TargetCm + Hull->GetForwardVector() * 175.0
+                - Hull->GetRightVector() * 220.0 + FVector::UpVector * 81.5;
+            View.HorizontalFovDegrees = 76.0f;
+            Viewpoints.Add(MoveTemp(View));
+        }
+    }
 }
 
 ABreziPawn::ABreziPawn(const FObjectInitializer& ObjectInitializer)
@@ -106,6 +122,11 @@ ABreziPawn::ABreziPawn(const FObjectInitializer& ObjectInitializer)
     Camera->SetupAttachment(GetCapsuleComponent());
     Camera->FieldOfView = 75;
     Camera->bConstrainAspectRatio = false;
+    // Presets author horizontal FOV at 16:9. Keep their vertical framing while
+    // wider windows reveal extra scene at the sides instead of cropping height.
+    Camera->AspectRatio = 16.0f / 9.0f;
+    Camera->bOverrideAspectRatioAxisConstraint = true;
+    Camera->AspectRatioAxisConstraint = AspectRatio_MaintainYFOV;
     Camera->bUsePawnControlRotation = false;
     // A clean architectural lens keeps bright fixtures from veiling the room.
     Camera->PostProcessSettings.bOverride_BloomIntensity = true;
@@ -120,12 +141,16 @@ ABreziPawn::ABreziPawn(const FObjectInitializer& ObjectInitializer)
     AvatarCamera->bAutoActivate = false;
     AvatarCamera->bUsePawnControlRotation = false;
     AvatarCamera->bConstrainAspectRatio = false;
+    AvatarCamera->AspectRatio = 16.0f / 9.0f;
+    AvatarCamera->bOverrideAspectRatioAxisConstraint = true;
+    AvatarCamera->AspectRatioAxisConstraint = AspectRatio_MaintainYFOV;
     bUseControllerRotationPitch = false;
     bUseControllerRotationYaw = false;
     bUseControllerRotationRoll = false;
     GetCapsuleComponent()->SetCollisionProfileName(TEXT("Pawn"));
     GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     GetCharacterMovement()->DisableMovement();
+    GetMesh()->SetCastHiddenShadow(false);
     GetMesh()->SetVisibility(false);
     GetMesh()->SetComponentTickEnabled(false);
 }
@@ -146,6 +171,7 @@ void ABreziPawn::BeginPlay()
     {
         GetCapsuleComponent()->SetCapsuleSize(WalkingContract.CapsuleRadiusCm, WalkingContract.CapsuleHalfHeightCm);
         WalkingMovement()->Configure(WalkingContract);
+        LoadAvatarHeight();
     }
     else
     {
@@ -196,6 +222,7 @@ void ABreziPawn::ExitWalking()
     CameraMode = EBreziCameraMode::Orbit;
     AvatarCamera->SetActive(false);
     Camera->SetActive(true);
+    GetMesh()->SetCastHiddenShadow(false);
     GetMesh()->SetVisibility(false);
     GetMesh()->SetComponentTickEnabled(false);
     Camera->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
@@ -630,6 +657,7 @@ bool ABreziPawn::StartFreeFlight()
     CameraMode = EBreziCameraMode::Flight;
     AvatarCamera->SetActive(false);
     Camera->SetActive(true);
+    GetMesh()->SetCastHiddenShadow(false);
     GetMesh()->SetVisibility(false);
     GetMesh()->SetComponentTickEnabled(false);
     Camera->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
@@ -937,12 +965,22 @@ TSharedRef<FJsonObject> ABreziPawn::GetWalkingDiagnostics() const
     Avatar->SetBoolField(TEXT("rigReady"), bAvatarReady);
     Avatar->SetBoolField(TEXT("thirdPersonRequested"), bThirdPersonPreferred);
     Avatar->SetBoolField(TEXT("visible"), GetMesh()->IsVisible());
+    Avatar->SetNumberField(TEXT("heightCm"), GetAvatarHeightCm());
+    Avatar->SetNumberField(TEXT("heightMode"), static_cast<int32>(AvatarHeightMode));
+    Avatar->SetNumberField(TEXT("customHeightCm"), CustomAvatarHeightCm);
+    Avatar->SetNumberField(TEXT("eyeBelowCrownCm"), BreziAvatarHeight::EyeBelowCrownCm);
     Avatar->SetNumberField(TEXT("opacity"), AvatarOpacity);
     Avatar->SetBoolField(TEXT("visibilityTarget"), bAvatarVisibilityTarget);
     Avatar->SetNumberField(TEXT("animatedSamples"), AvatarAnimatedSamples);
     Avatar->SetStringField(TEXT("locomotion"), TEXT("source Michelle Idle/Walk/Run native skeletal blendspace"));
     Result->SetObjectField(TEXT("avatar"), Avatar);
     TSharedRef<FJsonObject> Presentation = MakeShared<FJsonObject>();
+    const UCameraComponent* Lens = GetPresentationCamera();
+    Presentation->SetNumberField(TEXT("authoredHorizontalFovDegrees"), Lens->FieldOfView);
+    Presentation->SetNumberField(TEXT("authoredAspectRatio"), Lens->AspectRatio);
+    Presentation->SetBoolField(TEXT("aspectRatioConstrained"), Lens->bConstrainAspectRatio);
+    Presentation->SetBoolField(TEXT("aspectRatioAxisOverride"), Lens->bOverrideAspectRatioAxisConstraint);
+    Presentation->SetNumberField(TEXT("aspectRatioAxisConstraint"), static_cast<int32>(Lens->AspectRatioAxisConstraint.GetValue()));
     Presentation->SetArrayField(TEXT("eyeCm"), Vec(GetPresentationCamera()->GetComponentLocation()));
     Presentation->SetArrayField(TEXT("forward"), Vec(GetPresentationCamera()->GetForwardVector()));
     Presentation->SetArrayField(TEXT("physicalEyeCm"), Vec(Camera->GetComponentLocation()));

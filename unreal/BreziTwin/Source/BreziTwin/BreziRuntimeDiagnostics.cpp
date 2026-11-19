@@ -1,4 +1,5 @@
 #include "BreziRuntimeDiagnostics.h"
+#include "BreziPlayerController.h"
 
 #include "GameFramework/WorldSettings.h"
 #include "Misc/App.h"
@@ -81,6 +82,17 @@ namespace
         Result->SetNumberField(TEXT("height"), Rectangle.Height());
         return Result;
     }
+
+    void ProjectionJson(FJsonObject& Result, double ScaleX, double ScaleY)
+    {
+        const bool bValid = FMath::IsFinite(ScaleX) && FMath::IsFinite(ScaleY) && ScaleX > 0 && ScaleY > 0;
+        Result.SetBoolField(TEXT("projectionFocalScalesValid"), bValid);
+        if (!bValid) return;
+        Result.SetNumberField(TEXT("projectionScaleX"), ScaleX);
+        Result.SetNumberField(TEXT("projectionScaleY"), ScaleY);
+        Result.SetNumberField(TEXT("horizontalFovDegrees"), FMath::RadiansToDegrees(2.0 * FMath::Atan(1.0 / ScaleX)));
+        Result.SetNumberField(TEXT("verticalFovDegrees"), FMath::RadiansToDegrees(2.0 * FMath::Atan(1.0 / ScaleY)));
+    }
 }
 
 // This observes the composed per-view settings after camera/volume blending. It does not alter
@@ -112,6 +124,8 @@ public:
             Snapshot->SetNumberField(TEXT("observedMainViews"), ++Samples);
             Snapshot->SetNumberField(TEXT("unscaledViewWidth"), View->UnscaledViewRect.Width());
             Snapshot->SetNumberField(TEXT("unscaledViewHeight"), View->UnscaledViewRect.Height());
+            const FMatrix& Projection = View->ViewMatrices.GetProjectionMatrix();
+            ProjectionJson(*Snapshot, Projection.M[0][0], Projection.M[1][1]);
             Snapshot->SetNumberField(TEXT("secondaryViewFraction"), Family.SecondaryViewFraction);
             // UE5.8 FViewInfo::GetSecondaryViewRectSize without overscan.
             Snapshot->SetNumberField(TEXT("temporalOutputWidth"), FMath::CeilToInt(View->UnscaledViewRect.Width() * Family.SecondaryViewFraction));
@@ -168,6 +182,9 @@ public:
             RenderAA.UnconstrainedViewRect = View->UnconstrainedViewRect;
             RenderAA.TargetPixels = Family.RenderTarget ? Family.RenderTarget->GetSizeXY() : FIntPoint::ZeroValue;
             RenderAA.ProjectionJitter = View->ViewMatrices.GetTemporalAAJitter();
+            const FMatrix& Projection = View->ViewMatrices.GetProjectionMatrix();
+            RenderAA.ProjectionScaleX = Projection.M[0][0];
+            RenderAA.ProjectionScaleY = Projection.M[1][1];
             RenderAA.bAllowTemporalJitter = View->bAllowTemporalJitter;
             RenderAA.bCameraCut = View->bCameraCut;
             RenderAA.bPostProcessing = Family.EngineShowFlags.PostProcessing;
@@ -226,6 +243,9 @@ public:
                 AA->SetObjectField(TEXT("unconstrainedViewRectPixels"), ViewRectangleJson(AntiAliasing.UnconstrainedViewRect));
                 AA->SetNumberField(TEXT("familyRenderTargetWidth"), AntiAliasing.TargetPixels.X);
                 AA->SetNumberField(TEXT("familyRenderTargetHeight"), AntiAliasing.TargetPixels.Y);
+                // Focal scales and rectangles are copied from this same actual
+                // render-thread view. Temporal jitter changes offsets, not these scales.
+                ProjectionJson(*AA, AntiAliasing.ProjectionScaleX, AntiAliasing.ProjectionScaleY);
                 AA->SetBoolField(TEXT("projectionJitterFinite"), !AntiAliasing.ProjectionJitter.ContainsNaN());
                 if (!AntiAliasing.ProjectionJitter.ContainsNaN())
                 {
@@ -262,6 +282,8 @@ private:
         FIntRect UnconstrainedViewRect = FIntRect(0, 0, 0, 0);
         FIntPoint TargetPixels = FIntPoint::ZeroValue;
         FVector2D ProjectionJitter = FVector2D::ZeroVector;
+        double ProjectionScaleX = 0;
+        double ProjectionScaleY = 0;
         bool bAllowTemporalJitter = false;
         bool bCameraCut = false;
         bool bPostProcessing = false;
@@ -908,6 +930,8 @@ void UBreziRuntimeDiagnostics::WriteReport(const FString& Status)
     const ABreziPawn* Pawn = PC ? Cast<ABreziPawn>(PC->GetPawn()) : nullptr;
     Report->SetStringField(TEXT("activeView"), Pawn ? Pawn->GetActiveViewId() : TEXT("unavailable"));
     if (Pawn) Report->SetObjectField(TEXT("walking"), Pawn->GetWalkingDiagnostics());
+    if (const ABreziPlayerController* Controller = Cast<ABreziPlayerController>(PC))
+        Report->SetObjectField(TEXT("gameplayUI"), Controller->GetGameplayUIDiagnostics());
     TArray<TSharedPtr<FJsonValue>> DoubleGlass;
     for (TActorIterator<ABreziDoubleGlassActor> It(GetWorld()); It; ++It)
         DoubleGlass.Add(MakeShared<FJsonValueObject>(It->Diagnostics()));
@@ -1081,6 +1105,7 @@ void UBreziRuntimeDiagnostics::WriteReport(const FString& Status)
         TEXT("r.Lumen.ScreenProbeGather.TracingOctahedronResolution"),
         TEXT("r.Lumen.ScreenProbeGather.RadianceCache.NumProbesToTraceBudget"),
         TEXT("r.Lumen.Reflections.DownsampleFactor"),
+        TEXT("r.Lumen.Reflections.MaxRoughnessToTraceClamp"),
         TEXT("r.Lumen.TranslucencyReflections.FrontLayer.Enable"),
         TEXT("r.Lumen.TranslucencyReflections.FrontLayer.EnableForProject"),
         TEXT("r.Lumen.TranslucencyReflections.FrontLayer.Allow"),

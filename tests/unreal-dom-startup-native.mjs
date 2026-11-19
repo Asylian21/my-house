@@ -17,12 +17,13 @@ await exec('xcrun', ['clang++', '-arch', 'arm64', '-mmacosx-version-min=14.0', '
   stub, '-framework', 'Foundation', '-o', executable]);
 const flags = ['-LLM', '-DetectHitchesWithLLM'];
 const defaults = ['-windowed', '-ResX=1920', '-ResY=1080', '-BreziOutput=retina',
-  '-BreziRenderProfile=full', '-BreziView=exterior-neighborhood-ground-r38'];
+  '-BreziView=interior', '-BreziGameplay'];
 const cases = [];
 for (const { args, viewer, canonical } of [
   { args: [], viewer: true }, { args: flags, viewer: true, canonical: true },
   { args: ['-LLM'], viewer: true }, { args: ['-psn_0_12345'], viewer: true },
   { args: ['-BreziCapture4K'], viewer: false },
+  { args: ['-BreziGameplay'], viewer: false },
   { args: ['-BreziView=interior', '-BreziRenderProfile=performance', '-BreziOutput=4k', '-ResX=3840'], viewer: false },
   { args: [...flags, '-BreziProfileGPU'], viewer: false, canonical: true },
   { args: ['-fullscreen', '-BreziWalkTraversal=basic', 'space Žlté $(literal)'], viewer: false },

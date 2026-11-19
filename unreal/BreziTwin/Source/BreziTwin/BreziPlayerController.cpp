@@ -20,6 +20,11 @@
 #include "Components/InputComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Dom/JsonObject.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformProcess.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -35,6 +40,10 @@
 #include "Misc/CommandLine.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/Parse.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonSerializer.h"
 #include "Styling/CoreStyle.h"
 #include "SceneInterface.h"
 #include "TimerManager.h"
@@ -42,6 +51,7 @@
 #include "Widgets/Input/SMenuAnchor.h"
 #include "Widgets/Input/SCheckBox.h"
 #include "Widgets/Input/SSlider.h"
+#include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Accessibility/SlateWidgetAccessibleTypes.h"
 #include "Widgets/Layout/SBackgroundBlur.h"
 #include "Widgets/Layout/SBorder.h"
@@ -55,6 +65,10 @@
 #include "Widgets/SOverlay.h"
 #include "Widgets/SWindow.h"
 #include "Widgets/Text/STextBlock.h"
+#if WITH_ACCESSIBILITY
+#include "Widgets/Accessibility/SlateAccessibleWidgetCache.h"
+#include "Widgets/Accessibility/SlateAccessibleWidgets.h"
+#endif
 #if WITH_DEV_AUTOMATION_TESTS
 #include "Misc/AutomationTest.h"
 #if WITH_ACCESSIBILITY
@@ -315,6 +329,21 @@ void ABreziPlayerController::BeginPlay()
         ApplicationBackgroundHandle = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddUObject(this, &ABreziPlayerController::OnApplicationDeactivated);
         bool bStartPaused = false;
         const bool bStartTour = ShouldStartWalkingTour(bStartPaused);
+        if (FParse::Param(FCommandLine::Get(), TEXT("BreziAvatarHeightCaptureAutomation")))
+        {
+            FString Context, UserDirectory;
+            const bool bAllowed = bStartTour && FParse::Param(FCommandLine::Get(), TEXT("BreziCaptureUI"))
+                && FParse::Value(FCommandLine::Get(), TEXT("BreziGameplayUI="), Context)
+                && (Context == TEXT("play") || Context == TEXT("pause"))
+                && FParse::Value(FCommandLine::Get(), TEXT("UserDir="), UserDirectory)
+                && !UserDirectory.IsEmpty() && !FPaths::IsRelative(UserDirectory);
+            if (bAllowed)
+            {
+                bWalkthroughAutomation = true;
+                UE_LOG(LogTemp, Display, TEXT("BreziAvatarHeightCaptureAutomation: engine-only capture context=%s; no native pointer capture or keyboard focus proof."), *Context);
+            }
+            else UE_LOG(LogTemp, Error, TEXT("BreziAvatarHeightCaptureAutomation rejected: requires accepted walking UI capture and explicit absolute UserDir."));
+        }
         InitialTour.Begin(bStartTour, bStartPaused);
         bControlsOpen = InitialTour.IsPending();
     }
@@ -390,6 +419,7 @@ void ABreziPlayerController::EndPlay(const EEndPlayReason::Type Reason)
     InteractionAXContainer.Reset(); MovementAXContainer.Reset(); InteractionButton.Reset();
     FlightMovementAXContainer.Reset();
     MenuSectionControls.Empty(); AtmosphereControls.Empty(); InputControls.Empty();
+    AvatarHeightControls.Empty(); AvatarHeightInput.Reset();
     ViewButtons.Reset();
     ControlsButton.Reset();
     NavigationButton.Reset();
@@ -437,8 +467,10 @@ void ABreziPlayerController::Tick(float DeltaSeconds)
         if (Direction != 0) TwinPawn()->TurnFromScreen(Direction * FMath::Min(DeltaSeconds, 0.05f) * 80.0f);
     }
     TryCompleteInitialTour();
+    TickAvatarHeightRegression();
     if (Doors && IsNavigationInputActive() && TwinPawn()->IsWalkingMode()) Doors->Tick(DeltaSeconds, this);
     UpdateTimeOfDayTransition(DeltaSeconds);
+    TickAdaptiveRenderQuality();
     RefreshRenderQualityScenePolicy();
     UpdateAccessibleSubtrees();
 }
@@ -452,7 +484,7 @@ void ABreziPlayerController::TryCompleteInitialTour()
     const bool bPresentationReady = !Presentation || GIsEditor || Presentation->IsPresentationReadyForCurrentOutput();
     const bool bReady = TwinPawn() && TwinPawn()->HasViewpoints() && bPresentationReady
         && GEngine && GEngine->GameViewport && GEngine->GameViewport->GetWindow().IsValid();
-    const BreziNavigation::TourStartupAction Action = InitialTour.CompleteIfReady(bReady, HasForegroundWindow());
+    const BreziNavigation::TourStartupAction Action = InitialTour.CompleteIfReady(bReady, bWalkthroughAutomation || HasForegroundWindow());
     if (Action == BreziNavigation::TourStartupAction::Wait) return;
     const bool bEntered = TwinPawn()->StartWalkingTour();
     if (bEntered && Action == BreziNavigation::TourStartupAction::EnterAndResume) ResumeGameplay();
@@ -649,6 +681,29 @@ bool ABreziPlayerController::IsGameplayActive() const
     return !bWalkthroughAutomation && IsNavigationInputActive();
 }
 
+TSharedRef<FJsonObject> ABreziPlayerController::GetGameplayUIDiagnostics() const
+{
+    TSharedRef<FJsonObject> Result = MakeShared<FJsonObject>();
+    Result->SetStringField(TEXT("context"), bControlsOpen ? TEXT("pause") : TEXT("play"));
+    Result->SetBoolField(TEXT("controlsOpen"), bControlsOpen);
+    Result->SetNumberField(TEXT("menuSection"), MenuSection);
+    Result->SetBoolField(TEXT("automationActive"), bWalkthroughAutomation);
+    Result->SetBoolField(TEXT("navigationActive"), TwinPawn() && TwinPawn()->IsNavigating());
+    Result->SetBoolField(TEXT("gameplayActive"), IsGameplayActive());
+    Result->SetBoolField(TEXT("applicationForeground"), HasForegroundWindow());
+    auto Adaptive = MakeShared<FJsonObject>();
+    Adaptive->SetBoolField(TEXT("active"), IsRenderQualitySelected(BreziRenderQuality::Profile::Automatic));
+    Adaptive->SetNumberField(TEXT("screenPercentage"), AdaptiveQuality.Screen);
+    Adaptive->SetNumberField(TEXT("renderLines"), BreziAdaptiveQuality::RenderLines(AdaptiveQuality.Screen));
+    Adaptive->SetNumberField(TEXT("outputLines"), AdaptiveQuality.OutputLines);
+    Adaptive->SetNumberField(TEXT("changes"), AdaptiveQuality.Changes);
+    Adaptive->SetNumberField(TEXT("smoothedFrameMs"), AdaptiveQuality.SmoothedMs);
+    Adaptive->SetNumberField(TEXT("gameThreadMs"), AdaptiveQuality.GameThreadMs);
+    Adaptive->SetBoolField(TEXT("cpuLimited"), AdaptiveQuality.CpuLimited);
+    Result->SetObjectField(TEXT("automaticQuality"), Adaptive);
+    return Result;
+}
+
 bool ABreziPlayerController::IsNavigationInputActive() const
 {
     return BreziNavigation::NavigationInputActive(TwinPawn() && TwinPawn()->IsNavigating(), bControlsOpen,
@@ -731,7 +786,8 @@ void ABreziPlayerController::FocusControl(const TSharedPtr<SWidget>& Widget)
     if (bControlsOpen && ControlsScrollBox.IsValid() && (ViewControls.Contains(Widget) || AtmosphereControls.Contains(Widget) || InputControls.Contains(Widget)))
     {
         // Keep the slider's adjacent label and numeric value visible in short windows.
-        const bool bSensitivity = InputControls.IsValidIndex(0) && InputControls[0] == Widget;
+        const int32 SensitivityIndex = AvatarHeightControls.Num();
+        const bool bSensitivity = InputControls.IsValidIndex(SensitivityIndex) && InputControls[SensitivityIndex] == Widget;
         ControlsScrollBox->ScrollDescendantIntoView(Widget, false,
             bSensitivity ? EDescendantScrollDestination::Center : EDescendantScrollDestination::IntoView, 8.0f);
     }
@@ -778,7 +834,9 @@ FReply ABreziPlayerController::HandleInterfaceKey(const FKeyEvent& Event)
             || !Widget->GetVisibility().IsVisible() || !Widget->SupportsKeyboardFocus(); });
         if (!Controls.IsEmpty())
         {
-            const int32 Current = Controls.IndexOfByKey(FSlateApplication::Get().GetKeyboardFocusedWidget());
+            const auto Focused = FSlateApplication::Get().GetKeyboardFocusedWidget();
+            const int32 Current = Controls.IndexOfByPredicate([&](const TSharedPtr<SWidget>& Widget)
+                { return Widget == Focused || Widget->HasFocusedDescendants(); });
             const int32 Next = Current == INDEX_NONE ? (Event.IsShiftDown() ? Controls.Num() - 1 : 0)
                 : (Current + (Event.IsShiftDown() ? -1 : 1) + Controls.Num()) % Controls.Num();
             FocusControl(Controls[Next]);
@@ -798,6 +856,8 @@ FReply ABreziPlayerController::HandleInterfaceKey(const FKeyEvent& Event)
         return FReply::Handled();
     }
     if (Key == EKeys::Escape) { HandleEscape(); return FReply::Handled(); }
+    if (AvatarHeightInput.IsValid() && (AvatarHeightInput->HasKeyboardFocus() || AvatarHeightInput->HasFocusedDescendants()))
+        return FReply::Unhandled();
     if (Event.IsRepeat()) return FReply::Unhandled();
     if (Key == EKeys::F1) { ToggleControls(); return FReply::Handled(); }
     if (Key == EKeys::F2) { ToggleNavigation(); return FReply::Handled(); }
@@ -815,6 +875,11 @@ FReply ABreziPlayerController::HandleInterfaceKey(const FKeyEvent& Event)
 
 FReply ABreziPlayerController::HandlePresetShortcut(const FKeyEvent& Event, bool* OutRecognized)
 {
+    if (AvatarHeightInput.IsValid() && (AvatarHeightInput->HasKeyboardFocus() || AvatarHeightInput->HasFocusedDescendants()))
+    {
+        if (OutRecognized) *OutRecognized = false;
+        return FReply::Unhandled();
+    }
     const FKey Key = Event.GetKey();
     const int32 LogicalIndex = Key == EKeys::One || Key == EKeys::NumPadOne ? 0
         : Key == EKeys::Two || Key == EKeys::NumPadTwo ? 1
@@ -1298,13 +1363,15 @@ TSharedRef<SWidget> ABreziPlayerController::BuildRenderQualityChoices()
             AllottedWidth > 0.0f ? AllottedWidth : GetViewDockWidth() - 64.0f);
         return Width < 520.0f ? Width : (Width - 9.0f) / 2.0f;
     };
-    for (Profile Value : {Profile::RealtimeFull, Profile::Cinematic, Profile::Native, Profile::Balanced, Profile::Performance})
+    for (Profile Value : {Profile::Automatic, Profile::RealtimeFull, Profile::Cinematic, Profile::Native, Profile::Balanced, Profile::Performance})
     {
-        const FText Label = Value == Profile::RealtimeFull ? LOCTEXT("QualityFull", "Plný model")
+        const FText Label = Value == Profile::Automatic ? LOCTEXT("QualityAutomatic", "Automaticky · odporúčané")
+            : Value == Profile::RealtimeFull ? LOCTEXT("QualityFull", "Plný model")
             : Value == Profile::Cinematic ? LOCTEXT("QualityCinematic", "Fotoreal")
             : Value == Profile::Native ? LOCTEXT("QualityNative", "Natívny detail")
             : Value == Profile::Balanced ? LOCTEXT("QualityBalanced", "Vyvážené") : LOCTEXT("QualityPerformance", "Plynulosť");
-        const FText Detail = Value == Profile::RealtimeFull ? LOCTEXT("QualityFullDetail", "Celá scéna a vegetácia; vyvážená kvalita obrazu")
+        const FText Detail = Value == Profile::Automatic ? LOCTEXT("QualityAutomaticDetail", "Celý model; prispôsobí ostrosť výkonu počítača")
+            : Value == Profile::RealtimeFull ? LOCTEXT("QualityFullDetail", "Celá scéna a vegetácia; vyvážená kvalita obrazu")
             : Value == Profile::Cinematic ? LOCTEXT("QualityCinematicDetail", "Najvyššia kvalita svetla a detailov; pomalšie vykresľovanie")
             : Value == Profile::Native ? LOCTEXT("QualityNativeDetail", "Plné detaily; veľké okno dopočíta z 1080p")
             : Value == Profile::Balanced ? LOCTEXT("QualityBalancedDetail", "Rovnováha detailov a plynulosti")
@@ -1337,6 +1404,246 @@ TSharedRef<SWidget> ABreziPlayerController::BuildRenderQualityChoices()
         .Font(Font("Regular", 10)).AutoWrapText(true)
         .ColorAndOpacity_Lambda([this] { return FSlateColor(bIncreaseContrast ? Ink : Quiet); })];
     return Choices;
+}
+
+void ABreziPlayerController::TickAvatarHeightRegression()
+{
+    if (bAvatarHeightRegressionFinished || !FParse::Param(FCommandLine::Get(), TEXT("BreziAvatarHeightRegression"))) return;
+    if (AvatarHeightRegressionStartedAt == 0) AvatarHeightRegressionStartedAt = FPlatformTime::Seconds();
+    ABreziPawn* Pawn = TwinPawn();
+    const FString PreferencePath = FPaths::Combine(FPaths::GeneratedConfigDir(), TEXT("BreziAvatarHeight.ini"));
+    const auto Finish = [&](bool Passed)
+    {
+        TSharedRef<FJsonObject> Report = MakeShared<FJsonObject>();
+        Report->SetNumberField(TEXT("schemaVersion"), 1);
+        Report->SetNumberField(TEXT("processId"), FPlatformProcess::GetCurrentProcessId());
+        Report->SetStringField(TEXT("status"), Passed ? TEXT("passed") : TEXT("failed"));
+        Report->SetStringField(TEXT("error"), AvatarHeightRegressionError);
+        Report->SetArrayField(TEXT("steps"), AvatarHeightRegressionSteps);
+        Report->SetNumberField(TEXT("lastPhase"), AvatarHeightRegressionPhase);
+        Report->SetStringField(TEXT("preferencePath"), PreferencePath);
+        Report->SetObjectField(TEXT("gameplayUI"), GetGameplayUIDiagnostics());
+        if (Pawn) Report->SetObjectField(TEXT("walking"), Pawn->GetWalkingDiagnostics());
+        Report->SetStringField(TEXT("scope"), TEXT("Explicit opt-in Shipping Slate integration across actual frames. Existing controls, text-change and Apply callbacks, grounded dimensions, unchanged feet and saved preference bytes. No OS keyboard, pointer, VoiceOver or low-ceiling collision interaction proof; restart restoration is a separate process."));
+        FString Json;
+        FJsonSerializer::Serialize(Report, TJsonWriterFactory<>::Create(&Json));
+        const FString Directory = FPaths::ProjectSavedDir() / TEXT("Diagnostics/AvatarHeight");
+        const bool Saved = IFileManager::Get().MakeDirectory(*Directory, true)
+            && FFileHelper::SaveStringToFile(Json, *(Directory / TEXT("regression.json")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+        bAvatarHeightRegressionFinished = true;
+        UE_LOG(LogTemp, Display, TEXT("BreziAvatarHeightRegression status=%s saved=%d steps=%d error=%s"), Passed ? TEXT("passed") : TEXT("failed"), Saved, AvatarHeightRegressionSteps.Num(), *AvatarHeightRegressionError);
+    };
+    const auto Check = [&](bool Passed, const TCHAR* Name)
+    {
+        TSharedRef<FJsonObject> Step = MakeShared<FJsonObject>();
+        Step->SetStringField(TEXT("name"), Name);
+        Step->SetBoolField(TEXT("passed"), Passed);
+        Step->SetNumberField(TEXT("phase"), AvatarHeightRegressionPhase);
+        Step->SetNumberField(TEXT("frame"), double(GFrameCounter));
+        AvatarHeightRegressionSteps.Add(MakeShared<FJsonValueObject>(Step));
+        if (!Passed) { AvatarHeightRegressionError = Name; Finish(false); }
+        return Passed;
+    };
+    if (FPlatformTime::Seconds() - AvatarHeightRegressionStartedAt > 120)
+    { Check(false, TEXT("regression ready/frame phase timeout")); return; }
+    if (AvatarHeightRegressionPhase == 0)
+    {
+        const UBreziGameViewportClient* Presentation = GEngine ? Cast<UBreziGameViewportClient>(GEngine->GameViewport) : nullptr;
+        const bool Ready = IsLocalController() && Pawn && Pawn->IsWalkingMode()
+            && Pawn->GetCharacterMovement()->IsMovingOnGround() && Pawn->GetCharacterMovement()->CurrentFloor.IsWalkableFloor()
+            && AvatarHeightControls.Num() == 5 && AvatarHeightInput.IsValid()
+            && Presentation && Presentation->IsPresentationReadyForCurrentOutput();
+        if (!Ready) return;
+        FString UserDirectory, HeightOverride;
+        if (!Check(FParse::Value(FCommandLine::Get(), TEXT("UserDir="), UserDirectory) && !UserDirectory.IsEmpty()
+            && !FPaths::IsRelative(UserDirectory) && FPaths::IsUnderDirectory(PreferencePath, UserDirectory)
+            && !FParse::Value(FCommandLine::Get(), TEXT("BreziAvatarHeight="), HeightOverride)
+            && !IFileManager::Get().FileExists(*PreferencePath), TEXT("fresh isolated UserDir without existing height preference or override"))) return;
+        AvatarHeightRegressionCenter = Pawn->GetActorLocation();
+        AvatarHeightRegressionFeetZ = AvatarHeightRegressionCenter.Z - Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+        PauseGameplay(false);
+        SetMenuSection(2);
+        UpdateAccessibleSubtrees();
+        AvatarHeightRegressionPhase = 1;
+        return; // Let Slate's cached bound attributes observe the actual menu state.
+    }
+    if (!Check(Pawn && Pawn->IsWalkingMode() && AvatarHeightInput.IsValid() && AvatarHeightControls.Num() == 5,
+        TEXT("walking and actual Slate controls remain available during regression"))) return;
+    const auto FeetPreserved = [&]()
+    {
+        return FVector::DistSquared2D(AvatarHeightRegressionCenter, Pawn->GetActorLocation()) < 0.000001
+            && FMath::Abs(Pawn->GetActorLocation().Z - Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - AvatarHeightRegressionFeetZ) < 0.002;
+    };
+    const auto SizeMatches = [&](BreziAvatarHeight::Mode Mode, double Body, double Eye, double Half)
+    {
+        const TSharedRef<FJsonObject> Walking = Pawn->GetWalkingDiagnostics();
+        return Pawn->GetAvatarHeightMode() == Mode && FMath::IsNearlyEqual(Pawn->GetAvatarHeightCm(), Body, 0.002)
+            && FMath::IsNearlyEqual(Pawn->GetAvatarEyeHeightCm(), Eye, 0.002)
+            && FMath::IsNearlyEqual(double(Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), Half, 0.002)
+            && FMath::IsNearlyEqual(Walking->GetNumberField(TEXT("lastMeasuredEyeHeightCm")), Eye, 0.002) && FeetPreserved();
+    };
+    const auto Activate = [&](int32 Index)
+    {
+#if WITH_ACCESSIBILITY
+        if (!AvatarHeightControls.IsValidIndex(Index) || !AvatarHeightControls[Index].IsValid()
+            || !AvatarHeightControls[Index]->IsEnabled()) return false;
+        const TSharedPtr<FSlateAccessibleWidget> Widget = FSlateAccessibleWidgetCache::GetAccessibleWidgetChecked(AvatarHeightControls[Index]);
+        IAccessibleActivatable* Action = Widget.IsValid() ? Widget->AsActivatable() : nullptr;
+        if (!Action) return false;
+        Action->Activate(); // Existing Slate checkbox/apply callback; no pawn mutation shortcut.
+        return true;
+#else
+        return false;
+#endif
+    };
+    const auto InvalidUnchanged = [&]()
+    {
+        FString Saved;
+        return !AvatarHeightInputError.IsEmpty() && SizeMatches(BreziAvatarHeight::Mode::Custom, 170, 159, 85)
+            && FFileHelper::LoadFileToString(Saved, *PreferencePath) && Saved == AvatarHeightRegressionPreference;
+    };
+    // Each activation is followed by a later Tick before observing the state or
+    // activating a dependent control. Never override cached Slate attributes.
+    switch (AvatarHeightRegressionPhase)
+    {
+    case 1:
+        if (!Check(Activate(1), TEXT("activate actual 161 cm preset callback"))) return;
+        break;
+    case 2:
+        if (!Check(SizeMatches(BreziAvatarHeight::Mode::Short161, 161, 150, 80.5), TEXT("161 cm preset dimensions and feet after next frame"))) return;
+        if (!Check(Activate(0), TEXT("activate actual 198 cm preset callback"))) return;
+        break;
+    case 3:
+        if (!Check(SizeMatches(BreziAvatarHeight::Mode::Tall198, 198, 187, 99), TEXT("198 cm preset dimensions and feet after next frame"))) return;
+        if (!Check(Activate(2), TEXT("activate actual custom height choice callback"))) return;
+        break;
+    case 4:
+        if (!Check(AvatarHeightInput->IsEnabled() && SizeMatches(BreziAvatarHeight::Mode::Custom, 170, 159, 85),
+            TEXT("custom field actually enabled with remembered default 170 cm after next frame"))) return;
+        if (!Check(FFileHelper::LoadFileToString(AvatarHeightRegressionPreference, *PreferencePath), TEXT("custom choice wrote readable preference bytes"))) return;
+        AvatarHeightInput->SetText(FText::FromString(TEXT("198abc")));
+        break;
+    case 5:
+        if (!Check(AvatarHeightDraft.ToString() == TEXT("198abc") && Activate(4), TEXT("actual field callback and Apply for malformed 198abc"))) return;
+        break;
+    case 6:
+        if (!Check(InvalidUnchanged(), TEXT("malformed 198abc rejected without body or preference change after next frame"))) return;
+        AvatarHeightInput->SetText(FText::FromString(TEXT("99")));
+        break;
+    case 7:
+        if (!Check(AvatarHeightDraft.ToString() == TEXT("99") && Activate(4), TEXT("actual field callback and Apply for out-of-range 99"))) return;
+        break;
+    case 8:
+        if (!Check(InvalidUnchanged(), TEXT("out-of-range 99 rejected without body or preference change after next frame"))) return;
+        AvatarHeightInput->SetText(FText::FromString(TEXT("183,5")));
+        break;
+    case 9:
+        if (!Check(AvatarHeightDraft.ToString() == TEXT("183,5") && Activate(4), TEXT("actual decimal-comma field callback and Apply activation"))) return;
+        break;
+    case 10:
+        if (!Check(AvatarHeightInputError.IsEmpty() && SizeMatches(BreziAvatarHeight::Mode::Custom, 183.5, 172.5, 91.75),
+            TEXT("custom 183.5 cm body, 172.5 cm eyes and 91.75 cm capsule with unchanged feet after next frame"))) return;
+        {
+            FConfigFile Disk;
+            Disk.Read(PreferencePath);
+            int32 SavedMode = -1;
+            double SavedCustom = 0;
+            if (!Check(Disk.GetInt(TEXT("Brezi.AvatarHeight"), TEXT("ModeV1"), SavedMode) && SavedMode == 2
+                && Disk.GetDouble(TEXT("Brezi.AvatarHeight"), TEXT("CustomCmV1"), SavedCustom)
+                && FMath::IsNearlyEqual(SavedCustom, 183.5, 0.001), TEXT("disk preference stores mode 2 and custom 183.5 cm"))) return;
+        }
+        Finish(true);
+        return;
+    default:
+        Check(false, TEXT("unknown regression phase"));
+        return;
+    }
+    ++AvatarHeightRegressionPhase;
+}
+
+void ABreziPlayerController::ApplyCustomAvatarHeight()
+{
+    FString Value = AvatarHeightDraft.ToString().TrimStartAndEnd().Replace(TEXT(","), TEXT("."));
+    double Height = 0;
+    if (!Value.IsNumeric() || !LexTryParseString(Height, *Value) || !BreziAvatarHeight::IsValidHeight(Height))
+    {
+        AvatarHeightInputError = LOCTEXT("AvatarHeightInvalid", "Zadajte číslo od 100 do 230 cm.");
+        return;
+    }
+    AvatarHeightInputError = FText::GetEmpty();
+    if (TwinPawn() && TwinPawn()->SetAvatarHeight(BreziAvatarHeight::Mode::Custom, Height))
+        AvatarHeightDraft = FText::AsNumber(Height);
+}
+
+TSharedRef<SWidget> ABreziPlayerController::BuildAvatarHeightChoices()
+{
+    using BreziAvatarHeight::Mode;
+    AvatarHeightControls.Empty();
+    AvatarHeightDraft = FText::AsNumber(TwinPawn() ? TwinPawn()->GetCustomAvatarHeightCm() : BreziAvatarHeight::DefaultCustomHeightCm);
+    TSharedRef<SVerticalBox> Content = SNew(SVerticalBox);
+    Content->AddSlot().AutoHeight().Padding(0, 0, 0, 6)
+        [SNew(STextBlock).Text(LOCTEXT("AvatarHeightTitle", "Výška postavy")).Font(Font("Medium", 13)).ColorAndOpacity(Ink)];
+    Content->AddSlot().AutoHeight().Padding(0, 0, 0, 12)
+        [SNew(STextBlock).Text(LOCTEXT("AvatarHeightHelp", "Postava aj pohľad z očí sa prispôsobia vašej výške."))
+            .Font(Font("Regular", 11)).ColorAndOpacity(Quiet).AutoWrapText(true)];
+    TSharedRef<SWrapBox> Choices = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8, 8));
+    for (const auto& Choice : TArray<TPair<Mode, FText>>{
+        {Mode::Tall198, LOCTEXT("Height198", "198 cm")}, {Mode::Short161, LOCTEXT("Height161", "161 cm")},
+        {Mode::Custom, LOCTEXT("HeightCustom", "Vlastná")}})
+    {
+        TSharedPtr<SCheckBox> Button;
+        const Mode HeightMode = Choice.Key;
+        Choices->AddSlot()
+            [SAssignNew(Button, BreziUI::SGameCheckBox).Style(&QuietToggleStyle()).Padding(FMargin(14, 12))
+                .IsEnabled_Lambda([this] { return TwinPawn() != nullptr; })
+                .AccessibleParams(AccessibleControl(FText::Format(LOCTEXT("HeightChoiceAX", "Výška postavy: {0}"), Choice.Value)))
+                .IsChecked_Lambda([this, HeightMode] { return TwinPawn() && TwinPawn()->GetAvatarHeightMode() == HeightMode
+                    ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+                .OnCheckStateChanged_Lambda([this, HeightMode](ECheckBoxState State)
+                {
+                    if (State != ECheckBoxState::Checked || !TwinPawn()) return;
+                    AvatarHeightInputError = FText::GetEmpty();
+                    TwinPawn()->SetAvatarHeight(HeightMode, TwinPawn()->GetCustomAvatarHeightCm());
+                    if (HeightMode == Mode::Custom && TwinPawn()->GetAvatarHeightMode() == Mode::Custom)
+                    {
+                        AvatarHeightDraft = FText::AsNumber(TwinPawn()->GetCustomAvatarHeightCm());
+                        FocusControl(AvatarHeightInput);
+                    }
+                })
+                [SNew(STextBlock).Text(Choice.Value).Font(Font("Medium", 12)).ColorAndOpacity(Ink)]];
+        AvatarHeightControls.Add(Button);
+    }
+    Content->AddSlot().AutoHeight().Padding(0, 0, 0, 10)[Choices];
+    TSharedPtr<BreziUI::SGameButton> Apply;
+    Content->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
+        [SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+            [SNew(SBox).MinDesiredHeight(44)
+                [SAssignNew(AvatarHeightInput, SEditableTextBox).Font(Font("Regular", 13))
+                    .ForegroundColor(Ink).BackgroundColor(BreziUI::Inset).Padding(FMargin(10, 10))
+                    .Text_Lambda([this] { return AvatarHeightDraft; }).SelectAllTextWhenFocused(true).ClearKeyboardFocusOnCommit(false)
+                    .IsEnabled_Lambda([this] { return TwinPawn() && TwinPawn()->GetAvatarHeightMode() == Mode::Custom; })
+                    .AccessibleParams(AccessibleControl(LOCTEXT("HeightInputAX", "Vlastná výška v centimetroch, od 100 do 230")))
+                    .OnTextChanged_Lambda([this](const FText& Text) { AvatarHeightDraft = Text; AvatarHeightInputError = FText::GetEmpty(); })
+                    .OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type Type) { if (Type == ETextCommit::OnEnter) ApplyCustomAvatarHeight(); })]]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0)[SNew(STextBlock).Text(FText::FromString(TEXT("cm"))).ColorAndOpacity(Quiet)]
+            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+            [SAssignNew(Apply, BreziUI::SGameButton).ButtonStyle(&QuietButtonStyle()).ContentPadding(FMargin(14, 12))
+                .IsEnabled_Lambda([this] { return TwinPawn() && TwinPawn()->GetAvatarHeightMode() == Mode::Custom; })
+                .AccessibleParams(AccessibleControl(LOCTEXT("ApplyHeightAX", "Použiť vlastnú výšku")))
+                .OnClicked_Lambda([this] { ApplyCustomAvatarHeight(); return FReply::Handled(); })
+                [SNew(STextBlock).Text(LOCTEXT("ApplyHeight", "Použiť")).Font(Font("Medium", 12)).ColorAndOpacity(Ink)]]];
+    AvatarHeightControls.Add(AvatarHeightInput);
+    AvatarHeightControls.Add(Apply);
+    Content->AddSlot().AutoHeight()
+        [SNew(STextBlock).Text_Lambda([this]
+            {
+                if (!AvatarHeightInputError.IsEmpty()) return AvatarHeightInputError;
+                if (TwinPawn() && !TwinPawn()->GetAvatarHeightMessage().IsEmpty()) return TwinPawn()->GetAvatarHeightMessage();
+                return TwinPawn() ? FText::Format(LOCTEXT("HeightStatus", "Pohľad z očí: {0} cm nad podlahou · vlastná výška 100–230 cm"),
+                    FText::AsNumber(TwinPawn()->GetAvatarEyeHeightCm())) : FText::GetEmpty();
+            }).Font(Font("Regular", 10)).ColorAndOpacity(Quiet).AutoWrapText(true)];
+    return Content;
 }
 
 TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
@@ -1374,6 +1681,7 @@ TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
         return GetViewDockWidth() < 600 ? Width : (Width - 24.0f) / 2.0f; };
     TSharedRef<SVerticalBox> Shortcuts = SNew(SVerticalBox);
     TSharedRef<SVerticalBox> Preferences = SNew(SVerticalBox);
+    Preferences->AddSlot().AutoHeight().Padding(0, 0, 0, 22)[BuildAvatarHeightChoices()];
     Inputs->AddSlot()[SNew(SBox).WidthOverride_Lambda(InputColumnWidth)[Shortcuts]];
     Inputs->AddSlot()[SNew(SBox).WidthOverride_Lambda(InputColumnWidth)[Preferences]];
     TSharedRef<SWrapBox> Legend = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(24, 14));
@@ -1416,7 +1724,8 @@ TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
             .OnClicked_Lambda([this] { UseSystemMotionPreference(); return FReply::Handled(); })
             [SNew(STextBlock).Text_Lambda([this] { return bUseSystemMotion ? LOCTEXT("SystemFollowed", "Používa sa nastavenie pohybu macOS") : LOCTEXT("SystemResume", "Prevziať nastavenie z macOS"); })
                 .Font(Font("Regular", 11)).ColorAndOpacity(Quiet).AutoWrapText(true)]];
-    InputControls = {SensitivitySlider, MotionToggle, SystemButton};
+    InputControls = AvatarHeightControls;
+    InputControls.Append({SensitivitySlider, MotionToggle, SystemButton});
 
     TSharedRef<SHorizontalBox> Tabs = SNew(SHorizontalBox);
     const TArray<FText> Names = {LOCTEXT("MenuRooms", "Miestnosti"), LOCTEXT("MenuAtmosphere", "Atmosféra"), LOCTEXT("MenuInputs", "Ovládanie")};

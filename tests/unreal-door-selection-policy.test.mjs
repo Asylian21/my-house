@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
-test('stacked native appliance doors follow vertical eye aim', { skip: process.platform !== 'darwin' }, () => {
+test('native door aim and pose intervals stay exact while redundant visibility queries are pruned', { skip: process.platform !== 'darwin' }, () => {
   const directory = mkdtempSync(resolve(tmpdir(), 'brezi-door-selection-'));
   const root = resolve(import.meta.dirname, '..');
   try {

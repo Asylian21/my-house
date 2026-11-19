@@ -4,7 +4,7 @@
 #include "Engine/GameEngine.h"
 #include "BreziGameEngine.generated.h"
 
-/** Keep the OS window resolution independent of the fixed scene texture. */
+/** Keep the OS window independent of its nested adaptive or fixed scene texture. */
 UCLASS()
 class UBreziGameEngine : public UGameEngine
 {
