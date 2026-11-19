@@ -1,0 +1,8 @@
+{
+  "room-1-01": { "eyeCm": [690, 625, 165], "targetCm": [587, 675, 105], "horizontalFovDegrees": 90 },
+  "room-1-04": { "eyeCm": [990, 500, 165], "targetCm": [909, 640, 103], "horizontalFovDegrees": 84 },
+  "room-1-06": { "eyeCm": [853.3, 90, 165], "targetCm": [855, 161, 54], "horizontalFovDegrees": 86 },
+  "room-1-11": { "eyeCm": [-140, 600, 165], "targetCm": [-133, 688, 69], "horizontalFovDegrees": 90 },
+  "room-1-12": { "eyeCm": [-490, 580, 165], "targetCm": [-322, 595, 112], "horizontalFovDegrees": 86 },
+  "room-dressing": { "eyeCm": [-295.7, 430, 165], "targetCm": [-343, 363, 119], "horizontalFovDegrees": 88 }
+}

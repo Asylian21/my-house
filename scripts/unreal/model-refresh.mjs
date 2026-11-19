@@ -645,7 +645,8 @@ if (action === 'prepare') {
   const helpers = ['scripts/unreal/model-refresh.mjs', 'scripts/unreal/model-refresh-viewpoints.mjs', 'scripts/unreal/model-refresh-contract.mjs',
     'scripts/unreal/performance-source.mjs', 'scripts/unreal/nanite-study.mjs', 'scripts/unreal/realism-source.mjs', 'scripts/unreal/realism-fixtures-source.mjs', 'scripts/unreal/realism-room-details-source.mjs', 'scripts/unreal/realism-furniture-source.mjs', 'scripts/unreal/realism-stove-source.mjs', 'scripts/unreal/realism-stove-calibration-source.mjs',
     'scripts/unreal/exterior-source.mjs', 'scripts/unreal/exterior-transition-source.mjs', 'scripts/unreal/package-verify.mjs', 'scripts/unreal/startup-entry-package.mjs',
-    'scripts/unreal/archviz-room-viewpoints.mjs', 'scripts/unreal/walkthrough-contract.mjs'];
+    'scripts/unreal/archviz-room-viewpoints.mjs', 'scripts/unreal/interior-review-views.mjs',
+    'scripts/unreal/interior-review-views.json', 'scripts/unreal/walkthrough-contract.mjs'];
   const receiptFiles = ['model-refresh-import-report.json', 'model-import-process.json', 'model-game-build.json', 'profile.json',
     ...(imported.archviz ? ['archviz-import-report.json', 'archviz-import-process.json'] : []),
     ...(imported.photoreal ? ['photoreal-import-report.json', 'photoreal-import-process.json'] : []),

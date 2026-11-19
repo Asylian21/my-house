@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { buildArchvizRoomViewpoints } from '../scripts/unreal/archviz-room-viewpoints.mjs';
+import { applyInteriorReviewViews } from '../scripts/unreal/interior-review-views.mjs';
 
 function sourceFixture() {
   const rooms = Array.from({ length: 13 }, (_, i) => ({ id: i < 12 ? `ROOM-1-${String(i+1).padStart(2, '0')}` : 'ROOM-DRESSING',
@@ -72,6 +73,18 @@ test('current all-room source fixture supplies 13 inward native views', t => {
   if (!existsSync(scenePath) || !existsSync(fixturePath)) return t.skip('Local native baseline is unavailable');
   const views = buildArchvizRoomViewpoints(JSON.parse(readFileSync(scenePath)), JSON.parse(readFileSync(fixturePath)));
   assert.equal(views.length, 13);
-  assert(views.every(v => v.presentation.derivation.forwardClearCm >= 100));
+  assert(views.every(v => (v.presentation.arrivalRaySurvey ?? v.presentation.derivation).forwardClearCm >= 100));
   assert(views.find(v => v.id === 'room-1-02').presentation.derivation.forwardClearCm > 700);
+});
+
+test('reviewed WC heading keeps the walking eye and the source arrival survey', () => {
+  const view = { id: 'room-1-06', eyeCm: [853.3, 90, 165], targetCm: [780, 164, 149],
+    presentation: { derivation: { visitStepId: 'step-87', forwardClearCm: 130 } } };
+  const [updated] = applyInteriorReviewViews([view]);
+  assert.deepEqual(updated.eyeCm, view.eyeCm);
+  assert.notDeepEqual(updated.targetCm, view.targetCm);
+  assert.equal(updated.presentation.arrivalRaySurvey.forwardClearCm, 130);
+  assert.deepEqual(applyInteriorReviewViews([updated]), [updated]);
+  const differentArrival = { ...view, eyeCm: [800, 90, 165] };
+  assert.deepEqual(applyInteriorReviewViews([differentArrival]), [differentArrival]);
 });

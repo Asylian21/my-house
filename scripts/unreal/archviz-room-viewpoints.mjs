@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { applyInteriorReviewViews } from './interior-review-views.mjs';
 
 const inRect = (p, r) => p[0] >= r[0] && p[0] <= r[2] && p[1] >= r[1] && p[1] <= r[3];
 const contains = (p, rects) => rects.some(r => inRect(p, r));
@@ -28,7 +29,7 @@ export function buildArchvizRoomViewpoints(scene, walkthrough) {
       min: [o.boundsMm.min[0]/10, -o.boundsMm.max[1]/10, o.boundsMm.min[2]/10],
       max: [o.boundsMm.max[0]/10, -o.boundsMm.min[1]/10, o.boundsMm.max[2]/10],
     }));
-  return rooms.map(room => {
+  const views = rooms.map(room => {
     const visits = walkthrough.steps.filter(step => step.kind === 'visit' && step.regionId === room.id);
     assert(visits.length >= 1, `Source physical visit required for ${room.id}`);
     const eye = [...visits[0].targetCm.slice(0, 2), 165];
@@ -67,4 +68,5 @@ export function buildArchvizRoomViewpoints(scene, walkthrough) {
           fanClearCm: best.fan, selectedYawDegrees: best.degrees, opaqueBoundsCount: obstacles.length,
           visualQualityVerified: false, nativeReachabilityVerifiedByThisHelper: false } } };
   });
+  return applyInteriorReviewViews(views);
 }
