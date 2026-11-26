@@ -44,11 +44,9 @@ yarn-error.log*
 /tmp/
 /output/
 /public/documents/
-/scripts/document-library/__pycache__/
+__pycache__/
 /.playwright-cli/
 *.tsbuildinfo
-/scripts/archviz/__pycache__/
-/scripts/unreal/__pycache__/
 /unreal/**/Binaries/
 /unreal/**/Intermediate/
 /unreal/**/Saved/
