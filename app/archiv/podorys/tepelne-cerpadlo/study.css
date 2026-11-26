@@ -1,0 +1,202 @@
+.heat-study {
+  --heat-ink: #1b3833;
+  --heat-partition: #4058a3;
+  --heat-border: #dbe4e1;
+  max-width: 1280px;
+  padding-bottom: 44px;
+}
+
+.heat-study .heat-study-back {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 7px;
+  color: #4e6c67;
+  font-size: 13px;
+}
+
+.heat-study-header { margin: 10px 0 24px; }
+.heat-study-header h1 {
+  color: var(--heat-ink);
+  font-size: clamp(29px, 3.4vw, 48px);
+  font-weight: 600;
+  letter-spacing: -.047em;
+  line-height: 1.11;
+}
+.heat-study-header p { padding-top: 10px; color: #51645f; font-size: 15px; }
+
+.heat-study-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+  align-items: start;
+}
+.heat-study-board, .heat-study-summary {
+  min-width: 0;
+  color: var(--heat-ink);
+  background: #fff;
+  border: 1px solid var(--heat-border);
+  border-radius: 14px;
+}
+.heat-study-board { overflow: hidden; }
+.heat-study-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--heat-border);
+}
+.heat-study-controls > div {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid #e8eeea;
+  border-radius: 9px;
+  background: #f2f5f3;
+}
+.heat-study-controls button {
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  color: #536864;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.heat-study-controls button[aria-pressed="true"] {
+  background: #fff;
+  color: #214f42;
+  box-shadow: 0 1px 4px #24473d24;
+}
+.heat-study-controls button:focus-visible { outline: 2px solid #366e60; outline-offset: 1px; }
+
+.heat-study-figure { margin: 0; background: #f8faf9; }
+.heat-study-drawing { overflow: auto; }
+.heat-study-drawing:focus-visible { outline: 2px solid #366e60; outline-offset: -2px; }
+.heat-study-drawing > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 700px;
+}
+.heat-study-drawing[data-dimensioned="true"] > svg { max-height: 820px; }
+.heat-dimensions { color: #8c3c2a; }
+.heat-dim-line, .heat-dim-extension { fill: none; stroke: currentColor; }
+.heat-dim-line { stroke-width: 12; }
+.heat-dim-extension { stroke-width: 8; opacity: .66; }
+.heat-dim-label {
+  fill: currentColor;
+  stroke: #fff;
+  stroke-width: 42;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  text-anchor: middle;
+  font-size: 159px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.heat-dim-opening { font-weight: 760; }
+.heat-study-scroll-hint { display: none; }
+.heat-study-figure .pd-doors .fp-door path { fill: none; stroke: #51687e; stroke-width: 12; }
+.heat-study-figure .pd-doors .fp-door-gap { fill: #f5f7f9; stroke: none; }
+.heat-study-proposed .pd-acoustic-marks [data-acoustic-mark="AK-03"] { display: none; }
+.heat-study-proposed :is([data-room="ROOM-1-04"], [data-room="ROOM-1-05"], [data-room="ROOM-1-07"]) rect { stroke: none; }
+.heat-study-figure[data-variant="recess"] [data-room="ROOM-1-06"] rect { stroke: none; }
+.heat-study-figure:is([data-variant="recess"], [data-variant="straight"]) [data-dimensioned="false"] [data-bathroom-door-axis],
+.heat-study-figure:is([data-variant="gallery"], [data-variant="courtyard"], [data-variant="serviceWall"], [data-variant="compact"], [data-variant="niche"], [data-variant="rectangle"], [data-variant="tankBay"], [data-variant="crossShower"]) [data-bathroom-door-axis] { display: none; }
+.heat-study-figure:is([data-variant="gallery"], [data-variant="courtyard"], [data-variant="serviceWall"], [data-variant="compact"], [data-variant="niche"], [data-variant="rectangle"], [data-variant="tankBay"], [data-variant="crossShower"]) [data-study="technical-partition"],
+.heat-study-figure:is([data-variant="gallery"], [data-variant="courtyard"], [data-variant="serviceWall"], [data-variant="compact"], [data-variant="niche"], [data-variant="rectangle"], [data-variant="tankBay"], [data-variant="crossShower"]) [data-study="hall-partition"] { fill: #687786; stroke: #495967; }
+.heat-study-figure:is([data-variant="gallery"], [data-variant="courtyard"], [data-variant="serviceWall"], [data-variant="compact"], [data-variant="niche"], [data-variant="rectangle"], [data-variant="tankBay"], [data-variant="crossShower"]) [data-study="office-acoustic-wall"] { fill: #465989; stroke: #324267; }
+.gallery-acoustic-label { font-size: 107px; fill: #495a79; }
+.heat-study-drawing[data-dimensioned="true"] :is(.gallery-acoustic-label, .heat-office-strip) { display: none; }
+.heat-study-street { font-size: 130px; letter-spacing: 27px; fill: #526862; }
+.heat-study-symbol { fill: #254e44; font-size: 121px; font-weight: 600; }
+.heat-tank-label { fill: #594126; font-size: 143px; }
+.heat-tank-size, .heat-manifold-label { font-size: 107px; }
+.heat-manifold-label { fill: #254e44; font-weight: 600; }
+.heat-core-labels { font-size: 186px; font-weight: 650; fill: #273c48; }
+.heat-core-labels .heat-room-number { font-size: 110px; font-weight: 500; fill: #5e7078; }
+.heat-context-labels { font-size: 155px; font-weight: 500; fill: #647175; }
+.heat-context-labels .heat-door-move { font-size: 119px; fill: #46655f; }
+.heat-core-labels .heat-room-area { font-size: 145px; font-weight: 450; fill: #465c65; }
+.heat-clearance path { fill: none; stroke: #557e79; stroke-width: 8; }
+.heat-clearance text { fill: #35635e; font-size: 112px; font-weight: 550; }
+.heat-approach-label { fill: #475962; font-size: 111px; }
+.heat-study-figure figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  min-height: 42px;
+  border-top: 1px solid var(--heat-border);
+  background: #fff;
+  color: #4a625b;
+  font-size: 12px;
+}
+.heat-study-sample { display: inline-block; width: 23px; height: 5px; border-radius: 2px; background: var(--heat-partition); }
+.heat-study-sample.courtyard-path { background: #9a4832; }
+.heat-study-sample.gallery-path { background: #5bafa2; }
+.heat-study-sample.tank-conflict { background: #b16541; }
+.heat-study-sample.rect-clearance { background: #94672c; }
+.heat-study-sample.laundry-user { background: #8b7999; }
+.heat-study-sample.gallery-user { background: #d5ac7e; }
+.heat-study-sample.gallery-party { background: #465989; }
+
+.heat-study-summary { padding: 20px; }
+.heat-study-walk { margin-bottom: 17px; padding-bottom: 15px; border-bottom: 1px solid var(--heat-border); }
+.heat-study-walk p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; }
+.heat-study-walk p strong { color: #824819; font-size: 27px; line-height: 1.15; }
+.heat-study-office p strong { color: var(--heat-ink); }
+.heat-study-walk p span, .heat-study-walk small { font-size: 13px; color: #52665f; }
+.heat-study-walk small { display: block; margin-top: 6px; line-height: 1.4; }
+.heat-study-summary h2 { font-size: 18px; font-weight: 650; padding-bottom: 10px; }
+.heat-study-room { border-top: 1px solid #e1e9e5; padding: 12px 0; }
+.heat-study-room h3 { font-size: 14px; font-weight: 650; }
+.heat-study-room p { color: #51645e; font-size: 13px; line-height: 1.5; }
+.heat-cylinder-reference { margin-top: 6px; }
+.heat-cylinder-reference a { text-decoration: underline; }
+.heat-study-room .heat-study-area {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding-block: 3px 5px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.heat-study-area strong { color: var(--heat-ink); font-size: 18px; font-weight: 650; }
+.heat-study-coordination { border-top: 1px solid #e1e9e5; padding-top: 13px; color: #51645e; font-size: 13px; line-height: 1.5; }
+.heat-study-summary .heat-study-gain {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 11px 12px;
+  border-radius: 7px;
+  background: #eaf2eb;
+  color: #284d40;
+  font-size: 13px;
+}
+.heat-study-gain strong { font-size: 17px; white-space: nowrap; }
+
+@media (max-width: 850px) {
+  .heat-study-layout { grid-template-columns: minmax(0,1fr); gap: 14px; }
+}
+
+@media (max-width: 640px) {
+  .heat-study-drawing[data-dimensioned="true"] > svg { min-width: 640px; max-height: none; }
+  .heat-study-scroll-hint { display: inline; color: #657d76; }
+}
+
+@media (max-width: 540px) {
+  .heat-study { padding: 21px 14px 30px; }
+  .heat-study-header { margin: 6px 0 18px; }
+  .heat-study-controls { padding: 7px; }
+  .heat-study-controls button { font-size: 12px; }
+  .heat-study-figure [data-view="detail"] .pd-room-labels text { font-size: 195px; }
+  .heat-study-symbol { font-size: 137px; }
+}

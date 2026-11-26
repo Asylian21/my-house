@@ -1,4 +1,4 @@
-import { memo, useId, type SVGProps } from 'react';
+import { memo, useId, type ReactNode, type SVGProps } from 'react';
 import { SERVICE_CORE_REVISION, HEATING_LAYOUTS, DEFAULT_HEATING_LAYOUT_ID, type HeatingLayoutId } from '@/lib/technical-design';
 import { INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
@@ -12,8 +12,8 @@ import { AcousticHatches, AcousticWallMarks, BathroomDoorAxis } from './acoustic
 export const ROOM_COLORS=['#e8eef0','#edf0f2','#eee9df','#e6eaef','#e1ecec','#e1ecec','#e7e9ec','#eee9e5','#e7edf1','#ece9e3','#e1ecec','#e8e9eb','#e8e5df'];
 const SORTED_PARTS=PLAN_ITEMS_ALL.flatMap(item=>item.meshes.map(mesh=>({mesh,item}))).sort((a,b)=>a.mesh.z0-b.mesh.z0 || a.mesh.z1-b.mesh.z1);
 /** A curved tube must keep its concave silhouette, including in thumbnails and exports. */
-export function MeshSilhouette({mesh,...props}:{mesh:PlanMesh}&SVGProps<SVGPathElement>){
-  return <path {...props} d={mesh.silhouettePath??`M${mesh.polygon.replaceAll(' ','L')}Z`} style={mesh.silhouettePath?{...props.style,stroke:'none'}:props.style} fillRule="nonzero"/>;
+export function MeshSilhouette({mesh,d,...props}:{mesh:PlanMesh}&SVGProps<SVGPathElement>){
+  return <path {...props} d={d??mesh.silhouettePath??`M${mesh.polygon.replaceAll(' ','L')}Z`} style={mesh.silhouettePath?{...props.style,stroke:'none'}:props.style} fillRule="nonzero"/>;
 }
 export function PlanDimensions({rect,unit='mm',size=130,offsetMm}:{rect:RectMm;unit?:'mm'|'cm'|'m';size?:number;offsetMm?:number}) {
   const offset=offsetMm??size*2.4, x=(rect.x0+rect.x1)/2,y=-(rect.y0+rect.y1)/2;
@@ -24,14 +24,30 @@ export function PlanDimensions({rect,unit='mm',size=130,offsetMm}:{rect:RectMm;u
   </g>;
 }
 
-export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,selectedId,componentId,roomId,labels=true,dimensions=false,unit='mm',clipRect,unitsPerPixel=17,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{layers:Record<PlanCategory,boolean>;details:boolean;overhead:boolean;selectedId:string|null;componentId:string|null;roomId:string;labels?:boolean;dimensions?:boolean;unit?:'mm'|'cm'|'m';clipRect?:RectMm;unitsPerPixel?:number;livingLayout?:LivingLayoutId;heatingLayout?:HeatingLayoutId}) {
+interface PlanDrawing {
+  rooms: typeof PLAN_ROOMS;
+  doors?: typeof INTERIOR_DOORS;
+  roomFills?: Readonly<Record<string,string>>;
+  hideMesh?: (item: PlanItem, mesh: PlanMesh) => boolean;
+  meshOffsetsXMm?: ReadonlyMap<string,number>;
+  meshOffsetsYMm?: ReadonlyMap<string,number>;
+  meshOverrides?: ReadonlyMap<string,{rect:RectMm;transform?:string;path?:string}>;
+  overlay?: ReactNode;
+}
+
+export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,selectedId,componentId,roomId,labels=true,dimensions=false,unit='mm',clipRect,unitsPerPixel=17,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID,drawing}:{layers:Record<PlanCategory,boolean>;details:boolean;overhead:boolean;selectedId:string|null;componentId:string|null;roomId:string;labels?:boolean;dimensions?:boolean;unit?:'mm'|'cm'|'m';clipRect?:RectMm;unitsPerPixel?:number;livingLayout?:LivingLayoutId;heatingLayout?:HeatingLayoutId;drawing?:PlanDrawing}) {
   // Paint the model from floor upwards, while keeping high joinery selectable
   // through the inventory. Door symbols carry the architectural swing, not a
   // misleading closed-leaf silhouette. Living-room pieces of the other layout
   // stay out of the drawing entirely.
   const patternPrefix=`pd-pattern-${useId().replace(/[^a-z0-9_-]/gi,'')}`;
+  const rooms=drawing?.rooms??PLAN_ROOMS;
   const visibleParts=SORTED_PARTS.filter(({item})=>(!item.layout||item.layout===livingLayout)&&(!item.heatingLayout||item.heatingLayout===heatingLayout));
-  const polygons=clipRect?visibleParts.filter(({mesh:m})=>m.rect.x0<=clipRect.x1&&m.rect.x1>=clipRect.x0&&m.rect.y0<=clipRect.y1&&m.rect.y1>=clipRect.y0):visibleParts;
+  const polygons=clipRect?visibleParts.filter(({item,mesh:m})=>{
+    const dx=drawing?.meshOffsetsXMm?.get(item.id)??0,dy=drawing?.meshOffsetsYMm?.get(item.id)??0;
+    const r=drawing?.meshOverrides?.get(m.id)?.rect??m.rect;
+    return r.x0+dx<=clipRect.x1&&r.x1+dx>=clipRect.x0&&r.y0+dy<=clipRect.y1&&r.y1+dy>=clipRect.y0;
+  }):visibleParts;
   return <>
     <AcousticHatches prefix={patternPrefix}/>
     <defs>
@@ -39,10 +55,11 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       <pattern id={`${patternPrefix}-insulation`} width="90" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="90" height="90" fill="#dde6eb"/><path d="M0 0V90" stroke="#6f8290" strokeWidth="14"/></pattern>
     </defs>
     <rect x="-100000" y="-100000" width="200000" height="200000" fill={`url(#${patternPrefix}-grid)`} pointerEvents="none"/>
-    <g className="pd-floors">{PLAN_ROOMS.map((room,i)=><g key={room.id} data-room={room.id} opacity={roomId&&room.id!==roomId?0.45:1}>
-      {room.rectsMm.map((rect,index)=><Box key={index} r={rect} fill={roomId===room.id?'#e0eaff':ROOM_COLORS[i]} stroke="#c7cdd4" strokeWidth="8"/>)}
+    <g className="pd-floors">{rooms.map((room,i)=><g key={room.id} data-room={room.id} opacity={roomId&&room.id!==roomId?0.45:1}>
+      {room.rectsMm.map((rect,index)=><Box key={index} r={rect} fill={roomId===room.id?'#e0eaff':drawing?.roomFills?.[room.id]??ROOM_COLORS[i]} stroke="#c7cdd4" strokeWidth="8"/>)}
     </g>)}</g>
     <g className="pd-model-components">{polygons.map(({item,mesh})=>{
+      if(drawing?.hideMesh?.(item,mesh))return null;
       const selected=item.id===selectedId, component=mesh.id===componentId;
       const physicalCeiling=/podhľad|štít podhľadu|Podkladová|· podlaha/.test(mesh.name);
       const tiny=Math.min(mesh.rect.x1-mesh.rect.x0,mesh.rect.y1-mesh.rect.y0)<35;
@@ -56,15 +73,20 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       const insulation=item.category==='walls'&&exteriorWallLayer(mesh)==='insulation';
       const acoustic=acousticMeshInfo(mesh.name);
       const fill=acoustic?`url(#${patternPrefix}-${acoustic.material})`:insulation?`url(#${patternPrefix}-insulation)`:item.category==='walls'?'#414a56':item.category==='openings'?'#adcbdc':item.category==='lighting'?'#edd8a5':mesh.color;
-      return <MeshSilhouette key={mesh.id} mesh={mesh} data-item={item.id} data-component={mesh.id} data-layer={acoustic?.material??(item.category==='walls'?exteriorWallLayer(mesh):undefined)} data-acoustic-wall={acoustic?.mark} className={`pd-part${selected?' is-selected':''}${component?' is-component':''}`} fill={component?'#3974eb':selected&&!acoustic?'#b4cdfb':fill} stroke={component?'#1449bd':selected?'#2a65d4':item.category==='walls'?'#343e49':'#63707b'} strokeWidth={component?1.5:selected?1:.45} vectorEffect="non-scaling-stroke" opacity={roomId&&item.roomId!==roomId&&!acoustic?.rooms.some(id=>id===roomId)&&!selected?0.25:overheadMesh&&!component?0.4:1}>
+      const dx=drawing?.meshOffsetsXMm?.get(item.id)??0,dy=drawing?.meshOffsetsYMm?.get(item.id)??0;
+      const move=dx||dy?`translate(${dx} ${-dy})`:'';
+      const placement=drawing?.meshOverrides?.get(mesh.id);
+      const transform=placement?.transform?(move?`${move} ${placement.transform}`:placement.transform):move||undefined;
+      return <MeshSilhouette key={mesh.id} mesh={mesh} d={placement?.path} transform={transform} data-item={item.id} data-component={mesh.id} data-layer={acoustic?.material??(item.category==='walls'?exteriorWallLayer(mesh):undefined)} data-acoustic-wall={acoustic?.mark} className={`pd-part${selected?' is-selected':''}${component?' is-component':''}`} fill={component?'#3974eb':selected&&!acoustic?'#b4cdfb':fill} stroke={component?'#1449bd':selected?'#2a65d4':item.category==='walls'?'#343e49':'#63707b'} strokeWidth={component?1.5:selected?1:.45} vectorEffect="non-scaling-stroke" opacity={roomId&&item.roomId!==roomId&&!acoustic?.rooms.some(id=>id===roomId)&&!selected?0.25:overheadMesh&&!component?0.4:1}>
         <title>{`${item.name} · ${mesh.name.split(' · ').slice(-1)[0]}`}</title>
       </MeshSilhouette>;
     })}</g>
-    {layers.openings&&<g className="pd-doors">{INTERIOR_DOORS.map(door=>{
+    {drawing?.overlay}
+    {layers.openings&&<g className="pd-doors">{(drawing?.doors??INTERIOR_DOORS).map(door=>{
       const item=PLAN_ITEMS.find(item=>item.id===door.label.split(' · ')[0]);
       return <g key={door.id} data-item={item?.id}><Door door={door}/></g>;
     })}</g>}
-    {labels&&<g pointerEvents="none" className="pd-room-labels">{PLAN_ROOMS.filter(room=>!roomId||room.id===roomId).map(room=>{
+    {labels&&<g pointerEvents="none" className="pd-room-labels">{rooms.filter(room=>!roomId||room.id===roomId).map(room=>{
       // Position inside the largest room rectangle; the kitchen/living area
       // needs its label away from the dining/sofa cluster.
       const r=[...room.rectsMm].sort((a,b)=>(b.x1-b.x0)*(b.y1-b.y0)-(a.x1-a.x0)*(a.y1-a.y0))[0];
@@ -77,7 +99,7 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       </g>;
     })}</g>}
     {layers.walls&&<><AcousticWallMarks roomId={roomId} fontSize={Math.min(110,unitsPerPixel*11)}/><BathroomDoorAxis roomId={roomId} minX={clipRect?.x0}/></>}
-    {dimensions&&<>{!roomId&&<PlanDimensions rect={{x0:6440,y0:3000,x1:28040,y1:22035}} unit="m" size={150}/>}{PLAN_ROOMS.filter(r=>r.id===roomId).map(r=><PlanDimensions key={r.id} rect={r.bounds} unit={unit} offsetMm={600}/>)}</>}
+    {dimensions&&<>{!roomId&&<PlanDimensions rect={{x0:6440,y0:3000,x1:28040,y1:22035}} unit="m" size={150}/>}{rooms.filter(r=>r.id===roomId).map(r=><PlanDimensions key={r.id} rect={r.bounds} unit={unit} offsetMm={600}/>)}</>}
     <g pointerEvents="none" fill="#7c889a" fontSize="130" letterSpacing="20" textAnchor="middle"><text x="15350" y="-11800">ZÁHRADA</text><text x="17300" y="-2100">ULICA · VSTUP</text></g>
   </>;
 });

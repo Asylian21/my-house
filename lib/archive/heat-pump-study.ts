@@ -1,0 +1,101 @@
+import { area, OFFICE_BATH_WALL_MM, rect } from '../floor-plan-concept';
+import { PLAN_ROOMS, unionBounds, type PlanItem, type PlanMesh } from '../plan-documentation';
+import { SERVICE_CORE_REVISION } from '../technical-design';
+import { BATHROOM_FITOUT, OFFICE_FITOUT } from '../twin-interior';
+import { HOUSE } from '../twin-active-house';
+
+const office = PLAN_ROOMS.find(room => room.number === '1.04')!;
+const bathroom = PLAN_ROOMS.find(room => room.number === '1.05')!;
+const technical = PLAN_ROOMS.find(room => room.number === '1.07')!;
+const [bathWest] = bathroom.rectsMm;
+const [technicalBase] = technical.rectsMm;
+const facadeInside = technicalBase.x1;
+const bathReturnX = bathWest.x1;
+const bathReturnY = technicalBase.y0;
+const acousticDepth = OFFICE_BATH_WALL_MM;
+const wcWallDepth = 140;
+
+export const STUDY_OFFICE_NOOK = rect(
+  bathReturnX + acousticDepth, office.bounds.y1, facadeInside, bathReturnY - acousticDepth,
+);
+const nook = STUDY_OFFICE_NOOK;
+export const STUDY_BATH_PASSAGE_MM = bathWest.y1 - bathReturnY;
+
+export const STUDY_OFFICE_PARTITIONS = [
+  rect(bathWest.x0, nook.y0, nook.x0, bathWest.y0),
+  rect(bathReturnX, bathWest.y0, nook.x0, bathReturnY),
+  rect(nook.x0, nook.y1, facadeInside, bathReturnY),
+];
+export const STUDY_TECH_PARTITION = rect(technicalBase.x0, bathWest.y1, facadeInside, bathWest.y1 + wcWallDepth);
+const technicalFloor = rect(technicalBase.x0, STUDY_TECH_PARTITION.y1, facadeInside, technicalBase.y1);
+
+const eastFacade = HOUSE.facades.east;
+const door = SERVICE_CORE_REVISION.exteriorDoor;
+export const STUDY_FACADE_INFILL = rect(facadeInside, door.startYmm, eastFacade.faceXmm, door.startYmm + door.widthMm);
+export const STUDY_INSULATION_FACE_MM = 27840;
+
+const shower = BATHROOM_FITOUT.shower.footprintMm;
+export const STUDY_SHOWER_SHIFT_MM = 1200;
+export const STUDY_SHOWER = rect(shower.x0, shower.y0 + STUDY_SHOWER_SHIFT_MM, facadeInside, shower.y1 + STUDY_SHOWER_SHIFT_MM);
+export const STUDY_MESH_OFFSETS_Y_MM = new Map([
+  [`${BATHROOM_FITOUT.id}-WALK-IN-1250`, STUDY_SHOWER_SHIFT_MM],
+  ['Bočná výplň otvoru EAST-02', STUDY_SHOWER_SHIFT_MM],
+  [`${OFFICE_FITOUT.id}-WHITEBOARD`, nook.y1 - nook.y0],
+]);
+
+export const STUDY_LAUNDRY = rect(bathReturnX - 680, bathWest.y0, bathReturnX, bathWest.y0 + 700);
+export const STUDY_BATH_ENTRY_CLEARANCE_MM = STUDY_LAUNDRY.x0 - bathWest.x0;
+export const STUDY_BASIN = rect(bathWest.x0 + 30, bathWest.y1 - 450, bathWest.x0 + 1030, bathWest.y1);
+const towelRailEnd = STUDY_LAUNDRY.x0 - 40;
+export const STUDY_TOWEL_RAIL = rect(towelRailEnd - 600, bathWest.y0, towelRailEnd, bathWest.y0 + 90);
+
+export const STUDY_EQUIPMENT = [
+  { label: 'TČ / TÚV', name: 'Rezerva pre vnútornú jednotku a zásobník TÚV', rectMm: rect(24861, 8980, 25561, 9760) },
+  { label: 'Rozvody', name: 'Rezerva pre hydrauliku a rozdeľovač podlahovky', rectMm: rect(24861, 9910, 25531, 10620) },
+  { label: 'VZT', name: 'Rezerva pre rekuperáciu', rectMm: rect(facadeInside - 450, 9250, facadeInside, 9900) },
+];
+
+const proposals = {
+  [office.id]: {
+    rectsMm: [...office.rectsMm, nook],
+    standingPointMm: { x: 25175, y: 5580 },
+  },
+  [bathroom.id]: {
+    rectsMm: [bathWest, rect(bathReturnX, bathReturnY, facadeInside, bathWest.y1)],
+    standingPointMm: { x: 23765, y: 7650 },
+  },
+  [technical.id]: {
+    rectsMm: [technicalFloor],
+    standingPointMm: { x: 26320, y: 9890 },
+  },
+};
+const roomNames = { [office.id]: 'Pracovňa', [bathroom.id]: 'Kúpeľňa', [technical.id]: 'Technická' };
+export const STUDY_BASE_ROOMS = PLAN_ROOMS.map(room => room.id in roomNames ? { ...room, name: roomNames[room.id] } : room);
+export const STUDY_ROOMS = STUDY_BASE_ROOMS.map(room => {
+  const proposal = proposals[room.id];
+  return proposal ? { ...room, ...proposal, area: area(proposal.rectsMm), bounds: unionBounds(proposal.rectsMm) } : room;
+});
+export const STUDY_ROOM_AREAS = [office, bathroom, technical].map(room => ({
+  id: room.id,
+  name: roomNames[room.id],
+  original: room.area,
+  proposed: area(proposals[room.id].rectsMm),
+}));
+export const STUDY_NOOK_AREA = area([nook]);
+
+const hiddenItems = new Set([
+  'AK-03',
+  'Vnútorná stena IW-BATH-105-EAST',
+  'Vnútorná stena IW-BATH-105-SOUTH-E',
+  'Bočná výplň otvoru EAST-03',
+  '1.05-Obklad stien',
+  '1.07-Obklad stien',
+]);
+
+export function hideHeatPumpStudyMesh(item: PlanItem, mesh: PlanMesh) {
+  const [group, element] = mesh.name.split(' · ');
+  return hiddenItems.has(item.id)
+    || Boolean(item.heatingLayout)
+    || (group === '1.04' && element.startsWith('soklová lišta sever'))
+    || (group === BATHROOM_FITOUT.id && element !== 'WALK-IN-1250');
+}
