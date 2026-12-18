@@ -14,7 +14,8 @@ const planPath=resolve(directory,'continuous-meadow-plan.json'),plan=await read(
 const sourceReceipt=await read(resolve(directory,'source-validation.json'));
 const restored=await read(resolve(directory,plan.restoredGroupsFile)),subsets=await read(resolve(directory,plan.cultivatedSubsetsFile));
 const basis=await read(resolve(root,'output/unreal/exterior-20261001-r14a/exterior-import-report.json'));
-const topologyPath=basis.neighborhoodTransition.nativeTopologyBaseline.path,topology=await read(topologyPath);
+const topologyPath=basis.neighborhoodTransition.nativeTopologyBaseline.path;
+await read(topologyPath);
 const audit={owner:'scripts/unreal/exterior-meadow-continuous-native.py',status:'VERIFIED_STDLIB_CONTINUOUS_LAYOUT_SOURCE_INPUTS_NATIVE_PENDING',
   sourceInputsValidated:true,nativeGeometryDecodedOrSaved:false,nativeApplied:false,nativeAppearanceAccepted:false,fullPhotorealismAccepted:false,
   performanceAccepted:false,domainBooleanUnionRecomputedHere:false,restoredGroups:164,restoredInstances:39834,retainedHeightOnlyOverrides:219807,

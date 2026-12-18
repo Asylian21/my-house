@@ -38,7 +38,7 @@ function fixture(){
    sourceIdentityFromTriangleCountAlone:false,sourceIdentityFromActorOrMeshName:false,fullOrderedNativeF32PositionUV0UV1WindingVerified:true,triangles:triangles[i],sections:1,nativeCornerSha256:'a'.repeat(64),
    actualTemporaryActor:'/Fixture/Actor'+i,actualTemporaryActorLabel:'Arbitrary fixture label '+i,asset:'/Game/'+prefix+'Geometry/provider_'+i});
  }
- r.wholeOriginalLowGroupRetirements=proposal.retireWholeOriginalGroups.map((p,i)=>({actor:p.actor,rootIds:p.rootIds,retiredRoots:p.rootIds.length,entireComponentMembersCleared:true,
+ r.wholeOriginalLowGroupRetirements=proposal.retireWholeOriginalGroups.map(p=>({actor:p.actor,rootIds:p.rootIds,retiredRoots:p.rootIds.length,entireComponentMembersCleared:true,
   actorOrComponentDeleted:false,survivorRecompositionPerformed:false,seedSetterPerformed:false,AdditionalRandomSeedsReadbackAvailable:false,perInstanceShaderRandomValuePreservationClaimed:false}));
  const m={schema:'brezi-original-periwinkle-five-map-material-r36',owner:'scripts/unreal/exterior-garden-periwinkle-materials-r36.py',status:'owned-original-five-map-periwinkle-material-created',
   sourceRecipe:{sha256:'04a7223f7e5ba93c88f6e7438d3776283a241782f4b00c52fba5c06c98cc1b98'},materialCount:1,textureObjectCount:5,newPackageAssets:[asset,...Array.from({length:5},(_,i)=>'/Game/'+prefix+'Textures/CPU_MAP_'+i)],

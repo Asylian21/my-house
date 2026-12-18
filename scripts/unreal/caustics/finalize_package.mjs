@@ -61,7 +61,7 @@ const helpers=[fileURLToPath(import.meta.url),resolve(BASE,'../startup-entry-pac
   resolve(BASE,'../package-verify.mjs'),resolve(BASE,'../macho-signature.mjs'),
   resolve(BASE,'./raw-link-signature.mjs')];
 for(const path of helpers)inputs[path]=await hash(path);
-const seal=await sealStartupEntry({app,source:resolve(project,'Source/BreziTwin/BreziStartupEntry.cpp'),output:resolve(output,'seal'),
+await sealStartupEntry({app,source:resolve(project,'Source/BreziTwin/BreziStartupEntry.cpp'),output:resolve(output,'seal'),
   additionalResources:[{source:cookedBindingReceipt,sha256:inputs[cookedBindingReceipt],
     relativePath:'Contents/UE/BreziTwin/Plugins/BreziCausticsProbe/Resources/cooked-runtime-binding.json'}]});
 roles.sealReceipt=resolve(output,'seal/startup-entry-package.json');inputs[roles.sealReceipt]=await hash(roles.sealReceipt);

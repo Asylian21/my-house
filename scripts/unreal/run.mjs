@@ -32,7 +32,7 @@ const packaged = resolve(root, "output/unreal/package");
 const [action, view = "street", ...qaOptions] = process.argv.slice(2);
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const exec = promisify(execFile);
-const renderProfile = renderProfileForAction(action);
+renderProfileForAction(action); // Validate overrides before entering any build or QA action.
 if ((process.env.BREZI_PACKAGE_REPORT !== undefined || process.env.BREZI_PACKAGE_REPORT_SHA256 !== undefined)
   && !["open", "qa", "qa-ui", "package-check"].includes(action))
   throw new Error("Explicit package selection is supported only by open, qa, qa-ui or package-check");
@@ -82,7 +82,7 @@ async function run(command, args, env = {}, logFile = null, nativeLaunch = null)
   const startedAt = new Date().toISOString(); let pid = null;
   const chunks = [];
   let logBytes = 0, truncated = false;
-  const result = await new Promise((accept, reject) => {
+  const result = await new Promise((accept) => {
     const child = spawn(command, args, { cwd: root, stdio: logFile ? ["inherit", "pipe", "pipe"] : "inherit", env: { ...process.env, ...env } });
     pid = child.pid ?? null;
     if (logFile) {
@@ -328,7 +328,7 @@ if (action === "editor-build") {
     || (aaExperiment && (qaOptions.includes("--history-100") || !qaOptions.includes("--profile-gpu"))))
     throw new Error("Supported QA options: --night, --history-100, --profile-gpu, --sort-trace-tiles, --ax-init-stress, --hwrt or --software; --raygen requires --hwrt. Choose at most one of --taa/--smaa, with --profile-gpu and without TSR --history-100.");
   const selected = await loadSelectedPackage({ root });
-  const { report: receipt, app } = selected;
+  const { report: receipt } = selected;
   const { launch } = await verifySelectedPackage(selected);
   const invocation = `${view}-${qaOptions.includes("--night") ? "night" : "day"}-${qaOptions.includes("--hwrt") ? "hwrt" : qaOptions.includes("--software") ? "software" : "default"}${qaOptions.includes("--raygen") ? "-raygen" : ""}${qaOptions.includes("--history-100") ? "-history100" : ""}${aaExperiment ? `-${aaExperiment}` : ""}${qaOptions.includes("--sort-trace-tiles") ? "-sortedtraces" : ""}${qaOptions.includes("--profile-gpu") ? "-profile" : ""}-${randomUUID()}`;
   const qaRunnerSha256 = sha(await readFile(fileURLToPath(import.meta.url)));

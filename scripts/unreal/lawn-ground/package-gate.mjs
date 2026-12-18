@@ -7,7 +7,6 @@ const hash = x => typeof x === 'string' && /^[a-f0-9]{64}$/.test(x);
 const need = (x,m) => {if (!x) throw new Error(`Lawn ground: ${m}`);};
 const stable = x => Array.isArray(x) ? x.map(stable) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k,stable(x[k])])) : x;
 const equal = (a,b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
-const owner = 'scripts/unreal/lawn-ground/lawn_ground.py';
 const base = '/Game/Brezi/MaterialsGenerated/M_MAT_0001.M_MAT_0001';
 const mesh = '/Game/Brezi/Geometry/brezi-twin/StaticMeshes/DOM_00001.DOM_00001';
 export function expectedLawnGroundInputs(here=path.dirname(fileURLToPath(import.meta.url))) {

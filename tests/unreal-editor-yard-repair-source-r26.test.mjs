@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {validateRepairHeader,validateRepairReportNames,validateRepairContent,validateCameraStageHeader,
- validateYardCameraViews,loadEditorSourceEvidence,SCHEMA,REPORT_SHA,CAMERA_SCHEMA,STAGE_STATUS,SUPPLEMENT_SHA,VIEW}
+ validateYardCameraViews,loadEditorSourceEvidence,REPORT_SHA,CAMERA_SCHEMA,STAGE_STATUS,SUPPLEMENT_SHA,VIEW}
  from '../scripts/unreal/exterior-editor-source-r26.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),source=path.join(root,'output/unreal/exterior-20261002-r35b');
 const qa=path.join(root,'output/unreal/exterior-20261002-r35b-yard-close-candidate-r26');

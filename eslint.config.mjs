@@ -31,6 +31,26 @@ const eslintConfig = defineConfig([
   reactHooks.configs.flat["recommended-latest"],
   jsxA11y.flatConfigs.recommended,
   next.configs["core-web-vitals"],
+  // These historical Node capture adapters are pinned by SHA-256 in the
+  // edition they verify. "module" is the path to a UE dylib, not a Next module.
+  {
+    files: [
+      "scripts/unreal/exterior-editor-{qa,source}{,-r[1-9],-r[12][0-9]*,-r3[012]*}.mjs",
+      "scripts/unreal/megaplants-english-oak-editor-{qa,source}-r{1,3,6}.mjs",
+    ],
+    rules: { "@next/next/no-assign-module-variable": "off" },
+  },
+  // Keep the accepted evidence readers byte-identical. Allow only the old
+  // unused bindings in the adapters that declare them.
+  ...[
+    ["{exterior-editor-qa-r{[2-9],[12][0-9]*,3[012]*},megaplants-english-oak-editor-qa-r{1,3,6}}", "importReport"],
+    ["exterior-editor-source-r{9,11}", "plan"],
+    ["exterior-editor-source-r23", "SUPPLEMENT_SCHEMA"],
+    ["exterior-editor-source-r30", "key"],
+  ].map(([file, binding]) => ({
+    files: [`scripts/unreal/${file}.mjs`],
+    rules: { "@typescript-eslint/no-unused-vars": ["error", { varsIgnorePattern: `^${binding}$` }] },
+  })),
   {
     languageOptions: {
       globals: {

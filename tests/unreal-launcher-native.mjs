@@ -4,7 +4,6 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { randomUUID, createHash } from 'node:crypto';
-import assert from 'node:assert/strict';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'), exec=promisify(execFile);
 const { sealStartupEntry }=await import(resolve(root,'scripts/unreal/startup-entry-package.mjs'));
 const { requireIdleApp, resolveAppLaunch }=await import(resolve(root,'scripts/unreal/app-launch.mjs'));

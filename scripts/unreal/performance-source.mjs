@@ -1,5 +1,5 @@
 // Inherit a verified authored scene without reimporting or rewriting its history.
-import {readFile,writeFile,mkdir,readdir,cp,access,realpath,rm} from 'node:fs/promises';
+import {readFile,writeFile,readdir,cp,access,realpath,rm} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';

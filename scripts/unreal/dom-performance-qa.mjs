@@ -6,7 +6,7 @@ import { spawn, execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, copyFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { resolve, dirname, relative, isAbsolute } from 'node:path';
+import { resolve, relative, isAbsolute } from 'node:path';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { verifyPackagedPayload } from './package-verify.mjs';
@@ -242,8 +242,10 @@ async function verifyInstalled(config, expected = null) {
   await exec('/usr/bin/codesign', ['--verify', '--deep', '--strict', installed.appPath]);
   const launch = await resolveAppLaunch(installed.appPath);
   // The installed path differs from the archive path; every semantic/hash field must match.
-  const { executable: ignoredArchivePath, ...archivedLaunch } = packaged.bundle.launch;
-  const { executable: ignoredInstalledPath, ...installedLaunch } = launch;
+  const archivedLaunch = { ...packaged.bundle.launch };
+  const installedLaunch = { ...launch };
+  delete archivedLaunch.executable;
+  delete installedLaunch.executable;
   assert.deepEqual(installedLaunch, archivedLaunch, 'Installed entry differs from the validated archive');
   const project = packaged.project;
   const viewpointsBytes = await readFile(resolve(project, 'Content/Data/viewpoints.json'));

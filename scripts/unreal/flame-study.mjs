@@ -323,8 +323,7 @@ export function compareLightingStates(dayRuns,nightRuns) {
   if(!a||!b||a.contract.lightingState!=='day'||b.contract.lightingState!=='night')errors.push('Both lighting states are required');
   else {
     for(const name of ['packageReceiptSha256','executableSha256','launch','inputHashes','nativeHashes','helperHashes'])if(!equal(a.report[name],b.report[name]))errors.push(`Day/night provenance differs: ${name}`);
-    const strip=c=>{const {lightingState,targetPreExposure,...rest}=c;return rest;};
-    if(!equal(strip(a.contract),strip(b.contract)))errors.push('Day/night camera, geometry or source contract differs');
+    if(!equal(withoutLighting(a.contract),withoutLighting(b.contract)))errors.push('Day/night camera, geometry or source contract differs');
     for(const k of ['eyeCm','forward','up','horizontalFovDegrees','viewFovDegrees'])if(!equal(a.runtime.frames[1][k],b.runtime.frames[1][k]))errors.push(`Day/night actual standing camera differs: ${k}`);
   }
   for(const state of states)if(state.status==='failed')errors.push(`${state.lightingState} scale comparison failed`);
@@ -450,6 +449,13 @@ async function loadRun(directory){
   requireThat(current.status!=='failed'&&report.status===current.status&&equal(report.image,image)&&equal(report.baselineImage,baselineImage)&&(!shape||equal(report.images,images))&&report.errors.length===0,`Saved evidence failed independent reread: ${current.errors.join('; ')}`);
   return{report,runtime,contract};
 }
+function withoutLighting(contract) {
+  const rest = {...contract};
+  delete rest.lightingState;
+  delete rest.targetPreExposure;
+  return rest;
+}
+
 async function revalidateStudy(directory){const groups=[];for(const lightingState of ['day','night']){const runs=[];for(const scale of SCALES)runs.push(await loadRun(resolve(directory,lightingState,`scale-${scale}`)));groups.push(runs);}
  const result=compareLightingStates(groups[0],groups[1]);
  const path=resolve(directory,`revalidation-${randomUUID()}.json`);await writeFile(path,jsonBytes(result));console.log(JSON.stringify({path,...result},null,2));if(result.status==='failed')process.exitCode=1;}
@@ -467,8 +473,7 @@ export function compareScaleOneStates(runs) {
   const [a,b]=runs;
   for (const key of ['packageReceiptSha256','executableSha256','launch','inputHashes','nativeHashes','helperHashes'])
     if (!equal(a.report[key],b.report[key])) errors.push(`Day/night provenance differs: ${key}`);
-  const strip=c=>{const {lightingState,targetPreExposure,...rest}=c;return rest;};
-  if (!equal(strip(a.contract),strip(b.contract))) errors.push('Day/night source contract differs');
+  if (!equal(withoutLighting(a.contract),withoutLighting(b.contract))) errors.push('Day/night source contract differs');
   for (const key of ['eyeCm','forward','up','horizontalFovDegrees','viewFovDegrees'])
     if (!equal(a.runtime?.frames?.[1]?.[key],b.runtime?.frames?.[1]?.[key])) errors.push(`Day/night paired camera differs: ${key}`);
   return {status:errors.length?'failed':'scale-one-day-night-stills-ready-for-visual-review',errors,
