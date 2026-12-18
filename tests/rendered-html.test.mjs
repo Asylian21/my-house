@@ -846,6 +846,40 @@ test('renders either heating size independently of the living layout and carries
   }
 });
 
+test('isolates the three-room comparison and keeps its working links, cautions and camera on reload', async () => {
+  const path='/archiv/podorys/technicka';
+  const archive=await (await render('/archiv')).text();
+  assert.ok(archive.includes(`href="${path}"`));
+  const response=await render(path);
+  assert.equal(response.status,200);
+  const html=await response.text();
+  assert.match(html,/data-layout="wider"/);
+  assert.match(html,/8,43 m²/);
+  assert.match(html,/57,2 cm/);
+  assert.match(html,/120 × 121,3 cm/);
+  assert.match(html,/20,5 cm/);
+  assert.match(html,/106 cm/);
+  assert.match(html,/64,8 cm/);
+  assert.match(html,/href="\/podorys\?variant=c&amp;heating=b&amp;living=b&amp;room=1.07"/);
+  const current=await (await render(path+'?layout=today')).text();
+  assert.match(current,/data-layout="today"/);
+  assert.match(current,/7,99 m²/);
+  assert.doesNotMatch(current,/Pracovná doska so skrinkami/);
+  const other=await (await render(path+'?layout=setback&bench=off&view=3d&camera=entry')).text();
+  assert.match(other,/data-camera="entry"/);
+  assert.match(other,/7,3 cm/);
+  assert.match(other,/171,3 cm/);
+  assert.match(other,/155,9 cm/);
+  assert.doesNotMatch(other,/Keramická doska|NaN cm/);
+  const niche=await (await render(path+'?wc=full')).text();
+  assert.match(niche,/Výklenok 15 cm/);
+  assert.match(niche,/8,14 m²/);
+  assert.match(niche,/3,42 m²/);
+  assert.match(niche,/57,2 cm/);
+  const main=await (await render('/podorys?variant=c&heating=b&living=b&room=1.07')).text();
+  assert.doesNotMatch(main,/V rade \+15 cm|Pracovná doska so skrinkami/);
+});
+
 test('returns from immersive archived 3D to the same archived floor plan', async () => {
   for (const [living,heating] of [['A','A'],['A','B'],['B','A']]) {
     const query=`?variant=c&heating=${heating.toLowerCase()}&living=${living.toLowerCase()}`;

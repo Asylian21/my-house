@@ -110,11 +110,16 @@ export const TECHNICAL_HEATING_FITOUT=HEATING_LAYOUTS[DEFAULT_HEATING_LAYOUT_ID]
 
 // Keep the catalogue and both archived arrangements intact. Unreal C/B/B R4
 // has its rear spigot at (1205.5, 266.9) cm in the common 15200/10800 mm frame.
-function wallHeatingFitout() {
+export function wallHeatingFitout({
+  westFaceMm = SERVICE_CORE_REVISION.technicalWestMm + 10,
+  eastGapMm = 1,
+  rearGapMm = 380,
+  tankByShower = false,
+} = {}) {
   const original=HEATING_LAYOUTS.B, b=original.boiler;
   const id=original.id+'-WALL';
   const bodyWidth=b.model.body.x1;
-  const originMm={x:27500-1-bodyWidth,y:8131};
+  const originMm={x:27500-eastGapMm-bodyWidth,y:7751+rearGapMm};
   const placed=(r:RectMm)=>rect(originMm.x+r.x0,originMm.y+r.y0,originMm.x+r.x1,originMm.y+r.y1);
   const oppositeSide=(r:RectMm)=>rect(bodyWidth-r.x1,r.y0,bodyWidth-r.x0,r.y1);
   // Only the pellet accessories change sides. The boiler, hinges and door
@@ -123,15 +128,24 @@ function wallHeatingFitout() {
   const body=placed(model.body), hopper=placed(model.hopper), assembly=placed(model.assemblyFootprintMm);
   const storageRect=rect(27239,9961,27500,10681);
   const storageId='TECHNICAL-WALL-STORAGE-COMPACT-RESERVE';
-  const serviceRectMm=rect(body.x0,body.y1,body.x1,storageRect.y0);
+  const serviceRectMm=rect(body.x0,body.y1,body.x1,body.x1>storageRect.x0?storageRect.y0:10702);
+  const tank=original.accumulator, radius=tank.outerDiameterMm/2;
+  const tankX=westFaceMm+tank.wallClearanceMm+radius, tankY=7751+tank.wallClearanceMm+radius;
+  const tipY=tankY+radius+tank.connectionProjectionMm;
+  // The straight bank faces the clear approach, away from the adjacent hopper.
+  const accumulator=tankByShower?{
+    ...tank,centerMm:{x:tankX,y:tankY},connectionAzimuthDegrees:90,
+    placementZoneMm:rect(westFaceMm,7751,tankX+radius+tank.wallClearanceMm,tankY+radius+tank.wallClearanceMm),
+    serviceRectMm:rect(tankX-300,tipY,tankX+300,tipY+600),
+  }:tank;
   const centerMm={x:originMm.x+bodyWidth/2,y:originMm.y-original.flue.stockRearProjectionMm-original.flue.elbowCenterlineRadiusMm};
   const facadeXmm=28040;
   const stack={centerMm:{x:facadeXmm+275,y:centerMm.y},facadeXmm,diameterMm:230,
     branchElevationMm:1870,baseElevationMm:440,topElevationMm:6160,upperElbowRadiusMm:120};
-  return {...original,id,summary:'Kotol pri východnej stene, chrbtom k sprche. Dymovod vedie cez stenu do vonkajšieho komína.',
+  return {...original,id,accumulator,summary:'Kotol pri východnej stene, chrbtom k sprche. Dymovod vedie cez stenu do vonkajšieho komína.',
     boiler:{...b,model,originMm,rotationDegrees:0,front:'NORTH' as const,
       assemblyFootprintMm:assembly,body:{...b.body,footprintMm:body},
-      hopper:{...b.hopper,footprintMm:hopper,side:'WEST' as const,fillingStandingPointMm:{x:26560,y:9190}},
+      hopper:{...b.hopper,footprintMm:hopper,side:'WEST' as const,fillingStandingPointMm:{x:hopper.x0+249,y:hopper.y1+515}},
       burner:{...b.burner,footprintMm:placed(model.burner)},
       feeder:{...b.feeder,outletAcrossMm:bodyWidth-b.feeder.outletAcrossMm,accessoryDirection:1},
       serviceRectMm,frontServiceClearanceMm:serviceRectMm.y1-body.y1,
@@ -140,7 +154,7 @@ function wallHeatingFitout() {
       doorOpeningReserveMm:rect(body.x0-b.doorSideExtensionMm,body.y1,body.x1,body.y1+bodyWidth),
       modeledSideClearanceMm:27500-body.x1,sideServiceMeasuredFrom:'EAST_BODY_TO_WALL' as const,
       modeledRearClearanceMm:body.y0-7751,modeledRearConnectionClearanceMm:assembly.y0-7751,
-      sideClearancesMm:{west:assembly.x0-24831,east:27500-assembly.x1}},
+      sideClearancesMm:{west:assembly.x0-westFaceMm,east:27500-assembly.x1}},
     flue:{...original.flue,id:id+'-FLUE',centerMm,stack,topElevationMm:stack.topElevationMm,
       wallClearanceMm:centerMm.y-original.flue.diameterMm/2-7751,termination:'EXTERIOR_WALL_STACK' as const},
     storage:{...original.storage,id:storageId,footprintMm:storageRect,
@@ -206,12 +220,13 @@ export const WC_FITOUT={...wc,id:'WC-FITOUT-COMFORT-C',sourceId:SERVICE_CORE_REV
   clearFloorRectMm:rect(22783,9432,24332,10712),
 };
 
+const toPartition=(r:RectMm):RectMm=>({...r,x1:SERVICE_CORE_REVISION.bathroomEastMm});
 export const BATHROOM_FITOUT={...bathroom,sourceId:SERVICE_CORE_REVISION.id,
-  builtIn:{...bathroom.builtIn,footprintMm:{...bathroom.builtIn.footprintMm,x1:SERVICE_CORE_REVISION.bathroomEastMm},
+  builtIn:{...bathroom.builtIn,footprintMm:toPartition(bathroom.builtIn.footprintMm),
     // 1 213 mm vanity beside the ventilated 600 mm tower; basin and mirror follow it.
     basin:{...bathroom.builtIn.basin,footprintMm:rect(22989.5,8222,23789.5,8672)},
     appliances:bathroom.builtIn.appliances.map(a=>({...a,footprintMm:shift(a.footprintMm,-SERVICE_CORE_REVISION.bathroomReturnShiftMm)})),
   },
-  clearFloorRectMm:{...bathroom.clearFloorRectMm,x1:SERVICE_CORE_REVISION.bathroomEastMm},
+  clearFloorRectMm:toPartition(bathroom.clearFloorRectMm),
   applianceServiceRectMm:shift(bathroom.applianceServiceRectMm,-SERVICE_CORE_REVISION.bathroomReturnShiftMm),
 };

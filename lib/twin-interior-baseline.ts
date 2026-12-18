@@ -1037,7 +1037,7 @@ export const KITCHEN_RUN: KitchenRun = Object.freeze({
  * recommendation. Fire, combustion-air, hydraulic and chimney requirements
  * therefore remain professional-design inputs, not an as-built assertion.
  */
-export const TECHNICAL_HEATING_FITOUT: TechnicalHeatingFitout = Object.freeze({
+export const TECHNICAL_HEATING_FITOUT = Object.freeze<TechnicalHeatingFitout>({
   id: "TECHNICAL-HYBRID-HEATING-FITOUT-2026-08-24",
   sourceId: SOURCES.clientHybridHeatingRevision20260824.id,
   architecturalSourceId: SOURCES.floorPlan.id,
@@ -1088,7 +1088,7 @@ export const TECHNICAL_HEATING_FITOUT: TechnicalHeatingFitout = Object.freeze({
  * wall-hung WC follows the source-plan orientation; the shallow east-wall
  * basin keeps one continuous 1 049 x 955 mm approach clear of the doorway.
  */
-export const WC_FITOUT: WcFitout = Object.freeze({
+export const WC_FITOUT = Object.freeze<WcFitout>({
   id: "WC-FITOUT-PRACTICAL-2026-08-29",
   sourceId: SOURCES.clientWcPracticalLayoutRevision20260829.id,
   expansionSourceId: SOURCES.clientWcRevision20260823.id,
@@ -1118,7 +1118,7 @@ export const WC_FITOUT: WcFitout = Object.freeze({
  * The 25. 8. revisions move that wall 200 mm toward the room, stack the two
  * full-depth appliances in one ventilated tower and add a south-wall radiator.
  */
-export const BATHROOM_FITOUT: BathroomFitout = Object.freeze({
+export const BATHROOM_FITOUT = Object.freeze<BathroomFitout>({
   id: "BATHROOM-FITOUT-STACKED-LAUNDRY-2026-08-25",
   sourceId: SOURCES.clientBathroomStackedLaundryRevision20260825.id,
   boundaryRevisionSourceId: SOURCES.clientBathroomServiceCoreRevision20260825.id,
@@ -1200,7 +1200,7 @@ export const BATHROOM_FITOUT: BathroomFitout = Object.freeze({
  * the west wall, a compact wall-hung WC stays centred under FRONT-03 and the
  * floating vanity occupies the east wall beyond both open door leaves.
  */
-export const ENSUITE_BATHROOM_FITOUT: EnsuiteBathroomFitout = Object.freeze({
+export const ENSUITE_BATHROOM_FITOUT = Object.freeze<EnsuiteBathroomFitout>({
   id: "ENSUITE-BATHROOM-FITOUT-2026-08-24",
   sourceId: SOURCES.clientEnsuiteBathroomRevision20260824.id,
   architecturalSourceId: SOURCES.floorPlan.id,
@@ -1248,7 +1248,7 @@ export const ENSUITE_BATHROOM_FITOUT: EnsuiteBathroomFitout = Object.freeze({
  * Plumbing remains a client concept until the ZTI designer coordinates supply,
  * waste and frost protection.
  */
-export const GARAGE_FITOUT: GarageFitout = Object.freeze({
+export const GARAGE_FITOUT = Object.freeze<GarageFitout>({
   id: "GARAGE-FITOUT-2026-08-25",
   sourceId: SOURCES.clientGarageFitoutRevision20260825.id,
   architecturalSourceId: SOURCES.floorPlan.id,

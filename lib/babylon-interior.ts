@@ -1030,7 +1030,7 @@ export function buildLivingFireplace(
   fireLight.range = 3.2;
 }
 
-function buildDoor(context: InteriorBuildContext, materials: InteriorMaterials, door: InteriorDoor) {
+export function buildDoor(context: InteriorBuildContext, materials: InteriorMaterials, door: InteriorDoor) {
   const [wallFrom, wallTo] = door.wallSpanMm;
   const thicknessMm = wallTo - wallFrom;
   const frameMm = 60;
@@ -2004,8 +2004,7 @@ function buildTechnicalStorageReserve(context:InteriorBuildContext,materials:Int
 }
 
 /** Practical long-axis fitout for the enlarged room 1.06. */
-function buildWcFitout(context: InteriorBuildContext, materials: InteriorMaterials) {
-  const fitout = WC_FITOUT;
+export function buildWcFitout(context: InteriorBuildContext, materials: InteriorMaterials, fitout = WC_FITOUT) {
   const toilet = fitout.toilet;
   const toiletCenter: Point2Mm = {
     x: (toilet.footprintMm.x0 + toilet.footprintMm.x1) / 2,
@@ -2378,8 +2377,7 @@ function buildStackedLaundryAppliance(
  * window terminates a premium walk-in shower, while the complete north recess
  * reads as one fitted furniture wall with a black basin and white appliances.
  */
-function buildBathroomFitout(context: InteriorBuildContext, materials: InteriorMaterials) {
-  const fitout = BATHROOM_FITOUT;
+export function buildBathroomFitout(context: InteriorBuildContext, materials: InteriorMaterials, fitout = BATHROOM_FITOUT) {
   const shower = fitout.shower;
 
   const showerFeatureWall = texturedBox(
