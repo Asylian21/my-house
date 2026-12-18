@@ -125,6 +125,20 @@ test("keeps v1 source and assets identical to the historical snapshot", async ()
   }
 });
 
+test("legacy panorama URLs still resolve to identical bytes in the compact web build", async () => {
+  for (const size of ["2k", "4k", "8k"]) {
+    const path = `/assets/environment/suburban-field-01-${size}.jpg`;
+    const response = await render(`${path}?v=1`);
+    assert.equal(response.status, 307);
+    const target = new URL(response.headers.get("location"));
+    assert.equal(target.href, `http://localhost/v1-assets/environment/suburban-field-01-${size}.jpg?v=1`);
+    await assert.rejects(access(new URL(`../dist/client${path}`, import.meta.url)), { code: "ENOENT" });
+    const original = await readFile(new URL(`../public${path}`, import.meta.url));
+    const bundled = await readFile(new URL(`../dist/client${target.pathname}`, import.meta.url));
+    assert.ok(original.equals(bundled), path);
+  }
+});
+
 test("server-renders the Slovak digital-twin product shell", async () => {
   const response = await render();
   assert.equal(response.status, 200);

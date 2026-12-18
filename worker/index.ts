@@ -29,6 +29,13 @@ const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
+    // prepare-web-build verifies these files against the frozen v1 snapshot.
+    if ((request.method === "GET" || request.method === "HEAD") &&
+        /^\/assets\/environment\/suburban-field-01-[248]k\.jpg$/.test(url.pathname)) {
+      url.pathname = url.pathname.replace("/assets/", "/v1-assets/");
+      return Response.redirect(url.href, 307);
+    }
+
     if (url.pathname === "/_vinext/image") {
       const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
       return handleImageOptimization(request, {

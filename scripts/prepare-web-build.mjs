@@ -43,6 +43,17 @@ collect(library);
 assert(documentPaths.size > 0, 'Document library has no downloadable assets');
 for (const path of documentPaths) assert((await stat(path)).size > 0, `Missing document asset: ${path}`);
 let removedBytes = 0;
+// Sites limits the expanded archive to 256 MiB. Keep both pinned snapshots
+// intact and serve the legacy panorama URLs from the identical v1 files.
+for (const size of ['2k', '4k', '8k']) {
+  const name = `environment/suburban-field-01-${size}.jpg`;
+  const duplicate = resolve(client, 'assets', name);
+  const bytes = await readFile(duplicate);
+  const pinned = await readFile(resolve(client, 'v1-assets', name));
+  assert(bytes.equals(pinned), `Cannot share different panoramas: ${name}`);
+  await rm(duplicate);
+  removedBytes += bytes.length;
+}
 for (const asset of unrealOnly) {
   const directory = resolve(client, asset);
   for await (const path of files(directory)) removedBytes += (await stat(path)).size;
@@ -55,4 +66,4 @@ for await (const path of files(resolve(client, 'documents'))) {
   removedBytes += (await stat(path)).size;
   await rm(path);
 }
-console.log(`Web build: ${documentPaths.size} document assets retained; ${(removedBytes / 1024 ** 2).toFixed(1)} MiB of Unreal-only textures and document cache excluded.`);
+console.log(`Web build: ${documentPaths.size} document assets retained; ${(removedBytes / 1024 ** 2).toFixed(1)} MiB of duplicate assets, Unreal-only textures and document cache excluded.`);
