@@ -1,10 +1,12 @@
 #include "BreziPlayerController.h"
+#include "BreziAtmosphere.h"
 #include "BreziGameViewportClient.h"
 #include "BreziDoubleGlassActor.h"
 #include "BreziExteriorLighting.h"
 #include "BreziVegetationPatch.h"
 #include "BreziPawn.h"
 #include "CoreGlobals.h"
+#include "DynamicRHI.h"
 #include "Components/RectLightComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/RectLight.h"
@@ -136,9 +138,9 @@ bool HardwareLumenSupported()
         && (GRHISupportsInlineRayTracing || GRHISupportsRayTracingShaders);
 }
 
-template<typename Visitor> void VisitSettings(Profile Value, Visitor&& Visit)
+template<typename Visitor> void VisitSettings(Profile Value, Visitor&& Visit, const BreziAdaptiveQuality::Controller* Adaptive = nullptr)
 {
-    const Settings S = Values(Value);
+    const Settings S = Adaptive && BreziAdaptiveQuality::IsAdaptive(Value) ? Adaptive->Recipe() : Values(Value);
     Visit(TEXT("sg.GlobalIlluminationQuality"), float(S.GlobalIllumination));
     Visit(TEXT("sg.ShadowQuality"), float(S.Shadows));
     Visit(TEXT("sg.ReflectionQuality"), float(S.Reflections));
@@ -149,11 +151,17 @@ template<typename Visitor> void VisitSettings(Profile Value, Visitor&& Visit)
     // writes DensityScale). Never change their priority flags by hand.
     Visit(TEXT("r.ScreenPercentage"), float(S.ScreenPercentage));
     Visit(TEXT("r.TSR.History.ScreenPercentage"), float(S.HistoryPercentage));
+    const PassBudget Pass = Passes(Value);
+    Visit(TEXT("r.TSR.History.UpdateQuality"), float(Pass.HistoryUpdate));
+    Visit(TEXT("r.TSR.RejectionAntiAliasingQuality"), float(Pass.RejectionAA));
+    Visit(TEXT("r.TSR.ReprojectionField"), float(Pass.ReprojectionField));
+    Visit(TEXT("r.TSR.Resurrection"), float(Pass.Resurrection));
     Visit(TEXT("r.ScreenPercentage.MaxResolution"), float(S.RenderLines));
     Visit(TEXT("r.Brezi.OutputLines"), float(S.OutputLines));
     Visit(TEXT("r.Lumen.Reflections.DownsampleFactor"), float(S.ReflectionDownsample));
     Visit(TEXT("r.Lumen.Reflections.MaxRoughnessToTraceClamp"), MaxReflectionRoughnessClamp(Value));
     Visit(TEXT("r.Shadow.Virtual.ResolutionLodBiasLocal"), S.LocalShadowLodBias);
+    Visit(TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), float(Pass.DirectionalRays));
     Visit(TEXT("r.Lumen.ScreenProbeGather.RadianceCache.NumProbesToTraceBudget"), float(S.RadianceProbeBudget));
     Visit(TEXT("r.Brezi.Lumen.FinalGatherQuality"), S.FinalGather);
     Visit(TEXT("r.Brezi.Lumen.ReflectionQuality"), S.ReflectionQuality);
@@ -173,23 +181,26 @@ bool Writable(const IConsoleVariable* Variable)
         && (Variable->GetFlags() & ECVF_SetByMask) <= UserPriority;
 }
 
-float AdaptiveSetting(const TCHAR* Name, float Expected, const BreziAdaptiveQuality::Controller& Adaptive)
-{
-    if (FCString::Strcmp(Name, TEXT("r.ScreenPercentage")) == 0) return Adaptive.Screen;
-    if (FCString::Strcmp(Name, TEXT("r.ScreenPercentage.MaxResolution")) == 0)
-        return BreziAdaptiveQuality::RenderLines(Adaptive.Screen);
-    if (FCString::Strcmp(Name, TEXT("r.Brezi.OutputLines")) == 0) return Adaptive.OutputLines;
-    return Expected;
-}
-
 class FRenderQualityView final : public FWorldSceneViewExtension
 {
 public:
     FRenderQualityView(const FAutoRegister& AutoRegister, UWorld* World) : FWorldSceneViewExtension(AutoRegister, World) {}
+    FIntPoint Drawable = FIntPoint::ZeroValue;
+    FVector LastEye = FVector::ZeroVector, LastDirection = FVector::ZeroVector;
+    double LastMove = 0;
+    double CheckOwnershipAfter = 0;
     virtual void SetupView(FSceneViewFamily& Family, FSceneView& View) override
     {
         check(IsInGameThread());
         if (View.bIsSceneCapture || View.bIsReflectionCapture) return;
+        const FVector Eye = View.ViewMatrices.GetViewOrigin(), Direction = View.GetViewDirection();
+        if (Drawable != View.UnscaledViewRect.Size() || !Eye.Equals(LastEye, .25) || !Direction.Equals(LastDirection, .0005))
+        {
+            Drawable = View.UnscaledViewRect.Size();
+            LastEye = Eye;
+            LastDirection = Direction;
+            LastMove = FPlatformTime::Seconds();
+        }
         // UE5.8 GameViewportClient::Draw has already applied r.SecondaryScreenPercentage
         // and builds the primary screen-percentage driver only after this callback.
         if (Family.SupportsScreenPercentage())
@@ -303,41 +314,41 @@ bool ABreziPlayerController::CanChangeRenderQuality() const
 
 bool ABreziPlayerController::IsRenderQualitySelected(BreziRenderQuality::Profile Value) const
 {
-    const bool bAutomatic = Value == Profile::Automatic;
-    if (RenderQualityOrigin == Origin::External || (bAutomatic && RenderQualityProfile != Value)
-        || (!bAutomatic && RenderQualityProfile == Profile::Automatic)) return false;
+    const bool bAdaptive = BreziAdaptiveQuality::IsAdaptive(Value);
+    if (RenderQualityOrigin == Origin::External || (RenderQualityProfile != Value
+        && (bAdaptive || BreziAdaptiveQuality::IsAdaptive(RenderQualityProfile)))) return false;
     const auto* AA = IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod"));
     const auto* Dynamic = IConsoleManager::Get().FindConsoleVariable(TEXT("r.DynamicRes.OperationMode"));
     const auto* Secondary = IConsoleManager::Get().FindConsoleVariable(TEXT("r.SecondaryScreenPercentage.GameViewport"));
     if (!BreziRenderQuality::IsValid(Value) || !AA || !Dynamic || !Secondary
         || !BreziRenderQuality::CompatiblePipeline(AA->GetInt(), Dynamic->GetInt(), Secondary->GetFloat())) return false;
     bool bMatches = true;
-    VisitSettings(Value, [this, bAutomatic, &bMatches](const TCHAR* Name, float Expected)
+    VisitSettings(Value, [bAdaptive, &bMatches](const TCHAR* Name, float Expected)
     {
-        if (bAutomatic) Expected = AdaptiveSetting(Name, Expected, AdaptiveQuality);
         const IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(Name);
-        bMatches &= Variable && FMath::IsNearlyEqual(Variable->GetFloat(), Expected) && (!bAutomatic || Writable(Variable));
-    });
+        bMatches &= Variable && FMath::IsNearlyEqual(Variable->GetFloat(), Expected) && (!bAdaptive || Writable(Variable));
+    }, &AdaptiveQuality);
     return bMatches;
 }
 
 bool ABreziPlayerController::ApplyRenderQuality(BreziRenderQuality::Profile Value, bool bDeliberateSelection)
 {
     if (!BreziRenderQuality::IsValid(Value) || !CanChangeRenderQuality()) return false;
-    const bool bKeepAdaptedSampling = Value == Profile::Automatic && IsRenderQualitySelected(Value);
+    const bool bKeepAdaptedSampling = BreziAdaptiveQuality::IsAdaptive(Value) && IsRenderQualitySelected(Value);
     if (RenderQualityOrigin == Origin::External) RenderQualityOrigin = Origin::UserSelection;
     RenderQualityProfile = Value;
-    if (!bKeepAdaptedSampling) AdaptiveQuality.Reset(FPlatformTime::Seconds());
+    if (!bKeepAdaptedSampling)
+        AdaptiveQuality.Reset(FPlatformTime::Seconds(), Value,
+            GMaxRHIFeatureLevel < ERHIFeatureLevel::SM6 || !HardwareLumenSupported());
     IConsoleVariable* Screen = ScreenVariable();
     IConsoleVariable* History = HistoryVariable();
     const float PriorScreen = Screen->GetFloat(), PriorHistory = History->GetFloat();
     // User override is stronger than project/device defaults and weaker than CLI/console.
     // Do not use SetByCode/Console or rewrite priority bits to defeat an external override.
-    VisitSettings(Value, [this, Value](const TCHAR* Name, float Expected)
+    VisitSettings(Value, [](const TCHAR* Name, float Expected)
     {
-        if (Value == Profile::Automatic) Expected = AdaptiveSetting(Name, Expected, AdaptiveQuality);
         IConsoleManager::Get().FindConsoleVariable(Name)->Set(Expected, UserPriority);
-    });
+    }, &AdaptiveQuality);
     // Hardware tracing is a capability preference. A stronger explicit CLI/console
     // choice (including software-Lumen QA) is permitted and never overwritten.
     IConsoleVariable* Hardware = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Lumen.HardwareRayTracing"));
@@ -378,33 +389,49 @@ bool ABreziPlayerController::ApplyRenderQuality(BreziRenderQuality::Profile Valu
 
 void ABreziPlayerController::TickAdaptiveRenderQuality()
 {
-    if (RenderQualityProfile != Profile::Automatic) return;
-    // Stronger console/CLI ownership and external recipe edits stop adaptation.
-    // Named Automatic diagnostics may observe it, while fixed QA recipes remain fixed.
-    if (!IsRenderQualitySelected(Profile::Automatic))
-    {
-        RenderQualityProfile = Profile::Unknown;
-        RenderQualityOrigin = Origin::External;
-        return;
-    }
+    if (!BreziAdaptiveQuality::IsAdaptive(RenderQualityProfile) || !RenderQualityView.IsValid()) return;
+    const double Now = FPlatformTime::Seconds();
+    // This extension belongs to the controller and is read here only on the game thread.
+    auto& View = static_cast<FRenderQualityView&>(*RenderQualityView);
     const UBreziGameViewportClient* Presentation = GEngine ? Cast<UBreziGameViewportClient>(GEngine->GameViewport) : nullptr;
     const bool bNamedDiagnostic = RenderQualityOrigin == Origin::NamedDiagnostic;
-    const IConsoleVariable* FrameLimit = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"));
+    static const IConsoleVariable* FrameLimit = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"));
+    const float FrameCap = FrameLimit ? FrameLimit->GetFloat() : 0;
     const bool bEligible = HasForegroundWindow() && (!bControlsOpen || bNamedDiagnostic)
-        && !InitialTour.IsPending() && !bTimeOfDayTransitioning && !IsAsyncLoading()
-        && (!FrameLimit || FrameLimit->GetFloat() <= 0 || FrameLimit->GetFloat() >= 30)
+        && !InitialTour.IsPending() && (!Atmosphere || !Atmosphere->IsTransitioning()) && !IsAsyncLoading()
+        && (FrameCap <= 0 || FrameCap >= 30) && View.Drawable.X > 0 && View.Drawable.Y > 0
         && TwinPawn() && TwinPawn()->HasViewpoints()
         && (!Presentation || GIsEditor || Presentation->IsPresentationReadyForCurrentOutput());
-    const float Prior = ScreenVariable()->GetFloat();
-    if (!AdaptiveQuality.Observe(FPlatformTime::Seconds(), bEligible, FPlatformTime::ToMilliseconds(GGameThreadTime))) return;
-    ScreenVariable()->Set(float(AdaptiveQuality.Screen), UserPriority);
-    IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage.MaxResolution"))->Set(
-        BreziAdaptiveQuality::RenderLines(AdaptiveQuality.Screen), UserPriority);
-    IConsoleManager::Get().FindConsoleVariable(TEXT("r.Brezi.OutputLines"))->Set(AdaptiveQuality.OutputLines, UserPriority);
+    AdaptiveQuality.SetViewport(View.Drawable.X, View.Drawable.Y, FrameCap);
+    const int Prior = AdaptiveQuality.Screen;
+    auto Next = AdaptiveQuality;
+    const bool bChange = Next.Observe(Now, bEligible, FPlatformTime::ToMilliseconds(GGameThreadTime),
+        FPlatformTime::ToMilliseconds(GRenderThreadTime),
+        bEligible && GDynamicRHI ? FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()) : 0, Now - View.LastMove >= .9);
+    // Audit all CVars before every change and periodically when stable. Never
+    // restore an outside override from a stale controller snapshot.
+    if (bChange || Now >= View.CheckOwnershipAfter)
+    {
+        View.CheckOwnershipAfter = Now + .5;
+        if (!IsRenderQualitySelected(RenderQualityProfile))
+        {
+            RenderQualityProfile = Profile::Unknown;
+            RenderQualityOrigin = Origin::External;
+            return;
+        }
+    }
+    AdaptiveQuality = Next;
+    if (!bChange) return;
+    VisitSettings(RenderQualityProfile, [](const TCHAR* Name, float Expected)
+    {
+        IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(Name);
+        if (Writable(Variable) && !FMath::IsNearlyEqual(Variable->GetFloat(), Expected))
+            Variable->Set(Expected, UserPriority);
+    }, &AdaptiveQuality);
     if (AdaptiveQuality.Changes <= 24)
-        UE_LOG(LogTemp, Display, TEXT("BreziAutomaticQuality: change=%d screenBefore=%.0f screen=%d renderLines=%d outputLines=%d smoothedFrameMs=%.3f gameThreadMs=%.3f cpuLimited=%d targetFps=30"),
-            AdaptiveQuality.Changes, Prior, AdaptiveQuality.Screen, BreziAdaptiveQuality::RenderLines(AdaptiveQuality.Screen),
-            AdaptiveQuality.OutputLines, AdaptiveQuality.SmoothedMs, AdaptiveQuality.GameThreadMs, AdaptiveQuality.CpuLimited);
+        UE_LOG(LogTemp, Display, TEXT("BreziAutomaticQuality: profile=%s change=%d screenBefore=%d screen=%d renderLines=%d outputLines=%d tier=%d targetFps=%d"),
+            ProfileName(RenderQualityProfile), AdaptiveQuality.Changes, Prior, AdaptiveQuality.Screen, AdaptiveQuality.RenderLines(),
+            AdaptiveQuality.OutputLines, AdaptiveQuality.Tier, AdaptiveQuality.TargetFps);
 }
 
 void ABreziPlayerController::SelectRenderQuality(BreziRenderQuality::Profile Value)
@@ -426,8 +453,9 @@ FText ABreziPlayerController::RenderQualityStatus() const
     if (bRenderQualitySaveFailed) return LOCTEXT("QualitySaveFailed", "Voľba platí teraz; uloženie sa nepodarilo.");
     if (RenderQualityProfile != Profile::Unknown && !IsRenderQualitySelected(RenderQualityProfile))
         return LOCTEXT("QualityCustom", "Vlastné nastavenia obrazu.");
-    if (IsRenderQualitySelected(Profile::Automatic))
-        return LOCTEXT("QualityAutomaticStatus", "Kvalita sa priebežne prispôsobuje výkonu. Celý model zostáva zobrazený.");
+    if (BreziAdaptiveQuality::IsAdaptive(RenderQualityProfile))
+        return FText::Format(LOCTEXT("QualityAdaptiveStatus", "Cieľ {0} FPS · Ostrosť a detaily sa prispôsobujú výkonu."),
+            FText::AsNumber(AdaptiveQuality.TargetFps));
     const UBreziGameViewportClient* Presentation = GEngine ? Cast<UBreziGameViewportClient>(GEngine->GameViewport) : nullptr;
     if (Presentation && !Presentation->IsOutputSelectionValid())
         return LOCTEXT("QualityInvalidOutput", "Neplatné rozlíšenie pri spustení.");

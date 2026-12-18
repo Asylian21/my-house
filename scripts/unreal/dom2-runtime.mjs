@@ -1,0 +1,278 @@
+// Stage only explicitly declared changes on the installed, receipt-bound workshop map.
+// Build products are generated here. The original bundle is only a comparison source.
+import assert from 'node:assert/strict';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
+import { copyFile, mkdir, readdir, readFile, writeFile, rename, stat } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { configuration, ROOT, hashFile, inventory, contentChanges, verifyDonor, verifyBoilerWalking, requireNativeIdle } from './visual-upgrade.mjs';
+import { inspectStartupEntry } from './startup-entry.mjs';
+
+const read = async file => JSON.parse(await readFile(file, 'utf8'));
+const exists = file => stat(file).then(() => true, error => { if (error.code !== 'ENOENT') throw error; return false; });
+const write = async (file, value) => {
+  const temp = file + '.' + process.pid;
+  await writeFile(temp, JSON.stringify(value, null, 2) + '\n', {flag: 'wx'});
+  await rename(temp, file);
+};
+const authored = path => inventory(path, {authoring:true});
+const sourceRoot = resolve(ROOT, 'unreal/BreziTwin/Source');
+const sourcePolicy = /^BreziTwin\/Brezi(?:AdaptiveQualityPolicy|Atmosphere\w*|Avatar\w*|CharacterMovementComponent|Dashboard\w*|Door\w*|DoubleGlass\w*|ExteriorLighting|Firewood|GameMode|GameUI|Home\w*|Interface\w*|NativeAccessibility|AXInitializer|Pawn\w*|PlayerController|Pose\w*|RenderQuality\w*|RuntimeDiagnostics|Twin\.Build|VegetationPatch|WalkingContract|WalkingTraversal|ViewportAutomation|GameViewportClient)\.(?:cpp|h|cs|mm)$/;
+const metadata = 'dom2-runtime.json';
+const proof = 'dom2-build.json';
+const scriptDir = 'Engine/Build/BatchFiles/Mac';
+const ns = 'Brezi/VisualUpgrade/Dom2/';
+
+// Keep even unsuccessful imports intact. Never merge partial packages with a
+// subsequent commandlet run, or reuse their witnesses as proof of the next one.
+async function retryContent(c, clone) {
+  await requireNativeIdle({ isolatedEditorProject: resolve(c.project,'BreziTwin.uproject') });
+  assert.equal(clone.project, c.project);
+  assert.notEqual(clone.sourceProject, c.project);
+  assert(!await exists(resolve(c.output,'visual-package.json')) && !await exists(resolve(c.output,'package')));
+  await verifyDonor(c,clone);
+  const content = resolve(c.project,'Content');
+  const changes = contentChanges(clone.sourceHashes.Content,await authored(content));
+  const boiler = changes.find(row => row.file === 'Data/hidden-collision.json');
+  if (boiler) await verifyBoilerWalking(c,clone,boiler);
+  for (const {file, afterSha256} of changes) {
+    if (boiler && file === boiler.file) continue;
+    assert(afterSha256 && (file==='Brezi/Maps/Brezi.umap' || file==='Data/viewpoints.json' || file.startsWith(ns) ||
+      /^Data\/dom-(fittings|atmosphere)\.json$/.test(file)), 'Unexpected local content: '+file);
+  }
+  const attempt = resolve(c.output,'attempts',String(Date.now()));
+  await mkdir(attempt,{recursive:true});
+  const fresh = resolve(attempt,'Fresh');
+  await promisify(execFile)('/bin/cp',['-cRp',resolve(clone.sourceProject,'Content'),fresh]);
+  assert.deepEqual(await authored(fresh),clone.sourceHashes.Content);
+  await rename(content,resolve(attempt,'Content'));
+  await rename(fresh,content);
+  if (boiler) await rename(resolve(c.output,'final-geometry'),resolve(attempt,'final-geometry'));
+  for (const name of await readdir(c.output)) {
+    if (/^(visual-(import.*|baseline-witness|native-audit|authoring-validation)|dom2-reload-diff|dom_\w+-pass)\.(log|log\.json|json)$/.test(name))
+      await rename(resolve(c.output,name),resolve(attempt,name));
+  }
+  console.log('Previous attempt preserved in',attempt);
+}
+
+export function renderConfig(name, input) {
+  function one(before, after) {
+    assert.equal(input.split(before).length, 2, 'Unexpected donor setting ' + before);
+    const addition = after.slice(before.length).trim();
+    if (input.includes(after)) {
+      assert.equal(input.split(addition).length,2,'Duplicate donor setting '+addition);
+      return input;
+    }
+    assert(!input.includes(addition),'Misplaced or duplicate donor setting '+addition);
+    return input.replace(before, after);
+  }
+  if (name === 'DefaultEngine.ini') {
+    // The highest supported shader model wins. Keep a complete M1 fallback.
+    return one('+TargetedRHIs=SF_METAL_SM6\n', '+TargetedRHIs=SF_METAL_SM6\n+TargetedRHIs=SF_METAL_SM5\n');
+  }
+  if (name === 'DefaultGame.ini') return one('+DirectoriesToAlwaysCook=(Path="/Game/Brezi/Avatar")',
+    '+DirectoriesToAlwaysCook=(Path="/Game/Brezi/Avatar")\n+DirectoriesToAlwaysCook=(Path="/Game/Brezi/VisualUpgrade/Dom2")');
+  return input;
+}
+
+async function stage(c, clone) {
+  assert(!(await exists(resolve(c.output, 'visual-package.json'))), 'Published candidate is immutable');
+  assert.equal(clone.project, c.project);
+  assert.notEqual(c.project, clone.sourceProject);
+  assert.equal(clone.activeDesign, 'C/B/B');
+  assert.equal(clone.streetAndRightSetbackMm, 3000);
+  assert.equal(clone.packageReceiptSha256, (await read(resolve(ROOT,'unreal/current-release.json'))).packageReceiptSha256);
+  await verifyDonor(c, clone);
+  const old = resolve(c.output, metadata);
+  const prior = await exists(old) ? await read(old) : null;
+  const src = await authored(sourceRoot);
+  const changes = contentChanges(clone.sourceHashes.Source, src);
+  assert(changes.length && changes.every(row => sourcePolicy.test(row.file) && row.afterSha256),
+    'Unexpected source changes: ' + changes.filter(row => !sourcePolicy.test(row.file) || !row.afterSha256).map(r=>r.file));
+  const now = await authored(resolve(c.project,'Source'));
+  for (const [file, hash] of Object.entries(now)) {
+    assert([clone.sourceHashes.Source[file], src[file], prior?.sourceHashes[file]].includes(hash), 'Concurrent edit in ' + file);
+  }
+  for (const {file, afterSha256} of changes) if (now[file] !== afterSha256)
+    await copyFile(resolve(sourceRoot, file), resolve(c.project,'Source',file));
+  assert.deepEqual(await authored(resolve(c.project,'Source')), src);
+  const priorConfig = await authored(resolve(c.project,'Config'));
+  assert.deepEqual(priorConfig, prior?.expectedConfigHashes ?? clone.sourceHashes.Config);
+  for (const file of ['DefaultGame.ini','DefaultEngine.ini']) {
+    const input = await readFile(resolve(clone.sourceProject,'Config',file),'utf8');
+    const target = resolve(c.project,'Config',file);
+    if ((await readFile(target,'utf8')) !== renderConfig(file,input)) await writeFile(target, renderConfig(file,input));
+  }
+  const expectedConfigHashes = await authored(resolve(c.project,'Config'));
+  const revision = (await readFile(resolve(c.project,'Source/BreziTwin/BreziRenderQualityPolicy.h'),'utf8')).match(/RecipeRevision = (\d+)/);
+  assert(revision && Number(revision[1]) >= 9);
+  const delta = {status:'dom2-runtime-staged', project:c.project, sourceHashes:src, expectedConfigHashes,
+    cloneReceiptSha256:await hashFile(resolve(c.output,'source-clone.json')), recipeRevision:Number(revision[1]),
+    onlyChangedSource:changes.map(row => 'Source/' + row.file), configPatch:{value:'automatic', targets:['SF_METAL_SM6','SF_METAL_SM5']}};
+  if (prior && JSON.stringify(prior) !== JSON.stringify(delta) && await exists(resolve(c.output,proof)))
+    await rename(resolve(c.output,proof),resolve(c.output,'superseded-' + Date.now() + '-' + proof));
+  await write(old,delta);
+  await write(resolve(c.output,'profile.json'), {gameConfiguration:'Shipping'});
+  console.log('Dom 2 staged', changes.length, 'sources and two Metal formats');
+}
+
+async function run(c, command, args, label) {
+  const log = resolve(c.output, label + '.log');
+  const start = new Date().toISOString();
+  const result = await new Promise((ok, reject) => {
+    const child = spawn(command,args,{cwd:ROOT,env:{...process.env,BREZI_MODEL_OUTPUT:c.output},stdio:['ignore','pipe','pipe']});
+    const chunks = [];
+    for (const pipe of [child.stdout,child.stderr]) pipe.on('data', chunk=>{chunks.push(chunk); process.stdout.write(chunk);});
+    child.once('error',reject); child.once('close',(code,signal)=>ok({pid:child.pid,code,signal,bytes:Buffer.concat(chunks)}));
+  });
+  const {bytes,...status}=result;
+  await writeFile(log,bytes);
+  const phase={...status, start, end:new Date().toISOString(),command,args,log,sha256:await hashFile(log)};
+  await write(log+'.json',phase);
+  assert(status.code===0 && !status.signal && !/\*\* BUILD FAILED \*\*/.test(String(bytes)), 'Build phase failed: '+label);
+  return phase;
+}
+async function editor(c) {
+  const delta = await hashFile(resolve(c.output,metadata));
+  const phase = await run(c,resolve(c.engine,scriptDir,'Build.sh'),['BreziTwinEditor','Mac','Development',
+    '-Project='+resolve(c.project,'BreziTwin.uproject'),'-NoHotReload','-NoUBTMakefiles','-NoUBA','-WaitMutex','-MaxParallelActions=8'],'dom2-editor');
+  assert.equal(delta,await hashFile(resolve(c.output,metadata)));
+  await write(resolve(c.output,'dom2-editor.json'),{delta,phase,module:await hashFile(resolve(c.project,'Binaries/Mac/libUnrealEditor-BreziTwin.dylib'))});
+}
+export async function verifyEditor(c) {
+  const result = await read(resolve(c.output,'dom2-editor.json'));
+  assert.equal(result.delta,await hashFile(resolve(c.output,metadata)), 'Rebuild Editor before Shipping');
+  assert.equal(result.module,await hashFile(resolve(c.project,'Binaries/Mac/libUnrealEditor-BreziTwin.dylib')));
+  assert.equal(result.phase.sha256,await hashFile(result.phase.log));
+  assert.equal(result.phase.code,0);
+}
+async function game(c,clone) {
+  await verifyEditor(c);
+  const staged=await validateRuntime(c,clone);
+  assert(!staged.compiledGame && !await exists(resolve(c.output,'visual-package.json')));
+  const desc=resolve(c.project,'BreziTwin.uproject');
+  const generate = await run(c,resolve(c.engine,scriptDir,'GenerateProjectFiles.sh'),['-project='+desc,
+    '-game','-platforms=Mac','-DeployOnly','-NoIntellisense','-NoDotNet','-IgnoreJunk','-IncludeTempTargets',
+    '-projectfileformat=XCode','-automated','-singletarget=BreziTwin'],'dom2-project');
+  const graph=await run(c,resolve(c.engine,scriptDir,'Build.sh'),['BreziTwin','Mac','Shipping',desc,
+    '-WaitMutex','-NoUBA','-createstripflagfile','-WriteOutdatedActions='+resolve(c.output,'game-actions.json')],'dom2-graph');
+  const build=await run(c, 'python3',['-B','scripts/unreal/model-refresh-build.py','--compile-jobs','6','--engine',c.engine,'--output',c.output],'dom2-shipping');
+  const path=resolve(c.output,'model-game-build.json');
+  const result=await read(path);
+  const linkedEntry=inspectStartupEntry(await readFile(result.appExecutable));
+  assert.notEqual(linkedEntry.codeSection.sha256,clone.nativeGame.linkedEntry.codeSection.sha256);
+  await write(resolve(c.output,proof),{status:'dom2-shipping-built', sourceSha256:await hashFile(staged.deltaPath),
+    reportSha256:await hashFile(path),phases:[generate,graph,build],
+    compiledGame:{configuration:'Shipping',rawExecutableSha256:result.rawExecutableSha256,
+      targetReceiptSha256:result.targetReceiptSha256,appExecutableSha256:result.appExecutableSha256,linkedEntry}});
+  await validateRuntime(c,clone);
+}
+export async function validateRuntime(c,clone) {
+  const deltaPath = resolve(c.output,metadata), delta=await read(deltaPath);
+  assert.equal(delta.project,c.project);
+  assert.equal(delta.status,'dom2-runtime-staged');
+  assert.equal(delta.cloneReceiptSha256,await hashFile(resolve(c.output,'source-clone.json')));
+  assert.deepEqual(await authored(resolve(c.project,'Source')),delta.sourceHashes);
+  const changes = contentChanges(clone.sourceHashes.Source,delta.sourceHashes);
+  assert(changes.length && changes.every(r => sourcePolicy.test(r.file) && r.afterSha256));
+  assert.deepEqual(changes.map(r=>'Source/'+r.file),delta.onlyChangedSource);
+  const expectedConfigHashes = delta.expectedConfigHashes;
+  assert.deepEqual(await authored(resolve(c.project,'Config')),expectedConfigHashes);
+  const expectedEdits = [];
+  for (const name of ['DefaultEngine.ini','DefaultGame.ini']) {
+    const base=await readFile(resolve(clone.sourceProject,'Config',name),'utf8');
+    assert.equal(await readFile(resolve(c.project,'Config',name),'utf8'),renderConfig(name,base));
+    if (renderConfig(name,base)!==base) expectedEdits.push(name);
+  }
+  assert.deepEqual(contentChanges(clone.sourceHashes.Config,expectedConfigHashes).map(r=>r.file),expectedEdits);
+  const buildReceiptPath=resolve(c.output,proof);
+  const staged={delta,deltaPath,expectedConfigHashes,compiledGame:null};
+  if (!await exists(buildReceiptPath)) return staged;
+  const proofData=await read(buildReceiptPath), reportPath=resolve(c.output,'model-game-build.json'), result=await read(reportPath);
+  assert.equal(proofData.sourceSha256,await hashFile(deltaPath));
+  assert.equal(proofData.reportSha256,await hashFile(reportPath));
+  assert.equal(result.status,'model-game-build-validated');
+  assert(result.allActionsExecuted && result.gameConfiguration==='Shipping' && result.project===c.project);
+  for (const [dir, hashes] of Object.entries({Source:delta.sourceHashes, Config:expectedConfigHashes, Build:clone.sourceHashes.Build}))
+    for (const [path, hash] of Object.entries(hashes))
+      assert.equal(result.sourcePins[resolve(c.project,dir,path)],hash,'Unpinned input '+path);
+  for (const p of [...proofData.phases,...result.phases]) {
+    assert.equal(p.code ?? p.exitCode,0);
+    assert.equal(await hashFile(p.log),p.sha256 ?? p.logSha256);
+  }
+  assert.equal(await hashFile(result.graph),result.graphSha256);
+  const {compiledGame} = proofData;
+  assert.equal(result.targetReceiptSha256,compiledGame.targetReceiptSha256);
+  assert.equal(result.rawExecutableSha256,compiledGame.rawExecutableSha256);
+  assert.equal(result.appExecutableSha256,compiledGame.appExecutableSha256);
+  return {...staged,buildReceiptPath,buildReceiptSha256:await hashFile(buildReceiptPath),compiledGame};
+}
+
+export async function validateWeatherContent(c,clone,changes,report) {
+  const views='Data/viewpoints.json', map='Brezi/Maps/Brezi.umap';
+  const recipe='dom-weather-views.json', path=resolve(import.meta.dirname,recipe);
+  assert.equal(report.pipelineFiles[recipe],await hashFile(path));
+  assert.deepEqual(report.passes.map(p=>p.stage),['sky','precipitation','woodpile','climate']);
+  assert(report.activeDesign==='C/B/B' && report.streetAndRightSetbackMm===3000);
+  assert(report.verifiedOriginalActors>6000 && report.addedActors.length>0 &&
+    report.verifiedReloadedActors===report.verifiedOriginalActors+report.addedActors.length);
+  assert.deepEqual(changes.filter(row=>row.beforeSha256).map(row=>row.file),[map,views]);
+  assert(changes.every(row=>row.afterSha256 && (row.beforeSha256 ||
+    (row.file.startsWith(ns+'Weather/') && /\.(uasset|ubulk|uexp)$/.test(row.file)))));
+  const prior=await read(resolve(clone.sourceProject,'Content',views));
+  const extra=await read(path);
+  assert.deepEqual(extra.map(v=>v.id),['night-sky','climate','wood-store']);
+  assert(extra.every(v=>!v.walking && !prior.views.some(old=>old.id===v.id)));
+  assert.deepEqual(await read(resolve(c.project,'Content',views)),{...prior,views:[...prior.views,...extra]});
+  const file=resolve(c.project,'Content/Data/dom-fittings.json'), data=await read(file);
+  assert.equal(await hashFile(file),report.bindings.dataSha256);
+  assert.equal(report.bindings.dataSha256,clone.sourceHashes.Content['Data/dom-fittings.json']);
+  const kinds={};
+  for (const {kind} of data) kinds[kind]=(kinds[kind]??0)+1;
+  verifyBindings(data,{...report.bindings,kinds,actions:data.length});
+}
+
+export async function validateHomeContent(c,changes,report) {
+  assert.deepEqual(report.passes.map(x=>x.stage),['interior','fittings','exterior','atmosphere']);
+  assert(report.activeDesign==='C/B/B' && report.streetAndRightSetbackMm===3000);
+  assert(report.verifiedOriginalActors>6000 && report.verifiedReloadedActors>=report.verifiedOriginalActors);
+  assert(changes.some(row=>row.file==='Brezi/Maps/Brezi.umap' && row.beforeSha256 && row.afterSha256));
+  for (const row of changes.filter(x=>x.file!=='Brezi/Maps/Brezi.umap')) {
+    assert(row.afterSha256 && !row.beforeSha256, 'Original asset changed: '+row.file);
+    assert(row.file.startsWith(ns) && /\.(uasset|ubulk|uexp)$/.test(row.file)
+      || /^Data\/dom-(fittings|atmosphere)\.json$/.test(row.file), 'Unowned asset '+row.file);
+  }
+  const file=resolve(c.project,'Content/Data/dom-fittings.json');
+  const fittings=report.passes[1];
+  assert.equal(await hashFile(file),fittings.dataSha256);
+  verifyBindings(await read(file),fittings);
+}
+export function verifyBindings(data,fittings) {
+  assert(Array.isArray(data) && data.length>=100 && data.length===fittings.actions);
+  const ids=new Set(),tags=new Set(),kinds={};
+  for (const row of data) {
+    assert(row.id && !ids.has(row.id) && row.group && row.label && row.kind,'Invalid or duplicate control '+row.id);
+    ids.add(row.id);
+    assert(Array.isArray(row.point) && row.point.length===3 && row.point.every(Number.isFinite));
+    assert(!row.id.startsWith('WIN-FRONT-07'), 'Fixed glass cannot open');
+    kinds[row.kind]=(kinds[row.kind]??0)+1;
+    for (const part of row.parts) {
+      assert(part.tag.startsWith('BreziFitting=') && !tags.has(part.tag),'Invalid moving actor '+part.tag);
+      tags.add(part.tag);
+    }
+  }
+  assert.deepEqual(kinds,fittings.kinds);
+  assert.equal(tags.size,fittings.verifiedActors);
+  assert.equal(kinds.switch,fittings.verifiedSwitches);
+  for(const name of ['window','curtain','blind','appliance','slide','hinged','switch']) assert(kinds[name]>0);
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const c=configuration(), clone=await read(resolve(c.output,'source-clone.json'));
+  const mode=process.argv[2];
+  assert(['stage','editor','game','build','retry-content'].includes(mode));
+  if (mode==='retry-content') await retryContent(c,clone);
+  if (['stage','editor','build'].includes(mode)) await stage(c,clone);
+  if (mode==='editor'||mode==='build') await editor(c);
+  if (mode==='game'||mode==='build') await game(c,clone);
+}

@@ -132,7 +132,21 @@ export async function executeGuiLaunch(launch, args, evidence, row, observer) {
     watcher = ownedProcess(observer.executable, [String(pid), await realpath(launch.executable), '600'], 'native-kqueue-process-observer');
     console.log(JSON.stringify({ event: 'native-gui-pid-observed-during-warmup', pid, launcherPid: opener.child.pid,
       appPath, view: row.view, warmupFrames: row.options.warmupFrames, evidence }));
-    const observed = await watcher.completed;
+    // Sample the same process-level metric on both builds, even if an older
+    // runtime has no Unreal memory counters. Never sample after native exit.
+    const residentKiB = [];
+    let sampling = false;
+    const timer = setInterval(async () => {
+      if (sampling || watcher.isSettled()) return;
+      sampling = true;
+      try {
+        const {stdout} = await exec('/bin/ps', ['-p',String(pid),'-o','rss='],{timeout:1000});
+        const kib = Number(stdout);
+        if (!watcher.isSettled() && Number.isSafeInteger(kib) && kib > 0) residentKiB.push(kib);
+      } catch { /* Exit between observation and ps is normal. */ }
+      finally { sampling = false; }
+    }, 1000);
+    const observed = await watcher.completed.finally(()=>clearInterval(timer));
     await save(resolve(evidence, 'gui-process-observer.json'), observed);
     assert(observed.code === 0 && observed.signal === null && !observed.truncated, 'Native kernel process observer failed');
     const events = observed.stdout.trim().split('\n').map(line => JSON.parse(line));
@@ -145,7 +159,7 @@ export async function executeGuiLaunch(launch, args, evidence, row, observer) {
     const outcome = { pid, code: exited.code, signal: exited.signalNumber === null ? null : 'SIG' + exited.signalNumber,
       timedOut: exited.timedOut, truncated: false, startedAt, endedAt: new Date().toISOString(), args,
       launchMethod: 'macOS-LaunchServices-open-with-kernel-native-exit-status', launcherPid: opened.pid,
-      launcherExitCode: opened.code, observerPid: observed.pid, kernelExitStatusObserved: true,
+      launcherExitCode: opened.code, observerPid: observed.pid, kernelExitStatusObserved: true, residentKiB,
       exactNativeExecutablePathVerified: true, nativeBirthIdentity: events[0], rawNativeWaitStatus: exited.rawWaitStatus,
       nativeGuiEvidenceHashes: Object.fromEntries(await Promise.all(GUI_EVIDENCE_FILES.map(async name => [name, await hashFile(resolve(evidence, name))]))) };
     const log = Buffer.from(nativeStdout + '\n' + nativeStderr);

@@ -7,6 +7,7 @@
 #include "BreziRenderQualityPolicy.h"
 #include "BreziAdaptiveQualityPolicy.h"
 #include "BreziNavigationPolicy.h"
+#include "BreziInterfacePolicy.h"
 #include "BreziPlayerController.generated.h"
 
 class SWidget;
@@ -16,15 +17,14 @@ class FReply;
 struct FKeyEvent;
 struct FPointerEvent;
 class ABreziPawn;
-class ADirectionalLight;
-class ASkyLight;
-class UCameraComponent;
 class UBreziRuntimeDiagnostics;
 class UBreziWalkingTraversal;
 class UBreziMotionQA;
 class UBreziFlameStudy;
 class UBreziExteriorLighting;
 class UBreziDoors;
+class UBreziAtmosphere;
+class UBreziHome;
 class ISceneViewExtension;
 class URectLightComponent;
 
@@ -43,7 +43,12 @@ public:
     virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
     void RefreshInterface();
     UBreziDoors* GetDoorSystem() const;
+    UBreziHome* GetHomeSystem() const;
+    UBreziAtmosphere* GetAtmosphere() const;
     bool IsGameplayActive() const;
+    bool IsTechnicalRoomPanelVisible() const;
+    bool ChooseTechnicalLayout(int32 Layout);
+    bool IsReducedMotion() const { return bReducedMotion; }
     TSharedRef<FJsonObject> GetGameplayUIDiagnostics() const;
     // Only the validated, explicitly requested walkthrough harness may arm this.
     // It drives engine inputs without any native pointer capture or Slate focus.
@@ -63,6 +68,8 @@ private:
     UPROPERTY() TObjectPtr<UBreziFlameStudy> FlameStudy;
     UPROPERTY() TObjectPtr<UBreziExteriorLighting> ExteriorLighting;
     UPROPERTY() TObjectPtr<UBreziDoors> Doors;
+    UPROPERTY() TObjectPtr<UBreziHome> Home;
+    UPROPERTY() TObjectPtr<UBreziAtmosphere> Atmosphere;
     ABreziPawn* TwinPawn() const;
     void BuildInterface();
     bool HasForegroundWindow() const;
@@ -71,6 +78,52 @@ private:
     void ResumeGameplay();
     void OnApplicationDeactivated();
     void Interact();
+    void PressInteract();
+    void ReleaseInteract();
+    void ObserveInteraction(bool bReleased);
+    void ClickInteract();
+    void UpdateCursorTarget();
+    void RestoreInputPreferences();
+    void SaveInputPreferences();
+    bool IsEditingText() const;
+    float HintOpacity() const;
+    void ShowHudHints();
+    FText SecondaryPrompt() const;
+    FText TimeLabel() const;
+    TSharedRef<SWidget> BuildTechnicalRoomPanel();
+    void UpdateTechnicalRoom(float DeltaSeconds);
+    void CycleTechnicalLayout();
+    bool IsInTechnicalRoom() const;
+    TSharedPtr<SWidget> TechnicalPanel;
+    TArray<TSharedPtr<SWidget>> TechnicalControls;
+    bool bTechnicalPanelEnabled = false;
+    bool bInTechnicalRoom = false;
+    float TechnicalResetDelay = -1.f;
+    int32 TechnicalQALayout = INDEX_NONE;
+    TSharedRef<SWidget> BuildDayPicker(bool bCompact = false);
+    TSharedRef<SWidget> BuildWeatherChip();
+    TSharedRef<SWidget> BuildWeatherPanel();
+    void ToggleWeatherPanel();
+    void ToggleWeatherShortcut();
+    void TickWeatherRegression();
+    TSharedPtr<SWidget> WeatherChip;
+    TSharedPtr<SWidget> WeatherPanel;
+    TSharedPtr<class SScrollBox> WeatherScroll;
+    TArray<TSharedPtr<SWidget>> WeatherControls;
+    bool bWeatherPanelOpen = false;
+    bool bWeatherReturnToCursor = false;
+    bool bWeatherCapture = false;
+    int32 WeatherPhase = INDEX_NONE;
+    bool bWeatherPassed = false;
+    FString WeatherFailure;
+    int32 InitialWeatherMode = 0;
+    float InitialWeatherStrength = 0.f;
+    double InitialWeatherHour = 0.;
+    TSharedRef<SWidget> BuildHomeDashboard();
+    void RefreshHomeItems();
+    void RefreshSavedScenes();
+    void SaveHomeScene();
+    void SetHour(double Hour, bool bInstant);
     FText InteractionPrompt() const;
     void UpdateAccessibleSubtrees();
     void BeginNavigation();
@@ -98,12 +151,6 @@ private:
     void SendHudKey(FKey Key, bool bDown);
     TSharedRef<SWidget> BuildVisibleControls();
     void ToggleTimeOfDay();
-    void SetTimeOfDay(bool bTargetNight, bool bInstant);
-    void UpdateTimeOfDayTransition(float DeltaSeconds);
-    void FinishTimeOfDayTransition(bool bResetExposure);
-    bool BeginLightingTransitionExposure();
-    void RestoreLightingTransitionExposure(double ObservedElapsed = -1.0, bool bResetIntent = false);
-    void TraceLightingTransition(const TCHAR* Event, const TCHAR* RestoreState, bool bResetIntent, double ObservedElapsed);
     void SelectNumberedView(int32 Index, bool bInstant = false);
     void SelectViewKey(FKey Key);
     void ToggleCameraMode();
@@ -127,6 +174,10 @@ private:
     TSharedRef<SWidget> BuildControlsMenu();
     TSharedRef<SWidget> BuildAvatarHeightChoices();
     void ApplyCustomAvatarHeight();
+    void TickDashboardRegression();
+    int32 DashboardPhase = INDEX_NONE;
+    bool bDashboardPassed = false;
+    TArray<TSharedPtr<FJsonValue>> DashboardChecks;
     void TickAvatarHeightRegression();
     bool bAvatarHeightRegressionFinished = false;
     double AvatarHeightRegressionStartedAt = 0;
@@ -151,6 +202,25 @@ private:
     TSharedPtr<SWidget> RoomsAXContainer;
     TSharedPtr<SWidget> AtmosphereAXContainer;
     TSharedPtr<SWidget> InputAXContainer;
+    TSharedPtr<SWidget> HomeAXContainer;
+    TSharedPtr<SWidget> ToolbarAXContainer;
+    TSharedPtr<class SVerticalBox> HomeItems;
+    TSharedPtr<class SWrapBox> SavedScenes;
+    TSharedPtr<class SEditableTextBox> SceneNameInput;
+    TArray<TSharedPtr<SWidget>> SceneControls;
+    TArray<TSharedPtr<SWidget>> SavedSceneControls;
+    TArray<TSharedPtr<SWidget>> GroupControls;
+    TArray<TSharedPtr<SWidget>> ItemControls;
+    FText SceneName;
+    FText SceneNotice;
+    FString SelectedRoom;
+    FString ConfirmSaveName;
+    FString HeldTarget;
+    BreziInterface::Hold InteractionHold;
+    double HudHintStart = 0;
+    double SaveInputAfter = 0;
+    bool bHomeReady = false;
+    bool bHudCursorDoor = false;
     TSharedPtr<SWidget> InteractionAXContainer;
     TSharedPtr<SWidget> MovementAXContainer;
     TSharedPtr<SWidget> FlightMovementAXContainer;
@@ -201,26 +271,6 @@ private:
     TArray<bool> RenderQualityRoomLightShadows;
     int32 RenderQualityLastLocalShadows = -1;
     int32 RenderQualityLastDetailLighting = -1;
-    TWeakObjectPtr<ADirectionalLight> Sun;
-    TWeakObjectPtr<ASkyLight> Sky;
-    FRotator DaySunRotation = FRotator::ZeroRotator;
-    float DaySunIntensity = 80000.0f;
-    float DaySkyIntensity = 1.0f;
-    // bNight is the requested UI endpoint, including while transitioning.
-    bool bNight = false;
-    bool bTimeOfDayTransitioning = false;
-    double TimeOfDayElapsed = 0.0;
-    double ExteriorLightStartAlpha = 0.0;
-    FQuat TimeOfDayStartRotation = FQuat::Identity;
-    float TimeOfDayStartSunIntensity = 0.0f;
-    float TimeOfDayStartSkyIntensity = 0.0f;
-    TWeakObjectPtr<UCameraComponent> LightingExposureCamera;
-    bool bLightingExposureCaptured = false;
-    int32 LightingTraceEvents = 0;
-    bool bPriorExposureSpeedUpOverride = false;
-    bool bPriorExposureSpeedDownOverride = false;
-    float PriorExposureSpeedUp = 0.0f;
-    float PriorExposureSpeedDown = 0.0f;
     bool bReducedMotion = false;
     bool bUseSystemMotion = true;
     bool bIncreaseContrast = false;

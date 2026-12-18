@@ -293,6 +293,10 @@ def hopper_and_drive(p,records):
         turned(steel,c,n,[(0,3.83),(.10,3.98),(1.09,3.98),(1.21,3.84)],24,cap=False)
         worm=plus(plus(c,scale(u,3.86)),scale(n,.58))
         rod(steel,plus(worm,scale(v,-.61)),plus(worm,scale(v,.61)),.30,9)
+
+
+def flue_supports(p):
+    steel=p['Steel']
     # Joint sleeves on the real vertical flue. Rear bracket fixings lie in the verified tile
     # plane x=963.10 cm (DOM_01616); the source elbow and flue terminals remain unchanged.
     for z in (144.,189.,246.):
@@ -370,8 +374,6 @@ def tank(p,records,atlas):
 
 
 def prepare(output, records):
-    assets=Path(output)/'assets/utility-hardware'
-    assets.mkdir(parents=True,exist_ok=True)
     for i in (*HIDE,782,830,831,832,833):
         require(records[i]['sourceId'].startswith('TECHNICAL-PLUS15-DBOS800 · '),
                 'Unexpected technical fitout '+records[i]['sourceId'])
@@ -381,7 +383,14 @@ def prepare(output, records):
     parts={key:geometry.Part(key) for key in ('Steel','Brass','Graphite','Enamel','Amber','Instruments')}
     boiler(parts,records,atlas)
     hopper_and_drive(parts,records)
+    flue_supports(parts)
     tank(parts,records,atlas)
+    return export_hardware(output,parts)
+
+
+def export_hardware(output,parts):
+    assets=Path(output)/'assets/utility-hardware'
+    assets.mkdir(parents=True,exist_ok=True)
     meta={}
     for k,part in parts.items():
         row=part.row
@@ -429,28 +438,10 @@ def apply(u, actors, output, namespace):
     report=dict(kind='utility-heating-b',bindings=[],addedActors=[],renderChanges=[],geometry={},
                 beforeVisualTriangles=sum(c.get_editor_property('static_mesh').get_num_triangles(0) for a,c in matches.values()),
                 afterVisualTriangles=sum(r['triangles'] for r in meta.values()))
-    tools=sibling('lawn-geometry')
-    editor=tools.static_mesh_subsystem(u)
-    screens=[1.,.48,.18]
-    options=u.StaticMeshReductionOptions()
-    options.set_editor_property('auto_compute_lod_screen_size',False)
-    options.set_editor_property('reduction_settings',[
-        u.StaticMeshReductionSettings(percent_triangles=f,screen_size=s)
-        for f,s in zip((1.,.47,.17),screens)])
+    lods=finish_meshes(u,meshes,materials,meta)
     for key,mesh in meshes.items():
         material=materials[key]
-        mesh.set_material(0,material)
-        mesh.set_editor_property('has_navigation_data',False)
-        counts=[meta[key]['triangles']]
-        if key not in ('Instruments','Enamel'):
-            require(editor.set_lods(mesh,options)==3,'Cannot build heating LODs for '+key)
-            tools.finish_static_mesh_compilation(u)
-            mesh.modify(True)
-            require(editor.set_lod_screen_sizes(mesh,screens),'Cannot set LOD screens for '+key)
-            counts=[mesh.get_num_triangles(i) for i in range(3)]
-            require(counts[0]==meta[key]['triangles'] and counts[0]>counts[1]>counts[2]>0,
-                    'Unexpected heating LOD counts '+key+' '+str(counts))
-        require(u.EditorAssetLibrary.save_loaded_asset(mesh,False),'Cannot save utility '+key)
+        counts=lods[key]
         a=actors.spawn_actor_from_class(u.StaticMeshActor,u.Vector(0.,0.,0.),u.Rotator())
         a.set_actor_label('Heating B | '+key)
         a.set_folder_path('Brezi/Interior/Technical')
@@ -473,6 +464,34 @@ def apply(u, actors, output, namespace):
         report['renderChanges'].append(dict(actor=a.get_path_name(),component=c.get_path_name(),sourceId=i,
                     before=dict(renderFlags=before),after=dict(renderFlags=dict.fromkeys(service.FLAGS,False))))
     return report
+
+
+def finish_meshes(u,meshes,materials,meta):
+    lods={}
+    tools=sibling('lawn-geometry')
+    editor=tools.static_mesh_subsystem(u)
+    screens=[1.,.48,.18]
+    options=u.StaticMeshReductionOptions()
+    options.set_editor_property('auto_compute_lod_screen_size',False)
+    options.set_editor_property('reduction_settings',[
+        u.StaticMeshReductionSettings(percent_triangles=f,screen_size=s)
+        for f,s in zip((1.,.47,.17),screens)])
+    for key,mesh in meshes.items():
+        material=materials[key]
+        mesh.set_material(0,material)
+        mesh.set_editor_property('has_navigation_data',False)
+        counts=[meta[key]['triangles']]
+        if key not in ('Instruments','Enamel'):
+            require(editor.set_lods(mesh,options)==3,'Cannot build heating LODs for '+key)
+            tools.finish_static_mesh_compilation(u)
+            mesh.modify(True)
+            require(editor.set_lod_screen_sizes(mesh,screens),'Cannot set LOD screens for '+key)
+            counts=[mesh.get_num_triangles(i) for i in range(3)]
+            require(counts[0]==meta[key]['triangles'] and counts[0]>counts[1]>counts[2]>0,
+                    'Unexpected heating LOD counts '+key+' '+str(counts))
+        require(u.EditorAssetLibrary.save_loaded_asset(mesh,False),'Cannot save utility '+key)
+        lods[key]=counts
+    return lods
 
 
 def verify(u, actors, report):

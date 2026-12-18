@@ -17,7 +17,9 @@
 #include "Engine/SkyLight.h"
 #include "Components/SkyLightComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "FXRenderingUtils.h"
 #include "GPUProfiler.h"
+#include "HAL/PlatformMemory.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
@@ -124,7 +126,7 @@ public:
             Snapshot->SetNumberField(TEXT("observedMainViews"), ++Samples);
             Snapshot->SetNumberField(TEXT("unscaledViewWidth"), View->UnscaledViewRect.Width());
             Snapshot->SetNumberField(TEXT("unscaledViewHeight"), View->UnscaledViewRect.Height());
-            const FMatrix& Projection = View->ViewMatrices.GetProjectionMatrix();
+            const FMatrix& Projection = View->ViewMatrices.GetViewToClip();
             ProjectionJson(*Snapshot, Projection.M[0][0], Projection.M[1][1]);
             Snapshot->SetNumberField(TEXT("secondaryViewFraction"), Family.SecondaryViewFraction);
             // UE5.8 FViewInfo::GetSecondaryViewRectSize without overscan.
@@ -164,6 +166,12 @@ public:
         }
     }
 
+    void RecordBenchmarkViews(bool bRecord)
+    {
+        FScopeLock Lock(&RenderObservationMutex);
+        bRecordViews = bRecord;
+    }
+
     virtual void PostRenderViewFamily_RenderThread(FRDGBuilder&, FSceneViewFamily& Family) override
     {
         check(IsInRenderingThread());
@@ -180,9 +188,23 @@ public:
             RenderAA.ScreenPercentageMethod = View->PrimaryScreenPercentageMethod;
             RenderAA.UnscaledViewRect = View->UnscaledViewRect;
             RenderAA.UnconstrainedViewRect = View->UnconstrainedViewRect;
+            // UE 5.8 exposes the actual FViewInfo::ViewRect via this helper.
+            // It requires a renderer-owned view, not the game-thread FSceneView.
+            RenderAA.PrimaryRect = View->bIsViewInfo ? UE::FXRenderingUtils::GetRawViewRectUnsafe(*View) : FIntRect(0, 0, 0, 0);
+            const float Overscan = View->SceneViewInitOptions.OverscanResolutionFraction;
+            RenderAA.TemporalOutput = FIntPoint(
+                FMath::CeilToInt(View->UnscaledViewRect.Width() * Family.SecondaryViewFraction * Overscan),
+                FMath::CeilToInt(View->UnscaledViewRect.Height() * Family.SecondaryViewFraction * Overscan));
+            if (bRecordViews && RenderAA.PrimaryRect.Width() > 0 && RenderAA.PrimaryRect.Height() > 0)
+            {
+                const FIntPoint Pixels = RenderAA.PrimaryRect.Size();
+                if (RenderAA.RasterSamples == 0 || Pixels.X < RenderAA.MinimumPrimary.X) RenderAA.MinimumPrimary = Pixels;
+                if (RenderAA.RasterSamples == 0 || Pixels.X > RenderAA.MaximumPrimary.X) RenderAA.MaximumPrimary = Pixels;
+                ++RenderAA.RasterSamples;
+            }
             RenderAA.TargetPixels = Family.RenderTarget ? Family.RenderTarget->GetSizeXY() : FIntPoint::ZeroValue;
             RenderAA.ProjectionJitter = View->ViewMatrices.GetTemporalAAJitter();
-            const FMatrix& Projection = View->ViewMatrices.GetProjectionMatrix();
+            const FMatrix& Projection = View->ViewMatrices.GetViewToClip();
             RenderAA.ProjectionScaleX = Projection.M[0][0];
             RenderAA.ProjectionScaleY = Projection.M[1][1];
             RenderAA.bAllowTemporalJitter = View->bAllowTemporalJitter;
@@ -241,6 +263,16 @@ public:
                 AA->SetStringField(TEXT("primaryScreenPercentageMethodName"), PrimaryScreenPercentageMethodName(AntiAliasing.ScreenPercentageMethod));
                 AA->SetObjectField(TEXT("unscaledViewRectPixels"), ViewRectangleJson(AntiAliasing.UnscaledViewRect));
                 AA->SetObjectField(TEXT("unconstrainedViewRectPixels"), ViewRectangleJson(AntiAliasing.UnconstrainedViewRect));
+                if (AntiAliasing.PrimaryRect.Width() > 0 && AntiAliasing.PrimaryRect.Height() > 0)
+                    AA->SetObjectField(TEXT("primaryViewRectPixels"), ViewRectangleJson(AntiAliasing.PrimaryRect));
+                AA->SetNumberField(TEXT("temporalOutputWidth"), AntiAliasing.TemporalOutput.X);
+                AA->SetNumberField(TEXT("temporalOutputHeight"), AntiAliasing.TemporalOutput.Y);
+                AA->SetNumberField(TEXT("benchmarkRasterSamples"), AntiAliasing.RasterSamples);
+                if (AntiAliasing.RasterSamples > 0)
+                {
+                    AA->SetObjectField(TEXT("minimumPrimaryViewRectPixels"), ViewRectangleJson(FIntRect(FIntPoint::ZeroValue, AntiAliasing.MinimumPrimary)));
+                    AA->SetObjectField(TEXT("maximumPrimaryViewRectPixels"), ViewRectangleJson(FIntRect(FIntPoint::ZeroValue, AntiAliasing.MaximumPrimary)));
+                }
                 AA->SetNumberField(TEXT("familyRenderTargetWidth"), AntiAliasing.TargetPixels.X);
                 AA->SetNumberField(TEXT("familyRenderTargetHeight"), AntiAliasing.TargetPixels.Y);
                 // Focal scales and rectangles are copied from this same actual
@@ -258,8 +290,9 @@ public:
                 AA->SetBoolField(TEXT("showFlagAntiAliasing"), AntiAliasing.bAntiAliasing);
                 AA->SetBoolField(TEXT("showFlagTemporalAA"), AntiAliasing.bTemporalAA);
             }
-            AA->SetStringField(TEXT("method"), TEXT("Read-only public FSceneView fields in PostRenderViewFamily_RenderThread, after renderer-side AA fallback and projection jitter setup; scalar snapshot transferred under the shared observation mutex. Projection jitter is the normalized projection-matrix offset returned by GetTemporalAAJitter, not pixels. Rectangles and family target dimensions are observed final view/presentation geometry, not private FViewInfo raster ViewRect or AA history dimensions. Use GPU pass input/output dimensions to verify internal resolution and actual pass execution. SpatialUpscale at 100 percent does not imply reduced resolution. This snapshot may differ in frame from game-thread requested settings and composed-view observations; no AA cvars are read on the render thread."));
-            AA->SetStringField(TEXT("internalRasterAndHistoryDimensionsStatus"), TEXT("not-observed-by-this-public-view-snapshot; inspect-gpu-pass-input-output"));
+            AA->SetStringField(TEXT("method"), TEXT("Render-thread main view after AA fallback. primaryViewRectPixels is the raw raster via UE::FXRenderingUtils. Temporal output uses the renderer secondary fraction, overscan and unscaled rectangle. Benchmark raster observations cover render callbacks during the wall-clock measurement window and may lag game-thread samples. Projection jitter is normalized. History allocations and pass execution require a GPU trace."));
+            AA->SetStringField(TEXT("internalRasterAndHistoryDimensionsStatus"), AntiAliasing.PrimaryRect.Width() > 0
+                ? TEXT("observed-primary-raster; history-not-observed") : TEXT("unavailable"));
             Snapshot->SetObjectField(TEXT("renderThreadAntiAliasing"), AA);
             return Snapshot;
         }
@@ -280,6 +313,11 @@ private:
         EPrimaryScreenPercentageMethod ScreenPercentageMethod = EPrimaryScreenPercentageMethod::SpatialUpscale;
         FIntRect UnscaledViewRect = FIntRect(0, 0, 0, 0);
         FIntRect UnconstrainedViewRect = FIntRect(0, 0, 0, 0);
+        FIntRect PrimaryRect = FIntRect(0, 0, 0, 0);
+        FIntPoint TemporalOutput = FIntPoint::ZeroValue;
+        FIntPoint MinimumPrimary = FIntPoint::ZeroValue;
+        FIntPoint MaximumPrimary = FIntPoint::ZeroValue;
+        int64 RasterSamples = 0;
         FIntPoint TargetPixels = FIntPoint::ZeroValue;
         FVector2D ProjectionJitter = FVector2D::ZeroVector;
         double ProjectionScaleX = 0;
@@ -292,6 +330,7 @@ private:
     };
     mutable FCriticalSection RenderObservationMutex;
     FAntiAliasingObservation RenderAA;
+    bool bRecordViews = false;
     double RenderPreExposure = 0;
     double RenderCachedExposureEV = 0;
     uint32 RenderExposureFrame = 0;
@@ -370,7 +409,7 @@ private:
 
 namespace
 {
-    TSharedRef<FJsonObject> Distribution(const TArray<double>& Values)
+    TSharedRef<FJsonObject> Distribution(const TArray<double>& Values, bool bFrameIntervals = false)
     {
         TSharedRef<FJsonObject> Result = MakeShared<FJsonObject>();
         Result->SetNumberField(TEXT("sampleCount"), Values.Num());
@@ -394,6 +433,14 @@ namespace
         Result->SetNumberField(TEXT("p95Ms"), Percentile(0.95));
         Result->SetNumberField(TEXT("p99Ms"), Percentile(0.99));
         Result->SetNumberField(TEXT("maxMs"), Sorted.Last());
+        if (bFrameIntervals)
+        {
+            const int32 Count = (Sorted.Num() + 99) / 100;
+            double SlowestMs = 0;
+            for (int32 Index = Sorted.Num() - Count; Index < Sorted.Num(); ++Index) SlowestMs += Sorted[Index];
+            Result->SetNumberField(TEXT("onePercentLowFps"), 1000. * Count / SlowestMs);
+            Result->SetNumberField(TEXT("slowestOnePercentFrames"), Count);
+        }
         return Result;
     }
 
@@ -610,7 +657,11 @@ void UBreziRuntimeDiagnostics::TickComponent(float DeltaTime, ELevelTick TickTyp
     }
     FViewport* Viewport = GEngine->GameViewport->Viewport;
     FinalViewport = Viewport->GetSizeXY();
-    if (FrameIntervalsMs.IsEmpty()) InitialViewport = FinalViewport;
+    if (FrameIntervalsMs.IsEmpty())
+    {
+        InitialViewport = FinalViewport;
+        FinalViewSettings->RecordBenchmarkViews(true);
+    }
     bViewportChanged |= InitialViewport != FinalViewport;
     if (FMath::IsFinite(FrameMs) && FrameMs > 0.0)
     {
@@ -659,6 +710,7 @@ void UBreziRuntimeDiagnostics::TickComponent(float DeltaTime, ELevelTick TickTyp
     if (GDynamicRHI) AddCycles(GPUFrameMs, RHIGetGPUFrameCycles());
     if ((bRealtimeOrbit || bRealtimeWalk) ? (RealtimeElapsedSeconds < RealtimeBenchmarkSeconds || FrameIntervalsMs.Num() < 240) && FrameIntervalsMs.Num() < BenchmarkFrames
         : FrameIntervalsMs.Num() < BenchmarkFrames) return;
+    FinalViewSettings->RecordBenchmarkViews(false);
     if (bRealtimeWalk) Pawn->StopRealtimeStudyWalk();
     if (bCapture4K || bCaptureScene || bCaptureUI) RequestCapture();
     else Finish(TEXT("benchmark-complete"));
@@ -1146,7 +1198,19 @@ void UBreziRuntimeDiagnostics::WriteReport(const FString& Status)
         if (const TSharedPtr<FJsonObject> DoorState = Doors->GetDiagnostics()) Report->SetObjectField(TEXT("doors"), DoorState.ToSharedRef());
     if (GEngine && GEngine->GameViewport)
         if (TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow()) Report->SetStringField(TEXT("gameWindowTitle"), Window->GetTitle().ToString());
-    Report->SetObjectField(TEXT("frameInterval"), Distribution(FrameIntervalsMs));
+    TSharedRef<FJsonObject> Intervals = Distribution(FrameIntervalsMs, true);
+    int32 Over50 = 0, Over100 = 0;
+    for (double Ms : FrameIntervalsMs)
+    {
+        if (Ms > 50) ++Over50;
+        if (Ms > 100) ++Over100;
+    }
+    Intervals->SetNumberField(TEXT("over50Ms"), Over50);
+    Intervals->SetNumberField(TEXT("over100Ms"), Over100);
+    Report->SetObjectField(TEXT("frameInterval"), Intervals);
+    const FPlatformMemoryStats Memory = FPlatformMemory::GetStats();
+    Report->SetNumberField(TEXT("peakProcessPhysicalBytes"), static_cast<double>(Memory.PeakUsedPhysical));
+    Report->SetStringField(TEXT("memoryMethod"), TEXT("Unreal platform sampled peak process physical footprint through report creation, including startup and capture. Not dedicated GPU memory."));
     Report->SetObjectField(TEXT("cpuGameThreadActive"), Distribution(GameThreadMs));
     Report->SetObjectField(TEXT("cpuRenderThreadActive"), Distribution(RenderThreadMs));
     Report->SetObjectField(TEXT("gpuFrameFromRHITimer"), Distribution(GPUFrameMs));

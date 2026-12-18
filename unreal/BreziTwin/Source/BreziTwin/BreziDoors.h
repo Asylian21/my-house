@@ -45,6 +45,13 @@ public:
     bool Initialize(UWorld* InWorld);
     void Tick(float DeltaSeconds, APlayerController* Controller);
     bool Interact();
+    bool AimAt(FVector Origin, FVector Direction);
+    bool InteractSelected();
+    TArray<FString> ListDoorIds() const;
+    bool GetOpenTarget(const FString& Id) const;
+    bool IsFullyOpen(const FString& Id) const;
+    bool IsFullyClosed(const FString& Id) const;
+    void ResetAll();
     FText GetPrompt() const;
     TSharedPtr<FJsonObject> GetDiagnostics() const;
     void Shutdown();
@@ -62,6 +69,9 @@ private:
     TArray<FBreziAnimatedDoor> Doors;
     TArray<double> Samples;
     FString Error, ContractSha1, SourceManifestSha256;
+    FText LockReason;
+    int32 LockedIndex = INDEX_NONE;
+    double LockUntil = 0;
     int32 Selected = INDEX_NONE;
     bool bReady = false;
     double Clock = 0, MaxDistanceCm = 190, NearDistanceCm = 82, MinimumFacingDot = 0.309;

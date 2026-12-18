@@ -119,9 +119,9 @@ void ABreziDoubleGlassActor::ReleaseCapture()
     bCaptureEligible = false;
     bCaptured = false;
     PendingCaptures = 0;
-    if (Material) Material->SetScalarParameterValue(TEXT("Ready"), 0);
     if (!Target) return;
     Material->ClearParameterValues();
+    Material->SetScalarParameterValue(TEXT("Ready"), 0);
     ReflectionCapture->TextureTarget = nullptr;
     ReflectionCapture->bAlwaysPersistRenderingState = false;
     ReflectionCapture->GetViewState(0); // Release any history inherited from an older cooked map.
@@ -157,12 +157,15 @@ void ABreziDoubleGlassActor::Tick(float DeltaSeconds)
     if (!bConfigured || !IsValid(SourceComponent)) return;
     if (CVarDoubleGlass.GetValueOnGameThread() == 0)
     {
+        if (bDisabled) return;
+        bDisabled = true;
         Overlay->SetVisibility(false);
         ReleaseCapture();
         bWasVisible = false;
         LastSkip = TEXT("disabled-by-cvar");
         return;
     }
+    bDisabled = false;
     APlayerController* Controller = UGameplayStatics::GetPlayerController(this, 0);
     if (!Controller || !Controller->PlayerCameraManager) return;
     FVector Eye;
@@ -200,7 +203,7 @@ void ABreziDoubleGlassActor::Tick(float DeltaSeconds)
         Overlay->SetVisibility(false);
         LastSkip = TEXT("outside-conservative-frustum-distance-or-inside-pane");
         bWasVisible = false;
-        if (GetWorld()->GetTimeSeconds() - LastVisibleTime > 5.f) ReleaseCapture();
+        if (Target && GetWorld()->GetTimeSeconds() - LastVisibleTime > 5.f) ReleaseCapture();
         return;
     }
     const double Now = GetWorld()->GetTimeSeconds();
@@ -217,8 +220,8 @@ void ABreziDoubleGlassActor::Tick(float DeltaSeconds)
     {
         PendingCaptures = FMath::Clamp(WarmupCaptures, 1, BreziDoubleGlass::MaximumWarmupCaptures);
         LastChangeTime = Now;
+        if (bCaptured) Material->SetScalarParameterValue(TEXT("Ready"), 0);
         bCaptured = false;
-        Material->SetScalarParameterValue(TEXT("Ready"), 0);
         // Anchoring to the last significant change also catches accumulated slow drift.
         LastEye = Eye; LastRotation = Rotation; LastFov = Fov; LastAspect = Aspect;
         LastSceneRevision = Revision; LastRevision = SceneRevision;
@@ -234,8 +237,11 @@ void ABreziDoubleGlassActor::Tick(float DeltaSeconds)
     // A deferred capture becomes visible on a following game frame. Moving
     // cameras use the unchanged primary glass, not a stale projected rear image.
     const bool bImageAvailable = bCaptured && LastCaptureFrame < GFrameCounter;
-    Overlay->SetVisibility(bImageAvailable);
-    Material->SetScalarParameterValue(TEXT("Ready"), bImageAvailable ? 1 : 0);
+    if (Overlay->IsVisible() != bImageAvailable)
+    {
+        Overlay->SetVisibility(bImageAvailable);
+        Material->SetScalarParameterValue(TEXT("Ready"), bImageAvailable ? 1 : 0);
+    }
     LastSkip = PendingCaptures > 0 ? TEXT("awaiting-global-capture-budget") : TEXT("settled");
     if (PendingCaptures <= 0) return;
     bCaptureEligible = true;

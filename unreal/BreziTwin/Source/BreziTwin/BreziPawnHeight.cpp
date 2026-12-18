@@ -64,6 +64,11 @@ bool ABreziPawn::SaveAvatarHeight()
 bool ABreziPawn::SetAvatarHeight(BreziAvatarHeight::Mode Mode, double CustomCm, bool bSave)
 {
     using namespace BreziAvatarHeight;
+    if (HasHomePose())
+    {
+        AvatarHeightMessage = LOCTEXT("LeavePoseFirst", "Výšku môžete zmeniť po návrate k chôdzi.");
+        return false;
+    }
     if (!bWalkingContractLoaded || !IsValidHeight(CustomCm))
     {
         AvatarHeightMessage = LOCTEXT("Invalid", "Zadajte výšku od 100 do 230 cm.");

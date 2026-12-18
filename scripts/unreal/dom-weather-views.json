@@ -1,0 +1,26 @@
+[
+  {
+    "id": "night-sky",
+    "label": "Obloha nad záhradou",
+    "eyeCm": [-1130, -780, 156],
+    "targetCm": [-130, -762.5, 580.5],
+    "horizontalFovDegrees": 102,
+    "walking": false
+  },
+  {
+    "id": "climate",
+    "label": "Vonkajšie jednotky pri technickej miestnosti",
+    "eyeCm": [1540, 43, 122],
+    "targetCm": [1320, -23, 91],
+    "horizontalFovDegrees": 82,
+    "walking": false
+  },
+  {
+    "id": "wood-store",
+    "label": "Zásoba dreva pozdĺž plota",
+    "eyeCm": [1305, 124, 159],
+    "targetCm": [1506, 385, 75],
+    "horizontalFovDegrees": 86,
+    "walking": false
+  }
+]

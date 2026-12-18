@@ -1,4 +1,5 @@
 #include "BreziPawn.h"
+#include "BreziPoseMesh.h"
 #include "BreziFirewood.h"
 #include "BreziPlayerController.h"
 #include "BreziCharacterMovementComponent.h"
@@ -114,7 +115,8 @@ void ABreziPawn::LoadViewpoints()
 }
 
 ABreziPawn::ABreziPawn(const FObjectInitializer& ObjectInitializer)
-    : Super(ObjectInitializer.SetDefaultSubobjectClass<UBreziCharacterMovementComponent>(ACharacter::CharacterMovementComponentName))
+    : Super(ObjectInitializer.SetDefaultSubobjectClass<UBreziCharacterMovementComponent>(ACharacter::CharacterMovementComponentName)
+        .SetDefaultSubobjectClass<UBreziPoseMesh>(ACharacter::MeshComponentName))
 {
     PrimaryActorTick.bCanEverTick = true;
     PrimaryActorTick.TickGroup = TG_PrePhysics;
@@ -213,6 +215,7 @@ void ABreziPawn::ClearMovementInput()
 void ABreziPawn::ExitWalking()
 {
     if (!IsWalkingMode()) return;
+    ResetHomePose();
     const FVector Eye = Camera->GetComponentLocation();
     const FRotator Look = Camera->GetComponentRotation();
     ClearMovementInput();
@@ -454,6 +457,7 @@ void ABreziPawn::TracePresetTransition(const TCHAR* Event)
 
 void ABreziPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    SlideChair(0);
     InterruptTransition();
     Super::EndPlay(EndPlayReason);
 }
@@ -837,6 +841,7 @@ void ABreziPawn::Tick(float DeltaSeconds)
     const bool bSystemChord = Down(EKeys::LeftControl) || Down(EKeys::RightControl)
         || (!IsFlightMode() && (Down(EKeys::LeftAlt) || Down(EKeys::RightAlt)))
         || Down(EKeys::LeftCommand) || Down(EKeys::RightCommand);
+    FVector PoseInput = FVector::ZeroVector;
     if (bRealtimeStudyWalking && IsWalkingMode())
     {
         // Actual CMC input and collision; no camera/character translation,
@@ -871,7 +876,8 @@ void ABreziPawn::Tick(float DeltaSeconds)
                 const double Forward = BreziNavigation::MovementAxis(ForwardInput, Down(EKeys::Up), Down(EKeys::Down));
                 const double Right = BreziNavigation::MovementAxis(RightInput, Down(EKeys::Right), Down(EKeys::Left));
                 const FVector Desired = (GetActorForwardVector() * Forward + GetActorRightVector() * Right).GetClampedToMaxSize(1);
-                AddMovementInput(Desired, 1);
+                if (HasHomePose()) PoseInput = Desired;
+                else AddMovementInput(Desired, 1);
             }
         }
         else if (IsFlightMode())
@@ -891,6 +897,7 @@ void ABreziPawn::Tick(float DeltaSeconds)
         }
     }
     else if (IsWalkingMode()) ConsumeMovementInputVector();
+    if (HasHomePose()) UpdatePose(DeltaSeconds, PoseInput);
     LookInput = FVector2D::ZeroVector;
 }
 
@@ -938,6 +945,12 @@ TSharedRef<FJsonObject> ABreziPawn::GetWalkingDiagnostics() const
     const auto Vec = [](const FVector& Value) -> TArray<TSharedPtr<FJsonValue>>
     { return {MakeShared<FJsonValueNumber>(Value.X), MakeShared<FJsonValueNumber>(Value.Y), MakeShared<FJsonValueNumber>(Value.Z)}; };
     TSharedRef<FJsonObject> Result = MakeShared<FJsonObject>();
+    Result->SetStringField(TEXT("homePose"), Pose.Target.Kind);
+    Result->SetStringField(TEXT("homePoseId"), Pose.Target.Id);
+    Result->SetNumberField(TEXT("homePoseProgress"), Pose.Progress);
+    Result->SetBoolField(TEXT("homePoseReturning"), Pose.bReturning);
+    Result->SetArrayField(TEXT("homePosePelvisCm"), Vec(Pose.Pelvis));
+    Result->SetNumberField(TEXT("homePoseAdjustedFrames"), CastChecked<UBreziPoseMesh>(GetMesh())->AdjustedFrames);
     Result->SetStringField(TEXT("cameraMode"), IsWalkingMode() ? TEXT("walking") : IsFlightMode() ? TEXT("flight") : TEXT("orbit"));
     Result->SetBoolField(TEXT("navigationActive"), bNavigating);
     Result->SetNumberField(TEXT("lookSensitivity"), LookSensitivity);

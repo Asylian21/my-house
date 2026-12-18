@@ -196,7 +196,7 @@ namespace BreziUI
     {
         Rooms, Person, Eye, Recenter, Plus, Minus, Sun, Moon, Settings,
         Cursor, Mouse, Menu, ArrowLeft, ArrowRight, ArrowUp, ArrowDown,
-        Stop, Door, Play, Close, Check, Flight
+        Stop, Door, Play, Close, Check, Flight, Home, Lamp, Shades, Cloud, Rain, Thunder, Fog, Snow
     };
 
     // Compact original 24-unit line drawings. There are no font symbols,
@@ -234,6 +234,47 @@ namespace BreziUI
             };
             switch (Args._Symbol)
             {
+            case Icon::Cloud:
+            case Icon::Rain:
+            case Icon::Thunder:
+                Path({{6, 15}, {4, 14.5}, {2.6, 13}, {2, 11}, {2.5, 9.3}, {4, 7.8}, {6, 7.2},
+                    {7.3, 5}, {9.3, 3.4}, {12, 3}, {14.5, 3.7}, {16.5, 5.5}, {17.5, 8}, {19.5, 8.6},
+                    {21.2, 10}, {21.6, 12}, {20.7, 14}, {18.5, 15}, {16.5, 15}});
+                if (Args._Symbol == Icon::Thunder)
+                    Path({{14, 11}, {10, 16}, {14, 16}, {10, 22}});
+                else
+                {
+                    Path({{6, 15}, {16.5, 15}});
+                    if (Args._Symbol == Icon::Rain)
+                    {
+                        Path({{8, 18}, {6.5, 21}}); Path({{13, 18}, {11.5, 21}}); Path({{18, 18}, {16.5, 21}});
+                    }
+                }
+                break;
+            case Icon::Fog:
+                Path({{5, 5}, {17, 5}}); Path({{2, 10}, {13, 10}}); Path({{17, 10}, {22, 10}});
+                Path({{5, 15}, {20, 15}}); Path({{3, 20}, {9, 20}}); Path({{13, 20}, {18, 20}}); break;
+            case Icon::Snow:
+                for (int32 I = 0; I < 6; ++I)
+                {
+                    const double Angle = I * PI / 3.0;
+                    const FVector2D V(FMath::Sin(Angle), FMath::Cos(Angle)), Center(12, 12);
+                    const FVector2D Wing(V.Y * 2.4, -V.X * 2.4);
+                    Path({Center, Center + V * 10.});
+                    Path({Center + V * 7.5 - Wing, Center + V * 5., Center + V * 7.5 + Wing});
+                }
+                break;
+            case Icon::Home:
+                Path({{2, 11}, {12, 3}, {22, 11}});
+                Path({{5, 9}, {5, 21}, {10, 21}, {10, 14}, {14, 14}, {14, 21}, {19, 21}, {19, 9}}); break;
+            case Icon::Lamp:
+                Path({{9, 15}, {9, 14}, {7, 12}, {6, 9}, {6.5, 6}, {9, 3.5}, {12, 3}, {15, 3.5},
+                    {17.5, 6}, {18, 9}, {17, 12}, {15, 14}, {15, 15}, {9, 15}});
+                Path({{9, 18}, {15, 18}}); Path({{10.5, 21}, {13.5, 21}}); break;
+            case Icon::Shades:
+                Path({{3, 5}, {21, 5}, {21, 8}, {3, 8}, {3, 5}});
+                Path({{5, 11}, {19, 11}}); Path({{5, 14}, {19, 14}});
+                Path({{5, 17}, {19, 17}}); Path({{16, 8}, {16, 20}}); Circle(16, 20, 1); break;
             case Icon::Rooms:
                 Path({{4, 4}, {20, 4}, {20, 20}, {4, 20}, {4, 4}});
                 Path({{10, 4}, {10, 13}, {20, 13}});

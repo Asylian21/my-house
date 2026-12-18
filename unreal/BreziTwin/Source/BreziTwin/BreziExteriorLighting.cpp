@@ -1,5 +1,6 @@
 #include "BreziExteriorLighting.h"
 #include "BreziDoubleGlassActor.h"
+#include "BreziAtmospherePolicy.h"
 #include "HAL/IConsoleManager.h"
 #include "Components/SceneComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -171,21 +172,32 @@ bool UBreziExteriorLighting::Initialize()
 
 void UBreziExteriorLighting::SetNightAlpha(double Alpha)
 {
+    SetCircuitLevels(Alpha, TerraceLevel, PoolLevel);
+}
+
+void UBreziExteriorLighting::SetCircuitLevels(double Alpha, float Terrace, float Pool)
+{
     check(IsInGameThread());
     if (!bReady) return;
     if (!FMath::IsFinite(Alpha) || Alpha < 0 || Alpha > 1) { Fail(TEXT("invalid-night-alpha")); return; }
     if (!IsValid(Carrier) || Lights.Num() != Fixtures.Num()) { Fail(TEXT("runtime-owner-lost")); return; }
+    if (!FMath::IsFinite(Terrace) || !FMath::IsFinite(Pool)) return;
+    bool bChanged = false;
+    TerraceLevel = Terrace < 0.f ? -1.f : FMath::Min(1.f, Terrace);
+    PoolLevel = Pool < 0.f ? -1.f : FMath::Min(1.f, Pool);
     for (int32 I = 0; I < Lights.Num(); ++I)
     {
         USpotLightComponent* Light = Lights[I];
         if (!IsValid(Light) || !Light->IsRegistered() || Light->GetOwner() != Carrier || !SourceMatches(Fixtures[I]))
         { Fail(TEXT("runtime-light-or-source-lost")); return; }
-        const float Intensity = static_cast<float>(Fixtures[I].Lumens * Alpha);
+        const float Override = Fixtures[I].Id.StartsWith(TEXT("EXT-POOL-")) ? PoolLevel : TerraceLevel;
+        const float Intensity = static_cast<float>(Fixtures[I].Lumens * BreziAtmospherePolicy::Circuit(Override, Alpha, true, false));
+        bChanged |= Light->Intensity != Intensity;
         Light->SetIntensity(Intensity); Light->SetVisibility(Intensity > 0);
         if (Light->Intensity != Intensity || Light->IsVisible() != (Intensity > 0))
         { Fail(TEXT("runtime-intensity-readback")); return; }
     }
-    if (!FMath::IsNearlyEqual(NightAlpha, Alpha, 0.000001)) ABreziDoubleGlassActor::InvalidateScene(GetWorld());
+    if (bChanged) ABreziDoubleGlassActor::InvalidateScene(GetWorld());
     NightAlpha = Alpha;
     RefreshShadowPolicy();
 }
@@ -194,14 +206,12 @@ void UBreziExteriorLighting::RefreshShadowPolicy()
 {
     if (!bReady) return;
     const IConsoleVariable* Policy = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Brezi.LocalLightShadows"));
-    // All five source-contract fixtures explicitly author shadows. Daytime
-    // lights are already invisible; restore their authored shadow state at night.
-    const bool bCastShadows = (!Policy || Policy->GetInt() != 0) && NightAlpha > 0;
+    const bool bShadowPolicy = !Policy || Policy->GetInt() != 0;
     bool bChanged = false;
     for (USpotLightComponent* Light : Lights)
-        if (IsValid(Light) && bool(Light->CastShadows) != bCastShadows)
+        if (IsValid(Light) && bool(Light->CastShadows) != (bShadowPolicy && Light->IsVisible()))
         {
-            Light->SetCastShadows(bCastShadows);
+            Light->SetCastShadows(bShadowPolicy && Light->IsVisible());
             bChanged = true;
         }
     if (bChanged) ABreziDoubleGlassActor::InvalidateScene(GetWorld());
@@ -216,6 +226,8 @@ TSharedRef<FJsonObject> UBreziExteriorLighting::Readback() const
     J->SetStringField(TEXT("contractSha1"), ContractSha1); J->SetStringField(TEXT("sceneSha256"), SceneSha256);
     J->SetStringField(TEXT("objSha256"), ObjSha256); J->SetNumberField(TEXT("nightAlpha"), NightAlpha);
     J->SetBoolField(TEXT("renderThreadObserved"), false);
+    J->SetNumberField(TEXT("manualTerrace"), TerraceLevel);
+    J->SetNumberField(TEXT("manualPool"), PoolLevel);
     J->SetStringField(TEXT("carrierPath"), GetPathNameSafe(Carrier));
     TArray<TSharedPtr<FJsonValue>> Rows;
     for (int32 I = 0; I < Fixtures.Num(); ++I)

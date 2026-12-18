@@ -38,7 +38,8 @@ def module(filename):
 
 
 def inventory(folder):
-    return {str(p.relative_to(folder)): sha(p) for p in sorted(folder.rglob('*')) if p.is_file()}
+    return {str(p.relative_to(folder)): sha(p) for p in sorted(folder.rglob('*'))
+            if p.is_file() and p.name != '.DS_Store'}
 
 
 def witness(u, actors):

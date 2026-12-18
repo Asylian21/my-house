@@ -50,6 +50,7 @@ private:
     UPROPERTY(Transient) TObjectPtr<UTextureRenderTarget2D> Target;
     bool bConfigured = false;
     bool bCaptured = false;
+    bool bDisabled = false;
     bool bWasVisible = false;
     bool bCaptureEligible = false;
     int32 PendingCaptures = 0;

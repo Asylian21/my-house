@@ -1,0 +1,69 @@
+# Dom pre macOS
+
+**HLAVNÝ NÁVRH C / B / B** zachováva schválenú dispozíciu, technickú miestnosť aj obývaciu zónu. Uličný a pravý kolmý odstup v modeli sú 3 000 mm. Ide o odvodené osadenie podľa projektových podkladov.
+
+## Prvé kroky
+
+Po spustení sa pozeráte spoza postavy v obývačke. Príďte k predmetu a namierte naň stredom obrazu. Keď sa zobrazí názov akcie, stlačte **E** alebo kliknite ľavým tlačidlom myši. Pri malých úchytkách a vypínačoch pomôže pohľad z vlastných očí cez **V**.
+
+Ak chcete ukázať priamo na predmet bez otáčania kamery, stlačte **Tab**. Zobrazí sa kurzor a spodný panel. Pred kliknutím skontrolujte názov predmetu vo výzve. Ak sa vyberá susedná zásuvka alebo časť výzvy zakrýva panel, cez **HRA** sa vráťte k zameriavaču a namierte stredom obrazu.
+
+| Ovládanie | Výsledok |
+|---|---|
+| W A S D alebo šípky | Chôdza, v bazéne plávanie |
+| Pohyb myšou | Rozhliadanie pri ovládaní kamery |
+| Shift / Q | Rýchlejšia / pomalšia chôdza |
+| E alebo ľavé tlačidlo myši | Použiť predmet, vstať alebo vyjsť z vody |
+| Podržanie E | Druhá akcia podľa popisu pri predmete. Počas podržania mierte na ten istý predmet. |
+| V / R | Prepnúť pohľad medzi postavou a vlastnými očami / vystrediť kameru |
+| Koliesko alebo dva prsty na trackpade | Priblížiť alebo oddialiť kameru |
+| Tab / Shift + Tab v paneli | Vybrať ďalší / predchádzajúci prvok. Enter potvrdí výber tlačidla. |
+| Esc | Otvoriť ponuku alebo pokračovať v prehliadke |
+| T | Rozbaliť alebo zbaliť čas a počasie priamo v scéne |
+| N | Rýchla zmena medzi denným svetlom a nocou |
+| H | Začať voľný prelet alebo sa vrátiť k prechádzke v obývačke |
+| E / Q pri prelete | Stúpať / klesať |
+| Shift / Option pri prelete | Letieť rýchlejšie / pomalšie |
+| 1 až 4 | Vybrať pohľad na kuchyňu, záhradnú terasu, bazén alebo priestor pred domom |
+
+V ponuke **Miestnosti** si vyberte miesto, kde chcete pokračovať. V časti **Ovládanie** môžete upraviť výšku postavy, citlivosť myši a pohyb kamery.
+
+## Môj dom
+
+Stlačte **Esc** a vyberte **Môj dom**, prípadne cez **Tab** kliknite na ikonu domu v spodnom paneli. Vyberte jednu miestnosť alebo **Celý dom**. Ak zariadenia nevidíte, posuňte obsah panela nadol.
+
+* **Svetlá** môžete rozsvietiť alebo zhasnúť spoločne. Jas jednotlivých svetiel upravíte posuvníkom. Tlačidlo **Auto** obnoví automatické riadenie jedného svetla podľa dennej doby. Pre celú vybranú skupinu použite **Svetlá automaticky**.
+* **Tienenie** ovládajte spoločne cez **Zatieniť** a **Odtieniť**. Pri konkrétnom okne môžete upraviť aj polohu závesov, žalúzií a náklon lamiel.
+* **Brány** otvárajte jednotlivo. Garážovú bránu nájdete v skupine **Garáž**. V skupine **Záhrada** sú teleskopická brána, bočná bránka, dvere skleníka aj filtrácia a trysky bazéna.
+
+## Čo vyskúšať
+
+* **Technická miestnosť 1.07** sa pri každom vstupe otvorí s kotlom pri stene. Vpravo hore sa zobrazí panel **Technická miestnosť · varianty**. Klávesom **K** prepnete medzi **Pri stene** a **Pôvodné**. Vonku zostane viditeľná fasáda zvolenej zostavy až do ďalšieho vstupu.
+* **Kuchyňa** – otvorte spodnú zásuvku, pustite vodu na ostrovčeku a vyskúšajte odsávanie. Namierte na dvierka rúry alebo umývačky. Krátkym stlačením E ich otvoríte alebo zatvoríte. Pri zatvorených dvierkach podržte E na spustenie alebo zastavenie programu.
+* **Okná** – na vybraných krídlach podržte E na sklopenie. Pri žalúziách sa takto nastavujú lamely. Pred otvorením dovnútra systém odtiahne príslušný záves. Okno v pracovni smerom do ulice (FRONT-07) má pevné zasklenie.
+* **Obývačka a izby** – sadnite si na pohovku alebo stoličku, prípadne si ľahnite na posteľ. Opätovným E vstanete. Pri televízore podržte E na zmenu programu.
+* **Kúpeľňa** – skúste sprchu a napúšťanie vane. Pri vaňovej batérii podržte E na ovládanie odtoku. Pred spustením práčky alebo sušičky zatvorte dvierka. Pred ich otvorením zastavte program. Výkon spotrebičov a vykurovanie sú vizuálne a zvukové simulácie.
+* **Záhrada** – pri schodoch do bazéna vyberte **Plávať**. Stlačením E sa postava vráti ku schodom a vyjde na terasu. Pri technickej šachte najprv otvorte poklop a potom zamierte na rebrík. Na výstup zo šachty odvráťte pohľad od ovládačov a stlačte E pri výzve **Vystúpiť zo šachty**. Namierte na rebrík a podržte E na zatvorenie poklopu.
+
+## Atmosféra, scény a výkon
+
+Počas chôdze aj preletu otvorte **Čas a počasie** klávesom **T** alebo cez **Tab** kliknite na hodiny. Potiahnite posuvník času a sledujte svetlo priamo na dome. Panel zbalíte tlačidlom v jeho rohu, klávesom **T** alebo **Esc**. Vrátite sa k pôvodnému ovládaniu kamery.
+
+Vyberte **Jasno**, **Oblačno**, **Dážď**, **Búrka**, **Hmla** alebo **Sneh**. Pri každej voľbe okrem jasnej oblohy upravíte **Intenzitu** od 0 do 100 %. Na pozorovanie hviezd zvoľte **Jasno** a noc. Pri zapnutom obmedzení pohybu sa počas búrky vypnú záblesky.
+
+V časti **Atmosféra** posúvajte čas alebo zvoľte jednu zo siedmich predvolieb od svitania po noc. Na vybranom posuvníku menia šípky doľava a doprava čas po piatich minútach. Ručne zvolené svetlá si ponechajú nastavenie aj pri zmene času.
+
+V časti **Môj dom** zadajte názov scény (najviac 80 znakov) a vyberte **Uložiť**. Ak názov už existuje, zmenu potvrďte tlačidlom **Prepísať**. Kliknutím na názov uloženej scény obnovíte čas, počasie vrátane intenzity, stav dverí a zariadení. Staršie scény sa otvoria s jasnou oblohou. Poloha postavy sa do scény neukladá.
+
+**Obnoviť dom** vráti východiskové usporiadanie a zachová uložené scény. Pri ďalšom spustení začínate v pôvodnom stave so svojimi nastaveniami obrazu a ovládania.
+
+| Profil | Odporúčané použitie |
+|---|---|
+| Automaticky | Bežná prehliadka s priebežnou úpravou ostrosti a svetla podľa záťaže |
+| Plynulosť | Chôdza na slabšom Macu alebo pri väčšom okne |
+| Vyvážené | Pevný kompromis detailov a výkonu |
+| Plný model | Prehliadka so všetkou vegetáciou |
+| Natívne rozlíšenie | Kontrola detailov pri plnom počte pixelov bez zväčšovania |
+| Fotoreal | Náročné zábery s vyššou kvalitou svetla a odrazov |
+
+Veľkosť okna a vnútorné rozlíšenie 3D obrazu sa môžu líšiť. Adaptívne profily používajú časovú rekonštrukciu obrazu TSR. Ak je pohyb pri veľkom okne pomalý, začnite profilom Plynulosť.

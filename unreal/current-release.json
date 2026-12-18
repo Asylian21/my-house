@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "release": "interior-textiles-workshop-20261119-r2",
+  "release": "dom-weather-20261212-r3",
   "activeDesign": "C/B/B",
   "streetAndRightSetbackMm": 3000,
   "unrealEngine": "5.8.2",
   "engineChangelist": 56702186,
   "defaultMap": "/Game/Brezi/Maps/Brezi",
-  "packageReceiptSha256": "a825cb21eea1a0bb47fc03a802f782e4372963c93ac270ae25c42e2ef221bb43",
-  "sourceMapSha256": "fa40d5126924f897a0bf8e2e8838379fa30d3beba8009aa4a15a6fdadee9c0ff",
+  "packageReceiptSha256": "f2b7ad14f55952111085d16e56e139c0f3f9269c20f1d8c93eee19eb5f1da270",
+  "sourceMapSha256": "4b0b189ae682e110d08ea113208637f3e82e3125cd0baeadbfb2c813bd6a3ee7",
   "editableSource": {
-    "filename": "dom-cbb-20261119-workshop-r2-editable.zip",
-    "bytes": 2169092379,
-    "sha256": "a6554071d79c98c15617ca7479ae6149e183decb90e732822142e6f40c8f0104",
-    "inventorySha256": "970ab191088d6046cba92cbdfa8f6d8a762a64ab683657c8600f059fef299298",
-    "fileCount": 5557
+    "filename": "dom-cbb-20261212-weather-r3-editable.zip",
+    "bytes": 2183012694,
+    "sha256": "110df36ced49ff9a2c2ed6f1ef54aff5e4b7b59597b0b63b772df814ff592bc9",
+    "inventorySha256": "6e555b0fc0d9d88ed555f5efbfcb60504c41b316d713be1e3a4c0179f49cae1c",
+    "fileCount": 6110
   }
 }

@@ -1,12 +1,12 @@
 # Obnova hlavnej scény Unreal
 
-Hlavnú scénu **C/B/B** identifikuje [unreal/current-release.json](../unreal/current-release.json). Verzia z 19. novembra 2026 obsahuje dielňu, technickú miestnosť, textílie a všetkých 33 pohľadov. Uložená mapa pre Unreal Engine 5.8.2 má SHA-256 `fa40d5126924f897a0bf8e2e8838379fa30d3beba8009aa4a15a6fdadee9c0ff`.
+Hlavnú scénu **C/B/B** identifikuje [unreal/current-release.json](../unreal/current-release.json). Verzia z 12. decembra 2026 obsahuje interaktívne vybavenie domu aj záhrady, pohyb postavy, ovládanie času a počasia, väčší drevník, dve vonkajšie klimatizačné jednotky a 36 pohľadov. Uložená mapa pre Unreal Engine 5.8.2 má SHA-256 `4b0b189ae682e110d08ea113208637f3e82e3125cd0baeadbfb2c813bd6a3ee7`.
 
 Git obsahuje výber vydania, kontrolné súčty, nástroj na obnovu a autorské skripty. Na presnú obnovu po čistom klone potrebujete aj **lokálny ZIP s editovateľným projektom**. Editor z neho dostane uloženú mapu, meshe, materiály, textúry, údaje chôdze a kamier, zdrojový kód C++, konfiguráciu aj podklady pre zostavenie. Súčasťou scény je aj licencovaný model duba English Oak. Archív je uložený lokálne podľa rozhodnutia vlastníka projektu.
 
 ## Obnovenie z čistého klonu
 
-Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261119-workshop-r2-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
+Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261212-weather-r3-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
 
 ```sh
 python3 scripts/unreal/editable-source.py restore
@@ -16,11 +16,11 @@ Pri obnove z iného disku alebo do iného umiestnenia zadajte obe cesty podľa p
 
 ```sh
 python3 scripts/unreal/editable-source.py restore \
-  --archive "/Volumes/Zaloha/dom-cbb-20261119-workshop-r2-editable.zip" \
+  --archive "/Volumes/Zaloha/dom-cbb-20261212-weather-r3-editable.zip" \
   --destination "$PWD/output/unreal/obnova/BreziTwin"
 ```
 
-Nástroj skontroluje dĺžku a SHA-256 celého archívu, identitu vydania aj SHA-256 každého z **5 557 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
+Nástroj skontroluje dĺžku a SHA-256 celého archívu, identitu vydania aj SHA-256 každého zo **6 110 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
 
 ## Otvorenie v editore na Macu
 
@@ -36,7 +36,7 @@ open -a "$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app" \
   --args "$PROJECT" /Game/Brezi/Maps/Brezi
 ```
 
-Pri skúške obnovy zostavil UnrealBuildTool editorový modul z obnovených zdrojov. Editor UE **5.8.2, build 56702186** následne otvoril mapu, načítal natívny `BreziGameMode` a našiel 6 285 aktérov. V upravenej časti potvrdil šesť vankúšov, 22 záclon s 11 koľajnicami, dve zostavy v garáži a šesť zostáv v technickej miestnosti.
+Pri zostavovaní vydania editor UE **5.8.2, build 56702186** opätovne otvoril uloženú mapu a našiel 6 845 aktérov vrátane všetkých 6 833 z predchádzajúceho vydania. Po inštalácii prebehla samostatná skúška obnovy do `output/unreal/dom-weather-20261212-r3/restore-test/Project/BreziTwin`. Overila archív a všetkých 6 110 obnovených súborov. [Postup a výsledky kontroly](dom-overenie.md).
 
 ## Zdrojové podklady a opätovné zabalenie
 
@@ -46,7 +46,7 @@ Novú kópiu rovnakého archívu možno vytvoriť z overeného lokálneho adres�
 
 ```sh
 python3 scripts/unreal/editable-source.py pack \
-  output/unreal/interior-textiles-workshop-20261119 \
+  output/unreal/dom-weather-20261212-r3 \
   output/unreal/source-backups/overena-kopia.zip
 ```
 

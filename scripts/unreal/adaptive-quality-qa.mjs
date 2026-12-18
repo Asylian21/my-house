@@ -1,16 +1,57 @@
 import assert from 'node:assert/strict';
 import { assertFullSceneReadback } from './dom-performance-qa.mjs';
 
-// Dynamic sampling is verified separately from the fixed manual recipes.
-export function assertAutomaticReadback(runtime) {
-  assertFullSceneReadback(runtime);
+function assertAdaptiveEffects(runtime, performance, state) {
+  const values = runtime.renderSettings;
+  assert.equal(state.active, !performance, 'Automatic ownership differs from the requested mode');
+  assert.equal(state.performanceActive, performance, 'Performance ownership differs from the requested mode');
+  const tier = state.tier;
+  assert(Number.isInteger(tier) && tier >= (performance ? 2 : 0) && tier <= 3, 'Unexpected adaptive effects tier');
+  assert([30, 40, 60].includes(state.targetFps), 'Unexpected frame budget for an uncapped benchmark');
+  const enhanced = tier <= 1;
+  const quality = [1, .75, .5, .375][tier];
+  for (const [name, expected] of Object.entries({
+    'sg.GlobalIlluminationQuality': 2, 'sg.ReflectionQuality': 2,
+    'sg.ShadowQuality': performance ? 1 : 2, 'sg.FoliageQuality': performance ? 1 : 2,
+    'foliage.DensityScale': performance ? .35 : .75,
+    'r.Brezi.DoubleGlass': Number(enhanced), 'r.Brezi.LocalLightShadows': Number(enhanced),
+    'r.Brezi.DetailLighting': 0, 'r.Brezi.Lumen.FinalGatherQuality': quality,
+    'r.Brezi.Lumen.ReflectionQuality': quality, 'r.Lumen.Reflections.DownsampleFactor': tier === 0 ? 1 : 2,
+    'r.Lumen.ScreenProbeGather.RadianceCache.NumProbesToTraceBudget': tier === 3 ? 64 : 100,
+  })) assert(Number.isFinite(values[name]) && Math.abs(values[name] - expected) < .0001, 'Unexpected adaptive budget ' + name);
+  assert.equal(runtime.doubleGlass?.length, 19, 'Missing window panel');
+  assert(runtime.doubleGlass.every(panel => panel.configured && panel.enabled === enhanced && panel.ior === 1.52),
+    'Glass readback differs from current tier');
+  const render = runtime.finalViewPostProcessSettings?.renderThreadAntiAliasing;
+  assert.equal(render?.antiAliasingMethodName, 'TSR', 'Renderer did not use TSR');
+  assert(render.benchmarkRasterSamples > 0, 'Missing native raster observation');
+  for (const axis of ['width', 'height']) {
+    const temporal = axis === 'width' ? render.temporalOutputWidth : render.temporalOutputHeight;
+    const raster = render.primaryViewRectPixels?.[axis];
+    assert(Number.isInteger(temporal) && Number.isInteger(raster) && raster > 0 && raster <= temporal + 4,
+      'Unexpected primary raster or temporal output ' + axis);
+    const minimum = render.minimumPrimaryViewRectPixels?.[axis], maximum = render.maximumPrimaryViewRectPixels?.[axis];
+    assert(minimum > 0 && maximum >= minimum, 'Missing or invalid benchmark raster range');
+  }
+}
+
+// Receipt-bound historical builds have the original full-scene, sampling-only controller.
+export function assertAutomaticReadback(runtime, profile = 'automatic') {
+  assert(['automatic', 'performance'].includes(profile), 'Expected an adaptive render profile');
   const state = runtime.gameplayUI?.automaticQuality;
-  assert.equal(state?.active, true, 'Automatic controller is not active');
-  assert(Number.isInteger(state.screenPercentage) && state.screenPercentage >= 50 && state.screenPercentage <= 83,
+  const adaptive = state?.recipeRevision === 9;
+  const performance = profile === 'performance';
+  if (adaptive) assertAdaptiveEffects(runtime, performance, state);
+  else {
+    assert(!performance && (state?.recipeRevision ?? 8) <= 8, 'Unsupported adaptive quality revision');
+    assertFullSceneReadback(runtime);
+    assert.equal(state?.active, true, 'Automatic controller is not active');
+  }
+  assert(Number.isInteger(state.screenPercentage) && state.screenPercentage >= 50 && state.screenPercentage <= (adaptive && !performance ? 100 : 83),
     'Automatic primary sampling escaped its quality bounds');
-  const lines = Math.round(720 + 360 * (state.screenPercentage - 50) / 33);
+  const lines = adaptive ? Math.round(1440 * state.screenPercentage / 100) : Math.round(720 + 360 * (state.screenPercentage - 50) / 33);
   assert.equal(state.renderLines, lines, 'Automatic sampling and render cap disagree');
-  assert([0, 1080, 1440].includes(state.outputLines), 'Unexpected temporal output cap');
+  assert((performance ? [1080, 1440] : [0, 1080, 1440]).includes(state.outputLines), 'Unexpected temporal output cap');
   assert(Number.isInteger(state.changes) && state.changes >= 0, 'Missing adaptive transition count');
   assert(Number.isFinite(state.smoothedFrameMs) && state.smoothedFrameMs >= 0, 'Missing finite wall-time feedback');
   for (const [name, value] of Object.entries({ 'r.ScreenPercentage': state.screenPercentage,

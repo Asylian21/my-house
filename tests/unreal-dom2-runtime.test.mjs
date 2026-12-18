@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { renderConfig, verifyBindings } from '../scripts/unreal/dom2-runtime.mjs';
+import { inventory, authoredFiles, contentChanges } from '../scripts/unreal/visual-upgrade.mjs';
+import { nativeArguments } from '../scripts/unreal/visual-upgrade-qa.mjs';
+
+test('weather captures bind a complete mode and intensity to a static scene',()=>{
+  const capture = changes => nativeArguments({
+    mode:'retina', profile:'balanced', motion:'static', views:['terrace'], warmupFrames:240,
+    frames:240, seconds:30, ...changes
+  }, 'terrace', '/tmp/dom-scene');
+  assert.equal(capture({}).some(arg=>arg.startsWith('-BreziWeather')),false);
+  for (const [weather,strength] of [[0,0],[1,0.25],[2,0.8],[3,0.6],[4,0.9],[5,1]]) {
+    const args=capture({weather,strength,night:true});
+    assert.ok(args.includes('-BreziNight'));
+    assert.ok(args.includes('-BreziWeather='+weather));
+    assert.ok(args.includes('-BreziWeatherStrength='+strength));
+  }
+  for (const changes of [{weather:1},{strength:1},{weather:6,strength:1},{weather:1.2,strength:0},
+    {weather:2,strength:NaN},{weather:0,strength:-0.1},{weather:4,strength:1.01},
+    {weather:3,strength:1,motion:'orbit'}]) assert.throws(()=>capture(changes));
+});
+
+test('Finder files are not authored assets but remain part of a complete bundle hash',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'dom-inventory-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  await mkdir(join(dir,'Data'));
+  for (const file of ['.DS_Store','Data/.DS_Store','Data/.DS_Store.json','Data/doors.json'])
+    await writeFile(join(dir,file),'sample');
+  const all=await inventory(dir);
+  const source=await inventory(dir,{authoring:true});
+  assert.equal(Object.keys(all).length,4);
+  assert.deepEqual(Object.keys(source),['Data/.DS_Store.json','Data/doors.json']);
+  assert.deepEqual(authoredFiles(all),source);
+  await writeFile(join(dir,'Data/doors.json'),'different');
+  assert.deepEqual(contentChanges(source,await inventory(dir,{authoring:true})).map(x=>x.file),['Data/doors.json']);
+});
+
+test('both Metal targets are cooked, with the original content and graphics settings intact',()=>{
+  const base='[Mac]\n+TargetedRHIs=SF_METAL_SM6\nr.ReflectionMethod=1\n';
+  const updated=renderConfig('DefaultEngine.ini',base);
+  assert.equal(renderConfig('DefaultEngine.ini',updated),updated);
+  assert.throws(()=>renderConfig('DefaultEngine.ini',updated+'+TargetedRHIs=SF_METAL_SM5\n'));
+  assert.equal(updated.replace('+TargetedRHIs=SF_METAL_SM5\n',''),base);
+  assert.match(updated,/SM6\n\+TargetedRHIs=SF_METAL_SM5/);
+  assert.throws(()=>renderConfig('DefaultEngine.ini',base+base));
+  assert.throws(()=>renderConfig('DefaultEngine.ini',''));
+  const game='+DirectoriesToAlwaysCook=(Path="/Game/Brezi/Avatar")';
+  assert.equal(renderConfig('DefaultGame.ini',renderConfig('DefaultGame.ini',game)),renderConfig('DefaultGame.ini',game));
+  assert.equal(renderConfig('DefaultGame.ini',game),game+'\n+DirectoriesToAlwaysCook=(Path="/Game/Brezi/VisualUpgrade/Dom2")');
+  assert.equal(renderConfig('DefaultInput.ini',base),base);
+});
+
+test('the immutable front pane, slot uniqueness and actual moving actor count are enforced',()=>{
+  const kinds=['window','curtain','blind','appliance','slide','hinged','switch'];
+  const data=Array.from({length:105},(_,i)=>({id:'control-'+i, group:'A',label:'B',
+    kind:kinds[i%7],point:[1,2,3],parts:[{tag:'BreziFitting='+i}]}));
+  const report={actions:105,verifiedActors:105,verifiedSwitches:15,kinds:Object.fromEntries(kinds.map(k=>[k,15]))};
+  verifyBindings(data,report);
+  for(const patch of [{id:'WIN-FRONT-07-1'},{parts:data[1].parts},{id:data[2].id},{point:[0,Infinity,3]}])
+    assert.throws(()=>verifyBindings([{...data[0],...patch},...data.slice(1)],report));
+  assert.throws(()=>verifyBindings(data,{...report,verifiedActors:106}));
+});

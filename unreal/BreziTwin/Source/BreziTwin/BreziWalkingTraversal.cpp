@@ -2,6 +2,7 @@
 #include "BreziPresentationQA.h"
 
 #include "BreziPawn.h"
+#include "BreziHome.h"
 #include "BreziDoors.h"
 #include "BreziPlayerController.h"
 #include "BreziGameViewportClient.h"
@@ -21,6 +22,7 @@
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
+#include "HAL/PlatformProcess.h"
 #include "HAL/PlatformTime.h"
 #include "InputKeyEventArgs.h"
 #include "ImageCore.h"
@@ -693,6 +695,13 @@ bool UBreziWalkingTraversal::SampleWalkthrough(float DeltaTime)
     Sample->SetStringField(TEXT("supportObjectId"), Support); Sample->SetBoolField(TEXT("grounded"), Grounded);
     Sample->SetBoolField(TEXT("unexpectedOverlap"), Overlap); Sample->SetNumberField(TEXT("eyeErrorCm"), EyeError);
     Sample->SetBoolField(TEXT("wInputDown"), Controller()->IsInputKeyDown(EKeys::W));
+    if (FParse::Param(FCommandLine::Get(), TEXT("BreziTechnicalQA")))
+    {
+        const auto* Player = CastChecked<ABreziPlayerController>(Controller());
+        const auto* Home = Player->GetHomeSystem();
+        Sample->SetBoolField(TEXT("technicalPanelVisible"), Player->IsTechnicalRoomPanelVisible());
+        Sample->SetNumberField(TEXT("technicalLayout"), Home ? Home->GetTechnicalLayout() : INDEX_NONE);
+    }
     Sample->SetBoolField(TEXT("precisionInputDown"), Controller()->IsInputKeyDown(EKeys::Q));
     TArray<TSharedPtr<FJsonValue>> Regions;
     for (const auto& Region : WalkthroughRegions) if (RegionContains(Region, Center))
@@ -783,6 +792,14 @@ void UBreziWalkingTraversal::TickWalkthrough(float DeltaTime)
         }
         if (!Pawn()->PrepareTraversalAuditView(WalkthroughStartEye, WalkthroughStartForward))
         { if (FPlatformTime::Seconds() - RunStartWallSeconds > 20) FinishWalkthrough(TEXT("failed-viewpoint-startup")); return; }
+        // The source route predates selectable avatar height. Sweep the
+        // same capsule the player uses, and compare the camera to the
+        // requested height above the independently traced floor.
+        Contract.EyeHeightCm = Pawn()->GetAvatarEyeHeightCm();
+        Contract.CapsuleHalfHeightCm = Pawn()->GetAvatarHeightCm() * .5;
+        if (!FMath::IsNearlyEqual(double(Pawn()->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()),
+            double(Contract.CapsuleHalfHeightCm), .01))
+        { FinishWalkthrough(TEXT("failed-avatar-capsule")); return; }
         ++WalkthroughInitialPlacements; bWalkthroughStarted = true;
         AddTickPrerequisiteActor(Pawn()); AddTickPrerequisiteComponent(Pawn()->GetCharacterMovement());
         for (const auto& Step : WalkthroughSteps) if (Step->GetStringField(TEXT("kind")) == TEXT("door"))
@@ -849,6 +866,12 @@ void UBreziWalkingTraversal::TickWalkthrough(float DeltaTime)
         {
             TSharedRef<FJsonObject> Event = MakeShared<FJsonObject>(); Event->SetStringField(TEXT("kind"), TEXT("region-visited"));
             Event->SetStringField(TEXT("regionId"), Id); Event->SetNumberField(TEXT("step"), WalkthroughStep);
+            if (Id == TEXT("ROOM-1-07") && FParse::Param(FCommandLine::Get(), TEXT("BreziTechnicalQA")))
+            {
+                if (!PC->IsTechnicalRoomPanelVisible() || !PC->GetHomeSystem() || PC->GetHomeSystem()->GetTechnicalLayout()!=0)
+                { FinishWalkthrough(TEXT("failed-technical-entry"), Id); return; }
+                Key(EKeys::K, true); Key(EKeys::K, false);
+            }
             Event->SetArrayField(TEXT("capsuleCenterCm"), VectorJson(Pawn()->GetActorLocation())); WalkthroughEvents.Add(MakeShared<FJsonValueObject>(Event));
             if (!bWalkthroughScreenshots || WalkthroughCapturedRegions.Contains(Id)) { NextWalkthroughStep(); return; }
             Key(EKeys::W, false); Key(EKeys::Q, false);
@@ -1017,6 +1040,7 @@ bool UBreziWalkingTraversal::SaveWalkthrough(const FString& Status) const
 {
     TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
     Root->SetNumberField(TEXT("schemaVersion"), 1); Root->SetStringField(TEXT("status"), Status);
+    Root->SetNumberField(TEXT("processId"), FPlatformProcess::GetCurrentProcessId());
     Root->SetStringField(TEXT("recordedAtUtc"), FDateTime::UtcNow().ToIso8601()); Root->SetStringField(TEXT("sceneSha256"), SceneSha256);
     Root->SetStringField(TEXT("error"), LoadError); Root->SetNumberField(TEXT("completedSteps"), WalkthroughStep);
     Root->SetNumberField(TEXT("initialPlacements"), WalkthroughInitialPlacements); Root->SetNumberField(TEXT("inputOpenCount"), WalkthroughInputOpenCount);

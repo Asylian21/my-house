@@ -1,0 +1,34 @@
+[
+  {
+    "id": "boiler",
+    "label": "Kotol a bočný dymovod",
+    "eyeCm": [1097, 23, 134],
+    "targetCm": [1157, 224, 96],
+    "horizontalFovDegrees": 92,
+    "walking": false
+  },
+  {
+    "id": "boiler-cabinet",
+    "label": "Skriňa pri vstupe do technickej miestnosti",
+    "eyeCm": [1050, 159, 130],
+    "targetCm": [1206, 62, 100],
+    "horizontalFovDegrees": 94,
+    "walking": false
+  },
+  {
+    "id": "boiler-facade",
+    "label": "Konzola a čistiace dvierka komína",
+    "eyeCm": [1490, 145, 141],
+    "targetCm": [1307, 291, 147],
+    "horizontalFovDegrees": 94,
+    "walking": false
+  },
+  {
+    "id": "boiler-stack",
+    "label": "Vonkajší komín technickej miestnosti",
+    "eyeCm": [1510, -181, 306],
+    "targetCm": [1307, 269, 304],
+    "horizontalFovDegrees": 102,
+    "walking": false
+  }
+]

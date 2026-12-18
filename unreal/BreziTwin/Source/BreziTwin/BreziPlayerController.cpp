@@ -2,7 +2,8 @@
 #include "BreziGameUI.h"
 #include "BreziPawn.h"
 #include "BreziPresetKeyPolicy.h"
-#include "BreziLightingTransitionMath.h"
+#include "BreziAtmosphere.h"
+#include "BreziHome.h"
 #include "BreziRuntimeDiagnostics.h"
 #include "BreziWalkingTraversal.h"
 #include "BreziMotionQA.h"
@@ -10,27 +11,20 @@
 #include "BreziExteriorLighting.h"
 #include "BreziGameViewportClient.h"
 #include "BreziDoors.h"
-#include "BreziDoubleGlassActor.h"
 #include "BreziTouchpadPolicy.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
-#include "Camera/PlayerCameraManager.h"
-#include "Camera/CameraComponent.h"
-#include "Components/DirectionalLightComponent.h"
 #include "Components/InputComponent.h"
-#include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Dom/JsonObject.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
-#include "Engine/DirectionalLight.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/UserInterfaceSettings.h"
 #include "UnrealClient.h"
-#include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Framework/Application/SlateApplication.h"
@@ -80,18 +74,21 @@
 
 namespace
 {
-    bool ShouldStartWalkingTour(bool& bPauseAfterStartup)
+    bool ShouldStartWalkingTour(bool& bPauseAfterStartup, bool& bDiagnostic)
     {
         const TCHAR* CLI = FCommandLine::Get();
         FString Value;
         bool bOwnsCameraScenario = false;
         for (const TCHAR* Flag : {TEXT("BreziProfileGPU"), TEXT("BreziMotionQA"), TEXT("BreziCausticsMotionQA"),
             TEXT("BreziWalk"), TEXT("BreziWalkAudit"), TEXT("BreziSolarVisibilityProbe"), TEXT("BreziCausticsProbe"),
-            TEXT("BreziAXInitStress"), TEXT("BreziRealtimeOrbit")})
+            TEXT("BreziAXInitStress"), TEXT("BreziRealtimeOrbit"), TEXT("BreziHomeQA")})
             bOwnsCameraScenario |= FParse::Param(CLI, Flag);
         for (const TCHAR* Key : {TEXT("BreziWalkTraversal="), TEXT("BreziWalkthrough="),
             TEXT("BreziFlameStudyScale="), TEXT("BreziFlameShape=")})
             bOwnsCameraScenario |= FParse::Value(CLI, Key, Value);
+        bDiagnostic = bOwnsCameraScenario || FParse::Param(CLI, TEXT("BreziCapture4K"))
+            || FParse::Param(CLI, TEXT("BreziCaptureScene")) || FParse::Param(CLI, TEXT("BreziCaptureUI"))
+            || FParse::Param(CLI, TEXT("BreziExitAfterCapture")) || FParse::Value(CLI, TEXT("BreziBenchmarkFrames="), Value);
         if (FParse::Value(CLI, TEXT("BreziGameplayUI="), Value))
         {
             const auto Requested = Value == TEXT("play") ? BreziNavigation::GameplayUICapture::Play
@@ -106,9 +103,6 @@ namespace
             bPauseAfterStartup = Requested == BreziNavigation::GameplayUICapture::Pause;
             return true;
         }
-        const bool bDiagnostic = bOwnsCameraScenario || FParse::Param(CLI, TEXT("BreziCapture4K"))
-            || FParse::Param(CLI, TEXT("BreziCaptureScene")) || FParse::Param(CLI, TEXT("BreziCaptureUI"))
-            || FParse::Param(CLI, TEXT("BreziExitAfterCapture")) || FParse::Value(CLI, TEXT("BreziBenchmarkFrames="), Value);
         return BreziNavigation::StartTourOnLaunch(FParse::Value(CLI, TEXT("BreziView="), Value), bDiagnostic,
             FParse::Param(CLI, TEXT("BreziGameplay")));
     }
@@ -308,6 +302,8 @@ namespace
 
 ABreziPawn* ABreziPlayerController::TwinPawn() const { return Cast<ABreziPawn>(GetPawn()); }
 UBreziDoors* ABreziPlayerController::GetDoorSystem() const { return Doors; }
+UBreziHome* ABreziPlayerController::GetHomeSystem() const { return Home; }
+UBreziAtmosphere* ABreziPlayerController::GetAtmosphere() const { return Atmosphere; }
 
 ABreziPlayerController::ABreziPlayerController()
 {
@@ -328,7 +324,11 @@ void ABreziPlayerController::BeginPlay()
         ApplicationDeactivatedHandle = FCoreDelegates::ApplicationWillDeactivateDelegate.AddUObject(this, &ABreziPlayerController::OnApplicationDeactivated);
         ApplicationBackgroundHandle = FCoreDelegates::ApplicationWillEnterBackgroundDelegate.AddUObject(this, &ABreziPlayerController::OnApplicationDeactivated);
         bool bStartPaused = false;
-        const bool bStartTour = ShouldStartWalkingTour(bStartPaused);
+        bool bDiagnostic = false;
+        const bool bStartTour = ShouldStartWalkingTour(bStartPaused, bDiagnostic);
+        const bool bTechnicalQA = FParse::Param(FCommandLine::Get(), TEXT("BreziTechnicalQA"));
+        bTechnicalPanelEnabled = bTechnicalQA || (!bDiagnostic && !FParse::Param(FCommandLine::Get(), TEXT("BreziRealtimeWalk")));
+        if (bTechnicalQA) FParse::Value(FCommandLine::Get(), TEXT("BreziTechnicalLayout="), TechnicalQALayout);
         if (FParse::Param(FCommandLine::Get(), TEXT("BreziAvatarHeightCaptureAutomation")))
         {
             FString Context, UserDirectory;
@@ -344,36 +344,40 @@ void ABreziPlayerController::BeginPlay()
             }
             else UE_LOG(LogTemp, Error, TEXT("BreziAvatarHeightCaptureAutomation rejected: requires accepted walking UI capture and explicit absolute UserDir."));
         }
+        if (bStartTour && bStartPaused && FParse::Param(FCommandLine::Get(), TEXT("BreziCaptureUI"))
+            && FParse::Param(FCommandLine::Get(), TEXT("BreziDashboardTest"))) DashboardPhase = 0;
+        bWeatherCapture = bStartTour && !bStartPaused && !bWalkthroughAutomation
+            && FParse::Param(FCommandLine::Get(), TEXT("BreziWeatherPanel"));
         InitialTour.Begin(bStartTour, bStartPaused);
         bControlsOpen = InitialTour.IsPending();
     }
     if (IsLocalController()) ApplyDeckNaniteFallback(GetWorld());
     InitializeRenderQuality();
+    RestoreInputPreferences();
     ApplyDisplayPreferences(BreziNativeAccessibility::Read());
     const TWeakObjectPtr<ABreziPlayerController> WeakThis(this);
     AccessibilityObserver = BreziNativeAccessibility::Observe([WeakThis](FBreziDisplayPreferences Preferences)
     {
         if (ABreziPlayerController* Controller = WeakThis.Get()) Controller->ApplyDisplayPreferences(Preferences);
     });
-    for (TActorIterator<ADirectionalLight> It(GetWorld()); It; ++It)
+    if (IsLocalController())
     {
-        if (!Sun.IsValid() || It->ActorHasTag(TEXT("BreziSun"))) Sun = *It;
-        if (It->ActorHasTag(TEXT("BreziSun"))) break;
+        ExteriorLighting->Initialize();
+        Atmosphere = NewObject<UBreziAtmosphere>(this);
+        Atmosphere->Initialize(GetWorld(), ExteriorLighting);
+        Home = NewObject<UBreziHome>(this);
+        bHomeReady = Home->Initialize(GetWorld());
+        if (!bHomeReady) UE_LOG(LogTemp, Error, TEXT("BreziHome: equipment unavailable, check the scene inventory."));
+        FString HourText;
+        if (FParse::Value(FCommandLine::Get(), TEXT("BreziHour="), HourText))
+        {
+            double Hour = 0;
+            if (HourText.IsNumeric() && LexTryParseString(Hour, *HourText) && FMath::IsFinite(Hour) && Hour >= 0. && Hour <= 24.)
+                SetHour(Hour, true);
+            else UE_LOG(LogTemp, Error, TEXT("BreziHour expects 0..24."));
+        }
+        else if (FParse::Param(FCommandLine::Get(), TEXT("BreziNight"))) SetHour(23., true);
     }
-    for (TActorIterator<ASkyLight> It(GetWorld()); It; ++It)
-    {
-        if (!Sky.IsValid() || It->ActorHasTag(TEXT("BreziSky"))) Sky = *It;
-        if (It->ActorHasTag(TEXT("BreziSky"))) break;
-    }
-    if (Sun.IsValid())
-    {
-        DaySunRotation = Sun->GetActorRotation();
-        DaySunIntensity = Sun->GetLightComponent()->Intensity;
-    }
-    if (Sky.IsValid()) DaySkyIntensity = Sky->GetLightComponent()->Intensity;
-    if (IsLocalController()) ExteriorLighting->Initialize();
-    TraceLightingTransition(TEXT("initial"), TEXT("no-capture"), false, TimeOfDayElapsed);
-    if (FParse::Param(FCommandLine::Get(), TEXT("BreziNight"))) SetTimeOfDay(true, true);
     BuildInterface();
     EndNavigation();
     RefreshWindowTitle();
@@ -400,9 +404,10 @@ void ABreziPlayerController::RefreshWindowTitle()
 void ABreziPlayerController::EndPlay(const EEndPlayReason::Type Reason)
 {
     EndWalkthroughAutomation();
-    TraceLightingTransition(TEXT("end-play"), TEXT("before-restore"), false, TimeOfDayElapsed);
-    bTimeOfDayTransitioning = false;
-    RestoreLightingTransitionExposure();
+    if (SaveInputAfter > 0) SaveInputPreferences();
+    if (Home) Home->Shutdown();
+    if (Atmosphere) Atmosphere->Shutdown();
+    bHomeReady = false;
     GetWorldTimerManager().ClearTimer(WindowTitleRetry);
     ExteriorLighting->Shutdown();
     if (Doors) Doors->Shutdown();
@@ -418,6 +423,12 @@ void ABreziPlayerController::EndPlay(const EEndPlayReason::Type Reason)
     GameplayAXContainer.Reset(); RoomsAXContainer.Reset(); AtmosphereAXContainer.Reset(); InputAXContainer.Reset();
     InteractionAXContainer.Reset(); MovementAXContainer.Reset(); InteractionButton.Reset();
     FlightMovementAXContainer.Reset();
+    ToolbarAXContainer.Reset();
+    TechnicalPanel.Reset(); TechnicalControls.Reset();
+    WeatherChip.Reset(); WeatherPanel.Reset(); WeatherScroll.Reset(); WeatherControls.Reset();
+    HomeAXContainer.Reset();
+    SceneControls.Reset(); SavedSceneControls.Reset(); ItemControls.Reset(); GroupControls.Reset();
+    SceneNameInput.Reset(); HomeItems.Reset(); SavedScenes.Reset();
     MenuSectionControls.Empty(); AtmosphereControls.Empty(); InputControls.Empty();
     AvatarHeightControls.Empty(); AvatarHeightInput.Reset();
     ViewButtons.Reset();
@@ -445,7 +456,8 @@ void ABreziPlayerController::EndPlay(const EEndPlayReason::Type Reason)
 void ABreziPlayerController::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
-    if (!bWalkthroughAutomation && TwinPawn() && TwinPawn()->IsNavigating() && !HasForegroundWindow()) PauseGameplay(false);
+    const bool bHomeQa = Home && Home->HasQA();
+    if (!bWalkthroughAutomation && !bHomeQa && TwinPawn() && TwinPawn()->IsNavigating() && !HasForegroundWindow()) PauseGameplay(false);
     TArray<FKey> DueReleases;
     for (const auto& Entry : HudReleaseTimes)
         if (FPlatformTime::Seconds() >= Entry.Value) DueReleases.Add(Entry.Key);
@@ -467,9 +479,19 @@ void ABreziPlayerController::Tick(float DeltaSeconds)
         if (Direction != 0) TwinPawn()->TurnFromScreen(Direction * FMath::Min(DeltaSeconds, 0.05f) * 80.0f);
     }
     TryCompleteInitialTour();
+    UpdateTechnicalRoom(DeltaSeconds);
     TickAvatarHeightRegression();
-    if (Doors && IsNavigationInputActive() && TwinPawn()->IsWalkingMode()) Doors->Tick(DeltaSeconds, this);
-    UpdateTimeOfDayTransition(DeltaSeconds);
+    if (DashboardPhase != INDEX_NONE) TickDashboardRegression();
+    if (WeatherPhase != INDEX_NONE) TickWeatherRegression();
+    const bool bWalking = IsNavigationInputActive() && TwinPawn() && TwinPawn()->IsWalkingMode();
+    // Dashboard commands also animate while camera input is suspended.
+    if (Doors && (bWalking || bHomeQa || (!bWalkthroughAutomation && (bControlsOpen || IsGameplayActive()))))
+        Doors->Tick(DeltaSeconds, this);
+    if (Atmosphere) Atmosphere->Tick(DeltaSeconds);
+    if (bHomeReady) Home->Tick(DeltaSeconds, this, bWalking && !bWalkthroughAutomation && !bHudCursor);
+    if (bWalking && bHudCursor) UpdateCursorTarget();
+    ObserveInteraction(false);
+    if (SaveInputAfter > 0 && FPlatformTime::Seconds() >= SaveInputAfter) SaveInputPreferences();
     TickAdaptiveRenderQuality();
     RefreshRenderQualityScenePolicy();
     UpdateAccessibleSubtrees();
@@ -487,7 +509,35 @@ void ABreziPlayerController::TryCompleteInitialTour()
     const BreziNavigation::TourStartupAction Action = InitialTour.CompleteIfReady(bReady, bWalkthroughAutomation || HasForegroundWindow());
     if (Action == BreziNavigation::TourStartupAction::Wait) return;
     const bool bEntered = TwinPawn()->StartWalkingTour();
-    if (bEntered && Action == BreziNavigation::TourStartupAction::EnterAndResume) ResumeGameplay();
+    if (bEntered)
+    {
+        FString Weather, ViewId;
+        const bool bWeatherView = Action == BreziNavigation::TourStartupAction::EnterAndResume
+            && FParse::Param(FCommandLine::Get(), TEXT("BreziCaptureUI"))
+            && (bWeatherCapture || FParse::Value(FCommandLine::Get(), TEXT("BreziWeather="), Weather)
+                || FParse::Value(FCommandLine::Get(), TEXT("BreziWeatherStrength="), Weather));
+        if (FParse::Value(FCommandLine::Get(), TEXT("BreziView="), ViewId) && ViewId != TEXT("interior")
+            && (bWeatherView || FParse::Param(FCommandLine::Get(), TEXT("BreziTechnicalQA"))
+                || (bTechnicalPanelEnabled && (ViewId == TEXT("room-1-07") || ViewId == TEXT("boiler")))))
+        {
+            if (const auto* View = TwinPawn()->GetViewpoints().FindByPredicate(
+                [&ViewId](const FBreziViewpoint& Entry) { return Entry.Id == ViewId; }))
+            {
+                if (View->bWalking) TwinPawn()->SelectWalkingView(ViewId);
+                else TwinPawn()->SelectView(ViewId, true);
+            }
+        }
+    }
+    if (bEntered && Action == BreziNavigation::TourStartupAction::EnterAndResume)
+    {
+        ResumeGameplay();
+        if (bWeatherCapture && IsGameplayActive())
+        {
+            ToggleWeatherPanel();
+            if (FParse::Param(FCommandLine::Get(), TEXT("BreziCaptureUI"))
+                && FParse::Param(FCommandLine::Get(), TEXT("BreziWeatherPanelTest"))) WeatherPhase = 0;
+        }
+    }
     else PauseGameplay(HasForegroundWindow());
 }
 
@@ -502,6 +552,10 @@ void ABreziPlayerController::UpdateAccessibleSubtrees()
     if (ControlsAXContainer.IsValid()) ControlsAXContainer->SetCanChildrenBeAccessible(bControlsOpen);
     if (FeedbackAXContainer.IsValid()) FeedbackAXContainer->SetCanChildrenBeAccessible(bShowFeedback);
     if (GameplayAXContainer.IsValid()) GameplayAXContainer->SetCanChildrenBeAccessible(!bControlsOpen);
+    if (TechnicalPanel) TechnicalPanel->SetCanChildrenBeAccessible(IsTechnicalRoomPanelVisible());
+    if (WeatherPanel) WeatherPanel->SetCanChildrenBeAccessible(!bControlsOpen && bWeatherPanelOpen);
+    if (ToolbarAXContainer.IsValid()) ToolbarAXContainer->SetCanChildrenBeAccessible(!bControlsOpen && bHudCursor && !bWeatherPanelOpen);
+    if (HomeAXContainer.IsValid()) HomeAXContainer->SetCanChildrenBeAccessible(bControlsOpen && MenuSection == 3);
     if (InteractionAXContainer.IsValid()) InteractionAXContainer->SetCanChildrenBeAccessible(!InteractionPrompt().IsEmpty());
     if (MovementAXContainer.IsValid()) MovementAXContainer->SetCanChildrenBeAccessible(!bControlsOpen && bHudCursor && TwinPawn() && (TwinPawn()->IsWalkingMode() || TwinPawn()->IsFlightMode()));
     if (FlightMovementAXContainer.IsValid()) FlightMovementAXContainer->SetCanChildrenBeAccessible(!bControlsOpen && bHudCursor && TwinPawn() && TwinPawn()->IsFlightMode());
@@ -512,7 +566,6 @@ void ABreziPlayerController::UpdateAccessibleSubtrees()
 
 void ABreziPlayerController::OnPossess(APawn* InPawn)
 {
-    if (bTimeOfDayTransitioning) FinishTimeOfDayTransition(true);
     Super::OnPossess(InPawn);
     if (HasActorBegunPlay() && InPawn && InPawn->HasActorBegunPlay()) RefreshInterface();
 }
@@ -533,12 +586,16 @@ void ABreziPlayerController::SetupInputComponent()
     InputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &ABreziPlayerController::BeginPointerNavigation);
     InputComponent->BindKey(EKeys::RightMouseButton, IE_Released, this, &ABreziPlayerController::EndPointerNavigation);
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ABreziPlayerController::HandleEscape);
+    InputComponent->BindKey(EKeys::T, IE_Pressed, this, &ABreziPlayerController::ToggleWeatherShortcut);
+    InputComponent->BindKey(EKeys::K, IE_Pressed, this, &ABreziPlayerController::CycleTechnicalLayout).bConsumeInput = false;
     InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ABreziPlayerController::ToggleHudCursor);
     InputComponent->BindKey(EKeys::F1, IE_Pressed, this, &ABreziPlayerController::ToggleControls);
     InputComponent->BindKey(EKeys::F2, IE_Pressed, this, &ABreziPlayerController::ToggleNavigation);
     // E also drives the pawn's flight-height axis. Interaction is walking-only;
     // let that key reach the pawn input component in both modes.
-    InputComponent->BindKey(EKeys::E, IE_Pressed, this, &ABreziPlayerController::Interact).bConsumeInput = false;
+    InputComponent->BindKey(EKeys::E, IE_Pressed, this, &ABreziPlayerController::PressInteract).bConsumeInput = false;
+    InputComponent->BindKey(EKeys::E, IE_Released, this, &ABreziPlayerController::ReleaseInteract).bConsumeInput = false;
+    InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ABreziPlayerController::ClickInteract);
     InputComponent->BindKey(EKeys::V, IE_Pressed, this, &ABreziPlayerController::TogglePersonCamera);
     InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ABreziPlayerController::RecenterPersonCamera);
     InputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &ABreziPlayerController::ZoomIn);
@@ -601,6 +658,7 @@ void ABreziPlayerController::StartNavigation(BreziNavigation::CaptureSource Sour
     if (FSlateApplication::IsInitialized()) FocusBeforeNavigation = FSlateApplication::Get().GetKeyboardFocusedWidget();
     Pawn->SetNavigating(true);
     Pawn->SetMouseLookEnabled(true);
+    ShowHudHints();
     bHudCursor = false;
     if (PlayerInput) PlayerInput->FlushPressedKeys();
     bShowMouseCursor = false;
@@ -623,6 +681,11 @@ void ABreziPlayerController::ToggleNavigation()
 
 void ABreziPlayerController::EndNavigation()
 {
+    bWeatherPanelOpen = false;
+    bWeatherReturnToCursor = false;
+    InteractionHold.Cancel();
+    HeldTarget.Reset();
+    bHudCursorDoor = false;
     StopHudMovement();
     bHudCursor = false;
     NavigationCapture.Stop();
@@ -681,6 +744,85 @@ bool ABreziPlayerController::IsGameplayActive() const
     return !bWalkthroughAutomation && IsNavigationInputActive();
 }
 
+bool ABreziPlayerController::IsInTechnicalRoom() const
+{
+    const ABreziPawn* Pawn = TwinPawn();
+    if (!Pawn || !Pawn->HasViewpoints()) return false;
+    // ROOM-1-07 in the C/B/B walking contract, in centimetres. The actor is
+    // the walking capsule (even in third person) or the eye of a fixed view.
+    static const FBox Room(FVector(962.1, 8.8, 0), FVector(1231, 305.9, 260));
+    const FVector Position = Pawn->GetActorLocation();
+    if (Room.IsInsideOrOn(Position)) return true;
+    // The clear floor stops at the inner wall face. Both door leaves sit
+    // further out in their reveals. Walking up to a closed door and backing
+    // away is still the same visit. Use the door centres and a small deadband.
+    if (Position.Z < Room.Min.Z || Position.Z > Room.Max.Z) return false;
+    const double Margin = bInTechnicalRoom ? 3.0 : -3.0;
+    const bool bSideDoor = Position.Y >= 98.1 && Position.Y <= 171.9
+        && Position.X >= Room.Max.X && Position.X <= 1269.0 + Margin;
+    const bool bKitchenDoor = Position.X >= 1092.1 && Position.X <= 1162.1
+        && Position.Y <= Room.Min.Y && Position.Y >= -24.6 - Margin;
+    return bSideDoor || bKitchenDoor;
+}
+
+bool ABreziPlayerController::IsTechnicalRoomPanelVisible() const
+{
+    return bTechnicalPanelEnabled && bInTechnicalRoom && bHomeReady && Home->HasTechnicalLayouts()
+        && !bControlsOpen && !bWeatherPanelOpen && (!DestinationAnchor || !DestinationAnchor->IsOpen());
+}
+
+void ABreziPlayerController::UpdateTechnicalRoom(float DeltaSeconds)
+{
+    if (!bTechnicalPanelEnabled || !bHomeReady || !Home->HasTechnicalLayouts()
+        || InitialTour.IsPending() || !TwinPawn() || !TwinPawn()->HasViewpoints()) return;
+
+    // Only physical entry starts a new visit. The selected exterior chimney
+    // stays visible after leaving, and menus never change the selection.
+    const bool bInside = IsInTechnicalRoom();
+    if (bInTechnicalRoom != bInside)
+    {
+        bInTechnicalRoom = bInside;
+        TechnicalResetDelay = bInside && Home->GetTechnicalLayout() != 0 ? 0.f : -1.f;
+        if (!bInside && bHudCursor && TechnicalPanel && TechnicalPanel->HasFocusedDescendants())
+            FocusControl(DestinationButton);
+    }
+    // If the default would intersect the player, wait for a clear spot.
+    if (TechnicalResetDelay >= 0.f && (TechnicalResetDelay -= DeltaSeconds) <= 0.f)
+        TechnicalResetDelay = Home->SetTechnicalLayout(0) ? -1.f : 0.35f;
+
+    if (TechnicalQALayout != INDEX_NONE && (IsTechnicalRoomPanelVisible() || !bInside))
+    {
+        // Explicit QA also photographs the outside stack with the HUD hidden.
+        const int32 Layout = TechnicalQALayout;
+        TechnicalQALayout = INDEX_NONE;
+        if (Layout >= 0 && Layout < Home->GetTechnicalLayoutCount())
+        {
+            if (bInside) ChooseTechnicalLayout(Layout);
+            else Home->SetTechnicalLayout(Layout);
+        }
+    }
+}
+
+bool ABreziPlayerController::ChooseTechnicalLayout(int32 Layout)
+{
+    if (!IsTechnicalRoomPanelVisible() || !IsInTechnicalRoom()
+        || Layout < 0 || Layout >= Home->GetTechnicalLayoutCount()) return false;
+    TechnicalResetDelay = -1.f;
+    if (Layout == Home->GetTechnicalLayout()) return true;
+    InteractionHold.Cancel();
+    HeldTarget.Reset();
+    return Home->SetTechnicalLayout(Layout);
+}
+
+void ABreziPlayerController::CycleTechnicalLayout()
+{
+    if (!IsTechnicalRoomPanelVisible() || IsEditingText()) return;
+    if (IsInputKeyDown(EKeys::LeftCommand) || IsInputKeyDown(EKeys::RightCommand)
+        || IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl)
+        || IsInputKeyDown(EKeys::LeftAlt) || IsInputKeyDown(EKeys::RightAlt)) return;
+    ChooseTechnicalLayout(Home->GetTechnicalLayout() == 0 ? 1 : 0);
+}
+
 TSharedRef<FJsonObject> ABreziPlayerController::GetGameplayUIDiagnostics() const
 {
     TSharedRef<FJsonObject> Result = MakeShared<FJsonObject>();
@@ -694,13 +836,50 @@ TSharedRef<FJsonObject> ABreziPlayerController::GetGameplayUIDiagnostics() const
     auto Adaptive = MakeShared<FJsonObject>();
     Adaptive->SetBoolField(TEXT("active"), IsRenderQualitySelected(BreziRenderQuality::Profile::Automatic));
     Adaptive->SetNumberField(TEXT("screenPercentage"), AdaptiveQuality.Screen);
-    Adaptive->SetNumberField(TEXT("renderLines"), BreziAdaptiveQuality::RenderLines(AdaptiveQuality.Screen));
+    Adaptive->SetNumberField(TEXT("renderLines"), AdaptiveQuality.RenderLines());
     Adaptive->SetNumberField(TEXT("outputLines"), AdaptiveQuality.OutputLines);
     Adaptive->SetNumberField(TEXT("changes"), AdaptiveQuality.Changes);
     Adaptive->SetNumberField(TEXT("smoothedFrameMs"), AdaptiveQuality.SmoothedMs);
     Adaptive->SetNumberField(TEXT("gameThreadMs"), AdaptiveQuality.GameThreadMs);
     Adaptive->SetBoolField(TEXT("cpuLimited"), AdaptiveQuality.CpuLimited);
+    Adaptive->SetBoolField(TEXT("performanceActive"), IsRenderQualitySelected(BreziRenderQuality::Profile::Performance));
+    Adaptive->SetNumberField(TEXT("tier"), AdaptiveQuality.Tier);
+    Adaptive->SetNumberField(TEXT("targetFps"), AdaptiveQuality.TargetFps);
+    Adaptive->SetNumberField(TEXT("recipeRevision"), BreziRenderQuality::RecipeRevision);
     Result->SetObjectField(TEXT("automaticQuality"), Adaptive);
+    Result->SetBoolField(TEXT("homeReady"), bHomeReady);
+    Result->SetBoolField(TEXT("technicalInRoom"), IsInTechnicalRoom());
+    Result->SetBoolField(TEXT("technicalPanelVisible"), IsTechnicalRoomPanelVisible());
+    Result->SetNumberField(TEXT("technicalLayout"), bHomeReady ? Home->GetTechnicalLayout() : INDEX_NONE);
+    Result->SetNumberField(TEXT("technicalLayoutCount"), bHomeReady ? Home->GetTechnicalLayoutCount() : 0);
+    if (!DashboardChecks.IsEmpty())
+    {
+        Result->SetBoolField(TEXT("dashboardPassed"), bDashboardPassed);
+        Result->SetArrayField(TEXT("dashboardSteps"), DashboardChecks);
+    }
+    Result->SetBoolField(TEXT("hudCursor"), bHudCursor);
+    Result->SetBoolField(TEXT("weatherPanelOpen"), bWeatherPanelOpen);
+    Result->SetNumberField(TEXT("weatherControlCount"), WeatherControls.Num());
+    if (bWeatherPanelOpen && WeatherPanel)
+    {
+        const auto Size = WeatherPanel->GetCachedGeometry().GetLocalSize();
+        Result->SetNumberField(TEXT("weatherPanelWidth"), Size.X);
+        Result->SetNumberField(TEXT("weatherPanelHeight"), Size.Y);
+    }
+    Result->SetBoolField(TEXT("weatherPanelPassed"), bWeatherPassed);
+    Result->SetStringField(TEXT("weatherPanelFailure"), WeatherFailure);
+    Result->SetBoolField(TEXT("hintVisible"), !bControlsOpen && HintOpacity() > 0);
+    if (Home) Result->SetObjectField(TEXT("home"), Home->GetDiagnostics());
+    if (Atmosphere)
+    {
+        Result->SetObjectField(TEXT("atmosphere"), Atmosphere->Readback());
+        Result->SetNumberField(TEXT("weatherMode"), Atmosphere->GetWeatherMode());
+        Result->SetNumberField(TEXT("weatherStrength"), Atmosphere->GetWeatherStrength());
+        Result->SetNumberField(TEXT("hour"), Atmosphere->GetHour());
+        Result->SetNumberField(TEXT("requestedHour"), Atmosphere->GetRequestedHour());
+        Result->SetNumberField(TEXT("nightAlpha"), Atmosphere->GetNightAlpha());
+        Result->SetBoolField(TEXT("lightingTransition"), Atmosphere->IsTransitioning());
+    }
     return Result;
 }
 
@@ -756,6 +935,7 @@ void ABreziPlayerController::ResumeGameplay()
         return;
     }
     if (bHudCursor) EndNavigation();
+    ConfirmSaveName.Reset();
     bControlsOpen = false;
     BeginNavigation();
     if (!TwinPawn() || !TwinPawn()->IsNavigating()) bControlsOpen = true;
@@ -764,26 +944,106 @@ void ABreziPlayerController::ResumeGameplay()
 
 void ABreziPlayerController::OnApplicationDeactivated()
 {
-    if (bWalkthroughAutomation) return;
+    if (bWalkthroughAutomation || (Home && Home->HasQA())) return;
     NavigationCapture.LoseForeground();
     PauseGameplay(false);
 }
 
 void ABreziPlayerController::Interact()
 {
-    if (Doors && IsNavigationInputActive() && TwinPawn()->IsWalkingMode()) Doors->Interact();
+    ABreziPawn* Pawn = TwinPawn();
+    if (bWeatherPanelOpen || !IsNavigationInputActive() || !Pawn || !Pawn->IsWalkingMode()) return;
+    if (!bWalkthroughAutomation && bHomeReady && (!Home->GetPrompt().IsEmpty() || Pawn->HasHomePose()))
+    {
+        Home->Interact();
+        return;
+    }
+    if (Doors && !Pawn->HasHomePose())
+    {
+        if (!bHudCursor) Doors->Interact();
+        else if (bHudCursorDoor) Doors->InteractSelected();
+    }
+}
+
+void ABreziPlayerController::UpdateCursorTarget()
+{
+    bHudCursorDoor = false;
+    if (bWeatherPanelOpen || !bHudCursor || !IsGameplayActive() || !TwinPawn()->IsWalkingMode()
+        || (DestinationAnchor && DestinationAnchor->IsOpen())) return;
+    FVector Origin, Direction;
+    if (!DeprojectMousePositionToWorld(Origin, Direction)) return;
+    if (bHomeReady && Home->AimAt(Origin, Direction)) return;
+    if (Doors && !TwinPawn()->HasHomePose()) bHudCursorDoor = Doors->AimAt(Origin, Direction);
+}
+
+void ABreziPlayerController::ClickInteract()
+{
+    if (bWeatherPanelOpen || !IsGameplayActive() || !TwinPawn()->IsWalkingMode() || InteractionHold.IsArmed()) return;
+    if (bHudCursor)
+    {
+        if (DestinationAnchor.IsValid() && DestinationAnchor->IsOpen()) return;
+        UpdateCursorTarget();
+        if (!TwinPawn()->HasHomePose() && !bHudCursorDoor && (!bHomeReady || Home->GetPrompt().IsEmpty())) return;
+    }
+    Interact();
+}
+
+void ABreziPlayerController::PressInteract()
+{
+    if (bWeatherPanelOpen || !IsNavigationInputActive() || !TwinPawn()->IsWalkingMode()) return;
+    if (bHudCursor)
+    {
+        if (DestinationAnchor && DestinationAnchor->IsOpen()) return;
+        UpdateCursorTarget();
+    }
+    if (bWalkthroughAutomation || !bHomeReady) { Interact(); return; }
+    if (InteractionHold.IsArmed()) return;
+    HeldTarget = Home->GetTargetId();
+    if (InteractionHold.Begin(!HeldTarget.IsEmpty() && !SecondaryPrompt().IsEmpty(), FPlatformTime::Seconds())
+        == BreziInterface::Gesture::Primary) Interact();
+}
+
+void ABreziPlayerController::ReleaseInteract()
+{
+    ObserveInteraction(true);
+}
+
+void ABreziPlayerController::ObserveInteraction(bool bReleased)
+{
+    if (!InteractionHold.IsArmed()) return;
+    const bool bSame = bHomeReady && IsGameplayActive() && TwinPawn()->IsWalkingMode() && HeldTarget == Home->GetTargetId();
+    const auto Action = InteractionHold.Observe(FPlatformTime::Seconds(), bSame, bReleased);
+    if (Action == BreziInterface::Gesture::Primary) Home->Interact();
+    if (Action == BreziInterface::Gesture::Alternate) Home->Interact(true);
 }
 
 FText ABreziPlayerController::InteractionPrompt() const
 {
-    return Doors && IsGameplayActive() && TwinPawn()->IsWalkingMode() ? Doors->GetPrompt() : FText::GetEmpty();
+    if (bWeatherPanelOpen || !IsGameplayActive() || !TwinPawn()->IsWalkingMode()) return FText::GetEmpty();
+    if (bHomeReady && !Home->GetPrompt().IsEmpty()) return Home->GetPrompt();
+    return Doors && !TwinPawn()->HasHomePose() && (!bHudCursor || bHudCursorDoor) ? Doors->GetPrompt() : FText::GetEmpty();
+}
+
+FText ABreziPlayerController::SecondaryPrompt() const
+{
+    return bHomeReady && !InteractionPrompt().IsEmpty() && !TwinPawn()->HasHomePose() ? Home->GetAlternatePrompt() : FText::GetEmpty();
+}
+
+bool ABreziPlayerController::IsEditingText() const
+{
+    const auto HasFocus = [](const TSharedPtr<SEditableTextBox>& Input)
+        { return Input.IsValid() && (Input->HasKeyboardFocus() || Input->HasFocusedDescendants()); };
+    return HasFocus(AvatarHeightInput) || HasFocus(SceneNameInput);
 }
 
 void ABreziPlayerController::FocusControl(const TSharedPtr<SWidget>& Widget)
 {
     if (bWalkthroughAutomation || !Widget.IsValid() || !FSlateApplication::IsInitialized()) return;
     FSlateApplication::Get().SetKeyboardFocus(Widget, EFocusCause::Navigation);
-    if (bControlsOpen && ControlsScrollBox.IsValid() && (ViewControls.Contains(Widget) || AtmosphereControls.Contains(Widget) || InputControls.Contains(Widget)))
+    if (bWeatherPanelOpen && WeatherScroll && WeatherControls.Contains(Widget) && Widget != WeatherControls.Last())
+        WeatherScroll->ScrollDescendantIntoView(Widget, false, EDescendantScrollDestination::IntoView, 4.f);
+    if (bControlsOpen && ControlsScrollBox.IsValid() && (ViewControls.Contains(Widget) || AtmosphereControls.Contains(Widget) || InputControls.Contains(Widget)
+        || SceneControls.Contains(Widget) || SavedSceneControls.Contains(Widget) || GroupControls.Contains(Widget) || ItemControls.Contains(Widget)))
     {
         // Keep the slider's adjacent label and numeric value visible in short windows.
         const int32 SensitivityIndex = AvatarHeightControls.Num();
@@ -806,6 +1066,7 @@ void ABreziPlayerController::ToggleControls()
 
 void ABreziPlayerController::HandleEscape()
 {
+    if (bWeatherPanelOpen) { ToggleWeatherPanel(); return; }
     if (bControlsOpen) ResumeGameplay();
     else PauseGameplay();
 }
@@ -823,13 +1084,21 @@ FReply ABreziPlayerController::HandleInterfaceKey(const FKeyEvent& Event)
     if (Key == EKeys::Tab)
     {
         if (!bControlsOpen && !bHudCursor) { ToggleHudCursor(); return FReply::Handled(); }
-        TArray<TSharedPtr<SWidget>> Controls = bControlsOpen ? MenuSectionControls : ToolbarControls;
+        TArray<TSharedPtr<SWidget>> Controls = bControlsOpen ? MenuSectionControls : bWeatherPanelOpen ? WeatherControls : ToolbarControls;
         if (bControlsOpen)
         {
-            Controls.Append(MenuSection == 0 ? ViewControls : MenuSection == 1 ? AtmosphereControls : InputControls);
+            if (MenuSection == 3)
+            {
+                Controls.Append(SceneControls);
+                Controls.Append(SavedSceneControls);
+                Controls.Append(GroupControls);
+                Controls.Append(ItemControls);
+            }
+            else Controls.Append(MenuSection == 0 ? ViewControls : MenuSection == 1 ? AtmosphereControls : InputControls);
             Controls.Append(PanelControls);
             if (NavigationFeedback.IsValid() && TwinPawn() && !TwinPawn()->GetNavigationMessage().IsEmpty()) Controls.Add(NavigationFeedback);
         }
+        else if (IsTechnicalRoomPanelVisible()) Controls.Append(TechnicalControls);
         Controls.RemoveAll([](const TSharedPtr<SWidget>& Widget) { return !Widget.IsValid() || !Widget->IsEnabled()
             || !Widget->GetVisibility().IsVisible() || !Widget->SupportsKeyboardFocus(); });
         if (!Controls.IsEmpty())
@@ -856,11 +1125,13 @@ FReply ABreziPlayerController::HandleInterfaceKey(const FKeyEvent& Event)
         return FReply::Handled();
     }
     if (Key == EKeys::Escape) { HandleEscape(); return FReply::Handled(); }
-    if (AvatarHeightInput.IsValid() && (AvatarHeightInput->HasKeyboardFocus() || AvatarHeightInput->HasFocusedDescendants()))
+    if (IsEditingText())
         return FReply::Unhandled();
     if (Event.IsRepeat()) return FReply::Unhandled();
     if (Key == EKeys::F1) { ToggleControls(); return FReply::Handled(); }
     if (Key == EKeys::F2) { ToggleNavigation(); return FReply::Handled(); }
+    if (Key == EKeys::T) { ToggleWeatherPanel(); return FReply::Handled(); }
+    if (Key == EKeys::K && IsTechnicalRoomPanelVisible()) { CycleTechnicalLayout(); return FReply::Handled(); }
     if (Key == EKeys::N) { ToggleTimeOfDay(); return FReply::Handled(); }
     if (Key == EKeys::M) { ToggleCameraMode(); return FReply::Handled(); }
     if (Key == EKeys::H) { ToggleFreeFlight(); return FReply::Handled(); }
@@ -875,7 +1146,7 @@ FReply ABreziPlayerController::HandleInterfaceKey(const FKeyEvent& Event)
 
 FReply ABreziPlayerController::HandlePresetShortcut(const FKeyEvent& Event, bool* OutRecognized)
 {
-    if (AvatarHeightInput.IsValid() && (AvatarHeightInput->HasKeyboardFocus() || AvatarHeightInput->HasFocusedDescendants()))
+    if (IsEditingText())
     {
         if (OutRecognized) *OutRecognized = false;
         return FReply::Unhandled();
@@ -909,19 +1180,19 @@ FReply ABreziPlayerController::HandlePresetShortcut(const FKeyEvent& Event, bool
     return Action != BreziPresetKeys::Action::Unhandled && bAvailable ? FReply::Handled() : FReply::Unhandled();
 }
 
-void ABreziPlayerController::ZoomIn() { if (ABreziPawn* Pawn = TwinPawn(); Pawn && !bControlsOpen) Pawn->ZoomCamera(1.0f); }
-void ABreziPlayerController::ZoomOut() { if (ABreziPawn* Pawn = TwinPawn(); Pawn && !bControlsOpen) Pawn->ZoomCamera(-1.0f); }
+void ABreziPlayerController::ZoomIn() { if (ABreziPawn* Pawn = TwinPawn(); Pawn && !bControlsOpen && !bWeatherPanelOpen) Pawn->ZoomCamera(1.0f); }
+void ABreziPlayerController::ZoomOut() { if (ABreziPawn* Pawn = TwinPawn(); Pawn && !bControlsOpen && !bWeatherPanelOpen) Pawn->ZoomCamera(-1.0f); }
 
 bool ABreziPlayerController::HandleCameraWheel(const FPointerEvent& Event)
 {
-    if (bControlsOpen || (!HasForegroundWindow() && !bWalkthroughAutomation) || !TwinPawn() || Event.IsCommandDown() || Event.IsAltDown()) return false;
+    if (bControlsOpen || bWeatherPanelOpen || (!HasForegroundWindow() && !bWalkthroughAutomation) || !TwinPawn() || Event.IsCommandDown() || Event.IsAltDown()) return false;
     TwinPawn()->ZoomCamera(BreziTouchpad::WheelSteps(Event.GetWheelDelta()));
     return true;
 }
 
 bool ABreziPlayerController::HandleCameraGesture(const FPointerEvent& Event)
 {
-    if (bControlsOpen || (!HasForegroundWindow() && !bWalkthroughAutomation) || !TwinPawn() || Event.IsCommandDown() || Event.IsAltDown()) return false;
+    if (bControlsOpen || bWeatherPanelOpen || (!HasForegroundWindow() && !bWalkthroughAutomation) || !TwinPawn() || Event.IsCommandDown() || Event.IsAltDown()) return false;
     double Steps = 0;
     if (Event.GetGestureType() == EGestureEvent::Magnify) Steps = BreziTouchpad::MagnifySteps(Event.GetGestureDelta().X);
     else if (Event.GetGestureType() == EGestureEvent::Scroll) Steps = BreziTouchpad::ScrollSteps(Event.GetGestureDelta().Y);
@@ -942,15 +1213,22 @@ void ABreziPlayerController::RecenterPersonCamera()
 
 void ABreziPlayerController::ToggleHudCursor()
 {
-    if (bWalkthroughAutomation || !HasForegroundWindow()) return;
+    if (bWalkthroughAutomation || !HasForegroundWindow() || IsEditingText()) return;
     if (InitialTour.IsPending()) { PauseGameplay(); return; }
+    if (bWeatherPanelOpen) { ToggleWeatherPanel(); return; }
     if (bHudCursor) { ResumeGameplay(); return; }
     EndNavigation();
     bControlsOpen = false;
     bHudCursor = true;
+    // EndNavigation releases capture for the pause menu. In a game viewport
+    // NoCapture also suppresses IE_Pressed. Capture just the mouse-down so
+    // scene clicks reach ClickInteract while the pointer stays visible and free.
+    if (GEngine && GEngine->GameViewport)
+        GEngine->GameViewport->SetMouseCaptureMode(EMouseCaptureMode::CaptureDuringMouseDown);
     if (ABreziPawn* Pawn = TwinPawn()) { Pawn->SetNavigating(true); Pawn->SetMouseLookEnabled(false); }
     UpdateAccessibleSubtrees();
-    FocusControl(DestinationButton);
+    if (IsTechnicalRoomPanelVisible() && !TechnicalControls.IsEmpty()) FocusControl(TechnicalControls[0]);
+    else FocusControl(DestinationButton);
 }
 
 void ABreziPlayerController::SendHudKey(FKey Key, bool bDown)
@@ -1095,7 +1373,8 @@ void ABreziPlayerController::ToggleReducedMotion()
 {
     bUseSystemMotion = false;
     bReducedMotion = !bReducedMotion;
-    if (bReducedMotion && bTimeOfDayTransitioning) FinishTimeOfDayTransition(true);
+    SaveInputPreferences();
+    if (bReducedMotion && Atmosphere && Atmosphere->IsTransitioning()) SetHour(Atmosphere->GetRequestedHour(), true);
     if (ABreziPawn* Pawn = TwinPawn()) Pawn->SetReducedMotion(bReducedMotion);
 }
 
@@ -1103,6 +1382,7 @@ void ABreziPlayerController::UseSystemMotionPreference()
 {
     bUseSystemMotion = true;
     ApplyDisplayPreferences(SystemPreferences);
+    SaveInputPreferences();
 }
 
 void ABreziPlayerController::ApplyDisplayPreferences(FBreziDisplayPreferences Preferences)
@@ -1111,177 +1391,52 @@ void ABreziPlayerController::ApplyDisplayPreferences(FBreziDisplayPreferences Pr
     bIncreaseContrast = Preferences.bIncreaseContrast;
     bReduceTransparency = Preferences.bReduceTransparency;
     if (bUseSystemMotion) bReducedMotion = Preferences.bReduceMotion;
-    if (bReducedMotion && bTimeOfDayTransitioning) FinishTimeOfDayTransition(true);
+    if (bReducedMotion && Atmosphere && Atmosphere->IsTransitioning()) SetHour(Atmosphere->GetRequestedHour(), true);
     if (ABreziPawn* Pawn = TwinPawn()) Pawn->SetReducedMotion(bReducedMotion);
     // Slate attributes read these values in-place; changing accessibility never rebuilds or steals focus.
 }
 
+void ABreziPlayerController::RestoreInputPreferences()
+{
+    if (!IsLocalController() || !GConfig || GGameUserSettingsIni.IsEmpty()) return;
+    constexpr auto Section = TEXT("Brezi.Controls");
+    float Value = MouseSensitivity;
+    if (GConfig->GetFloat(Section, TEXT("SensitivityV1"), Value, GGameUserSettingsIni) && FMath::IsFinite(Value))
+        MouseSensitivity = BreziNavigation::Sensitivity(Value);
+    GConfig->GetBool(Section, TEXT("SystemMotionV1"), bUseSystemMotion, GGameUserSettingsIni);
+    if (!bUseSystemMotion) GConfig->GetBool(Section, TEXT("ReducedMotionV1"), bReducedMotion, GGameUserSettingsIni);
+    if (TwinPawn()) TwinPawn()->SetLookSensitivity(MouseSensitivity);
+}
+
+void ABreziPlayerController::SaveInputPreferences()
+{
+    SaveInputAfter = 0;
+    if (!IsLocalController() || bWalkthroughAutomation || !GConfig || GGameUserSettingsIni.IsEmpty()) return;
+    constexpr auto Section = TEXT("Brezi.Controls");
+    GConfig->SetFloat(Section, TEXT("SensitivityV1"), MouseSensitivity, GGameUserSettingsIni);
+    GConfig->SetBool(Section, TEXT("SystemMotionV1"), bUseSystemMotion, GGameUserSettingsIni);
+    GConfig->SetBool(Section, TEXT("ReducedMotionV1"), bReducedMotion, GGameUserSettingsIni);
+    if (!GConfig->Flush(false, GGameUserSettingsIni)) UE_LOG(LogTemp, Warning, TEXT("BreziControls: cannot persist preferences."));
+}
+
+void ABreziPlayerController::ShowHudHints()
+{
+    HudHintStart = FPlatformTime::Seconds();
+}
+
+float ABreziPlayerController::HintOpacity() const
+{
+    return BreziInterface::HintOpacity(FPlatformTime::Seconds() - HudHintStart, bHudCursor, bReducedMotion);
+}
+
+void ABreziPlayerController::SetHour(double Hour, bool bInstant)
+{
+    if (Atmosphere) Atmosphere->SetHour(Hour, !bInstant && !bReducedMotion);
+}
+
 void ABreziPlayerController::ToggleTimeOfDay()
 {
-    SetTimeOfDay(!bNight, false);
-}
-
-bool ABreziPlayerController::BeginLightingTransitionExposure()
-{
-    ABreziPawn* Pawn = TwinPawn();
-    UCameraComponent* Camera = Pawn ? Pawn->GetPhysicalCamera() : nullptr;
-    if (!Camera || Camera->GetFName() != FName(TEXT("ArchitectureCamera")) || Camera->PostProcessBlendWeight != 1.0f)
-        return false;
-    if (bLightingExposureCaptured && LightingExposureCamera.Get() != Camera) RestoreLightingTransitionExposure();
-    FPostProcessSettings& Settings = Camera->PostProcessSettings;
-    if (!bLightingExposureCaptured)
-    {
-        LightingExposureCamera = Camera;
-        bPriorExposureSpeedUpOverride = Settings.bOverride_AutoExposureSpeedUp;
-        bPriorExposureSpeedDownOverride = Settings.bOverride_AutoExposureSpeedDown;
-        PriorExposureSpeedUp = Settings.AutoExposureSpeedUp;
-        PriorExposureSpeedDown = Settings.AutoExposureSpeedDown;
-        bLightingExposureCaptured = true;
-    }
-    // Capture once across reversals: never save our temporary values as originals.
-    Settings.bOverride_AutoExposureSpeedUp = true;
-    Settings.bOverride_AutoExposureSpeedDown = true;
-    Settings.AutoExposureSpeedUp = BreziLightingTransition::ExposureSpeed;
-    Settings.AutoExposureSpeedDown = BreziLightingTransition::ExposureSpeed;
-    return true;
-}
-
-void ABreziPlayerController::RestoreLightingTransitionExposure(double ObservedElapsed, bool bResetIntent)
-{
-    const double TraceElapsed = ObservedElapsed >= 0.0 ? ObservedElapsed : TimeOfDayElapsed;
-    if (!bLightingExposureCaptured)
-    {
-        TraceLightingTransition(TEXT("restore"), TEXT("no-capture"), bResetIntent, TraceElapsed);
-        return;
-    }
-    if (UCameraComponent* Camera = LightingExposureCamera.Get())
-    {
-        FPostProcessSettings& Settings = Camera->PostProcessSettings;
-        Settings.AutoExposureSpeedUp = PriorExposureSpeedUp;
-        Settings.AutoExposureSpeedDown = PriorExposureSpeedDown;
-        Settings.bOverride_AutoExposureSpeedUp = bPriorExposureSpeedUpOverride;
-        Settings.bOverride_AutoExposureSpeedDown = bPriorExposureSpeedDownOverride;
-        TraceLightingTransition(TEXT("restore"), TEXT("restored"), bResetIntent, TraceElapsed);
-    }
-    else TraceLightingTransition(TEXT("restore"), TEXT("camera-unavailable"), bResetIntent, TraceElapsed);
-    bLightingExposureCaptured = false;
-    LightingExposureCamera.Reset();
-}
-
-void ABreziPlayerController::TraceLightingTransition(const TCHAR* Event, const TCHAR* RestoreState, bool bResetIntent, double ObservedElapsed)
-{
-    static const bool bTrace = FParse::Param(FCommandLine::Get(), TEXT("BreziTraceControlKeys"));
-    if (!bTrace || LightingTraceEvents >= 32) return;
-    ++LightingTraceEvents;
-    const ABreziPawn* Pawn = TwinPawn();
-    // While restoring, inspect the captured camera itself. Never substitute a
-    // replacement pawn camera for an unavailable captured object.
-    const UCameraComponent* Camera = bLightingExposureCaptured ? LightingExposureCamera.Get()
-        : (Pawn ? Pawn->GetPhysicalCamera() : nullptr);
-    const FPostProcessSettings* Settings = Camera ? &Camera->PostProcessSettings : nullptr;
-    const FQuat Rotation = Sun.IsValid() ? Sun->GetActorQuat() : FQuat::Identity;
-    const bool bPriorMatches = bLightingExposureCaptured && Settings
-        && Settings->AutoExposureSpeedUp == PriorExposureSpeedUp && Settings->AutoExposureSpeedDown == PriorExposureSpeedDown
-        && Settings->bOverride_AutoExposureSpeedUp == bPriorExposureSpeedUpOverride
-        && Settings->bOverride_AutoExposureSpeedDown == bPriorExposureSpeedDownOverride;
-    // Read-only component values, not the composed exposure or rendered camera-cut flag.
-    // Presence/capture flags qualify zero placeholders and previously captured values.
-    UE_LOG(LogTemp, Display, TEXT("BreziLightingTransition: event=%s sample=%d frame=%llu elapsedBeforeReset=%.9g elapsedNow=%.9g targetNight=%d transitioning=%d reducedMotion=%d resetIntent=%d cameraManagerPresent=%d restore=%s sunPresent=%d sunLux=%.9g sunQuat=(%.17g,%.17g,%.17g,%.17g) skyPresent=%d skyIntensity=%.9g cameraPresent=%d architectureCamera=%d cameraBlend=%.9g captureValid=%d priorUp=%.9g priorDown=%.9g priorOverrideUp=%d priorOverrideDown=%d currentUp=%.9g currentDown=%.9g currentOverrideUp=%d currentOverrideDown=%d priorMatches=%d"),
-        Event, LightingTraceEvents, static_cast<unsigned long long>(GFrameCounter), ObservedElapsed, TimeOfDayElapsed,
-        bNight, bTimeOfDayTransitioning, bReducedMotion, bResetIntent, PlayerCameraManager != nullptr, RestoreState,
-        Sun.IsValid(), Sun.IsValid() ? Sun->GetLightComponent()->Intensity : 0.0f, Rotation.X, Rotation.Y, Rotation.Z, Rotation.W,
-        Sky.IsValid(), Sky.IsValid() ? Sky->GetLightComponent()->Intensity : 0.0f,
-        Camera != nullptr, Camera && Camera->GetFName() == FName(TEXT("ArchitectureCamera")), Camera ? Camera->PostProcessBlendWeight : 0.0f,
-        bLightingExposureCaptured, PriorExposureSpeedUp, PriorExposureSpeedDown, bPriorExposureSpeedUpOverride, bPriorExposureSpeedDownOverride,
-        Settings ? Settings->AutoExposureSpeedUp : 0.0f, Settings ? Settings->AutoExposureSpeedDown : 0.0f,
-        Settings ? static_cast<int32>(Settings->bOverride_AutoExposureSpeedUp) : 0,
-        Settings ? static_cast<int32>(Settings->bOverride_AutoExposureSpeedDown) : 0, bPriorMatches);
-}
-
-void ABreziPlayerController::SetTimeOfDay(bool bTargetNight, bool bInstant)
-{
-    const bool bWasTransitioning = bTimeOfDayTransitioning;
-    const double PreviousElapsed = TimeOfDayElapsed;
-    if (!Sun.IsValid())
-    {
-        bTimeOfDayTransitioning = false;
-        ExteriorLighting->SetNightAlpha(0);
-        RestoreLightingTransitionExposure();
-        return;
-    }
-    bNight = bTargetNight;
-    ExteriorLightStartAlpha = ExteriorLighting->GetNightAlpha();
-    TimeOfDayStartRotation = Sun->GetActorQuat();
-    TimeOfDayStartSunIntensity = Sun->GetLightComponent()->Intensity;
-    TimeOfDayStartSkyIntensity = Sky.IsValid() ? Sky->GetLightComponent()->Intensity : DaySkyIntensity;
-    if (bInstant || bReducedMotion || (Sky.IsValid() && !Sky->GetLightComponent()->IsRealTimeCaptureEnabled())
-        || TimeOfDayStartRotation.ContainsNaN()
-        || !BreziLightingTransition::PositiveIntensity(TimeOfDayStartSunIntensity)
-        || !BreziLightingTransition::PositiveIntensity(DaySunIntensity)
-        || !BreziLightingTransition::PositiveIntensity(TimeOfDayStartSkyIntensity)
-        || !BreziLightingTransition::PositiveIntensity(DaySkyIntensity)
-        || !BeginLightingTransitionExposure())
-    {
-        FinishTimeOfDayTransition(true);
-        return;
-    }
-    // Reversing starts at actual in-flight light values; no target or camera jump.
-    TimeOfDayElapsed = 0.0;
-    bTimeOfDayTransitioning = true;
-    TraceLightingTransition(bWasTransitioning ? TEXT("reverse") : TEXT("start"), TEXT("captured"), false, PreviousElapsed);
-}
-
-void ABreziPlayerController::UpdateTimeOfDayTransition(float DeltaSeconds)
-{
-    if (!bTimeOfDayTransitioning) return;
-    if (!Sun.IsValid() || !LightingExposureCamera.IsValid() || LightingExposureCamera->GetOwner() != TwinPawn()
-        || (Sky.IsValid() && !Sky->GetLightComponent()->IsRealTimeCaptureEnabled())
-        || bReducedMotion || !FMath::IsFinite(DeltaSeconds) || DeltaSeconds < 0.0f)
-    {
-        FinishTimeOfDayTransition(true);
-        return;
-    }
-    TimeOfDayElapsed += DeltaSeconds;
-    if (TimeOfDayElapsed >= BreziLightingTransition::DurationSeconds)
-    {
-        FinishTimeOfDayTransition(false);
-        return;
-    }
-    const double Alpha = BreziLightingTransition::Progress(TimeOfDayElapsed);
-    // Zero is a real off state: the positive-only sun/sky logarithmic interpolation cannot represent it.
-    ExteriorLighting->SetNightAlpha(FMath::Lerp(ExteriorLightStartAlpha, bNight ? 1.0 : 0.0, Alpha));
-    const FRotator TargetRotation = bNight ? FRotator(-25.0f, DaySunRotation.Yaw + 150.0f, 0.0f) : DaySunRotation;
-    Sun->SetActorRotation(FQuat::Slerp(TimeOfDayStartRotation, TargetRotation.Quaternion(), Alpha).GetNormalized());
-    Sun->GetLightComponent()->SetIntensity(static_cast<float>(BreziLightingTransition::Intensity(
-        TimeOfDayStartSunIntensity, bNight ? 0.15f : DaySunIntensity, Alpha)));
-    if (Sky.IsValid()) Sky->GetLightComponent()->SetIntensity(static_cast<float>(BreziLightingTransition::Intensity(
-        TimeOfDayStartSkyIntensity, bNight ? DaySkyIntensity * 0.035f : DaySkyIntensity, Alpha)));
-    ABreziDoubleGlassActor::InvalidateScene(GetWorld());
-    // Real-time sky capture and Lumen retain history; this is not a convergence fence.
-}
-
-void ABreziPlayerController::FinishTimeOfDayTransition(bool bResetExposure)
-{
-    const double CompletedElapsed = TimeOfDayElapsed;
-    bTimeOfDayTransitioning = false;
-    TimeOfDayElapsed = 0.0;
-    if (Sun.IsValid())
-    {
-        // Exact existing endpoints, not the result of a final interpolated float.
-        Sun->SetActorRotation(bNight ? FRotator(-25.0f, DaySunRotation.Yaw + 150.0f, 0.0f) : DaySunRotation);
-        Sun->GetLightComponent()->SetIntensity(bNight ? 0.15f : DaySunIntensity);
-    }
-    if (Sky.IsValid())
-    {
-        Sky->GetLightComponent()->SetIntensity(bNight ? DaySkyIntensity * 0.035f : DaySkyIntensity);
-        if (bResetExposure && !Sky->GetLightComponent()->IsRealTimeCaptureEnabled()) Sky->GetLightComponent()->RecaptureSky();
-    }
-    ExteriorLighting->SetNightAlpha(Sun.IsValid() && bNight ? 1.0 : 0.0);
-    ABreziDoubleGlassActor::InvalidateScene(GetWorld());
-    RestoreLightingTransitionExposure(CompletedElapsed, bResetExposure);
-    // Only instant/reduced-motion/interrupted lifecycle paths reset exposure/history.
-    if (bResetExposure && PlayerCameraManager) PlayerCameraManager->SetGameCameraCutThisFrame();
-    TraceLightingTransition(TEXT("finish"), TEXT("see-restore-event"), bResetExposure, CompletedElapsed);
+    if (Atmosphere) SetHour(Atmosphere->IsNight() ? 16.5 : 23., false);
 }
 
 float ABreziPlayerController::GetViewDockWidth() const
@@ -1295,7 +1450,8 @@ float ABreziPlayerController::GetViewDockWidth() const
 
 void ABreziPlayerController::SetMenuSection(int32 Section)
 {
-    MenuSection = FMath::Clamp(Section, 0, 2);
+    MenuSection = FMath::Clamp(Section, 0, 3);
+    if (MenuSection != 3) ConfirmSaveName.Reset();
     if (bControlsOpen && MenuSectionControls.IsValidIndex(MenuSection)) FocusControl(MenuSectionControls[MenuSection]);
     if (ControlsScrollBox.IsValid()) ControlsScrollBox->ScrollToStart();
     UpdateAccessibleSubtrees();
@@ -1368,14 +1524,14 @@ TSharedRef<SWidget> ABreziPlayerController::BuildRenderQualityChoices()
         const FText Label = Value == Profile::Automatic ? LOCTEXT("QualityAutomatic", "Automaticky · odporúčané")
             : Value == Profile::RealtimeFull ? LOCTEXT("QualityFull", "Plný model")
             : Value == Profile::Cinematic ? LOCTEXT("QualityCinematic", "Fotoreal")
-            : Value == Profile::Native ? LOCTEXT("QualityNative", "Natívny detail")
+            : Value == Profile::Native ? LOCTEXT("QualityNative", "Natívne rozlíšenie")
             : Value == Profile::Balanced ? LOCTEXT("QualityBalanced", "Vyvážené") : LOCTEXT("QualityPerformance", "Plynulosť");
-        const FText Detail = Value == Profile::Automatic ? LOCTEXT("QualityAutomaticDetail", "Celý model; prispôsobí ostrosť výkonu počítača")
-            : Value == Profile::RealtimeFull ? LOCTEXT("QualityFullDetail", "Celá scéna a vegetácia; vyvážená kvalita obrazu")
-            : Value == Profile::Cinematic ? LOCTEXT("QualityCinematicDetail", "Najvyššia kvalita svetla a detailov; pomalšie vykresľovanie")
-            : Value == Profile::Native ? LOCTEXT("QualityNativeDetail", "Plné detaily; veľké okno dopočíta z 1080p")
+        const FText Detail = Value == Profile::Automatic ? LOCTEXT("QualityAutomaticDetail", "Priebežne vyvažuje ostrosť, svetlo a výkon")
+            : Value == Profile::RealtimeFull ? LOCTEXT("QualityFullDetail", "Celá scéna s plnou hustotou vegetácie")
+            : Value == Profile::Cinematic ? LOCTEXT("QualityCinematicDetail", "Najvyššia kvalita svetla, odrazov a detailov")
+            : Value == Profile::Native ? LOCTEXT("QualityNativeDetail", "Plné rozlíšenie obrazu bez zväčšovania")
             : Value == Profile::Balanced ? LOCTEXT("QualityBalancedDetail", "Rovnováha detailov a plynulosti")
-            : LOCTEXT("QualityPerformanceDetail", "Uprednostniť rýchlu odozvu");
+            : LOCTEXT("QualityPerformanceDetail", "Rýchla odozva s adaptívnou ostrosťou");
         TSharedPtr<SCheckBox> Choice;
         Cards->AddSlot()
         [SNew(SBox).WidthOverride_Lambda(QualityCardWidth)
@@ -1404,6 +1560,140 @@ TSharedRef<SWidget> ABreziPlayerController::BuildRenderQualityChoices()
         .Font(Font("Regular", 10)).AutoWrapText(true)
         .ColorAndOpacity_Lambda([this] { return FSlateColor(bIncreaseContrast ? Ink : Quiet); })];
     return Choices;
+}
+
+// Only the opt-in Shipping capture in a fresh QA UserDir exercises these live
+// Slate controls. The normal native screenshot and its single report are kept.
+void ABreziPlayerController::TickDashboardRegression()
+{
+    if (InitialTour.IsPending() || !HasForegroundWindow()) return;
+    const UGameViewportClient* Viewport = GEngine ? GEngine->GameViewport : nullptr;
+    const auto Check = [&](const TCHAR* Name, bool bPassed)
+    {
+        auto Step = MakeShared<FJsonObject>();
+        Step->SetStringField(TEXT("name"), Name);
+        Step->SetBoolField(TEXT("passed"), bPassed);
+        Step->SetNumberField(TEXT("frame"), double(GFrameCounter));
+        Step->SetNumberField(TEXT("section"), MenuSection);
+        Step->SetNumberField(TEXT("hour"), Atmosphere ? Atmosphere->GetRequestedHour() : -1.);
+        Step->SetBoolField(TEXT("cursor"), bHudCursor);
+        if (Viewport)
+        {
+            Step->SetBoolField(TEXT("captureDuringMouseDown"), Viewport->GetMouseCaptureMode() == EMouseCaptureMode::CaptureDuringMouseDown);
+            Step->SetBoolField(TEXT("cursorVisibleAndFree"), ShouldShowMouseCursor() && !Viewport->HideCursorDuringCapture()
+                && Viewport->GetMouseLockMode() == EMouseLockMode::DoNotLock);
+        }
+        Step->SetBoolField(TEXT("paused"), bControlsOpen);
+        DashboardChecks.Add(MakeShared<FJsonValueObject>(Step));
+        if (!bPassed) DashboardPhase = INDEX_NONE;
+        return bPassed;
+    };
+    const auto Press = [](const TArray<TSharedPtr<SWidget>>& Controls, int32 Choice)
+    {
+#if WITH_ACCESSIBILITY
+        if (!Controls.IsValidIndex(Choice) || !Controls[Choice] || !Controls[Choice]->IsEnabled()) return false;
+        const auto Widget = FSlateAccessibleWidgetCache::GetAccessibleWidgetChecked(Controls[Choice]);
+        auto* Action = Widget.IsValid() ? Widget->AsActivatable() : nullptr;
+        if (!Action) return false;
+        Action->Activate();
+        return true;
+#else
+        return false;
+#endif
+    };
+    const auto AllLevels = [this](const TCHAR* Kind, float Target)
+    {
+        int32 Count = 0;
+        for (const auto& Item : Home->GetItems())
+        {
+            if (!Item.bRemote || Item.Kind != Kind) continue;
+            if (!FMath::IsNearlyEqual(Home->GetLevel(Item.Id), Target)) return false;
+            ++Count;
+        }
+        return Count > 0;
+    };
+    const FString Name(TEXT("Podvečer"));
+    constexpr double Adjusted = 18.5 + 5. / 60.;
+    // Separate frames let bound Slate attributes refresh after each command.
+    switch (DashboardPhase++)
+    {
+    case 0:
+    {
+        FString Path;
+        const FString Saved = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir());
+        if (!Check(TEXT("fresh-user-dir"), !bWalkthroughAutomation && bHomeReady && Atmosphere && TwinPawn()
+            && TwinPawn()->IsWalkingMode() && bControlsOpen && MenuSection == 3 && SceneNameInput
+            && FParse::Value(FCommandLine::Get(), TEXT("UserDir="), Path)
+            && !FPaths::IsRelative(Path) && Path.Contains(TEXT("/QA/visual-upgrade-interactive-"))
+            && FPaths::IsUnderDirectory(Saved, Path)
+            && !IFileManager::Get().DirectoryExists(*(Saved / TEXT("DomScenes"))))) return;
+        ToggleHudCursor();
+        break;
+    }
+    case 1:
+        if (!Check(TEXT("hud"), bHudCursor && IsGameplayActive() && !bControlsOpen && ToolbarControls.Num() > 2
+            && Viewport && Viewport->GetMouseCaptureMode() == EMouseCaptureMode::CaptureDuringMouseDown
+            && ShouldShowMouseCursor() && !Viewport->HideCursorDuringCapture()
+            && Viewport->GetMouseLockMode() == EMouseLockMode::DoNotLock)) return;
+        Check(TEXT("open-home"), Press(ToolbarControls, 1) && bControlsOpen && !bHudCursor && MenuSection == 3
+            && Viewport->GetMouseCaptureMode() == EMouseCaptureMode::NoCapture);
+        break;
+    case 2:
+        Check(TEXT("rooms"), Press(MenuSectionControls, 0) && MenuSection == 0 && !ViewControls.IsEmpty());
+        break;
+    case 3:
+        Check(TEXT("controls"), Press(MenuSectionControls, 2) && MenuSection == 2 && AvatarHeightControls.Num() == 5 && !InputControls.IsEmpty());
+        break;
+    case 4:
+        Check(TEXT("atmosphere"), Press(MenuSectionControls, 1) && MenuSection == 1 && AtmosphereControls.Num() >= 8);
+        break;
+    case 5:
+        Check(TEXT("golden-hour"), Press(AtmosphereControls, 5) && FMath::IsNearlyEqual(Atmosphere->GetRequestedHour(), 18.5));
+        break;
+    case 6:
+        break;
+    case 7:
+    {
+        auto& Slider = AtmosphereControls[0];
+        Slider->OnNavigation(Slider->GetCachedGeometry(), FNavigationEvent(FModifierKeysState(),
+            IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), EUINavigation::Right, ENavigationGenesis::Keyboard));
+        Check(TEXT("slider"), FMath::IsNearlyEqual(Atmosphere->GetHour(), Adjusted, .001));
+        break;
+    }
+    case 8:
+        Check(TEXT("home"), Press(MenuSectionControls, 3) && MenuSection == 3);
+        break;
+    case 9:
+        Check(TEXT("room-filter"), Press(GroupControls, 1) && !SelectedRoom.IsEmpty() && !ItemControls.IsEmpty());
+        break;
+    case 10:
+        Check(TEXT("whole-house"), Press(GroupControls, 0) && SelectedRoom.IsEmpty());
+        break;
+    case 11:
+        Check(TEXT("lights"), Press(ItemControls, 0) && AllLevels(TEXT("light"), 1.f));
+        break;
+    case 12:
+        if (!Check(TEXT("blinds"), Press(ItemControls, 3) && AllLevels(TEXT("blind"), 1.f))) return;
+        SceneNameInput->SetText(FText::FromString(Name));
+        break;
+    case 13:
+        Check(TEXT("save"), SceneName.ToString() == Name && Press(SceneControls, 1)
+            && SavedSceneControls.Num() == 1 && Home->SavedNames().Contains(Name));
+        break;
+    case 14:
+        Check(TEXT("overwrite-confirmation"), Press(SceneControls, 1) && ConfirmSaveName == Name);
+        break;
+    case 15:
+        Check(TEXT("reset"), Press(SceneControls, 2) && AllLevels(TEXT("light"), -1.f)
+            && FMath::IsNearlyEqual(Atmosphere->GetRequestedHour(), 16.5) && SceneName.IsEmpty());
+        break;
+    case 16:
+        bDashboardPassed = Check(TEXT("load"), Press(SavedSceneControls, 0) && SceneName.ToString() == Name
+            && AllLevels(TEXT("light"), 1.f) && AllLevels(TEXT("blind"), 1.f)
+            && FMath::IsNearlyEqual(Atmosphere->GetRequestedHour(), Adjusted, .001));
+        DashboardPhase = INDEX_NONE;
+        break;
+    }
 }
 
 void ABreziPlayerController::TickAvatarHeightRegression()
@@ -1652,28 +1942,14 @@ TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
     const auto Visible = [this] { return bControlsOpen ? EVisibility::Visible : EVisibility::Collapsed; };
     FString RequestedSection;
     if (FParse::Value(FCommandLine::Get(), TEXT("BreziMenuSection="), RequestedSection))
-        MenuSection = RequestedSection == TEXT("atmosphere") ? 1 : RequestedSection == TEXT("controls") ? 2 : 0;
+        MenuSection = RequestedSection == TEXT("atmosphere") ? 1 : RequestedSection == TEXT("controls") ? 2 : RequestedSection == TEXT("home") ? 3 : 0;
     TSharedPtr<BreziUI::SGameButton> LivingButton, SystemButton;
-    TSharedPtr<SCheckBox> NightToggle, MotionToggle;
+    TSharedPtr<SCheckBox> MotionToggle;
     TSharedPtr<SSlider> SensitivitySlider;
     TSharedRef<SVerticalBox> Settings = SNew(SVerticalBox);
-    Settings->AddSlot().AutoHeight().Padding(0, 0, 0, 18)
-        [SAssignNew(NightToggle, BreziUI::SGameCheckBox).Style(&QuietToggleStyle()).Padding(FMargin(16, 14))
-            .IsEnabled_Lambda([this] { return Sun.IsValid(); })
-            .AccessibleParams(AccessibleControl(LOCTEXT("NightModeLabel", "Nočné osvetlenie")))
-            .IsChecked_Lambda([this] { return bNight ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-            .OnCheckStateChanged_Lambda([this](ECheckBoxState State) { if ((State == ECheckBoxState::Checked) != bNight) ToggleTimeOfDay(); })
-            [SNew(SHorizontalBox)
-                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 14, 0)[BreziUI::Glyph(BreziUI::Icon::Moon, 22, Accent)]
-                + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
-                [SNew(SVerticalBox)
-                    + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(LOCTEXT("NightSceneTitle", "Nočná atmosféra")).Font(Font("Medium", 13)).ColorAndOpacity(Ink)]
-                    + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
-                    [SNew(STextBlock).Text_Lambda([this] { return bNight ? LOCTEXT("LightOn", "Zapnutá · teplé svetlo interiéru") : LOCTEXT("LightOff", "Vypnutá · denné svetlo"); })
-                        .Font(Font("Regular", 11)).ColorAndOpacity(Quiet)]]
-                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[BreziUI::Keycap(FText::FromString(TEXT("N")))]]];
+    AtmosphereControls.Reset();
+    Settings->AddSlot().AutoHeight().Padding(0, 0, 0, 22)[BuildDayPicker()];
     Settings->AddSlot().AutoHeight()[BuildRenderQualityChoices()];
-    AtmosphereControls = {NightToggle};
     AtmosphereControls.Append(RenderQualityControls);
 
     TSharedRef<SWrapBox> Inputs = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(24, 20));
@@ -1688,13 +1964,14 @@ TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
     for (const auto& Pair : TArray<TPair<FString, FString>>{
         {TEXT("W A S D"), TEXT("Pohyb")}, {TEXT("SHIFT"), TEXT("Rýchlejšie")}, {TEXT("H"), TEXT("Prelet / prechádzka")},
         {TEXT("E / Q"), TEXT("Let: nahor / nadol")}, {TEXT("ALT"), TEXT("Let: pomalšie")},
-        {TEXT("Q"), TEXT("Chôdza: pomalšie")}, {TEXT("E"), TEXT("Chôdza: dvere")},
+        {TEXT("Q"), TEXT("Chôdza: pomalšie")}, {TEXT("E"), TEXT("Použiť predmet")},
+        {TEXT("DRŽAŤ E"), TEXT("Ďalšia akcia")}, {TEXT("N"), TEXT("Deň / noc")},
         {TEXT("V"), TEXT("Postava / oči")}, {TEXT("R"), TEXT("Vystrediť")},
-        {TEXT("TAB"), TEXT("Voľný kurzor")}, {TEXT("ESC"), TEXT("Pauza / návrat")}})
+        {TEXT("T"), TEXT("Čas a počasie")}, {TEXT("TAB"), TEXT("Voľný kurzor")}, {TEXT("ESC"), TEXT("Pauza / návrat")}})
         Legend->AddSlot()[KeyHint(*Pair.Key, *Pair.Value)];
     Shortcuts->AddSlot().AutoHeight().Padding(0, 0, 0, 16)[Legend];
     Shortcuts->AddSlot().AutoHeight()
-        [SNew(STextBlock).Text(LOCTEXT("LookAndZoom", "Myšou sa rozhliadate. Kolieskom alebo gestom dvoch prstov približujete kameru."))
+        [SNew(STextBlock).Text(LOCTEXT("LookAndZoom", "Myšou sa rozhliadate. Kliknutím použijete blízky predmet. Kolieskom alebo dvoma prstami približujete kameru."))
             .Font(Font("Regular", 11)).AutoWrapText(true).ColorAndOpacity(Quiet)];
     Preferences->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
         [SNew(SHorizontalBox)
@@ -1708,7 +1985,9 @@ TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
             .SliderBarColor_Lambda([this] { return BreziUI::SliderRailColor(bIncreaseContrast); }).SliderHandleColor(Accent).Value_Lambda([this] { return MouseSensitivity; })
             .AccessibleParams(AccessibleControl(LOCTEXT("MouseSensitivity", "Citlivosť myši, od 0,25 po 3 násobok. Šípky menia hodnotu.")))
             .OnValueChanged_Lambda([this](float Value)
-            { MouseSensitivity = BreziNavigation::Sensitivity(Value); if (TwinPawn()) TwinPawn()->SetLookSensitivity(MouseSensitivity); })]];
+            { MouseSensitivity = BreziNavigation::Sensitivity(Value);
+                if (TwinPawn()) TwinPawn()->SetLookSensitivity(MouseSensitivity);
+                SaveInputAfter = FPlatformTime::Seconds() + .5; })]];
     Preferences->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
         [SAssignNew(MotionToggle, BreziUI::SGameCheckBox).Style(&QuietToggleStyle()).Padding(FMargin(14, 14))
             .AccessibleParams(AccessibleControl(LOCTEXT("MotionLabel", "Obmedziť pohyb kamery")))
@@ -1728,23 +2007,25 @@ TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
     InputControls.Append({SensitivitySlider, MotionToggle, SystemButton});
 
     TSharedRef<SHorizontalBox> Tabs = SNew(SHorizontalBox);
-    const TArray<FText> Names = {LOCTEXT("MenuRooms", "Miestnosti"), LOCTEXT("MenuAtmosphere", "Atmosféra"), LOCTEXT("MenuInputs", "Ovládanie")};
-    const TArray<BreziUI::Icon> Icons = {BreziUI::Icon::Rooms, BreziUI::Icon::Sun, BreziUI::Icon::Mouse};
+    const TArray<FText> Names = {LOCTEXT("MenuRooms", "Miestnosti"), LOCTEXT("MenuAtmosphere", "Atmosféra"), LOCTEXT("MenuInputs", "Ovládanie"), LOCTEXT("HomeMenu", "Môj dom")};
+    const TArray<BreziUI::Icon> Icons = {BreziUI::Icon::Rooms, BreziUI::Icon::Sun, BreziUI::Icon::Mouse, BreziUI::Icon::Home};
     MenuSectionControls.Empty();
     for (int32 Section = 0; Section < Names.Num(); ++Section)
     {
         TSharedPtr<BreziUI::SGameButton> Tab;
         Tabs->AddSlot().FillWidth(1).Padding(Section ? 6 : 0, 0, 0, 0)
-            [SAssignNew(Tab, BreziUI::SGameButton).ButtonStyle(&QuietButtonStyle()).ContentPadding(FMargin(8, 10))
+            [SAssignNew(Tab, BreziUI::SGameButton).ButtonStyle(&QuietButtonStyle()).ContentPadding(FMargin(2, 9))
                 .AccessibleParams(AccessibleControl(TAttribute<FText>::CreateLambda([this, Section, Names]
                 { return MenuSection == Section ? FText::Format(LOCTEXT("SelectedSection", "{0}, vybraná sekcia"), Names[Section]) : Names[Section]; })))
                 .OnClicked_Lambda([this, Section] { SetMenuSection(Section); return FReply::Handled(); })
                 [SNew(SVerticalBox)
                     + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
                     [SNew(SHorizontalBox)
-                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 8, 0)[BreziUI::Glyph(Icons[Section], 18, Quiet)]
+                        + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox)
+                            .Visibility_Lambda([this] { return GetViewDockWidth() < 610 ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+                            .Padding(FMargin(0, 0, 8, 0))[BreziUI::Glyph(Icons[Section], 18, Quiet)]]
                         + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-                        [SNew(STextBlock).Text(Names[Section]).Font(Font("Medium", 12)).ColorAndOpacity_Lambda([this, Section] { return MenuSection == Section ? Accent : Ink; })]]
+                        [SNew(STextBlock).Text(Names[Section]).Font(Font("Medium", 11)).ColorAndOpacity_Lambda([this, Section] { return MenuSection == Section ? Accent : Ink; })]]
                     + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 7, 0, 0)
                     [SNew(SBox).WidthOverride(24).HeightOverride(2)[SNew(SBorder).Padding(0)
                         .BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor_Lambda([this, Section] { return MenuSection == Section ? Accent : FLinearColor::Transparent; })]]]];
@@ -1764,7 +2045,10 @@ TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
                     + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Text(LOCTEXT("MenuBrand", "BŘEZÍ  /  HLAVNÝ NÁVRH C / B / B")).Font(Font("Bold", 9, 150)).ColorAndOpacity(Accent)]
                     + SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Text(LOCTEXT("PauseState", "POZASTAVENÉ")).Font(Font("Bold", 8, 100)).ColorAndOpacity(Quiet)]]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 10)
-                [SNew(STextBlock).Text_Lambda([this] { return TwinPawn() && TwinPawn()->IsFlightMode()
+                [SNew(STextBlock).Text_Lambda([this] { return MenuSection == 3 ? LOCTEXT("HomeTitle", "Môj dom")
+                    : MenuSection == 1 ? LOCTEXT("AtmosphereTitle", "Svetlo a obraz")
+                    : MenuSection == 2 ? LOCTEXT("ControlsTitle", "Pohyb a ovládanie")
+                    : TwinPawn() && TwinPawn()->IsFlightMode()
                     ? LOCTEXT("FlightPauseTitle", "Voľný prelet okolo domu") : LOCTEXT("PauseTitle", "Prechádzka domom"); }).Font(Font("Light", 22)).ColorAndOpacity(Ink)
                     .Visibility_Lambda([this] { return Interface.IsValid() && Interface->GetCachedGeometry().GetLocalSize().Y < 440 ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[Tabs]
@@ -1784,6 +2068,8 @@ TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
                         [SAssignNew(AtmosphereAXContainer, SBox).Visibility_Lambda([this] { return MenuSection == 1 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Settings]]
                         + SVerticalBox::Slot().AutoHeight()
                         [SAssignNew(InputAXContainer, SBox).Visibility_Lambda([this] { return MenuSection == 2 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Inputs]]
+                        + SVerticalBox::Slot().AutoHeight()
+                        [SAssignNew(HomeAXContainer, SBox).Visibility_Lambda([this] { return MenuSection == 3 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[BuildHomeDashboard()]]
                         + SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 0)[BuildFlightControl(true)]
                     ]]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 10)[Hairline()]
@@ -1917,13 +2203,14 @@ TSharedRef<SWidget> ABreziPlayerController::BuildVisibleControls()
     Dock->AddSlot()[SAssignNew(DestinationAnchor, SMenuAnchor).Placement(MenuPlacement_AboveAnchor)
         .Method(EPopupMethod::UseCurrentWindow).OnGetMenuContent_Lambda([this] { return BuildDestinationMenu(); })[DestinationButton.ToSharedRef()]];
     ToolbarControls.Add(DestinationButton);
+    Add(Icon::Home, TEXT(""), LOCTEXT("HUDHomeAX", "Môj dom · svetlá, tienenie, brány a scény"), [this] { SetMenuSection(3); PauseGameplay(); });
     Dock->AddSlot()[BuildFlightControl(false)];
     Add(Icon::Person, TEXT("V"), TAttribute<FText>::CreateLambda([this] { return TwinPawn() && TwinPawn()->IsThirdPersonCamera()
         ? LOCTEXT("HUDEyes", "Pohľad z očí · V") : LOCTEXT("HUDPerson", "Kamera za postavou · V"); }), [this] { TogglePersonCamera(); });
     Add(Icon::Recenter, TEXT("R"), LOCTEXT("HUDCenterAX", "Vystrediť kameru za postavou · R"), [this] { RecenterPersonCamera(); });
     Add(Icon::Minus, TEXT(""), LOCTEXT("HUDZoomOutAX", "Oddialiť kameru · koliesko alebo touchpad"), [this] { ZoomOut(); });
     Add(Icon::Plus, TEXT(""), LOCTEXT("HUDZoomInAX", "Priblížiť kameru · koliesko alebo touchpad"), [this] { ZoomIn(); });
-    Add(Icon::Sun, TEXT("N"), TAttribute<FText>::CreateLambda([this] { return bNight ? LOCTEXT("HUDDay", "Denné svetlo · N") : LOCTEXT("HUDNight", "Nočná atmosféra · N"); }), [this] { ToggleTimeOfDay(); });
+    Add(Icon::Sun, TEXT("N"), TAttribute<FText>::CreateLambda([this] { return Atmosphere && Atmosphere->IsNight() ? LOCTEXT("HUDDay", "Denné svetlo · N") : LOCTEXT("HUDNight", "Nočná atmosféra · N"); }), [this] { ToggleTimeOfDay(); });
     Add(Icon::Settings, TEXT(""), LOCTEXT("HUDSettingsAX", "Atmosféra a kvalita obrazu"), [this] { SetMenuSection(1); PauseGameplay(); });
     Add(Icon::Cursor, TEXT("TAB"), TAttribute<FText>::CreateLambda([this] { return bHudCursor ? LOCTEXT("HUDGameMouse", "Vrátiť herné ovládanie") : LOCTEXT("HUDCursor", "Uvoľniť kurzor · Tab"); }), [this] { ToggleHudCursor(); });
 
@@ -1989,12 +2276,57 @@ TSharedRef<SWidget> ABreziPlayerController::BuildVisibleControls()
         + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
         [SNew(SBorder).BorderImage_Lambda([this] { return &BreziUI::PanelBrush(bIncreaseContrast); }).Padding(7)[Dock]]
         + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 9, 0, 0)
-        [SNew(STextBlock).Text_Lambda([this] { return bHudCursor
-            ? LOCTEXT("HUDPointerHint", "VOĽNÝ KURZOR   ·   TAB VÝBER   ·   ENTER POTVRDIŤ")
-            : TwinPawn() && TwinPawn()->IsFlightMode()
-                ? LOCTEXT("HUDFlightHint", "PRELET   ·   WASD POHYB   ·   E / Q VÝŠKA   ·   SHIFT RÝCHLEJŠIE   ·   H PRECHÁDZKA")
-                : LOCTEXT("HUDGameHint", "WASD POHYB   ·   MYŠ ROZHĽAD   ·   SHIFT RÝCHLEJŠIE"); })
+        [SNew(STextBlock).Text(LOCTEXT("HUDPointerHint", "TAB  VÝBER   ·   ENTER  POTVRDIŤ   ·   HRA  NÁVRAT KU KAMERE"))
             .Font(Font("Medium", 8, 90)).ColorAndOpacity(Ink).ShadowOffset(FVector2D(0, 1)).ShadowColorAndOpacity(FLinearColor::Black)];
+}
+
+TSharedRef<SWidget> ABreziPlayerController::BuildTechnicalRoomPanel()
+{
+    const auto Choices = SNew(SHorizontalBox);
+    const auto AddChoice = [this, Choices](int32 Layout, const FText& Label, const FText& Description)
+    {
+        const auto Selected = [this, Layout] { return bHomeReady && Home->GetTechnicalLayout() == Layout; };
+        TSharedPtr<SCheckBox> Choice;
+        Choices->AddSlot().FillWidth(1).Padding(Layout == 0 ? FMargin(0, 0, 4, 0) : FMargin(4, 0, 0, 0))
+        [SAssignNew(Choice, BreziUI::SGameCheckBox).Style(&QuietToggleStyle()).HAlign(HAlign_Center).Padding(FMargin(8, 6))
+            .AccessibleParams(AccessibleControl(Description)).ToolTipText(Description)
+            .IsChecked_Lambda([Selected] { return Selected() ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
+            .OnCheckStateChanged_Lambda([this, Layout](ECheckBoxState) { ChooseTechnicalLayout(Layout); })
+            [SNew(SHorizontalBox)
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                [SNew(SBox).Padding(FMargin(0, 0, 6, 0))
+                    .Visibility_Lambda([Selected] { return Selected() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+                    [BreziUI::Glyph(BreziUI::Icon::Check, 16, Accent)]]
+                + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                [SNew(STextBlock).Text(Label).Font(Font("Medium", 11))
+                    .ColorAndOpacity_Lambda([Selected] { return FSlateColor(Selected() ? Accent : Ink); })]]];
+        TechnicalControls.Add(Choice);
+    };
+    AddChoice(0, LOCTEXT("TechnicalWall", "Pri stene"),
+        LOCTEXT("TechnicalWallAX", "Kotol pri stene s vonkajším komínom. Predvolené rozloženie."));
+    AddChoice(1, LOCTEXT("TechnicalOriginal", "Pôvodné"),
+        LOCTEXT("TechnicalOriginalAX", "Pôvodné rozloženie kotla a zásobníka."));
+
+    return SAssignNew(TechnicalPanel, SBox).WidthOverride(268)
+        .Visibility_Lambda([this]
+        {
+            if (!IsTechnicalRoomPanelVisible()) return EVisibility::Collapsed;
+            return bShowMouseCursor ? EVisibility::SelfHitTestInvisible : EVisibility::HitTestInvisible;
+        })
+        [SNew(SBorder).BorderImage_Lambda([this] { return &BreziUI::PanelBrush(bIncreaseContrast); }).Padding(12)
+            [SNew(SVerticalBox)
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+                [SNew(STextBlock).Text(LOCTEXT("TechnicalVariants", "Technická miestnosť · varianty"))
+                    .Font(Font("Medium", 12)).ColorAndOpacity(Ink)]
+                + SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 9)[Choices]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+                [SNew(SHorizontalBox)
+                    + SHorizontalBox::Slot().AutoWidth()[KeyHint(TEXT("K"), TEXT("Prepnúť"))]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(18, 0, 8, 0)
+                    [BreziUI::Keycap(FText::FromString(TEXT("TAB")))]
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+                    [SNew(STextBlock).Font(Font("Regular", 11)).ColorAndOpacity(Ink)
+                        .Text_Lambda([this] { return bHudCursor ? LOCTEXT("TechnicalNext", "Ďalej") : LOCTEXT("TechnicalCursor", "Kurzor"); })]]]];
 }
 
 void ABreziPlayerController::BuildInterface()
@@ -2004,6 +2336,8 @@ void ABreziPlayerController::BuildInterface()
         .PreferredSize_Lambda([this] { return FMath::Max(1.0f, GetViewDockWidth() - 64.0f); })
         .InnerSlotPadding(FVector2D(8, 8));
     UpdateViewButtons();
+    const auto HintVisible = [this] { return HintOpacity() > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; };
+    const auto HintTint = [this] { return FLinearColor(1, 1, 1, HintOpacity()); };
     Interface = SNew(SBreziInterface)
         .OnPreviewTab_Lambda([this](const FGeometry&, const FKeyEvent& Event) { return HandleInterfaceKey(Event); })
         .OnUnhandledKey_Lambda([this](const FGeometry&, const FKeyEvent& Event) { return HandleInterfaceKey(Event); })
@@ -2012,15 +2346,15 @@ void ABreziPlayerController::BuildInterface()
             [SAssignNew(GameplayAXContainer, SBox)
                 .Visibility_Lambda([this] { return bControlsOpen ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
                 [SNew(SOverlay)
-                    + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(24, 22)
-                    [SNew(SBorder).BorderImage(&BreziUI::PanelBrush()).Padding(FMargin(15, 11))
-                        [SNew(SVerticalBox)
-                            + SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(LOCTEXT("BrandHUD", "BŘEZÍ"))
-                                .Font(Font("Bold", 14, 220)).ColorAndOpacity(Ink)]
-                            + SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
-                            [SNew(STextBlock).Text(LOCTEXT("DesignHUD", "HLAVNÝ NÁVRH C / B / B")).Font(Font("Regular", 8, 70)).ColorAndOpacity(Quiet)]]]
-                    + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(24, 22)
-                    [SAssignNew(ControlsButton, BreziUI::SGameButton).ButtonStyle(&QuietButtonStyle()).ContentPadding(FMargin(13, 10))
+                    + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(18, 16)
+                    [BuildWeatherChip()]
+                    + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top)
+                        .Padding(TAttribute<FMargin>::CreateLambda([this]
+                        { return FMargin(18, bHudCursor || GetViewDockWidth() < 510 ? 70.f : 16.f, 18, 0); }))
+                    [BuildTechnicalRoomPanel()]
+                    + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(18, 16)
+                    [SAssignNew(ControlsButton, BreziUI::SGameButton).ButtonStyle(&QuietButtonStyle()).ContentPadding(FMargin(10, 7))
+                        .Visibility_Lambda([this] { return bHudCursor && !bWeatherPanelOpen ? EVisibility::Visible : EVisibility::Collapsed; })
                         .AccessibleParams(AccessibleControl(LOCTEXT("PauseMenuAX", "Otvoriť menu a pozastaviť pohyb. Escape.")))
                         .OnClicked_Lambda([this] { SetMenuSection(0); PauseGameplay(); return FReply::Handled(); })
                         [SNew(SHorizontalBox)
@@ -2030,8 +2364,21 @@ void ABreziPlayerController::BuildInterface()
                             + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[BreziUI::Keycap(FText::FromString(TEXT("ESC")))]]]
                     + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
                     [SNew(SBox).Visibility_Lambda([this] { return IsGameplayActive() && !bHudCursor && TwinPawn()->IsWalkingMode() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-                        [BreziUI::Glyph(BreziUI::Icon::Plus, 8, FLinearColor(1, 1, 1, 0.6f))]]
-                    + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(20, 100, 20, 0)
+                        [SNew(SOverlay)
+                            + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[BreziUI::Glyph(BreziUI::Icon::Plus, 9, FLinearColor(1, 1, 1, 0.7f))]
+                            + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+                            [SNew(SBox).Visibility_Lambda([this] { return InteractionPrompt().IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+                                [BreziUI::Glyph(BreziUI::Icon::Recenter, 24, Accent)]]]]
+                    + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+                        .Padding(TAttribute<FMargin>::CreateLambda([this]
+                        {
+                            if (!bHudCursor || !ToolbarAXContainer || !Interface) return FMargin(20, 100, 20, 0);
+                            // The dock can wrap on small Retina windows. Reserve its
+                            // measured height plus a full prompt line above the dock.
+                            const float Dock = ToolbarAXContainer->GetDesiredSize().Y;
+                            const float Height = Interface->GetCachedGeometry().GetLocalSize().Y;
+                            return FMargin(16, 0, 16, FMath::Max(0.f, 2.f * Dock + 124.f - Height));
+                        }))
                     [SAssignNew(InteractionAXContainer, SBox).MaxDesiredWidth(420)
                         .Visibility_Lambda([this] { return InteractionPrompt().IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
                         [SAssignNew(InteractionButton, BreziUI::SGameButton).ButtonStyle(&QuietButtonStyle()).ContentPadding(FMargin(12, 10))
@@ -2041,10 +2388,38 @@ void ABreziPlayerController::BuildInterface()
                             [SNew(SHorizontalBox)
                                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 10, 0)[BreziUI::Keycap(FText::FromString(TEXT("E")), true)]
                                 + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
-                                [SNew(STextBlock).Text_Lambda([this] { FString Prompt = InteractionPrompt().ToString(); Prompt.RemoveFromStart(TEXT("E · ")); return FText::FromString(Prompt); })
-                                    .Font(Font("Medium", 12)).AutoWrapText(true).ColorAndOpacity(Ink)]]]]
-                    + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(24, 18)
-                    [BuildVisibleControls()]
+                                [SNew(SVerticalBox)
+                                    + SVerticalBox::Slot().AutoHeight()
+                                    [SNew(STextBlock).Text_Lambda([this] { FString Prompt = InteractionPrompt().ToString(); Prompt.RemoveFromStart(TEXT("E · ")); return FText::FromString(Prompt); })
+                                        .Font(Font("Medium", 11)).AutoWrapText(true).ColorAndOpacity(Ink)]
+                                    + SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
+                                    [SNew(STextBlock).Visibility_Lambda([this] { return SecondaryPrompt().IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+                                        .Text_Lambda([this] { return FText::Format(LOCTEXT("HoldHint", "Podržať E · {0}"), SecondaryPrompt()); })
+                                        .Font(Font("Regular", 10)).AutoWrapText(true).ColorAndOpacity(Accent)]]]]]
+                    + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)
+                        .Padding(TAttribute<FMargin>::CreateLambda([this]
+                        {
+                            if (!IsTechnicalRoomPanelVisible() || !TechnicalPanel) return FMargin(20, 70, 20, 0);
+                            const auto Size = TechnicalPanel->GetDesiredSize();
+                            return GetViewDockWidth() < 620 ? FMargin(20, 80 + Size.Y, 20, 0) : FMargin(20, 70, 30 + Size.X, 0);
+                        }))
+                    [SNew(SBorder).BorderImage(&BreziUI::InsetBrush()).Padding(FMargin(12, 7))
+                        .Visibility_Lambda([this] { return !bWeatherPanelOpen && bHomeReady && !Home->GetFeedback().IsEmpty() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+                        [SNew(STextBlock).Text_Lambda([this] { return bHomeReady ? Home->GetFeedback() : FText::GetEmpty(); })
+                            .Font(Font("Medium", 11)).AutoWrapText(true).ColorAndOpacity(Ink)]]
+                    + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(16, 14)
+                    [SNew(SBorder).BorderImage(&BreziUI::PanelBrush()).Padding(FMargin(14, 9))
+                        .Visibility_Lambda([this, HintVisible] { return bHudCursor ? EVisibility::Collapsed : HintVisible(); })
+                        .BorderBackgroundColor_Lambda(HintTint).ColorAndOpacity_Lambda(HintTint)
+                        [SNew(STextBlock).Text_Lambda([this] { return TwinPawn() && TwinPawn()->IsFlightMode()
+                            ? LOCTEXT("FlightHints", "WASD  Pohyb    ·    E / Q  Výška    ·    H  Prechádzka    ·    T  Počasie    ·    ESC  Menu")
+                            : LOCTEXT("TourHints", "WASD  Pohyb    ·    E  Použiť    ·    TAB  Kurzor    ·    T  Počasie    ·    ESC  Menu"); })
+                            .Font(Font("Medium", 10)).AutoWrapText(true).ColorAndOpacity(Ink)]]
+                    + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(16, 14)
+                    [SAssignNew(ToolbarAXContainer, SBox).Visibility_Lambda([this] { return bHudCursor && !bWeatherPanelOpen ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+                        [BuildVisibleControls()]]
+                    + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(16)
+                    [BuildWeatherPanel()]
                 ]]
             + SOverlay::Slot()
             [SNew(SBorder).Padding(0).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
@@ -2053,6 +2428,7 @@ void ABreziPlayerController::BuildInterface()
             + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(24)
             [BuildControlsMenu()]
         ];
+    ToolbarControls.Add(WeatherChip);
     ToolbarControls.Add(InteractionButton);
     ToolbarControls.Add(ControlsButton);
     UpdateAccessibleSubtrees();

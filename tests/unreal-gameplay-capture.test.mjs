@@ -29,7 +29,7 @@ test('gameplay UI uses its actual startup without a second walk audit or scene-o
 });
 
 test('each requested menu section preserves paused gameplay and the fixed 4K UI capture', () => {
-  for (const section of ['rooms', 'atmosphere', 'controls']) {
+  for (const section of ['rooms', 'atmosphere', 'controls', 'home']) {
     const args = modelQaArguments('interior', false, '/tmp/fresh', 'pause', false, false, null, section);
     assert.deepEqual(args.filter(arg => arg.startsWith('-BreziMenuSection=')), [`-BreziMenuSection=${section}`]);
     assert(args.includes('-BreziGameplayUI=pause') && args.includes('-BreziCaptureUI'));

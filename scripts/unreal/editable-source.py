@@ -56,7 +56,20 @@ def expected_files(release, project, receipt):
     files = {DESCRIPTOR: digest(project / DESCRIPTOR)}
     source = read_json(clone)
     require(read_json(project / DESCRIPTOR) == source['destinationDescriptor'], 'Project descriptor differs from cloned source')
-    for folder, hashes in {**source['sourceHashes'], 'Content': read_json(authoring)['contentHashes']}.items():
+    inventories = {**source['sourceHashes'], 'Content': read_json(authoring)['contentHashes']}
+    if not receipt['unchangedRuntimeSources']:
+        change = receipt['runtimeSourceDelta']
+        staged = release / 'dom2-runtime.json'
+        proof = release / 'dom2-build.json'
+        require(digest(staged) == change['sha256'] and digest(proof) == change['nativeBuildReceiptSha256'],
+                'Runtime source or build evidence differs from the packaged release')
+        delta, build = read_json(staged), read_json(proof)
+        require(delta['status'] == 'dom2-runtime-staged' and build['status'] == 'dom2-shipping-built'
+                and delta['cloneReceiptSha256'] == digest(clone)
+                and build['sourceSha256'] == digest(staged)
+                and build['compiledGame'] == receipt['nativeGame'], 'Unverified Shipping runtime')
+        inventories.update(Source=delta['sourceHashes'], Config=delta['expectedConfigHashes'])
+    for folder, hashes in inventories.items():
         for name, value in hashes.items():
             rel = folder + '/' + name
             if include(rel):
@@ -73,8 +86,9 @@ def pack(release, archive):
     receipt_path = release / 'visual-package.json'
     receipt = read_json(receipt_path)
     require(receipt['activeDesign'] == 'C/B/B' and receipt['status'] == 'visual-upgrade-standalone-package-validated'
-            and receipt['unchangedRuntimeSources'] and receipt['nativeGameReusedWithoutCompilation'],
-            'A validated visual revision with unchanged native sources is required')
+            and receipt['unchangedRuntimeSources'] == receipt['nativeGameReusedWithoutCompilation']
+            and (receipt['unchangedRuntimeSources'] or receipt.get('runtimeSourceDelta')),
+            'A validated visual revision with verified native sources is required')
     project = release / 'Project/BreziTwin'
     files = expected_files(release, project, receipt)
     meta = {'schemaVersion': 1, 'activeDesign': receipt['activeDesign'], 'packageReceiptSha256': digest(receipt_path),

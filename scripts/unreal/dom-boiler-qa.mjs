@@ -1,0 +1,192 @@
+// Exercise the two room layouts in a packaged, isolated UE process. Game input
+// goes through Unreal bindings. No native keyboard, pointer or timing claims.
+import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
+import {verifyHomeBindings,verifyHomeFiles} from './dom-home-qa.mjs';
+import {resolveAppLaunch} from './app-launch.mjs';
+import {homedir} from 'node:os';
+import {resolve} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {cp,mkdir,readFile,readdir,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {prepareWalkthrough} from './walkthrough-qa.mjs';
+const conf=configuration();
+assert(process.env.DOM_VISUAL_OUTPUT, 'Select the isolated technical room build with DOM_VISUAL_OUTPUT');
+const installed=process.argv[2]==='--installed';
+const modes=process.argv.slice(installed?3:2);
+const target=await checkPackage(conf,{installed});
+const launch=await resolveAppLaunch(target.appPath);
+assert.equal(launch.executableSha256,target.bundle.launch.executableSha256);
+const expectedApp=installed?'/Applications/Dom.app':resolve(conf.output,'package/Mac/BreziTwin.app');
+assert.equal(target.appPath,expectedApp);
+assert.equal(launch.executable,resolve(expectedApp,'Contents/MacOS/BreziTwin'));
+const read=async f=>JSON.parse(await readFile(f));
+const bindings=verifyHomeBindings(await read(resolve(conf.output,'dom2-reloaded-witness.json')),await read(resolve(conf.project,'Content/Data/dom-fittings.json')));
+console.log(bindings);
+const stamp='HomeQA-Boiler-'+randomUUID();
+const evidence=resolve(conf.output,'qa',stamp);
+const base=resolve(homedir(),'Library/Containers/local.brezi.twin/Data/Library/Application Support/BreziTwin/QA',stamp);
+const verify=async (id,extra,view,layout)=>{
+  const path=resolve(evidence,id), sandbox=resolve(base,id);
+  extra.push('-BreziTechnicalQA');
+  await mkdir(path,{recursive:true});
+  await mkdir(sandbox,{recursive:true});
+  let fixture;
+  const walk = id === 'walk';
+  if (walk || id==='controls') {
+    // Keep the 50 ms upper bound per door animation update and the avatar's
+    // clock aligned on a busy GPU. Only this test process reads this file.
+    const config=resolve(sandbox,'Saved/Config/Mac');
+    await mkdir(config,{recursive:true});
+    await writeFile(resolve(config,'Engine.ini'),'[/Script/Engine.Engine]\nbUseFixedFrameRate=True\nFixedFrameRate=30.0\n[/Script/Engine.GameEngine]\nMaxDeltaTime=0.05\n');
+    extra.push('-nosound','-sm5','-UseFixedTimeStep','-FPS=30');
+  }
+  if(walk){
+    const planned=await prepareWalkthrough(conf.output,true);
+    fixture=planned.fixture;
+    const steps=fixture.steps.slice(0,14);
+    assert.deepEqual(steps.filter(s=>s.kind==='door').map(s=>s.doorId),['DOOR-103-107','EAST-03']);
+    assert.equal(steps.at(-1).portalId,'DOOR-103-107');
+    fixture.steps=steps;
+    fixture.requiredRegions=fixture.requiredRegions.filter(r=>steps.some(s=>s.regionId===r.id));
+    fixture.portals=fixture.portals.filter(p=>steps.some(s=>s.doorId===p.id));
+    fixture.counts={rooms:2,exteriorApproaches:1,doors:2,steps:steps.length};
+    fixture.scope='Isolated continuous live crossing and return from the kitchen through 1.07 and EAST-03';
+    await writeFile(resolve(path,'fixture.json'),JSON.stringify(fixture,null,2));
+    await writeFile(resolve(sandbox,'fixture.json'),JSON.stringify(fixture,null,2));
+    extra.push('-BreziWalkthrough='+resolve(sandbox,'fixture.json'),'-BreziTraversalExit','-BreziWalkthroughScreenshots');
+  }
+  const args=['-windowed',walk?'-ResX=1280':'-ResX=1920',walk?'-ResY=720':'-ResY=1080','-nosplash','-unattended','-RenderOffScreen','-UserDir='+sandbox+'/', '-abslog='+sandbox+'/runtime.log',...extra];
+  const proc=promisify(execFile)(launch.executable,args,{maxBuffer:64*1024*1024,timeout:480000});
+  const pid=proc.child.pid;
+  console.log({id,path,pid});
+  const result=await proc.catch(e=>e);
+  const {stdout,stderr}=result;
+  await writeFile(resolve(path,'native.log'),stdout+'\n'+stderr);
+  await cp(resolve(sandbox,'Saved'),resolve(path,'Saved'),{recursive:true,errorOnExist:true,force:false});
+  const info={pid,scope:'Isolated functional and visual checks only. No timing measurements.',app:target.appPath,executableSha256:launch.executableSha256,sourceMapSha256:target.sourceMapSha256,args,bindings};
+  if(walk){
+    const dir=resolve(path,'Saved/Diagnostics');
+    const reports=(await readdir(dir)).filter(n=>n.startsWith('walkthrough-')&&n.endsWith('.json'));
+    assert.equal(reports.length,1);
+    const run=await read(resolve(dir,reports[0]));
+    console.log(run.status,run.error,run.completedSteps,run.visitedRegions,run.openedDoors,run.inputOpenCount,run.inputCloseCount);
+    assert.equal(run.status,'passed-continuous-walkthrough');
+    assert.equal(run.processId,pid);
+    assert.equal(run.completedSteps,fixture.steps.length);
+    assert.equal(run.initialPlacements,1);
+    assert.equal(run.inputOpenCount,4);
+    assert.equal(run.inputCloseCount,2);
+    assert(run.walking.worldContractValidated && run.walking.successfulEntries===1);
+    assert.deepEqual(run.walking.worldContractErrors,[]);
+    assert(run.path.length>200 && run.path.every(s=>s.grounded && fixture.allowedSupportObjectIds.includes(s.supportObjectId) && !s.unexpectedOverlap && s.eyeErrorCm<.501));
+    assert.deepEqual([...run.visitedRegions].sort(),fixture.requiredRegions.map(v=>v.id).sort());
+    assert.deepEqual([...run.openedDoors].sort(),fixture.portals.map(v=>v.id).sort());
+    assert.deepEqual(run.screenshots.map(v=>v.regionId).sort(),[...run.visitedRegions].sort());
+    assert.equal(run.screenshotPending,false);
+    assert.equal(run.sceneSha256,fixture.sceneSha256);
+    assert.equal(run.doors.ready,true);
+    assert.deepEqual(run.doors.doors.map(d=>d.id).sort(),fixture.interactiveDoorInventory.map(d=>d.id).sort());
+    assert.equal(run.doors.doors.filter(d=>d.architectural).length,16);
+    assert.equal(run.automatedInputMode,'background-engine-bindings-without-os-capture');
+    assert(run.automationStarted && !run.foregroundCaptureVerified);
+    assert.equal(run.walking.cameraMode,'walking');
+    assert.equal(run.walking.expectedEyeHeightCm,187);
+    for (const [step,item] of fixture.steps.entries()) {
+      if (item.kind !== 'move') continue;
+      const last=run.path.findLast(s=>s.step===step).capsuleCenterCm;
+      assert(Math.hypot(last[0]-item.targetCm[0],last[1]-item.targetCm[1])<5.6);
+    }
+    for(const door of ['DOOR-103-107','EAST-03']){
+      for(const kind of ['closed-door-sweep','closed-door-blocked-input','E-first-open-state','E-closed-source-sweep','E-open-passage-clear'])
+        assert(run.events.some(e=>e.kind===kind && e.doorId===door),door+' '+kind);
+    }
+    const last=run.path.at(-1).capsuleCenterCm,goal=fixture.steps.at(-1).targetCm;
+    assert(Math.hypot(last[0]-goal[0],last[1]-goal[1])<5.6);
+    info.walk={status:run.status,steps:run.completedSteps,samples:run.path.length,distanceCm:run.distanceCm,open:run.inputOpenCount,close:run.inputCloseCount};
+    info.walk.maxDelta=Math.max(...run.path.map(v=>v.deltaSeconds));
+    info.walk.minDelta=Math.min(...run.path.map(v=>v.deltaSeconds));
+    // The visit sends the K press at step 6. The outside view should retain
+    // the chosen layout until the avatar comes back through the east door.
+    const atDoor=run.path.filter(s=>s.step===8);
+    assert(atDoor.some(s=>s.capsuleCenterCm[0]>1231),'Avatar must reach the side door reveal');
+    assert(atDoor.every(s=>s.technicalPanelVisible && s.technicalLayout===1),
+      'Approaching a closed side door must preserve the current layout');
+    const expected=[[0,false,0],[5,true,0],[7,true,1],[8,true,1],[10,false,1],[11,true,0],[13,false,0]];
+    info.walk.layouts=expected.map(([step,visible,layout])=>{
+      const sample=run.path.findLast(s=>s.step===step);
+      assert.equal(sample.technicalPanelVisible,visible,'panel on step '+step);
+      assert.equal(sample.technicalLayout,layout,'layout on step '+step);
+      return {step,visible,layout};
+    });
+    console.log(info.walk);
+  }else if(id!=='controls'){
+    const dir=resolve(path,'Saved/Diagnostics');
+    const reports=(await readdir(dir)).filter(n=>n.endsWith('.json'));
+    assert.equal(reports.length,1);
+    const r=await read(resolve(dir,reports[0]));
+    assert.equal(r.processId,pid);
+    assert.equal(r.rhi,'Metal');
+    assert.equal(r.buildConfiguration,'Shipping');
+    assert.equal(r.activeView,view);
+    const ui=r.gameplayUI;
+    info.ui=ui;
+    const inside=['boiler','boiler-cabinet','room-1-07'].includes(view);
+    assert.equal(ui.technicalLayoutCount,2);
+    assert.equal(ui.technicalInRoom,inside);
+    assert.equal(ui.technicalPanelVisible,inside);
+    assert.equal(ui.technicalLayout,layout);
+    assert.equal(r.status,'capture-complete');
+    assert(r.walking.worldContractValidated && r.screenshotSaved);
+    assert.deepEqual(r.walking.worldContractErrors,[]);
+    console.log(r.screenshotPixels,{inside,view,layout});
+    if (extra.includes('-BreziCaptureUI')) assert(r.screenshotPixels.every(n=>n>0));
+    else assert.deepEqual(r.screenshotPixels,[1920,1080]);
+    info.capture=r.screenshotPath;
+    info.imageSha256=await hashFile(r.screenshotPath);
+  } else {
+    const file=resolve(path,'Saved/HomeQA.json');
+    info.home=await verifyHomeFiles(file);
+    const report=await read(file);
+    info.technicalChecks=report.technicalChecks;
+    assert.deepEqual(info.technicalChecks.map(c=>c.layout),[0,1,0,0,1,0]);
+    assert(info.technicalChecks.every(c=>c.passed && c.walkingWorldValid && c.matchingSlats===18 && c.staleLeds===0));
+    info.boiler=report.stages.map(s=>[s.stage,s.items.find(i=>i.id==='BOILER')]);
+    assert(report.exercised.includes('BOILER'));
+    const levels=info.boiler.map(([,row])=>row.level);
+    assert.notEqual(levels[0],levels[3]);
+    assert.equal(levels[4],levels[3]);
+    const cabinet=report.stages.map(s=>s.items.find(i=>i.id==='TECH-STORE'));
+    assert.deepEqual(cabinet[0].pointCm,[1203,48,87]);
+    assert.deepEqual(info.boiler[0][1].pointCm,[1205,197,137]);
+    assert.equal(cabinet[1].progress,1);
+    assert.equal(cabinet[3].progress,0);
+    assert(report.exercised.includes('TECH-STORE'));
+    info.cabinet=cabinet;
+    console.log(cabinet.map(s=>[s.pointCm,s.progress,s.blocked]));
+  }
+  if (result instanceof Error) throw result;
+  await writeFile(resolve(path,'test.json'),JSON.stringify(info,null,2)+'\n');
+  console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
+};
+const options={
+  new:['boiler',0,true],old:['boiler',1,true],
+  entry:['room-1-07',0,true],originalEntry:['room-1-07',1,true],
+  cabinet:['boiler-cabinet',0],shelf:['boiler-cabinet',1],
+  facade:['boiler-facade',0],originalFacade:['boiler-facade',1],
+  stack:['boiler-stack',0],originalStack:['boiler-stack',1],
+};
+for(const id of modes.length?modes:['new','old','walk','controls','cabinet','shelf','facade','originalFacade']){
+  if(id==='walk') await verify('walk',['-BreziRenderProfile=performance','-BreziOutput=retina']);
+  else if(id==='controls') await verify('controls',['-BreziGameplay','-BreziRenderProfile=performance','-BreziHomeQA']);
+  else {
+    assert(Object.hasOwn(options,id),'Unknown view: '+id);
+    const [view,layout,ui]=options[id];
+    await verify(id,[ui?'-BreziOutput=4k':'-BreziOutput=retina','-BreziView='+view,'-BreziRenderProfile=balanced',
+      ui?'-BreziCaptureUI':'-BreziCaptureScene','-BreziExitAfterCapture','-BreziWalkAudit',
+      '-BreziWarmupFrames=240','-BreziBenchmarkFrames=240',...layout?['-BreziTechnicalLayout=1']:[]],view,layout);
+  }
+}
+await checkPackage(conf,{installed});
+console.log('Verified',evidence);

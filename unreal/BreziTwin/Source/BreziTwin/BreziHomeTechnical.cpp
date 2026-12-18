@@ -1,0 +1,186 @@
+#include "BreziHome.h"
+#include "BreziDoubleGlassActor.h"
+#include "BreziHomeEffects.h"
+#include "BreziPawn.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+
+// The imported meshes were authored in the original world's coordinates. The
+// identity transform is therefore the exact original pose, including the box
+// used for the shelf in that layout and for the chimney in the wall layout.
+struct FBreziTechnicalLayouts
+{
+    struct FPart
+    {
+        TWeakObjectPtr<UStaticMeshComponent> Mesh;
+        FTransform Wall;
+    };
+    struct FProxy
+    {
+        TWeakObjectPtr<UStaticMeshComponent> Mesh;
+        FBox Wall, Original;
+    };
+    TArray<FPart> Parts;
+    TArray<FProxy> Proxies;
+    TArray<TWeakObjectPtr<AActor>> WallOnly, OriginalOnly;
+    FVector WallControl, WallEmitter, WallCabinet, WallCabinetOrigin;
+    int32 Current = 0;
+};
+
+void UBreziHome::BindTechnicalLayouts(const FBindings& Bindings)
+{
+    using FMeshes = TArray<UStaticMeshComponent*>;
+    FMeshes Units, Cabinets, Proxies, Old, Wall;
+    Bindings.MultiFind(TEXT("BreziTechMove=Unit"), Units);
+    Bindings.MultiFind(TEXT("BreziTechMove=Cabinet"), Cabinets);
+    Bindings.MultiFind(TEXT("BreziTechMove=Proxy"), Proxies);
+    Bindings.MultiFind(TEXT("BreziTechMove=Old"), Old);
+    Bindings.MultiFind(TEXT("BreziTechMove=Wall"), Wall);
+    if (Units.IsEmpty() && Cabinets.IsEmpty() && Proxies.IsEmpty() && Old.IsEmpty() && Wall.IsEmpty()) return;
+    const auto* Boiler = Index.Find(TEXT("BOILER"));
+    const auto* Store = Index.Find(TEXT("TECH-STORE"));
+    if (!Boiler || !Store || Units.Num()!=50 || Cabinets.Num()!=42 || Proxies.Num()!=5 ||
+        Old.Num()!=26 || Wall.Num()!=9 || State[*Store].Parts.Num()!=18)
+    {
+        Problems.Add(TEXT("Incomplete technical room layouts"));
+        return;
+    }
+
+    auto Layouts = MakeShared<FBreziTechnicalLayouts>();
+    const auto& Cabinet = State[*Store];
+    Layouts->WallControl = State[*Boiler].Point;
+    Layouts->WallEmitter = State[*Boiler].EffectPoint;
+    Layouts->WallCabinet = Cabinet.Point;
+    Layouts->WallCabinetOrigin = Cabinet.Parts[0].Rest.GetLocation();
+    for (const auto& Slat : Cabinet.Parts)
+    {
+        if (Slat.bBlocks || Cabinets.RemoveSingle(Slat.Mesh.Get()) != 1 ||
+            !Slat.Rest.GetLocation().Equals(Layouts->WallCabinetOrigin,.01))
+        {
+            Problems.Add(TEXT("Unbound technical cabinet shutter"));
+            return;
+        }
+    }
+    for (auto* Mesh : Old) Layouts->OriginalOnly.Add(Mesh->GetOwner());
+    for (auto* Mesh : Wall) Layouts->WallOnly.Add(Mesh->GetOwner());
+    for (auto* Mesh : Proxies)
+    {
+        if (!Mesh->IsQueryCollisionEnabled() || !Mesh->ComponentHasTag(TEXT("BreziHiddenCollision")))
+        {
+            Problems.Add(TEXT("Missing technical room collision"));
+            return;
+        }
+        Layouts->Proxies.Add({Mesh, Mesh->CalcBounds(Mesh->GetComponentTransform()).GetBox(),
+                                   Mesh->CalcBounds(FTransform::Identity).GetBox()});
+    }
+    Units.Append(Cabinets);
+    Units.Append(Proxies);
+    for (auto* Mesh : Units) Layouts->Parts.Add({Mesh, Mesh->GetComponentTransform()});
+    Technical = MoveTemp(Layouts);
+}
+
+int32 UBreziHome::GetTechnicalLayout() const
+{
+    return Technical ? Technical->Current : 0;
+}
+
+// Keep checking actual collision against an independently captured pose. Every
+// other collider still uses the original exported walking contract.
+bool UBreziHome::GetTechnicalBounds(const UPrimitiveComponent* Component, FBox& Expected) const
+{
+    if (GetTechnicalLayout()!=1) return false;
+    for (const auto& Proxy : Technical->Proxies)
+        if (Proxy.Mesh.Get()==Component)
+        {
+            Expected = Proxy.Original;
+            return true;
+        }
+    return false;
+}
+
+bool UBreziHome::SetTechnicalLayout(int32 Layout)
+{
+    if (!Technical || !Scene.IsValid() || Layout<0 || Layout>=GetTechnicalLayoutCount()) return false;
+    auto& T = *Technical;
+    if (Layout==T.Current) return true;
+    const bool bOld = Layout==1;
+    const FString BlockedMessage = TEXT("Ustúpte ku dverám, aby sa dalo zmeniť rozloženie.");
+    const int32 Store = Index.FindChecked(TEXT("TECH-STORE"));
+    auto& Cabinet = State[Store];
+    auto& Boiler = State[Index.FindChecked(TEXT("BOILER"))];
+    const auto Missing = [](const auto& Actor) { return !Actor.IsValid(); };
+    if (T.WallOnly.ContainsByPredicate(Missing) || T.OriginalOnly.ContainsByPredicate(Missing) ||
+        T.Parts.ContainsByPredicate([](const auto& P){return !P.Mesh.IsValid();}) ||
+        Cabinet.Parts.ContainsByPredicate([](const auto& P){return !P.Mesh.IsValid();})) return false;
+
+    const auto* Controller = Scene->GetFirstPlayerController();
+    const auto* Character = Controller ? Cast<ABreziPawn>(Controller->GetPawn()) : nullptr;
+    if (Character && Character->IsWalkingMode())
+    {
+        const auto* Capsule = Character->GetCapsuleComponent();
+        const FVector Center = Capsule->GetComponentLocation();
+        const double Radius = Capsule->GetScaledCapsuleRadius() + 1.;
+        const double Axis = FMath::Max(0.,Capsule->GetScaledCapsuleHalfHeight()-Radius);
+        for (const auto& Proxy : T.Proxies)
+        {
+            const FBox Target = (bOld ? Proxy.Original : Proxy.Wall).ExpandBy(FVector(0,0,Axis));
+            if (Target.ComputeSquaredDistanceToPoint(Center) < Radius*Radius)
+            {
+                Note(BlockedMessage);
+                return false;
+            }
+        }
+    }
+    // Always use absolute transforms, so successive switches cannot accumulate
+    // rounding error. Move the shutter via its normal animation at current travel.
+    const auto Move = [&](bool bToOriginal)
+    {
+        for (const auto& Part : T.Parts)
+        {
+            auto* Mesh = Part.Mesh.Get();
+            if (Mesh->Mobility!=EComponentMobility::Movable) Mesh->SetMobility(EComponentMobility::Movable);
+            Mesh->SetWorldTransform(bToOriginal ? FTransform::Identity : Part.Wall,
+                                    false,nullptr,ETeleportType::TeleportPhysics);
+        }
+    };
+    Move(bOld);
+    for (const auto& Proxy : T.Proxies)
+    {
+        const FBox& Target = bOld ? Proxy.Original : Proxy.Wall;
+        const auto* Mesh = Proxy.Mesh.Get();
+        const FBox Actual = Mesh->CalcBounds(Mesh->GetComponentTransform()).GetBox();
+        if (!Actual.Min.Equals(Target.Min,.02) || !Actual.Max.Equals(Target.Max,.02) ||
+            !Mesh->IsQueryCollisionEnabled() || Mesh->GetCollisionResponseToChannel(ECC_Pawn)!=ECR_Block)
+        {
+            Move(!bOld);
+            Note(TEXT("Nepodarilo sa zmeniť rozloženie technickej miestnosti."));
+            return false;
+        }
+    }
+
+    for (const auto& Actor : T.WallOnly) Actor->SetActorHiddenInGame(bOld);
+    for (const auto& Actor : T.OriginalOnly) Actor->SetActorHiddenInGame(!bOld);
+    T.Current = Layout;
+    if (Feedback.ToString() == BlockedMessage)
+    {
+        Feedback = FText::GetEmpty();
+        FeedbackSeconds = 0.f;
+    }
+    Selected = INDEX_NONE;
+    const FVector Offset = bOld ? -T.WallCabinetOrigin : T.WallCabinetOrigin;
+    Cabinet.Point = Cabinet.EffectPoint = bOld ? T.WallCabinet - T.WallCabinetOrigin : T.WallCabinet;
+    for (auto& Part : Cabinet.Parts)
+    {
+        Part.Rest.SetLocation(bOld ? FVector::ZeroVector : T.WallCabinetOrigin);
+        Part.Pivot += Offset;
+    }
+    ApplyMotion(Store,0.f);
+    Boiler.Point = bOld ? FVector(1075,200,137) : T.WallControl;
+    Boiler.EffectPoint = bOld ? FVector(1075.2,200.5,137) : T.WallEmitter;
+    if (Effects && Boiler.Level>0.f)
+        Effects->Apply(TEXT("BOILER"),TEXT("boiler"),Boiler.EffectPoint,Boiler.Level,true);
+    ABreziDoubleGlassActor::InvalidateScene(Scene.Get());
+    return true;
+}

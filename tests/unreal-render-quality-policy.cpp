@@ -13,36 +13,46 @@ void Check(bool Value, const char* Message)
 int main()
 {
     static_assert(NativeProfileSchemaVersion == 1);
-    static_assert(RecipeRevision == 8);
+    static_assert(RecipeRevision == 9);
     static_assert(static_cast<int>(Profile::Native) == 0 && static_cast<int>(Profile::Balanced) == 1
         && static_cast<int>(Profile::Performance) == 2 && static_cast<int>(Profile::Cinematic) == 3
         && static_cast<int>(Profile::RealtimeFull) == 4 && static_cast<int>(Profile::Automatic) == 5);
     constexpr unsigned User = 0x09000000, Project = 0x04000000, Console = 0x10000000;
     Check(Values(Profile::Native).ScreenPercentage == 100 && Values(Profile::Native).HistoryPercentage == 100, "native pair avoids doubled history");
     Check(Values(Profile::Balanced).ScreenPercentage == 67 && Values(Profile::Balanced).HistoryPercentage == 100, "balanced pair");
-    Check(Values(Profile::Performance).ScreenPercentage == 50 && Values(Profile::Performance).HistoryPercentage == 100, "performance pair");
+    Check(Values(Profile::Performance).ScreenPercentage == 60 && Values(Profile::Performance).HistoryPercentage == 100, "performance pair");
     Check(Values(Profile::Cinematic).ScreenPercentage == 100 && Values(Profile::Cinematic).HistoryPercentage == 200, "cinematic retains native sampling and doubled temporal history");
     for (Profile P : {Profile::Native, Profile::Balanced, Profile::Performance, Profile::Cinematic, Profile::RealtimeFull, Profile::Automatic})
     {
         auto Pair = Values(P);
+        const auto Budgeted = Passes(P);
+        if (P == Profile::Performance)
+        {
+            Check(Budgeted.HistoryUpdate == 1 && Budgeted.RejectionAA == 1 && Budgeted.ReprojectionField == 0
+                && Budgeted.Resurrection == 0 && Budgeted.DirectionalRays == 2,
+                "Plynulosť retains temporal accumulation, rejection AA and directional shadow rays");
+        }
+        else Check(Budgeted.HistoryUpdate == 3 && Budgeted.RejectionAA == 2 && Budgeted.ReprojectionField == 1
+            && Budgeted.Resurrection == 1 && Budgeted.DirectionalRays == 8,
+            "Leaving Plynulosť restores original TSR and directional sampling");
         Check(Match(Pair.ScreenPercentage, Pair.HistoryPercentage) == (P == Profile::RealtimeFull || P == Profile::Automatic ? Profile::Unknown : P),
             "legacy percentage classification preserves existing profiles; Full selection needs the whole recipe");
         Check(Match(Pair.ScreenPercentage + .01, Pair.HistoryPercentage) == Profile::Unknown, "partial percentage is not selected");
         Check(Pair.GlobalIllumination >= 2 && Pair.Reflections >= 2, "interactive profiles retain Lumen");
-        Check(MaxReflectionRoughnessClamp(P) == (P == Profile::Performance ? .22f : 1.f),
-            "only Performance narrows rough reflection rays while preserving glossy reflections");
+        Check(MaxReflectionRoughnessClamp(P) == ((P == Profile::Performance || P == Profile::Automatic) ? .22f : 1.f),
+            "software Lumen adaptive recipes narrow rough reflection rays while preserving glossy reflections");
         const bool Cinematic = P == Profile::Cinematic;
         const int Budget = Cinematic ? 2 : 1;
         Check(Cinematic ? Pair.FinalGather == 4 : Pair.FinalGather <= 1, "only cinematic raises the final gather budget");
         Check(Pair.RadianceProbeBudget == (Cinematic ? 400 : Pair.GlobalIllumination == 3 ? 150 : 100),
             "each profile selects its radiance update budget on entry");
         Check(Pair.ReflectionQuality <= Budget && Pair.SceneLighting <= Budget, "profile bounds expensive imported volume quality");
-        Check(Pair.ReflectionDownsample == ((Cinematic || P == Profile::RealtimeFull || P == Profile::Automatic) ? 1 : 2), "full-resolution Lumen reflections are reserved for cinematic");
+        Check(Pair.ReflectionDownsample == ((Cinematic || P == Profile::RealtimeFull) ? 1 : 2), "full-resolution Lumen reflections start in the two presentation recipes");
         Check(Pair.LocalShadowLodBias == 1, "local virtual shadow pages use the halved-resolution budget");
         // The 1080p frames that validated the percentage recipe stay uncapped.
-        Check(Pair.RenderLines >= Pair.ScreenPercentage * 1080 / 100, "render cap is inactive in a 1080p viewport");
+        Check(Pair.RenderLines == 0 || Pair.RenderLines >= Pair.ScreenPercentage * 1080 / 100, "render cap is inactive in a 1080p viewport");
         Check(OutputFraction(Pair.OutputLines, 1920, 1080) == 1, "temporal output is full in a 1080p viewport");
-        Check(Pair.RenderLines > 0 && (Pair.OutputLines == 0 || Pair.OutputLines >= Pair.RenderLines), "render budget never exceeds output budget");
+        Check(Pair.RenderLines >= 0 && (Pair.OutputLines == 0 || Pair.OutputLines >= Pair.RenderLines), "render budget never exceeds output budget");
         const int Distance = Cinematic ? 20000 : 15000;
         Check(Pair.SceneDistanceCm <= Distance && Pair.TraceDistanceCm <= Distance, "profile bounds Lumen scene range");
         Check(Pair.DetailLighting == Cinematic, "detail lighting is explicitly restored only in cinematic");
@@ -52,7 +62,7 @@ int main()
     const Settings Full = Values(Profile::RealtimeFull), Cinematic = Values(Profile::Cinematic);
     Check(IsValid(Profile::RealtimeFull) && !IsValid(Profile::Unknown) && !IsValid(static_cast<Profile>(6)),
         "appended Full is valid without accepting unknown persisted numbers");
-    Check(Full.ScreenPercentage == 83 && Full.RenderLines == 1080 && Full.OutputLines == 0 && Full.FoliageDensity == 1,
+    Check(Full.ScreenPercentage == 83 && Full.RenderLines == 1440 && Full.OutputLines == 0 && Full.FoliageDensity == 1,
         "Full balances internal pixels while preserving full output and every vegetation instance");
     Check(Full.GlobalIllumination == 2 && Full.Shadows == 3 && Full.Reflections == 2
         && Full.Foliage == Cinematic.Foliage && Full.Foliage == 3 && Full.PostProcess == 2 && Full.Effects == 2,
@@ -71,10 +81,11 @@ int main()
         "Full avoids doubled temporal history and uses authored vegetation lighting participation");
     Check(Full.FoliageDensity != Values(Profile::Balanced).FoliageDensity
         && Full.DoubleGlass != Values(Profile::Balanced).DoubleGlass && Full.Foliage != Values(Profile::Balanced).Foliage,
-        "Full and Balanced share percentages but whole-recipe UI selection remains distinct");
+        "Full remains distinct from Balanced");
     Check(Values(Profile::Performance).RenderLines < Values(Profile::Balanced).RenderLines
-        && Values(Profile::Balanced).RenderLines < Values(Profile::Native).RenderLines
-        && Values(Profile::Native).RenderLines <= Values(Profile::Cinematic).RenderLines, "render budgets follow profile order");
+        && Values(Profile::Balanced).RenderLines < Full.RenderLines, "bounded render budgets follow profile order");
+    Check(Values(Profile::Native).RenderLines == 0 && Cinematic.RenderLines == 0,
+        "true native and photographic quality are free of the former 1080p raster limit");
     Check(Values(Profile::Performance).OutputLines == 1440 && Values(Profile::Balanced).OutputLines == 0
         && Values(Profile::Native).OutputLines == 0 && Values(Profile::Cinematic).OutputLines == 0, "only performance caps temporal output");
     Check(std::abs(OutputFraction(1440, 3840, 2160) - 2. / 3) < 1e-9, "4K performance output is 2560x1440");
@@ -104,7 +115,7 @@ int main()
     Check(Startup(false, false, false, Profile::Unknown, Profile::Unknown, true, false).Requested == Profile::Automatic,
         "first launch adapts sampling with software or hardware tracing");
     Check(UseHardwareRayTracing(Profile::Balanced, true) && UseHardwareRayTracing(Profile::Native, true)
-        && !UseHardwareRayTracing(Profile::Performance, true), "profiles choose their capability-aware tracing preference");
+        && !UseHardwareRayTracing(Profile::Performance, true) && !UseHardwareRayTracing(Profile::Automatic, true), "profiles choose their capability-aware tracing preference");
     Check(!Values(Profile::Balanced).DoubleGlass && !Values(Profile::Performance).DoubleGlass
         && Values(Profile::Native).DoubleGlass, "supplemental captures reserved for presentation");
     Check(!Values(Profile::Performance).LocalLightShadows && Values(Profile::Balanced).LocalLightShadows,
@@ -152,7 +163,7 @@ int main()
         const auto Choice = Startup(false, false, true, Named, Profile::Cinematic, true);
         Check(Choice.Apply && Choice.Requested == Named, "an explicit selection takes precedence over saved cinematic");
         const auto Recipe = Values(Choice.Requested);
-        Check(MaxReflectionRoughnessClamp(Choice.Requested) == (Named == Profile::Performance ? .22f : 1.f),
+        Check(MaxReflectionRoughnessClamp(Choice.Requested) == ((Named == Profile::Performance || Named == Profile::Automatic) ? .22f : 1.f),
             "switching profiles restores its expected maximum roughness clamp");
         const int ExpectedProbes = Named == Profile::Cinematic ? 400 : Named == Profile::Native ? 150 : 100;
         Check(Recipe.RadianceProbeBudget == ExpectedProbes, "switching profiles restores the named radiance update budget");

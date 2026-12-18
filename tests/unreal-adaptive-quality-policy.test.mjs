@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
-test('Automatic sampling preserves features, rejects pauses and hitches, and recovers without rapid oscillation', {
+test('Adaptive performance and automatic quality preserve GI, reject pauses and hitches, and recover without rapid oscillation', {
   skip: process.platform !== 'darwin',
 }, (t) => {
   const directory = mkdtempSync(resolve(tmpdir(), 'brezi-adaptive-quality-'));

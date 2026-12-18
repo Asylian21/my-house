@@ -8,7 +8,7 @@
 namespace BreziRenderQuality
 {
 inline constexpr int NativeProfileSchemaVersion = 1;
-inline constexpr int RecipeRevision = 8;
+inline constexpr int RecipeRevision = 9;
 // UE5.8 FSceneViewScreenPercentageConfig::kMinTSRResolutionFraction.
 inline constexpr double MinimumOutputFraction = .25;
 // Append new choices: existing persisted/diagnostic numeric values stay stable.
@@ -33,24 +33,40 @@ constexpr Settings Values(Profile Value)
     // High or above: dropping those scalability groups below 2 disables Lumen.
     // Keep UE5.8's GI@2/@3 radiance update budgets at 100/150, except for
     // the explicitly selected cinematic recipe measured on the room 1.09 wall.
-    return Value == Profile::Native ? Settings{100, 100, 1080, 0, 3, 3, 3, 3, 3, 3, 2, 150, 1, 1, 1, 1, 15000, 15000, 1, 1, true, true, true, false}
-        : Value == Profile::Balanced ? Settings{67, 100, 900, 0, 2, 2, 2, 2, 2, 2, 2, 100, .75f, .75f, 1, 1, 10000, 10000, .65f, 1, true, false, true, false}
-        : Value == Profile::Performance ? Settings{50, 100, 720, 1440, 2, 1, 2, 1, 1, 1, 2, 100, .5f, .5f, .5f, .5f, 6000, 6000, .35f, 1, false, false, false, false}
-        : Value == Profile::Cinematic ? Settings{100, 200, 1080, 0, 3, 3, 3, 3, 3, 3, 1, 400, 4, 2, 2, 2, 20000, 20000, 1, 1, true, true, true, true}
+    return Value == Profile::Native ? Settings{100, 100, 0, 0, 3, 3, 3, 3, 3, 3, 2, 150, 1, 1, 1, 1, 15000, 15000, 1, 1, true, true, true, false}
+        : Value == Profile::Balanced ? Settings{67, 100, 1080, 0, 2, 2, 2, 2, 2, 2, 2, 100, .75f, .75f, 1, 1, 10000, 10000, .65f, 1, true, false, true, false}
+        : Value == Profile::Performance ? Settings{60, 100, 864, 1440, 2, 1, 2, 1, 1, 1, 2, 100, .5f, .5f, .5f, .5f, 6000, 6000, .35f, 1, false, false, false, false}
+        : Value == Profile::Cinematic ? Settings{100, 200, 0, 0, 3, 3, 3, 3, 3, 3, 1, 400, 4, 2, 2, 2, 20000, 20000, 1, 1, true, true, true, true}
+        // Avoid switching Lumen backends, rebuilding HISM clusters or changing
+        // shadow-map pools during a walk. Automatic starts with software Lumen.
+        : Value == Profile::Automatic ? Settings{65, 100, 936, 0, 2, 2, 2, 2, 2, 2, 2, 100, .75f, .75f, 1, 1, 10000, 10000, .75f, 1, false, true, true, false}
         // Keep the complete scene, every vegetation instance, glass and local
         // lights. Use balanced raster/Lumen budgets, sharper shadow edges and
         // authored detail flags
         // instead of forcing every small grass/meadow instance into shadows,
         // RT and distance fields. Full describes scene completeness, not equal
         // sampling or shading quality to Cinematic.
-        : Value == Profile::RealtimeFull || Value == Profile::Automatic ? Settings{83, 100, 1080, 0, 2, 3, 2, 3, 2, 2, 1, 100, 1, 1, 1, 1, 15000, 15000, 1, 1, true, true, true, false}
+        : Value == Profile::RealtimeFull ? Settings{83, 100, 1440, 0, 2, 3, 2, 3, 2, 2, 1, 100, 1, 1, 1, 1, 15000, 15000, 1, 1, true, true, true, false}
         : Settings{};
 }
 // Software Lumen can reflect the sky along interior tile joints. Trace glossy
-// fixtures in Performance and keep the engine default for the other profiles.
+// fixtures in both adaptive modes. Fixed profiles retain their original material response.
 constexpr float MaxReflectionRoughnessClamp(Profile Value)
 {
-    return Value == Profile::Performance ? .22f : 1.f;
+    return Value == Profile::Performance || Value == Profile::Automatic ? .22f : 1.f;
+}
+// UE 5.8 TSRUpdateHistory.usf: Medium keeps rejection AA but avoids the far
+// motion filter. Keep ordinary temporal accumulation and flicker detection;
+// Plynulosť skips the extra archived histories and the reprojection-field pass.
+// Keep these choices constant while moving and stopping to avoid a history reset.
+struct PassBudget
+{
+    int HistoryUpdate, RejectionAA, ReprojectionField, Resurrection, DirectionalRays;
+};
+constexpr PassBudget Passes(Profile Value)
+{
+    // The remaining recipes use the original Epic TSR and High/Epic sun rays.
+    return Value == Profile::Performance ? PassBudget{1, 1, 0, 0, 2} : PassBudget{3, 2, 1, 1, 8};
 }
 inline double LinePixels(int Lines) { return double(Lines) * Lines * 16 / 9; }
 // Fraction of the viewport that TSR outputs before the engine's spatial upscale.

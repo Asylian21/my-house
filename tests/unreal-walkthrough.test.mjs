@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planWalkPath, transformBounds, insidePolygon } from '../scripts/unreal/walkthrough-contract.mjs';
+import { planWalkPath, transformBounds, insidePolygon, doorApproaches } from '../scripts/unreal/walkthrough-contract.mjs';
 import { inspectWalkthrough, inspectWalkthroughPng, inspectWalkthroughScreenshots } from '../scripts/unreal/walkthrough-qa.mjs';
 import { crc32, deflateSync } from 'node:zlib';
 
@@ -15,6 +15,19 @@ test('planning goes around a source furniture blocker with capsule clearance and
   }
   assert.throws(() => planWalkPath([10, 10], [90, 10], { contains: p => p[0] >= 0 && p[0] <= 100 && p[1] >= 0 && p[1] <= 75,
     obstacles: [obstacle], radiusCm: 10, gridCm: 5 }), /No conservative source path/);
+});
+
+test('east service door uses the clear passage when the burner blocks the leaf centreline', () => {
+  const passage = {center:{x:12.575,z:1.302}, halfClearWidthM:.324};
+  const inside = ([x,y]) => x < 1230 && y + 25 < 158.4;
+  const outside = ([x]) => x > 1284;
+  const plan = (p, clear=inside) => doorApproaches([1269,135,109],0,p,25,clear,outside);
+  const line = passage.center.z * 100;
+  assert.deepEqual(plan(passage),[[1184,line],[1354,line]]);
+  assert.deepEqual(plan(passage, ([x]) => x < 1230),[[1184,135],[1354,135]]);
+  assert.deepEqual(plan(null),[]);
+  assert.deepEqual(plan({...passage,halfClearWidthM:.24}),[]);
+  assert.deepEqual(plan(passage, () => false),[]);
 });
 
 test('actual exported relative native door poses rotate and translate all eight bounds corners', () => {

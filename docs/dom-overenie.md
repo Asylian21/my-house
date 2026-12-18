@@ -1,0 +1,141 @@
+# Dom pre macOS · zostavenie a overenie
+
+[Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
+
+## Čas a počasie v scéne
+
+Aktuálna aplikácia je v `/Applications/Dom.app`. Záloha pôvodnej R4 zostala v `output/unreal/dom-weather-20261212-r3/installation-rollback/Dom.app`. Po výmene prešli dve nezávislé spustenia nainštalovanej aplikácie, jedno so štartom za postavou a druhé s otvoreným panelom počasia. Kontrola podpisu aj obnova zdrojov prešli.
+
+Zostava `dom-weather-20261212-r3` z 12. decembra 2026 zachováva návrh C/B/B, oba odstupy 3 000 mm a postavu pri štarte. V galérii `output/unreal/dom-weather-20261212-r3/pocasie/index.html` sú rovnaké pohľady pri rôznych nastaveniach. Drevník so štyrmi poľami má 1 084 polien v dvoch radoch do hĺbky. Vedľa technického východu sú na konzolách dve statické vonkajšie jednotky. Počasie vizuálne mení oblohu, svetlo, tiene, opar a zrážky. Sneh sa postupne neukladá a na zemi nevznikajú mláky.
+
+Prešlo 18 statických snímok vrátane kontroly snehu a nočnej oblohy na Metal SM5 aj SM6. Zvlášť boli skontrolované aktívne okná s postavou, s dažďom pri 80 % a so snežením pri 85 %. Natívny test prešiel všetkými šiestimi režimami, voľbou času, oboma posuvníkmi aj zbalením a opätovným otvorením panela. Samostatný test domu zaznamenal 5 322 snímok a 215 zariadení vrátane overenia uloženej scény.
+
+Pri dvoch denných 30-sekundových obletoch terasy na Apple M5 Pro so 48 GB pamäte bolo okno celý čas v popredí. Výstup mal 2560 × 1440 pixelov, profil **Plynulosť**, jasnú oblohu a čas 16.30. Hodnoty nezahŕňajú meranie výkonu v búrke ani na slabšom hardvéri.
+
+| Zahrievacie snímky | Merané snímky | Priemerné FPS | p95 v ms | p99 v ms | Najdlhšia snímka v ms | Snímky nad 100 ms |
+|---:|---:|---:|---:|---:|---:|---:|
+| 300 | 2 328 | 77,58 | 16,80 | 28,99 | 203,40 | 2 |
+| 900 | 2 560 | 85,32 | 14,22 | 16,80 | 24,82 | 0 |
+
+Prvá jazda obsahovala dve viditeľné oneskorenia. Opakovaná jazda bola rovnomernejšia. Dve merania s rôznym zahrievaním nestačia na určenie príčiny rozdielu ani na porovnanie s predchádzajúcim vydaním.
+
+Vydanie s počasím používa ako základ `dom2-20261212-r4`. Pri príprave novej kópie z tohto základu nasleduje po zostavení editora a hry import cez `node scripts/unreal/visual-upgrade.mjs import --script scripts/unreal/dom-weather-import.py`. Východisková mapa už obsahuje interiér a vybavenie. Opätovný import celej zostavy R4 by ho zdvojil. Na otvorenie hotovej verzie použite [obnovu zdrojov](unreal-main-recovery.md).
+
+Import pridáva oblohu, zrážky, väčší drevník a klimatizácie. Editor po uložení znovu otvorí mapu a skontroluje pôvodné objekty, priechody a väzby zariadení. Zo zoznamu 33 pohľadov zostáva zachované aj ich poradie. Na konci sú nové pohľady `night-sky`, `climate` a `wood-store`.
+
+Na opakovanie kontroly nastavte `DOM_VISUAL_OUTPUT` na adresár zostavy so súborom `visual-package.json`. Posledný príkaz vytvorí miestnu galériu z overených pôvodných PNG. Pri presúvaní galérie ponechajte vedľa seba adresáre `pocasie` a `qa`.
+
+```sh
+node scripts/unreal/dom-weather-qa.mjs
+node scripts/unreal/visual-upgrade-interactive.mjs --context play --view terrace --weather-panel-test --weather 2 --strength 0.8 --hour 16.5 --label hudrain
+node scripts/unreal/dom2-home-run.mjs
+node scripts/unreal/dom-weather-gallery.mjs
+```
+
+Prvá kontrola používa stále kamery mimo obrazovky. Overuje pripojenie oblohy a hmly, čas a stav zrážok. Tieto snímky slúžia na kontrolu obrazu. Na meranie plynulosti treba aktívne okno a pohyb kamery. Test zariadení ukladá scénu s dažďom pri intenzite 37,5 %, obnoví predvolený stav, načíta scénu a skontroluje počasie po ďalšom obnovení. Pracuje v samostatnom priečinku, aby neprepísal používateľské scény.
+
+## Pôvodná zostava R4 z 12. decembra 2026
+
+Zostava `dom2-20261212-r4` bežala ako samostatná aplikácia na Macu s čipom Apple M5 Pro a 48 GB pamäte. Merania porovnávajú novembrovú inštaláciu a decembrový balík na tom istom počítači. V profile **Plynulosť** pri výstupe **2560 × 1440** prebehlo 24 jázd. Každý riadok má tri minútové merania pre každú verziu po 300 zahrievacích snímkach. Všetky započítané merania mali okno po celý čas v popredí.
+
+| Trasa | FPS pred | FPS po | p95 pred → po v ms | p99 pred → po v ms | 1 % low po | Pamäť po v MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Chôdza cez deň | 84,27 | 85,40 | 17,86 → 17,78 | 21,82 → 23,12 | 40,37 | 2 987 |
+| Terasa cez deň | 72,06 | 72,79 | 16,44 → 16,30 | 18,08 → 18,42 | 51,94 | 2 999 |
+| Chôdza v noci | 63,63 | 65,50 | 28,82 → 28,02 | 37,09 → 36,95 | 25,27 | 2 994 |
+| Terasa v noci | 43,91 | 44,16 | 34,60 → 34,29 | 39,73 → 40,57 | 24,17 | 3 004 |
+
+Mediány FPS stúpli o 0,57 až 2,94 %. Rozdiely sú malé a čiastočne sa prekrývajú s rozptylom meraní. Časy p95 sa mierne skrátili vo všetkých prípadoch. Časy p99 sa predĺžili v troch prípadoch, najviac o 1,30 ms pri dennej chôdzi. Nočná terasa zostáva pod cieľom 60 FPS. Pamäť v tabuľke je medián vzorkovaných špičiek RSS. Počas denného obletu terasy sa zvýšila z 2 646 na 2 999 MiB. Rozlíšenie primárneho obrazu pri pohybe bolo pri poslednom odčítaní 1280 × 720, TSR vytváral obraz 2560 × 1440. Výsledky sa vzťahujú na intervaly medzi snímkami enginu.
+
+### Väčší výstup a kompatibilita
+
+Nasledujúce jazdy porovnávajú profily v novej verzii. Pre každý vyplnený údaj o FPS prebehla jedna minútová denná jazda na M5 Pro. Veľkosť primárneho obrazu aj výstupu TSR pochádza z poslednej snímky. Automatika ich môže počas jazdy meniť.
+
+| Profil a výstup scény | Chôdza FPS | Terasa FPS | Primárny obraz pri chôdzi / terase | Výstup TSR |
+|---|---:|---:|---|---|
+| Plynulosť · Retina 3456 × 2234 | 85,83 | 71,76 | 1195 × 772 v oboch prípadoch | 2389 × 1544 |
+| Plynulosť · 4K | 85,26 | 72,75 | 1280 × 720 v oboch prípadoch | 2560 × 1440 |
+| Automaticky · 4K | 39,25 | 40,27 | 1869 × 1051 / 2125 × 1196 | 3840 × 2160 |
+| Automaticky · Metal SM5 1920 × 1080 | 70,51 | — | 1594 × 897 | 1920 × 1080 |
+
+Prvý pokus o meranie celej Retiny sa v okne zmestil len do 2940 × 1900. Bol vyradený. Započítané merania Retiny prebehli v režime celej obrazovky so zhodnou veľkosťou výstupu a zobrazovacej plochy. Pri 4K mala scéna pevný výstup 3840 × 2160 v okne 1920 × 1080. Pri profile Plynulosť po časovej rekonštrukcii nasledovalo priestorové zväčšenie. Skúška Metal SM5 potvrdila funkčnosť na tomto Macu. Fyzický Mac s čipom M1 ani M2 nebol k dispozícii.
+
+### Obraz a ovládanie
+
+* Prehliadka prešla 202,83 m v 133 krokoch cez 13 miestností, tri terasy a tri vonkajšie prístupy. Preverila 16 dverí a tri otvorené priechody. Trasa testuje pohyb v bežiacej hre.
+* Test vybavenia počas 19 947 snímok skontroloval 135 pohyblivých zostáv, 15 svetelných okruhov, 19 mechanizmov dverí, 26 polôh postavy a 21 záberov zariadení. Samostatný test panela vykonal 17 akcií cez Slate vrátane uloženia, ochrany proti prepísaniu, obnovenia, výberu miestnosti a ovládania dennej doby.
+* Pri vizuálnom porovnaní je najväčší rozdiel v obývačke, kuchyni a na terase. Niektoré pôvodné kamery v technickej miestnosti a šatníku ukazujú podobný detail ako predtým. Vzdialené okolie je stále zjednodušené. Pri nočnom pohľade z terasy sú rozsvietené okná výrazne jasné. V sprche a pri napúšťaní vane vidno zjednodušený prúd vody. Na rebríku v šachte môže pomôcť pohľad z vlastných očí cez **V**.
+* Pracovné súbory sú v `output/unreal/dom2-20261212-r4`. Podadresár `porovnanie` obsahuje samostatnú galériu s 33 porovnaniami, 9 zábermi v profile Fotoreal a 28 ukážkami ovládania. Podadresár `performance` obsahuje časové údaje a zdrojové odkazy pre jednotlivé jazdy. Presný postup overenia je uvedený nižšie.
+
+### Kontrola nainštalovanej aplikácie
+
+Po výmene aplikácie v `/Applications/Dom.app` prešli kontrola podpisu, test štartovacieho záberu a 17 krokov panela Môj dom. Pri bežnom spustení cez `npm run unreal:open` bola postava v obývačke o 16.30. Vyskúšané boli pohyb, prepnutie kamery, Tab a Esc, otvorenie a zatvorenie dvierok rúry cez E a ľavým kliknutím v hernom režime, ako aj zapnutie a vypnutie programu podržaním E.
+
+Pri automatizovaných kliknutiach s voľným kurzorom sa v kuchyni výber nie vždy zhodoval s polohou ukazovateľa. Pri jednej skúške bola pod kurzorom rúra a výzva označovala zásuvku pod ňou. Nie je overené, či sa rozdiel opakuje s fyzickou myšou. Dlhší popis akcie môže pri otvorenom spodnom paneli čiastočne prekrývať rad šípok. Pre presné ovládanie sa tlačidlom **HRA** vráťte k zameriavaču a riaďte sa názvom predmetu pri výzve.
+
+Predchádzajúca podpísaná aplikácia je v `output/unreal/dom2-20261212-r4/installation-rollback/Dom.app`. Jej pôvodný výber vydania uchováva vedľa nej súbor `current-selection.json`. Overený archív editovateľnej decembrovej verzie a spôsob jeho obnovy opisuje [návod na obnovu](unreal-main-recovery.md).
+
+## Podklady
+
+Zostava vychádza z lokálnej verzie `interior-textiles-workshop-20261119-r2`. Importér pracuje s kópiou tohto projektu a s pôvodnými identifikátormi prvkov. Pred úpravami načíta mapu, po uložení ju znova otvorí a porovná pôvodné objekty, transformácie, podlahy, kolízne plochy, dvere a väzby pohyblivých častí. Vstupy chôdze a všetkých 33 pohľadov sa preberajú z pôvodného projektu.
+
+V mape z 12. decembra zostalo všetkých 6 285 pôvodných objektov. Po uložení a opätovnom otvorení ich bolo 6 833. Niektoré pôvodné objekty zostávajú v mape skryté, pretože ich viditeľné časti teraz tvoria pohyblivé zostavy. Zmeny možno spätne nájsť podľa značiek prvkov v `dom2-reloaded-witness.json` a v štyroch správach o importe.
+
+| Správa | Obsah |
+|---|---|
+| `dom_interior-pass.json` | 19 skupín detailov, 30 materiálov a 339 priradení na prvkoch interiéru |
+| `dom_fittings-pass.json` | 147 ovládačov, 568 pohyblivých dielov, 22 upravených záclon a 185 lamiel |
+| `dom_exterior-pass.json` | Profilovanie plechov a soklov, fasáda, terasa, vegetácia, materiál hladiny, tri časti posuvnej brány, bránka a skleník |
+| `dom_atmosphere-pass.json` | Materiály efektov, geometria a 18 syntetizovaných zvukov |
+
+Prvky sú naviazané na spoločný stav domu. Doň patria aj ďalšie zariadenia, polohy postavy a ovládanie svetiel. Pri teste v aplikácii bolo registrovaných 215 položiek. Test použil 213 priamo, stav vane overil cez napúšťanie a stav garáže aj cez systém pôvodných dverí. Počty dielov a ovládačov sa preto nesčítavajú. Vizuálne a zvukové efekty spotrebičov nepredpovedajú skutočnú spotrebu, akustiku ani intenzitu osvetlenia dokončeného domu.
+
+Na otvorenie aktuálnej verzie použite [obnovu](unreal-main-recovery.md). Nasledujúci postup dokumentuje vytvorenie tejto verzie z pôvodnej inštalácie. Platí pre stav, keď pôvodná inštalácia, výber vydania a lokálne podklady stále zodpovedajú východiskovej verzii. Opakované pridanie tých istých prvkov do už upravenej mapy importér odmietne.
+
+```sh
+export DOM_VISUAL_OUTPUT="output/unreal/dom2-$(date +%Y%m%d-%H%M%S)"
+node scripts/unreal/visual-upgrade.mjs prepare
+node scripts/unreal/dom2-runtime.mjs build
+node scripts/unreal/visual-upgrade.mjs import --script scripts/unreal/dom2-import.py
+node scripts/unreal/visual-upgrade.mjs package
+node scripts/unreal/visual-upgrade.mjs check
+```
+
+Kód hry a editora sa zostavuje samostatne. Pre Mac sa pripravujú shadery Metal SM6 aj SM5. Príkaz `package` kontroluje chyby prekladu materiálov vrátane náhradného materiálu, obsah balíka a podpis aplikácie. Súbory `source-clone.json`, `dom2-build.json`, `visual-import-report.json`, `visual-authoring-validation.json` a `visual-package.json` v adresári zostavy viažu výsledok na konkrétne zdroje.
+
+## Opakovateľné kontroly
+
+Pri kontrole existujúceho balíka nastavte `DOM_VISUAL_OUTPUT` na jeho adresár. Testy aplikácie spúšťajte postupne. Počas merania FPS ponechajte jej okno aktívne.
+
+```sh
+npm run unreal:test
+npm run unreal:photoreal:test
+npm run unreal:lawn:test
+npm run unreal:surface:test
+node scripts/unreal/dom2-home-run.mjs --all --devices
+node scripts/unreal/visual-upgrade-interactive.mjs --context play --startup-test --warmup 300 --frames 240
+node scripts/unreal/visual-upgrade-interactive.mjs --context pause --section home --dashboard-test --warmup 300 --frames 240
+BREZI_MODEL_OUTPUT="$DOM_VISUAL_OUTPUT" node scripts/unreal/walkthrough-qa.mjs --visual --close-reopen --screenshots --offscreen
+```
+
+Prvý natívny test používa čistý adresár s vlastnými nastaveniami a scénami. Kontroluje skutočné polohy pohyblivých dielov, svetelné okruhy, zariadenia, uloženie a načítanie, návrat do východiskového stavu a polohy postavy. Test panela používa rozhranie Slate a číta jeho stav. Test prechodov vedie postavu po súvislej trase cez dom. Tieto tri kontroly majú odlišný účel a dopĺňa ich vizuálna kontrola snímok.
+
+Štartovací záber musí zachytiť aktívnu prehliadku v popredí. Príkaz `node tests/unreal-avatar-framing-native.mjs cesta/k/native/runtime.json` overí projekciu postavy, okraje oboch tienidiel a bod mierenia v kuchyni. Test trasy pri čerstvom spustení očakáva postavu vysokú 198 cm, polovičnú výšku kolízneho telesa 99 cm a oči 187 cm nad podlahou. Výšku zorného bodu meria nad podlahou v každej vzorke.
+
+### Porovnanie obrazu
+
+Obe sady snímok musia mať rovnaké kamery a rozlíšenie 2560 × 1440, denný režim a profil Plynulosť. Nástroj overí ich väzbu na príslušné vydania a skopíruje nemodifikované PNG do miestnej galérie. Kópiu celej zložky `porovnanie` možno otvoriť aj bez pripojenia.
+
+```sh
+node scripts/unreal/dom2-gallery.mjs --before "$PRED/suite.json" --after "$PO/suite.json" \
+  --home "$TEST_DOMU/Saved/HomeQA.json" \
+  --cinematic "$DEN/suite.json" --cinematic "$NOC/suite.json"
+```
+
+Premenné `PRED` a `PO` označujú adresáre s predchádzajúcou a novou sériou 33 záberov. Voliteľný parameter `--home` používa adresár `qa/HomeQA-…` s ukážkami ovládania. Voliteľné parametre `--cinematic` pridávajú do samostatnej časti zábery v profile Fotoreal. Premenné `DEN` a `NOC` sú adresáre denných a nočných záberov v rozlíšení 1920 × 1080. Ukážky pohybov a detailov z profilu Fotoreal sa nepoužívajú na meranie FPS.
+
+## Meranie výkonu
+
+Pred výmenou aplikácie porovnáva `node scripts/unreal/dom2-bench.mjs run` pôvodnú inštaláciu a nový balík. Na tej istej trase používa tri jednominútové merania pre každú verziu, dennú aj nočnú chôdzu a oblet terasy. Pri opakovaní strieda poradie verzií. Opätovné spustenie doplní chýbajúce merania. Po výmene je možné čítať uložené výsledky cez `report` alebo merať samotnú novú verziu cez `run --side after`.
+
+Pre každú trasu sa porovnáva medián priemerných FPS a časov snímok p95 a p99. Nižší čas znamená plynulejší pohyb. Protokol rozlišuje veľkosť okna, vnútorné rozlíšenie vykresľovania a výstup TSR. Staršia verzia neposkytovala všetky údaje o vnútornom rozlíšení. Neplatné časové údaje GPU sa vynechávajú. Pamäť je vzorkovaná rezidentná pamäť procesu. Snímky vytvorené na pozadí slúžia len na vizuálne porovnanie.

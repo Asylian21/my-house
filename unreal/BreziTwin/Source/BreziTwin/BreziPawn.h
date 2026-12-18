@@ -14,6 +14,7 @@ class UBreziCharacterMovementComponent;
 class UBlendSpace1D;
 class UMaterialInstanceDynamic;
 class UPrimitiveComponent;
+class UStaticMeshComponent;
 class FJsonObject;
 struct FFindFloorResult;
 
@@ -28,6 +29,30 @@ struct FBreziViewpoint
 };
 
 enum class EBreziCameraMode : uint8 { Orbit, Walking, Flight };
+
+struct FBreziPoseTarget
+{
+    FString Id, Kind, Room, Label;
+    FVector SurfaceCm = FVector::ZeroVector;
+    double FacingYaw = 0;
+};
+
+struct FBreziPoseState
+{
+    FBreziPoseTarget Target;
+    FVector StandEye = FVector::ZeroVector;
+    FVector Pelvis = FVector::ZeroVector;
+    FVector Eye = FVector::ZeroVector;
+    FVector SwimStart = FVector::ZeroVector;
+    FVector2D SwimVelocity = FVector2D::ZeroVector;
+    double StandYaw = 0, StandPitch = 0, Face = 0, StartingPitch = 0, StartingYaw = 0;
+    double Progress = 0, Time = 0, Stroke = 0, SwimReturn = 0, SwimDuration = 0, Blend = 0;
+    bool bReturning = false;
+    TArray<TPair<TWeakObjectPtr<UStaticMeshComponent>, FVector>> Chair;
+    double ChairSlide = 0, ChairTravelCm = 0, Step = -1, Climb = 0, Effort = 0;
+    double CushionBackCm = 0, CushionLiftCm = 0;
+    double ViewYaw = 0, ViewElevation = 0;
+};
 
 UCLASS()
 class ABreziPawn : public ACharacter
@@ -60,6 +85,18 @@ public:
     void SetMouseLookEnabled(bool bEnabled);
     void StopWalkingInput() { ClearMovementInput(); }
     void GetInteractionView(FVector& Eye, FRotator& Look) const;
+    TArray<FBreziPoseTarget> GetHomePoseTargets() const;
+    bool BeginHomePose(const FString& Kind, FVector SurfaceCm, double FacingYaw);
+    bool HasHomePose() const { return !Pose.Target.Kind.IsEmpty(); }
+    FString GetHomePose() const { return Pose.Target.Kind; }
+    bool EndHomePose();
+    void ResetHomePose();
+    bool PlaceForHomeQA(const FString& PoseId, FString& Error);
+    bool ValidateHomePose(FString& Error) const;
+    bool IsHomePoseSettled() const { return HasHomePose() && Pose.Progress >= 1. && !Pose.bReturning; }
+    void ReachHomeTarget(FVector PositionCm);
+    bool IsInPool() const;
+    FVector GetPoolContactCm() const { return FVector(Pose.Pelvis.X, Pose.Pelvis.Y, -1.2); }
     UCameraComponent* GetPhysicalCamera() const { return Camera; }
     UCameraComponent* GetPresentationCamera() const;
     virtual FVector GetPawnViewLocation() const override;
@@ -96,6 +133,17 @@ private:
     void ResizeAvatarMesh();
     bool SaveAvatarHeight();
     void UpdateAvatarCamera(float DeltaSeconds);
+    void ChooseFurnitureView();
+    void UpdatePose(float DeltaSeconds, FVector Desired);
+    void ApplySkeletalTargets(const FVector& Floor, float DeltaSeconds);
+    void SlideChair(double Distance);
+    FBreziPoseState Pose;
+    FVector ReachPoint = FVector::ZeroVector;
+    double ReachAge = 1;
+    double SmoothedSpeed = 0;
+    double ShoulderOffset = 28;
+    bool bHomePoseQA = false;
+    TMultiMap<int32, TWeakObjectPtr<UStaticMeshComponent>> SlidingChairs;
     void InterruptTransition();
     bool IsPresetPathObstructed(const FVector& Start, const FVector& End);
     void ApplyTransitionDestination(bool bCameraCut);

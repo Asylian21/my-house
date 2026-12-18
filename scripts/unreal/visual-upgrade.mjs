@@ -1,28 +1,31 @@
 // Fresh visual authoring and Shipping packaging, separate from historical acceptance.
 // Reuse the installed native Game unless an explicitly pinned quality build exists.
 import assert from 'node:assert/strict';
-import { createReadStream } from 'node:fs';
 import { access, cp, lstat, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { verifyPackage, verifyPackagedPayload } from './package-verify.mjs';
+import { hashFile, verifyPackage, verifyPackagedPayload } from './package-verify.mjs';
 import { sealStartupEntry } from './startup-entry-package.mjs';
 import { inspectStartupEntry } from './startup-entry.mjs';
 import { inspectCookLog } from './cook-log.mjs';
 
 export const ROOT = resolve(import.meta.dirname, '../..');
 const exec = promisify(execFile);
+export { hashFile };
 const sha = value => createHash('sha256').update(value).digest('hex');
 const read = async file => JSON.parse(await readFile(file, 'utf8'));
 const save = async (file, value) => writeFile(file, JSON.stringify(value, null, 2) + '\n');
 const same = (actual, expected, reason) => assert.deepEqual(actual, expected, reason);
 const within = (parent, file) => { const name = relative(parent, file); return name && !name.startsWith('..') && !isAbsolute(name); };
 const GEOMETRY_FILES = ['scene.json', 'walking.json', 'hidden-collision.json'];
-const isolatedInteriorImporter = script => ['interior-review-import.py', 'interior-textiles-workshop-import.py']
-  .some(name => script === resolve(import.meta.dirname, name));
+const weatherImporter = script => script === resolve(import.meta.dirname, 'dom-weather-import.py');
+const boilerImporter = script => script === resolve(import.meta.dirname, 'dom-boiler-import.py');
+const dom2Importer = script => weatherImporter(script) || boilerImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
+const workshopImporter = script => dom2Importer(script) || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
+const isolatedInteriorImporter = script => workshopImporter(script) || script === resolve(import.meta.dirname, 'interior-review-import.py');
 export async function requireNativeIdle({ isolatedEditorProject } = {}) {
   const { stdout } = await exec('/bin/ps', ['-axo', 'pid=,comm='], { maxBuffer: 4 * 1024 * 1024 });
   const active = stdout.split('\n').flatMap(line => {
@@ -49,14 +52,10 @@ export function configuration(environment = process.env) {
   assert(within(resolve(ROOT, 'output/unreal'), output), 'Visual output must be a fresh workspace Unreal directory');
   return { output, project: resolve(output, 'Project/BreziTwin'), engine: resolve(environment.UNREAL_ENGINE_ROOT ?? '/Users/Shared/Epic Games/UE_5.8') };
 }
-export async function hashFile(file) {
-  const before = await lstat(file);
-  assert(before.isFile() && !before.isSymbolicLink(), 'Expected a regular file: ' + file);
-  const digest = createHash('sha256');
-  for await (const bytes of createReadStream(file)) digest.update(bytes);
-  const after = await lstat(file);
-  assert(before.ino === after.ino && before.size === after.size && before.mtimeMs === after.mtimeMs, 'Input changed while hashing: ' + file);
-  return digest.digest('hex');
+// Finder rewrites directory metadata on navigation. Old authoring receipts
+// include it; normalize both inventories without altering signed payloads.
+export function authoredFiles(entries) {
+  return Object.fromEntries(Object.entries(entries).filter(([name]) => basename(name) !== '.DS_Store'));
 }
 export async function inventory(directory, { authoring = false } = {}) {
   const rows = [];
@@ -66,7 +65,7 @@ export async function inventory(directory, { authoring = false } = {}) {
       assert(!entry.isSymbolicLink(), 'Symlink is not a measured source: ' + file);
       if (entry.isDirectory()) await visit(file);
       else if (entry.isFile()) {
-        if (authoring && (file.includes('/FileOpenOrder/') || file.endsWith('.PackageVersionCounter'))) continue;
+        if (authoring && (entry.name === '.DS_Store' || file.includes('/FileOpenOrder/') || file.endsWith('.PackageVersionCounter'))) continue;
         rows.push([relative(directory, file), await hashFile(file)]);
       } else throw Error('Nonregular source: ' + file);
     }
@@ -89,7 +88,7 @@ export async function verifyDonor(config, clone) {
   assert(await hashFile(clone.packageReceiptPath) === clone.packageReceiptSha256, 'Donor package receipt changed');
   assert(await hashFile(resolve(clone.sourceProject, 'BreziTwin.uproject')) === clone.descriptorSha256, 'Donor descriptor changed');
   for (const name of ['Source', 'Config', 'Build', 'Content'])
-    same(await inventory(resolve(clone.sourceProject, name), { authoring: true }), clone.sourceHashes[name], 'Read-only donor changed: ' + name);
+    same(await inventory(resolve(clone.sourceProject, name), { authoring: true }), authoredFiles(clone.sourceHashes[name]), 'Read-only donor changed: ' + name);
   if (clone.geometry) {
     for (const name of GEOMETRY_FILES) {
       assert(await hashFile(resolve(clone.geometry.sourceDirectory, name)) === clone.geometry.inputHashes[name], 'Source walk geometry changed: ' + name);
@@ -134,12 +133,17 @@ export async function stageGeometry(config = configuration(), preparedClone = nu
   if (!preparedClone) { await save(clonePath, clone); await verifyDonor(config, clone); }
   return clone.geometry;
 }
-export async function verifyRuntimeAuthoring(config, clone) {
+export async function verifyRuntimeAuthoring(config, clone, {editorImport = false} = {}) {
   let quality = null;
   const performanceRevision = await access(resolve(config.output, 'performance-runtime-source-delta.json')).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; });
   const displayRevision = await access(resolve(config.output, 'display-runtime-source-delta.json')).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; });
   const interiorRevision = await access(resolve(config.output, 'interior-runtime-source-delta.json')).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; });
-  if (interiorRevision) {
+  const homeRevision = await access(resolve(config.output, 'dom2-runtime.json')).then(() => true, error => { if (error.code === 'ENOENT') return false; throw error; });
+  if (homeRevision) {
+    assert(!interiorRevision && !performanceRevision && !displayRevision, 'Conflicting runtime revisions');
+    const { validateRuntime } = await import('./dom2-runtime.mjs');
+    quality = await validateRuntime(config, clone);
+  } else if (interiorRevision) {
     const { validateInteriorRuntime } = await import('./interior-review-runtime.mjs');
     quality = await validateInteriorRuntime(config, clone);
   } else if (performanceRevision) {
@@ -157,6 +161,14 @@ export async function verifyRuntimeAuthoring(config, clone) {
     same(await inventory(resolve(config.project, name), { authoring: true }), name === 'Config' && quality?.expectedConfigHashes
       ? quality.expectedConfigHashes : clone.sourceHashes[name], 'Runtime/build authoring changed: ' + name);
   same(await read(resolve(config.project, 'BreziTwin.uproject')), clone.destinationDescriptor, 'Only the declared editor GeometryScripting plugin is allowed');
+  // UBT temporarily removes the Game executable while building Shipping. The
+  // commandlet loads the independently compiled editor module. Validate that
+  // here and require the complete Game again at validation and packaging.
+  if (editorImport && homeRevision) {
+    const { verifyEditor } = await import('./dom2-runtime.mjs');
+    await verifyEditor(config);
+    return {quality};
+  }
   const nativeGame = quality?.compiledGame ?? clone.nativeGame;
   const target = await read(resolve(config.project, 'Binaries/Mac/BreziTwin-Mac-Shipping.target'));
   assert(target.TargetName === 'BreziTwin' && target.Configuration === 'Shipping' && target.Platform === 'Mac', 'Exact Shipping Game target required');
@@ -247,6 +259,151 @@ async function verifyGateWalking(config, clone, report, changes) {
     assert(await hashFile(resolve(config.output, 'final-geometry', name)) === expectedHash, 'Final walking input differs: ' + name);
   }
   return change;
+}
+export async function verifyBoilerWalking(config, clone, change) {
+  const file = 'Data/hidden-collision.json';
+  assert(change?.file === file && change.beforeSha256 && change.afterSha256, 'Missing boiler collision revision');
+  const expected = await read(resolve(clone.sourceProject, 'Content', file));
+  // Independent check in Unreal cm. Pivot the boiler and burner around the
+  // original rear face, moving only the hopper to the other side of the burner.
+  const hulls = {
+    COLL_2218509183f0a718e00e: [1005.1, 176.1, 1070.7, 224.9],
+    COLL_8750659d5166d0369a36: [1070.7, 189.5, 1113.6, 211.5],
+    COLL_f9a4e922db0463a5268d: [998.1, 233.5, 1059.5, 294.9],
+  };
+  const nativeBoundsCm = {};
+  const rows = expected.objects.filter(row => Object.hasOwn(hulls, row.id));
+  same(rows.map(row => row.id).sort(), Object.keys(hulls).sort(), 'Expected exactly the three Heating B hulls');
+  for (const row of rows) {
+    const { min, max } = row.nativeBoundsCm;
+    same([min[0], min[1], max[0], max[1]].map(v => Number(v.toFixed(2))), hulls[row.id], 'Unexpected original boiler fitout');
+    const offsetX = row.id === 'COLL_f9a4e922db0463a5268d' ? 1205.5 - 200.5 - 127.4 : 1205.5 - 200.5;
+    const offsetY = 266.9 + 1005.1;
+    row.nativeBoundsCm = {
+      min: [offsetX + min[1], offsetY - max[0], min[2]],
+      max: [offsetX + max[1], offsetY - min[0], max[2]],
+    };
+    nativeBoundsCm[row.id] = row.nativeBoundsCm;
+  }
+  const cabinet = expected.objects.find(row => row.id === 'COLL_f1510c924aa5d9c5b6e5');
+  const shelf = expected.objects.find(row => row.id === 'COLL_eed95a569766f9b2f887');
+  assert(cabinet?.sourceId.startsWith('TECHNICAL-STORAGE-COMPACT-RESERVE · STORAGE-CABINET · ') &&
+    shelf?.sourceId.startsWith('TECHNICAL-SHELVING-B · OPEN-SHELVING · '), 'Unexpected original utility furniture');
+  for (const point of Object.values(cabinet.nativeBoundsCm)) point[1] -= 221;
+  nativeBoundsCm[cabinet.id] = cabinet.nativeBoundsCm;
+  const sourceId = 'TECHNICAL-BOILER-B / EAST FLUE';
+  const id = 'COLL_' + sha(sourceId).slice(0,20);
+  Object.assign(shelf, { sourceMeshId:shelf.id, id, sourceId, sourceName:sourceId,
+    sourceShapePolicy:'Transformed box for exterior stack, hatch and support',
+    runtimeTags:['BreziHiddenCollision','BreziSourceObjectId='+id,'BreziSourceId='+sourceId] });
+  for (const point of Object.values(shelf.nativeBoundsCm)) {
+    point[0] = 1.5 * point[0] - 516;
+    point[1] = .48 * point[1] + 267.616;
+    point[2] = 1.03 * point[2] + 206;
+  }
+  nativeBoundsCm[id] = shelf.nativeBoundsCm;
+  const rounded = box => [...box.min, ...box.max].map(n => Number(n.toFixed(2)));
+  same(rounded(cabinet.nativeBoundsCm), [1203.9,11.9,-200,1230,83.9,400], 'Misplaced cabinet');
+  same(rounded(shelf.nativeBoundsCm), [1284,272.8,0,1329,308.8,618], 'Misplaced exterior chimney');
+  same(await read(resolve(config.project, 'Content', file)), expected, 'Unexpected changes to hidden collision data');
+  for (const name of GEOMETRY_FILES) {
+    const hash = name === 'hidden-collision.json' ? change.afterSha256 : clone.geometry.inputHashes[name];
+    assert(await hashFile(resolve(config.output, 'final-geometry', name)) === hash, 'Final walking input differs: ' + name);
+  }
+  return { ...change, nativeBoundsCm };
+}
+async function verifyTechnicalLayouts(config, report) {
+  const { counts, copies, default: initial } = report.technicalLayouts;
+  assert.equal(initial, 'Wall');
+  same(counts, { Unit: 50, Cabinet: 42, Proxy: 5, Old: 26, Wall: 9 });
+  same(report.removedActors, {});
+  const donor = await read(resolve(config.output, 'visual-baseline-witness.json'));
+  const scene = await read(resolve(config.output, 'dom2-reloaded-witness.json'));
+  const [heating, flue] = report.passes;
+  const moved = Object.keys(heating.movedActors);
+  const originals = Object.keys(donor).filter(path => {
+    const { label } = donor[path];
+    return label.startsWith('DOM_00822 · ') || label === 'Dom2 | Interior | Utility' ||
+      (!label.startsWith('COLL_') && label.includes('TECHNICAL-SHELVING-B · OPEN-SHELVING'));
+  });
+  assert.equal(originals.length, 21);
+  same(Object.keys(copies).map(p => donor[p].label).sort(),
+    ['Amber','Enamel','Graphite','Instruments','Steel'].map(k => 'Heating B | ' + k));
+  assert.equal(moved.length, 97);
+  assert.equal(flue.addedActors.length, 4);
+  same(report.addedActors, [...flue.addedActors, ...Object.values(copies)]);
+  same(report.changedActors, [...moved, ...originals, ...Object.keys(copies)].sort());
+  assert.equal(Object.keys(donor).length, report.verifiedOriginalActors);
+  assert.equal(report.verifiedReloadedActors, report.verifiedOriginalActors + 9);
+  assert.equal(Object.keys(scene).length, report.verifiedReloadedActors);
+  same(Object.keys(scene).sort(), [...Object.keys(donor), ...report.addedActors].sort());
+
+  const groups = Object.fromEntries(Object.keys(counts).map(role => [role, []]));
+  for (const [path, row] of Object.entries(scene)) {
+    const tags = row.tags.filter(tag => tag.startsWith('BreziTechMove='));
+    if (!tags.length) continue;
+    const role = tags[0].slice('BreziTechMove='.length);
+    assert(tags.length === 1 && Object.hasOwn(groups, role), 'Invalid layout role on ' + path);
+    groups[role].push(path);
+    const [component] = row.components;
+    assert(row.hidden === (role === 'Old' || role === 'Proxy') &&
+      component.visible === (role !== 'Proxy') && component.hiddenInGame === (role === 'Proxy'),
+      'Incorrect initial visibility on ' + path);
+  }
+  for (const [role, paths] of Object.entries(groups)) assert.equal(paths.length, counts[role], role);
+  same(groups.Old.sort(), [...originals, ...Object.values(copies)].sort());
+  same(groups.Wall.sort(), [...flue.addedActors, ...Object.keys(copies)].sort());
+  same([...groups.Unit, ...groups.Cabinet, ...groups.Proxy].sort(), moved.sort());
+  assert(groups.Cabinet.every(path => donor[path].label.includes('TECHNICAL-STORAGE-COMPACT-RESERVE')));
+  assert(groups.Proxy.every(path => scene[path].tags.includes('BreziHiddenCollision')));
+  for (const path of originals)
+    same(scene[path], { ...donor[path], hidden: true, tags: [...donor[path].tags, 'BreziTechMove=Old'].sort() });
+  for (const [source, copy] of Object.entries(copies)) {
+    const [component] = donor[source].components;
+    same(scene[copy].components, [{ ...component, path: copy + '.' + component.name }]);
+  }
+}
+async function verifyBoilerContent(config, clone, changes, report) {
+  const collision = changes.find(row => row.file === 'Data/hidden-collision.json');
+  same(report.boilerWalking, await verifyBoilerWalking(config, clone, collision), 'Boiler walking report differs');
+  const recipe = 'dom-boiler-views.json', views = 'Data/viewpoints.json', fittings = 'Data/dom-fittings.json';
+  for (const file of ['dom_boiler_walking.py','dom_boiler_flue.py',recipe])
+    assert(report.pipelineFiles[file], 'Missing boiler source pin: ' + file);
+  const cabinetData = await read(resolve(clone.sourceProject,'Content',fittings));
+  const cabinet = cabinetData.find(row => row.id === 'TECH-STORE');
+  same(cabinet.point, [1203,269,87], 'Unexpected original cabinet');
+  cabinet.point[1] = 48;
+  assert(cabinet.parts.length === 18);
+  for (const part of cabinet.parts) {
+    same(part.pivot, [1204,269,175], 'Unexpected original shutter pivot');
+    part.pivot[1] = 48;
+  }
+  same(await read(resolve(config.project,'Content',fittings)), cabinetData, 'Other controls must stay unchanged');
+  assert(report.bindings.dataSha256 === await hashFile(resolve(config.project,'Content',fittings)));
+  const cameras = await read(resolve(clone.sourceProject,'Content',views));
+  const room = cameras.views.find(row => row.id === 'room-1-07');
+  same(room.eyeCm,[1151,75,165],'Original room arrival changed');
+  Object.assign(room,{targetCm:[1166,224,109],horizontalFovDegrees:100,
+    source:'C/B/B 1.07 · east-wall heating, original walking position',
+    presentation:{intent:'View of the side flue and hopper',roomId:'ROOM-1-07',eyeElevationMm:1650,targetElevationMm:1090}});
+  const extra = await read(resolve(import.meta.dirname,recipe));
+  same(extra.map(v=>v.id),['boiler','boiler-cabinet','boiler-facade','boiler-stack']);
+  assert(extra.every(v => v.walking === false && !cameras.views.some(old => old.id === v.id)));
+  cameras.views.push(...extra);
+  same(await read(resolve(config.project,'Content',views)),cameras,'Other viewpoints must stay unchanged');
+  if (report.technicalLayouts) {
+    await verifyTechnicalLayouts(config, report);
+  } else {
+    // Historical east-wall-only authoring removed the old shelf, contents and riser.
+    const removed = Object.values(report.removedActors);
+    assert(removed.length === 21 && removed.filter(s=>s.includes('TECHNICAL-SHELVING-B')).length === 19 &&
+      removed.includes('Dom2 | Interior | Utility') && removed.some(s=>s.startsWith('DOM_00822 · ')));
+    assert(report.addedActors.length === 4 && report.verifiedReloadedActors === report.verifiedOriginalActors - 17);
+  }
+  const assets = changes.filter(row => row !== collision && ![views,fittings].includes(row.file));
+  assertAllowedChanges(assets);
+  assert(assets.every(row => row.file === 'Brezi/Maps/Brezi.umap' ||
+    (!row.beforeSha256 && row.file.startsWith('Brezi/VisualUpgrade/Dom2/Boiler/'))), 'Unexpected boiler asset change');
 }
 async function interiorMenuViewpoints(config, clone) {
   const donor = await read(resolve(clone.sourceProject, 'Content/Data/viewpoints.json'));
@@ -342,13 +499,23 @@ export async function validateContent(config = configuration()) {
   const nativeChanges = changes.filter(row => row !== roomView);
   same([...report.changedAssets].sort(), nativeChanges.map(row => row.file).sort(), 'Importer changed-asset declarations differ from independent file hashes');
   same(report.finalContentHashes, roomView ? { ...after, [roomView.file]: roomView.beforeSha256 } : after, 'Importer saved content hashes differ');
-  assertAllowedChanges(changes.filter(row => row !== gardenView && row !== cornerView && row !== gateWalking && row !== roomView));
+  const home = script === resolve(import.meta.dirname, 'dom2-import.py');
+  if (boilerImporter(script)) {
+    await verifyBoilerContent(config, clone, changes, report);
+  } else if (weatherImporter(script)) {
+    const { validateWeatherContent } = await import('./dom2-runtime.mjs');
+    await validateWeatherContent(config, clone, changes, report);
+  } else if (home) {
+    const { validateHomeContent } = await import('./dom2-runtime.mjs');
+    await validateHomeContent(config, changes, report);
+  } else assertAllowedChanges(changes.filter(row => row !== gardenView && row !== cornerView && row !== gateWalking && row !== roomView));
   const result = { schemaVersion: 1, status: 'visual-authoring-preservation-validated', generatedAt: new Date().toISOString(),
     project: config.project, activeDesign: 'C/B/B', streetAndRightSetbackMm: 3000,
     cloneReceiptSha256: await hashFile(resolve(config.output, 'source-clone.json')),
     importReportPath: reportPath, importReportSha256: await hashFile(reportPath),
     importProcessSha256: await hashFile(resolve(config.output, 'visual-import-process.json')),
-    unchangedRuntimeSources: runtime.unchangedRuntimeSources, unchangedConfig: !runtime.quality?.expectedConfigHashes, protectedContentUnchanged: true,
+    unchangedRuntimeSources: runtime.unchangedRuntimeSources, unchangedConfig: !runtime.quality?.expectedConfigHashes ||
+      !contentChanges(clone.sourceHashes.Config, runtime.quality.expectedConfigHashes).length, protectedContentUnchanged: true,
     nativeGameReusedWithoutCompilation: runtime.nativeGameReusedWithoutCompilation,
     runtimeSourceDelta: runtime.quality ? { path: runtime.quality.deltaPath, sha256: await hashFile(runtime.quality.deltaPath),
       onlyChangedSource: runtime.quality.delta.onlyChangedSource, recipeRevision: runtime.quality.delta.recipeRevision,
@@ -356,7 +523,10 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: roomView ? 'Interior mesh, material and light changes were verified after reload. Six room menu headings and fields of view retain their original walking positions. The exterior firewood arrival follows the additive rack verified in the saved map.'
+    scope: boilerImporter(script) ? 'Room 1.07 boiler, hopper, service cabinet and exterior stack. Five collision boxes, the shutter and related views follow the new layout. No other walking or fitting changes.'
+      : weatherImporter(script) ? 'Weather, sky, firewood and condensers. Original viewpoints, doors, walking geometry and bindings preserved. Additional views appended.'
+      : home ? 'Dom 2.0. Original source assets, walking geometry, door poses and viewpoints preserved. Map edits, new visual assets, interaction bindings, native runtime and Metal configuration are recorded separately.'
+      : roomView ? 'Interior mesh, material and light changes were verified after reload. Six room menu headings and fields of view retain their original walking positions. The exterior firewood arrival follows the additive rack verified in the saved map.'
       : gateWalking ? 'The private lawn replaces four pavers and one planted bed. Their five walking supports and blockers were removed. The revised map and new gate assets include the turf, two wheel tracks and the street-side electrical cabinets.'
       : cornerView ? 'The greenhouse walking camera follows the building into the corner. Native camera IDs, their order, other destinations and sun settings are preserved. The scene revision is scoped to the saved map and visual content.'
       : gardenView ? 'The garden revision adds a greenhouse walking arrival and moves the existing garden overlook onto the lawn. All other camera settings, the original view order, the default and the sun are preserved. Original scene content outside the saved map and /Game/Brezi/VisualUpgrade is otherwise byte-identical.'
@@ -434,7 +604,8 @@ export async function importVisuals(config, scriptName, { auditOnly = false } = 
   assert(scriptName, 'Specify a maintained repository Python importer');
   const script = resolve(ROOT, scriptName); assert(within(resolve(ROOT, 'scripts/unreal'), script) && script.endsWith('.py'), 'Importer must be a maintained scripts/unreal Python file');
   const clone = await read(resolve(config.output, 'source-clone.json'));
-  await verifyDonor(config, clone); await verifyRuntimeAuthoring(config, clone);
+  await verifyDonor(config, clone);
+  await verifyRuntimeAuthoring(config, clone, {editorImport: dom2Importer(script)});
   await requireNativeIdle(isolatedInteriorImporter(script)
     ? { isolatedEditorProject: resolve(config.project, 'BreziTwin.uproject') } : {});
   const scriptSha256 = await hashFile(script);
@@ -541,7 +712,7 @@ export async function packageVisuals(config = configuration(), { resumeCookLog =
     '-clientconfig=Shipping', '-skipbuild', resume ? '-skipcook' : '-cook', '-stage', '-pak', '-package', '-archive', '-archivedirectory=' + resolve(config.output, 'package'),
     '-unattended', '-utf8output', '-xcodebuildoptions=-derivedDataPath "' + resolve(config.output, 'xcode-data') + '" UE_UBT_BINARY_SUBPATH=BreziTwin UE_MAC_EXECUTABLE_NAME=BreziTwin PRODUCT_NAME=BreziTwin EXECUTABLE_NAME=BreziTwin'];
   const logName = 'visual-package.log';
-  if (importProcess?.script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py')) {
+  if (workshopImporter(importProcess?.script)) {
     // The staging process reads the cook's Zen oplog after the cook commandlet exits.
     // Use Unreal's native sponsor API so the same local server survives through archive.
     await run(config, resolve(config.engine, 'Engine/Binaries/Mac/ZenLaunch'),
@@ -713,7 +884,7 @@ export async function checkPackage(config = configuration(), { installed = false
   await verifyPackagedPayload(appPath, receipt.bundle);
   const validationPath = resolve(config.output, 'visual-authoring-validation.json');
   assert(await hashFile(validationPath) === receipt.authoringValidationSha256, 'Authoring receipt changed since package validation');
-  same(await inventory(resolve(config.project, 'Content'), { authoring: true }), (await read(validationPath)).contentHashes, 'Visual source assets changed since packaging');
+  same(await inventory(resolve(config.project, 'Content'), { authoring: true }), authoredFiles((await read(validationPath)).contentHashes), 'Visual source assets changed since packaging');
   const clone = await read(resolve(config.output, 'source-clone.json')), runtime = await verifyRuntimeAuthoring(config, clone);
   assert(!runtime.quality || (receipt.runtimeSourceDelta?.sha256 === await hashFile(runtime.quality.deltaPath)
     && receipt.runtimeSourceDelta.nativeBuildReceiptSha256 === runtime.quality.buildReceiptSha256), 'Packaged quality compilation binding changed');

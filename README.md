@@ -10,6 +10,10 @@ aj prepínače A/B sú dostupné cez **Archív**; hlavná navigácia aj z archí
 Staré hlavné odkazy s inými variantovými parametrami sa upravia na C/B/B.
 Otvorenie archívnej zostavy nemení hlavný návrh projektu.
 
+Pre nainštalovanú aplikáciu **Dom na Macu** je k dispozícii
+[návod na prechádzku, ovládanie vybavenia, vlastné scény a nastavenie grafiky](docs/dom-prechadzka.md)
+aj [postup zostavenia, kontroly a merania výkonu](docs/dom-overenie.md).
+
 Aktuálnu editovateľnú scénu domu pre Unreal Engine 5.8.2 obnovíte po naklonovaní
 repozitára z overeného lokálneho archívu podľa [návodu na obnovu hlavnej verzie](docs/unreal-main-recovery.md).
 

@@ -161,7 +161,17 @@ export function inspectWalkthrough({ fixture, runtime, walking }) {
 
 export async function prepareWalkthrough(output, closeReopen = false) {
   const paths = ['scene.json', 'walking.json', 'hidden-collision.json'];
-  const bytes = await Promise.all(paths.map(name => readFile(resolve(output, 'geometry', name))));
+  // Some visual imports relocate walking hulls. The untouched geometry/ copy
+  // is the input to the editor, while final-geometry/ is what the player sees.
+  const revised = await stat(resolve(output,'final-geometry')).then(() => true, error => {
+    if (error.code === 'ENOENT') return false;
+    throw error;
+  });
+  const bytes = await Promise.all(paths.map(name => readFile(resolve(output, revised ? 'final-geometry' : 'geometry', name))));
+  if (revised) for (const [i,name] of paths.entries()) {
+    const source = i === 0 ? resolve(output,'geometry',name) : resolve(output,'Project/BreziTwin/Content/Data',name);
+    assert.equal(sha(bytes[i]),sha(await readFile(source)), 'Stale walkthrough geometry: '+name);
+  }
   const [scene, walking, hidden] = bytes.map(b => JSON.parse(b));
   const fixture = buildWalkthroughContract(scene, walking, hidden, {
     sceneSha256: sha(bytes[0]), walkingSha256: sha(bytes[1]), hiddenCollisionSha256: sha(bytes[2]),
@@ -230,9 +240,8 @@ export async function runWalkthrough(output, closeReopen = false, screenshots = 
   await Promise.all([writeFile(resolve(evidence, 'process.log'), processLog), writeFile(resolve(evidence, 'stdout.log'), Buffer.concat(stdout)),
     writeFile(resolve(evidence, 'stderr.log'), Buffer.concat(stderr)), save(resolve(evidence, 'process.json'), outcome)]);
   try { nativeLog = await readFile(resolve(sandbox, 'runtime.log')); await writeFile(resolve(evidence, 'runtime.log'), nativeLog); }
-  catch (error) { errors.push('Native log: ' + error.message); }
-  const launchValidation = inspectLauncherExecution(launch, outcome, processLog.toString() + '\n' + (nativeLog?.toString() ?? ''));
-  if (launchValidation.errors.length || outcome.timedOut || outcome.logTruncated || outcome.error) errors.push(...launchValidation.errors, 'Native process did not finish cleanly');
+  catch (error) { if (!visual || error.code !== 'ENOENT') errors.push('Native log: ' + error.message); }
+  let shippingReport;
   try {
     const diagnostics = await realpath(resolve(sandbox, 'Saved/Diagnostics'));
     assert(inside(await realpath(sandbox), diagnostics));
@@ -242,6 +251,13 @@ export async function runWalkthrough(output, closeReopen = false, screenshots = 
     runtimeBytes = await readFile(path); runtime = JSON.parse(runtimeBytes); await writeFile(resolve(evidence, 'runtime.json'), runtimeBytes);
     const recorded = Date.parse(runtime.recordedAtUtc); assert(recorded >= Date.parse(startedAt) - 1000 && recorded <= Date.parse(outcome.endedAt) + 1000);
     assert.equal(sha(await readFile(fixturePath)), sha(prepared.bytes));
+    if (visual && receipt.runtimeSourceDelta && runtime.processId !== undefined) {
+      assert.equal(runtime.processId, outcome.pid, 'Walkthrough report belongs to a different process');
+      assert.equal(runtime.walking?.capsuleHalfHeightCm, 99, 'Unexpected clean-start avatar capsule');
+      assert.equal(runtime.walking?.expectedEyeHeightCm, 187, 'Unexpected clean-start eye height');
+      assert.equal(runtime.sceneSha256, sourceManifestSha256);
+      if (!nativeLog && receipt.gameConfiguration === 'Shipping') shippingReport = runtime;
+    }
     if (screenshots) {
       await mkdir(resolve(evidence, 'rooms'));
       for (const capture of runtime.screenshots ?? []) {
@@ -257,6 +273,8 @@ export async function runWalkthrough(output, closeReopen = false, screenshots = 
       }
     }
   } catch (error) { errors.push('Fresh runtime evidence: ' + error.message); }
+  const launchValidation = inspectLauncherExecution(launch, outcome, processLog.toString() + '\n' + (nativeLog?.toString() ?? ''), shippingReport);
+  if (launchValidation.errors.length || outcome.timedOut || outcome.logTruncated || outcome.error) errors.push(...launchValidation.errors, 'Native process did not finish cleanly');
   try {
     after = await verifyPackagedPayload(receipt.appPath, receipt.bundle); assert.equal(sha(await readFile(packagePath)), sha(packageBytes));
     if (verifyVisualTarget) await verifyVisualTarget();

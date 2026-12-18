@@ -1,6 +1,7 @@
 #include "BreziDoors.h"
 #include "BreziDoubleGlassActor.h"
 #include "BreziPawn.h"
+#include "BreziHome.h"
 #include "BreziDoorSelectionPolicy.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -20,6 +21,22 @@
 namespace
 {
     TArray<TWeakObjectPtr<UBreziDoors>> Systems;
+
+    // The laundry cabinet has a full-height invisible walking proxy in front
+    // of both appliance leaves. Keep the pawn blocked but let the eye ray
+    // reach the actual leaf. Never skip walls or other physical doors.
+    bool TraceDoor(const UWorld* World, FHitResult& Hit, FVector Start, FVector End, FCollisionQueryParams Params)
+    {
+        for (int32 Retry = 0; Retry < 8; ++Retry)
+        {
+            if (!World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params)) return false;
+            const auto* Blocker = Hit.GetComponent();
+            if (!Blocker || !Blocker->ComponentHasTag(TEXT("BreziHiddenCollision")) ||
+                Blocker->Bounds.GetBox().GetSize().Z <= 590.) return true;
+            Params.AddIgnoredComponent(Blocker);
+        }
+        return true;
+    }
 
     bool Number(const TSharedPtr<FJsonObject>& O, const TCHAR* Key, double& V, double Min, double Max)
     {
@@ -309,7 +326,7 @@ void UBreziDoors::UpdateTarget(APlayerController* Controller)
         const auto Visible = [&](const FVector& Point)
         {
             FHitResult Hit;
-            return !DoorWorld->LineTraceSingleByChannel(Hit, Eye, Point, ECC_Visibility, Params)
+            return !TraceDoor(DoorWorld.Get(), Hit, Eye, Point, Params)
                 || (Hit.GetActor() && Hit.GetActor()->ActorHasTag(Door.SelectionTag));
         };
         if (BreziDoorSelection::ImproveVisibleBest(Score, Best, [&]
@@ -330,6 +347,21 @@ bool UBreziDoors::BeginMotion(FBreziAnimatedDoor& Door, bool bOpen)
 {
     const double Target = bOpen ? 1. : 0.;
     if (FMath::IsNearlyEqual(Door.TargetProgress, Target) && (Door.Duration > 0 || FMath::IsNearlyEqual(Door.Progress, Target))) return false;
+    const auto* Pawn = Player.IsValid() ? Cast<ABreziPawn>(Player->GetPawn()) : nullptr;
+    UBreziHome* Home = UBreziHome::FindForWorld(DoorWorld.Get());
+    const bool bInShaft = !bOpen && Door.Id == TEXT("POOL-SHAFT-HATCH") && Pawn && Pawn->GetHomePose() == TEXT("ladder");
+    const bool bRunning = bOpen && Home &&
+        ((Door.Id == TEXT("BATH-105-WASHER-DOOR") && Home->GetLevel(TEXT("WASHER")) > 0) ||
+         (Door.Id == TEXT("BATH-105-DRYER-DOOR") && Home->GetLevel(TEXT("DRYER")) > 0));
+    if (bInShaft || bRunning)
+    {
+        LockReason = FText::FromString(bInShaft ? TEXT("Najprv vystúpte zo šachty") : TEXT("Najprv zastavte program"));
+        LockedIndex = int32(&Door - Doors.GetData());
+        LockUntil = Clock + BlockedMessageSeconds;
+        return false;
+    }
+    if (LockedIndex == &Door - Doors.GetData()) LockedIndex = INDEX_NONE;
+    if (Home) Home->DoorEvent(Door.InteractionPoint, bOpen);
     Door.StartProgress = Door.Progress; Door.TargetProgress = Target; Door.Elapsed = 0;
     Door.Duration = FMath::Max(MinimumReversalSeconds, (bOpen ? Door.OpeningSeconds : Door.ClosingSeconds) * FMath::Abs(Target - Door.Progress));
     Door.BlockedUntil = 0;
@@ -353,13 +385,95 @@ bool UBreziDoors::Interact()
 {
     if (!bReady || !Player.IsValid()) return false;
     UpdateTarget(Player.Get());
-    if (!Doors.IsValidIndex(Selected)) return false;
+    return InteractSelected();
+}
+
+bool UBreziDoors::InteractSelected()
+{
+    if (!bReady || !Player.IsValid() || !Doors.IsValidIndex(Selected)) return false;
     return BeginMotion(Doors[Selected], Doors[Selected].TargetProgress < .5);
+}
+
+bool UBreziDoors::AimAt(FVector Origin, FVector Direction)
+{
+    Selected = INDEX_NONE;
+    const APawn* Pawn = Player.IsValid() ? Player->GetPawn() : nullptr;
+    if (!bReady || !Pawn || !DoorWorld.IsValid() || Origin.ContainsNaN() ||
+        Direction.ContainsNaN() || !Direction.Normalize()) return false;
+    FVector Eye; FRotator Rotation;
+    if (const auto* Twin = Cast<ABreziPawn>(Pawn)) Twin->GetInteractionView(Eye, Rotation);
+    else Player->GetPlayerViewPoint(Eye, Rotation);
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(BreziDoorCursor), true, Pawn);
+    const FVector End = Origin + Direction * (FVector::Distance(Origin, Eye) + MaxDistanceCm + 240.);
+    FHitResult Hit;
+    const bool bHit = TraceDoor(DoorWorld.Get(), Hit, Origin, End, Params);
+    double Nearest = bHit ? Hit.Distance + 1.0 : FVector::Distance(Origin, End);
+    for (int32 I = 0; I < Doors.Num(); ++I)
+    {
+        const auto& Door = Doors[I];
+        const FVector Delta = Door.InteractionPoint - Pawn->GetActorLocation();
+        if (Delta.Size2D() > MaxDistanceCm || FMath::Abs(Delta.Z) > 220.) continue;
+        for (const auto& Member : Door.Members)
+        {
+            const auto* Component = Member.Component.Get();
+            if (!Component || !Component->IsVisible()) continue;
+            // Moving leaves can be far from their closed position. Test the
+            // local box, then check both camera and physical eye visibility.
+            const FTransform& Pose = Component->GetComponentTransform();
+            const FVector StartLocal = Pose.InverseTransformPosition(Origin);
+            const FVector EndLocal = Pose.InverseTransformPosition(End);
+            FVector Point, Normal; float Time = 0;
+            if (!FMath::LineExtentBoxIntersection(Member.MeshBounds, StartLocal, EndLocal, FVector::ZeroVector, Point, Normal, Time)) continue;
+            const FVector Target = Pose.TransformPosition(Point);
+            const double Distance = FVector::Dist(Origin, Target);
+            if (Distance > Nearest || FVector::Dist2D(Target, Pawn->GetActorLocation()) > MaxDistanceCm) continue;
+            FHitResult Occlusion;
+            if (TraceDoor(DoorWorld.Get(), Occlusion, Eye, Target, Params) &&
+                (!Occlusion.GetActor() || !Occlusion.GetActor()->ActorHasTag(Door.SelectionTag))) continue;
+            Nearest = Distance;
+            Selected = I;
+        }
+    }
+    return Selected != INDEX_NONE;
+}
+
+TArray<FString> UBreziDoors::ListDoorIds() const
+{
+    TArray<FString> Ids;
+    if (bReady) for (const auto& Door : Doors) Ids.Add(Door.Id);
+    return Ids;
+}
+
+bool UBreziDoors::GetOpenTarget(const FString& Id) const
+{
+    for (const auto& Door : Doors) if (Door.Id == Id) return bReady && Door.TargetProgress > .5;
+    return false;
+}
+
+bool UBreziDoors::IsFullyOpen(const FString& Id) const
+{
+    for (const auto& Door : Doors) if (Door.Id == Id)
+        return bReady && Door.Duration == 0 && Door.Progress == 1.;
+    return false;
+}
+
+bool UBreziDoors::IsFullyClosed(const FString& Id) const
+{
+    for (const auto& Door : Doors) if (Door.Id == Id)
+        return bReady && Door.Duration == 0 && Door.Progress == 0.;
+    return false;
+}
+
+void UBreziDoors::ResetAll()
+{
+    LockedIndex = INDEX_NONE;
+    if (bReady) for (auto& Door : Doors) SetOpen(Door.Id, false);
 }
 
 FText UBreziDoors::GetPrompt() const
 {
     if (!bReady || !Doors.IsValidIndex(Selected)) return FText::GetEmpty();
+    if (LockedIndex == Selected && LockUntil > Clock) return LockReason;
     const auto& Door = Doors[Selected];
     if (Door.BlockedUntil > Clock)
     {
@@ -405,6 +519,6 @@ void UBreziDoors::Shutdown()
         if (Member.Component.IsValid() && !Member.Component->IsBeingDestroyed())
             Member.Component->SetWorldTransform(Member.RestTransform, false, nullptr, ETeleportType::TeleportPhysics);
     if (bReady) ABreziDoubleGlassActor::InvalidateScene(DoorWorld.Get());
-    bReady = false; Selected = INDEX_NONE; Clock = 0;
+    bReady = false; Selected = LockedIndex = INDEX_NONE; Clock = LockUntil = 0;
     Doors.Empty(); Samples.Empty(); Player.Reset(); DoorWorld.Reset();
 }

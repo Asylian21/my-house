@@ -73,6 +73,29 @@ export function planWalkPath(start, goal, { contains, obstacles, radiusCm, gridC
   return simplified;
 }
 
+// A hinged leaf's midpoint can be offset from the clear passage. If the
+// original approach is blocked, try the authored aperture on BOTH sides,
+// keeping the full capsule margin and checking the open leaf as before.
+export function doorApproaches(middle, normalAxis, passage, radiusCm, fromClear, toClear) {
+  const along = 1 - normalAxis;
+  const lane = passage?.center?.[along === 0 ? 'x' : 'z'] * 100;
+  const axes = [middle[along]];
+  if (Number.isFinite(lane) && passage.halfClearWidthM * 100 >= radiusCm &&
+      Math.abs(lane - middle[along]) > .001) axes.push(lane);
+  for (const axis of axes) {
+    const candidates = [];
+    for (let offset = 85; offset >= 35; offset -= 5) for (const sign of [-1, 1]) {
+      const p = middle.slice(0, 2);
+      p[normalAxis] += sign * offset;
+      p[along] = axis;
+      candidates.push(p);
+    }
+    const from = candidates.find(fromClear), to = candidates.find(toClear);
+    if (from && to && !same(from, to)) return [from, to];
+  }
+  return [];
+}
+
 export function buildWalkthroughContract(scene, walking, hidden, provenance) {
   assert.deepEqual(scene.activeDesign, { variant: 'C', heatingLayout: 'B', livingLayout: 'B' });
   assert.equal(scene.units, 'millimetres'); assert.equal(scene.coordinateSystem, 'right-handed Z-up');
@@ -111,13 +134,9 @@ export function buildWalkthroughContract(scene, walking, hidden, provenance) {
     assert(leaves.length, `Door ${id} has no source physical leaf`);
     const motion = movingDoors.find(d => d.id === id); assert(motion, `Door ${id} has no source motion`);
     const b = bounds(leaves.map(o => cmBounds(o.boundsMm))), middle = midpoint(b), normalAxis = axis === 'X' ? 1 : 0;
-    const candidates = [];
-    for (let offset = 85; offset >= 35; offset -= 5) for (const sign of [-1, 1]) {
-      const p = middle.slice(0, 2); p[normalAxis] += sign * offset; candidates.push(p);
-    }
     const openClear = p => motion.open.every(b => b.min[2] >= walking.capsuleHalfHeightCm * 2 || b.max[2] <= walking.maxStepHeightCm || !blocksPoint(p, b, radiusCm));
-    const fromPoint = candidates.find(p => contains(node(from), p) && !blocked(p).length && openClear(p));
-    const toPoint = candidates.find(p => contains(node(to), p) && !blocked(p).length && openClear(p));
+    const clearIn = side => p => contains(node(side), p) && !blocked(p).length && openClear(p);
+    const [fromPoint, toPoint] = doorApproaches(middle, normalAxis, motion.passage, radiusCm, clearIn(from), clearIn(to));
     assert(fromPoint && toPoint && !same(fromPoint, toPoint), `Door ${id} approach is not on opposite source regions`);
     edges.push({ id, kind: 'door', from, to, fromPointCm: fromPoint, toPointCm: toPoint, closedBoundsCm: b,
       closedObjectIds: scene.objects.filter(o => o.enabled && o.metadata?.doorId === id && (o.metadata.babylonCheckCollisions || o.metadata.cameraOccluder)).map(o => o.id),

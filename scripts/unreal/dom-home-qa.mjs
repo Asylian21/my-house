@@ -1,0 +1,299 @@
+// Independent checks of a live -BreziHomeQA report. This does not claim
+// subjective appearance or macOS hardware input from simulated commands.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { inflateSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+
+const stableMap = (rows, label) => {
+  const values = new Map(rows.map(row => [row.id, row]));
+  assert.equal(values.size, rows.length, 'Duplicate ' + label);
+  assert(rows.every(row => typeof row.id === 'string' && row.id.trim()), 'Unnamed ' + label);
+  return values;
+};
+
+export function verifyHomeQA(report) {
+  assert.deepEqual(report.failures, []);
+  assert(report.passed && report.gameTicks > 500, 'Not enough real game frames');
+  const stages = ['initial','moved','tilted','devices','reloaded'];
+  assert.deepEqual(report.stages.map(stage => stage.stage), stages);
+  let frame = 0;
+  const [initial, moved, tilted, devices, reloaded] = report.stages.map(stage => {
+    assert(stage.ready && stage.frame > frame, 'Missing/unordered frame at ' + stage.stage);
+    frame = stage.frame;
+    assert.deepEqual(stage.errors, []);
+    const items = stableMap(stage.items,'interaction');
+    assert.equal(stage.count, items.size);
+    for (const row of items.values()) {
+      assert(row.pointCm?.length === 3 && row.pointCm.every(Number.isFinite), 'Invalid point for ' + row.id);
+      assert(!row.blocked && Number.isFinite(row.level) && Number.isFinite(row.progress), 'Blocked or invalid ' + row.id);
+    }
+    assert.equal(stage.doors.doorCount,16+3);
+    assert.equal(stage.doors.memberCount,84);
+    assert.equal(stableMap(stage.doors.doors,'door').size,19);
+    return items;
+  });
+  assert(report.stages[1].doors.doors.every(door => door.progress === 1), 'Existing door cycle did not reach open');
+  assert(report.stages[3].doors.doors.every(door => door.id==='GARAGE-DOOR' || door.progress === 0),'Doors remain open');
+  assert.equal(reloaded.get('GARAGE-DOOR').level,1);
+  const kinds = new Set([...initial.values()].map(item => item.kind));
+  for (const kind of ['light','blind','tilt','curtain','gate','garage','hinged','slide','appliance','window',
+    'sit','lie','swim','ladder','tv','stove','pump','pool','boiler','flush','tub','faucet','shower','dryer',
+    'washer','dishwasher','oven','hob','hood']) assert(kinds.has(kind), 'Unrepresented equipment ' + kind);
+  const exercised = new Set(report.exercised);
+  let moving = 0, lights = 0;
+  const poseKinds = new Set(['sit','lie','swim','ladder']);
+  for (const [id,row] of initial) {
+    if (poseKinds.has(row.kind)) continue;
+    if (row.parts > 0) {
+      ++moving;
+      const excursion = id.startsWith('WARD-') ? report.wardrobeTravel[id] :
+        row.kind==='curtain' && report.curtainTravel ? report.curtainTravel[id] : moved.get(id).progress;
+      if (row.kind==='window' && report.curtainTravel && initial.has(id+'-TILT')) {
+        const linked = 'CURTAIN-'+id.slice(4,id.lastIndexOf('-'));
+        assert.equal(moved.get(linked)?.progress,0,'Fabric in the swing path '+linked);
+        assert.equal(tilted.get(id).progress,0,'Tilt with open casement '+id);
+      }
+      assert.equal(excursion, 1-row.level, 'No full excursion of ' + id);
+      assert.equal(devices.get(id).progress, row.level, 'Did not return ' + id);
+    }
+    if (row.kind === 'tilt') assert.equal(tilted.get(id).progress,1, 'Tilt ' + id);
+    if (row.kind === 'light') {
+      ++lights;
+      assert.equal(devices.get(id).level,.375);
+      assert.equal(reloaded.get(id).level,.375);
+    }
+    if (!['garage','tub'].includes(row.kind)) assert(exercised.has(id), 'Missing live exercise ' + id);
+    if (row.kind !== 'flush') assert.equal(reloaded.get(id).level,devices.get(id).level,'Round trip '+id);
+  }
+  assert(moving>=20 && lights>=15, 'Incomplete fittings or lights');
+  assert(devices.get('TUB').level>0 && devices.get('TUB').level<1, 'Bathtub did not fill over time');
+  if (report.allPoses) {
+    const expected = [...initial.values()].filter(item=>poseKinds.has(item.kind)).map(item=>item.id).sort();
+    assert.equal(expected.length,26);
+    assert.deepEqual(report.poses.map(pose=>pose.homePoseId).sort(),expected);
+    assert.deepEqual(Object.keys(report.poseScreenshots).sort(),expected);
+    for (const id of expected) {
+      assert(exercised.has(id),'Unverified pose '+id);
+      assert(/^[a-z0-9-]+$/.test(id));
+      assert.equal(report.poseScreenshots[id],'pose-'+id+'.png');
+    }
+  } else assert.deepEqual(report.poses.map(pose=>pose.homePose), ['sit','lie','swim','ladder']);
+  for (const pose of report.poses) {
+    assert.equal(initial.get(pose.homePoseId)?.kind,pose.homePose);
+    assert.equal(pose.homePoseProgress,1);
+    assert(pose.homePoseAdjustedFrames>0 && !pose.homePoseReturning, 'No evaluated rig for '+pose.homePose);
+  }
+  return {frames:report.gameTicks, devices:initial.size, moving, lights, doors:19, poses:report.poses.length};
+}
+
+// Validate the reload witness rather than trusting authoring-stage counts.
+export function verifyHomeBindings(witness, fittings) {
+  const sources = new Map();
+  for (const actor of Object.values(witness)) {
+    for (const tag of actor.tags) {
+      if (!/^(BreziFitting=|BreziSwitch=|DomGate|DomGreenhouseDoor)/.test(tag)) continue;
+      const list = sources.get(tag) ?? [];
+      list.push(actor);
+      sources.set(tag,list);
+    }
+  }
+  const moving = new Set(), switches = new Set();
+  const ids = stableMap(fittings,'fitting');
+  let tilt = 0;
+  for (const [id,row] of ids) {
+    if (row.kind === 'switch') {
+      assert.equal(sources.get('BreziSwitch='+id)?.length,1,'Missing switch '+id);
+      switches.add(id);
+      continue;
+    }
+    assert(row.parts.length>0, 'Empty assembly '+id);
+    let collision = false;
+    for (const part of row.parts) {
+      const bound = sources.get(part.tag) ?? [];
+      assert.equal(bound.length,1,'Missing or ambiguous '+part.tag);
+      assert(!moving.has(part.tag),'Duplicate moving part '+part.tag);
+      moving.add(part.tag);
+      const component = bound[0].components.filter(c=>c.class==='/Script/Engine.StaticMeshComponent');
+      assert.equal(component.length,1,'Wrong component count for '+part.tag);
+      const [mesh] = component;
+      const blocks = !mesh.collision.includes('NO_COLLISION') && mesh.pawnResponse.includes('ECR_BLOCK');
+      collision ||= blocks;
+      assert(mesh.mobility.includes('MOVABLE') || (row.kind==='window' && blocks),'Fixed part '+part.tag);
+      for (const name of ['axis','tiltAxis','handleAxis']) if (part[name])
+        assert(Math.abs(Math.hypot(...part[name])-1)<.0001, 'Unnormalized axis '+part.tag);
+    }
+    if (row.parts.some(p=>p.tiltAngle)) ++tilt;
+    // Compressing the tambour into the header leaves the cabinet body in place.
+    const rollsIntoHeader = row.kind==='slide' && row.parts.every(p=>p.scale?.[2]<1 && !p.move && !p.angle);
+    if (!rollsIntoHeader && !['curtain','blind'].includes(row.kind)) assert(collision,'No blocker on '+id);
+  }
+  assert.equal(switches.size,15);
+  assert.equal([...sources.keys()].filter(k=>k.startsWith('BreziFitting=')).length,moving.size);
+  for (const gate of ['DomGateTrack0','DomGateTrack1','DomGateTrack2','DomGatePedestrian','DomGreenhouseDoor']) {
+    const actors = sources.get(gate) ?? [];
+    const meshes = actors.flatMap(a=>a.components.filter(c=>c.class==='/Script/Engine.StaticMeshComponent'));
+    assert(meshes.length>1 && meshes.every(c=>c.mobility.includes('MOVABLE')),'Fixed or missing gate '+gate);
+    assert.equal(meshes.filter(c=>!c.collision.includes('NO_COLLISION') && c.pawnResponse.includes('ECR_BLOCK')).length,1,'Gate blocker '+gate);
+  }
+  return {fittings:ids.size, tilt, moving:moving.size, switches:switches.size};
+}
+
+export async function verifyHomeFiles(path) {
+  const report = JSON.parse(await readFile(path,'utf8'));
+  const summary = verifyHomeQA(report);
+  if (report.allPoses) {
+    const images = await verifyPngFiles(path,Object.values(report.poseScreenshots));
+    summary.screenshots = images.size;
+  }
+  if (report.devicePhotos) summary.devicePhotos = (await verifyDevicePhotos(path,report)).count;
+  return summary;
+}
+
+const expectedDevices = new Map([
+  ['oven-closed', [14, {'KITCHEN-OVEN':0}]],
+  ['oven-open', [14, {'KITCHEN-OVEN':1}]],
+  ['storage', [14, {'KITCHEN-FRIDGE':1,'KITCHEN-COOK-1-2':1,'KITCHEN-HOOD-1':1}]],
+  ['dishwasher-closed', [14, {'KITCHEN-DISHWASHER':0}]],
+  ['dishwasher-open', [14, {'KITCHEN-DISHWASHER':1,'KITCHEN-ISLAND-747-3':1}]],
+  ['faucet', [14, {'KITCHEN-TAP':1}]],
+  ['shower', [14, {SHOWER:1,'ROOM-1-05':1}]],
+  ['bath', [14, {'TUB-TAP':1,'ROOM-1-11':1}]],
+  ['shutter-up', [14, {'BLIND-EAST-04':0}]],
+  ['shutter-down', [14, {'BLIND-EAST-04':1,'BLIND-EAST-04-TILT':.75}]],
+  ['curtain', [14, {'CURTAIN-EAST-04':1}]],
+  ['gate-closed', [16, {'GARDEN-GATE':0}]],
+  ['gate-open', [16, {'GARDEN-GATE':1}]],
+  ['side-gate', [16, {'SIDE-GATE':1}]],
+  ['greenhouse', [16, {GREENHOUSE:1}]],
+  ['living-dawn', [6.25, {TV:1,STOVE:1}]],
+  ['living-dusk', [19.5, {TV:1,STOVE:1}]],
+  ['living-night', [23, {TV:1,STOVE:1}]],
+  ['tv', [23, {TV:.5}]],
+  ['fire', [23, {STOVE:1}]],
+  ['terrace-night', [23, {'EXT-TERRACE':1,'EXT-POOL':1,'POOL-JETS':1}]],
+]);
+
+export async function verifyDevicePhotos(path, report) {
+  report ??= JSON.parse(await readFile(path,'utf8'));
+  assert(report.devicePhotos && report.passed, 'Requires a successful -BreziHomeQA -BreziDevicePhotos run');
+  assert.deepEqual(report.failures,[]);
+  const shots = stableMap(report.deviceShots,'device shot');
+  assert.deepEqual([...shots.keys()],[...expectedDevices.keys()]);
+  const hasProgrammes = report.deviceShots.some(shot=>'tvChannel' in shot || 'tvLabel' in shot);
+  let frame = report.stages.at(-1).frame;
+  for (const [id, [hour, expected]] of expectedDevices) {
+    const shot = shots.get(id);
+    assert.equal(shot.file,'device-'+id+'.png');
+    assert(shot.frame>frame && shot.frame<report.gameTicks && shot.settledFrames>=8, 'Stale '+id);
+    frame = shot.frame;
+    for (const vector of [shot.eyeCm,shot.forward]) assert(vector?.length===3 && vector.every(Number.isFinite));
+    assert(Math.abs(Math.hypot(...shot.forward)-1)<1e-5 && shot.fov>20 && shot.fov<110,'Lens '+id);
+    assert.equal(shot.atmosphere.hour,hour,'Clock '+id);
+    assert.equal(shot.atmosphere.inTransition,false);
+    assert.equal(Object.keys(shot.atmosphere.circuits).length,15);
+    for (const [key, level] of Object.entries(expected)) {
+      assert.equal(shot.observed[key],level,'Wrong '+key+' at '+id);
+      if (key.startsWith('ROOM-') || key.startsWith('EXT-'))
+        assert.equal(shot.atmosphere.circuits[key].effective,level,'Light '+key);
+      if (['SHOWER','KITCHEN-TAP','TUB-TAP','POOL-JETS'].includes(key))
+        assert(shot.effects.active[key]?.meshes>0,'Missing animated water '+id);
+      if (['TV','STOVE'].includes(key))
+        assert(shot.effects.active[key]?.lit,'Missing light '+key);
+      if (key==='TV' && hasProgrammes) {
+        assert.equal(shot.tvChannel,level===1 ? 1 : 2);
+        assert.equal(shot.tvLabel,level===1 ? 'Príroda' : 'Umenie');
+      }
+    }
+  }
+  assert.equal(shots.get('living-night').atmosphere.nightAlpha,1);
+  const images = await verifyPngFiles(path,[...shots.values()].map(s=>s.file),true);
+  const differences = {};
+  for (const [from,to] of [
+    ['oven-closed','oven-open'],['dishwasher-closed','dishwasher-open'],
+    ['shutter-up','shutter-down'],['shutter-down','curtain'],['gate-closed','gate-open'],
+    ['living-dawn','living-dusk'],['living-dusk','living-night'],
+  ]) {
+    const a=shots.get(from), b=shots.get(to);
+    for (const key of ['eyeCm','forward','fov']) assert.deepEqual(a[key],b[key],'Camera moved '+to);
+    const x=images.get(a.file),y=images.get(b.file);
+    assert.equal(x.length,y.length);
+    let changed = 0;
+    for (let k=0;k<x.length;k++) if (Math.abs(x[k]-y[k])>12) changed++;
+    differences[to] = changed / x.length;
+    assert(differences[to]>.002,'Near-identical paired views at '+to);
+  }
+  return {count:shots.size,differences};
+}
+
+// Decode standard 8-bit RGB(A) scanlines and sample luminance on a 4px grid.
+// Compare pixel changes between locked views independently of compression.
+function samples(raw,width,height,channels) {
+  const row=width*channels+1;
+  const result = new Uint8Array(Math.ceil(width/4)*Math.ceil(height/4));
+  let i=0, min=255, max=0;
+  for (let y=0;y<height;y++) {
+    const offset=y*row, filter=raw[offset];
+    for (let p=offset+1;filter && p<offset+row;p++) {
+      const left = p>offset+channels ? raw[p-channels] : 0;
+      const above = y>0 ? raw[p-row] : 0;
+      const corner = y>0 && p>offset+channels ? raw[p-row-channels] : 0;
+      if (filter===1) raw[p]+=left;
+      else if (filter===2) raw[p]+=above;
+      else if (filter===3) raw[p]+=(left+above)>>1;
+      else {
+        const a=Math.abs(above-corner), b=Math.abs(left-corner), c=Math.abs(left+above-2*corner);
+        raw[p]+=a<=b && a<=c ? left : b<=c ? above : corner;
+      }
+    }
+    if (y%4) continue;
+    for (let p=offset+1; p<offset+row; p+=4*channels) {
+      const brightness=(raw[p]*3 + raw[p+1]*6 + raw[p+2])/10;
+      min=Math.min(min,brightness); max=Math.max(max,brightness);
+      result[i++]=brightness;
+    }
+  }
+  assert(max-min>16, 'Blank viewport');
+  return result;
+}
+
+async function verifyPngFiles(path,files,readPixels=false) {
+  const images = new Map();
+  const seen = new Set();
+  for (const file of files) {
+    const bytes = await readFile(resolve(dirname(path),file));
+    assert(bytes.length>128 && bytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a','Invalid PNG '+file);
+    assert(bytes.subarray(12,16).toString('ascii')==='IHDR');
+    const width=bytes.readUInt32BE(16), height=bytes.readUInt32BE(20);
+    const channels=bytes[25]===6 ? 4 : bytes[25]===2 ? 3 : 0;
+    assert(width>0 && height>0 && width<=8192 && height<=8192 && bytes[24]===8 && channels>0 && bytes[28]===0);
+    const idat=[];
+    let ended=false;
+    for (let at=8; at+12<=bytes.length;) {
+      const n=bytes.readUInt32BE(at);
+      assert(at+12+n<=bytes.length,'Truncated PNG '+file);
+      const kind=bytes.subarray(at+4,at+8).toString('ascii');
+      if (kind==='IDAT') idat.push(bytes.subarray(at+8,at+8+n));
+      if (kind==='IEND') ended=at+12===bytes.length && !n;
+      at+=n+12;
+    }
+    assert(ended && idat.length,'Incomplete PNG '+file);
+    const row=width*channels+1;
+    const raw=inflateSync(Buffer.concat(idat),{maxOutputLength:row*height});
+    assert.equal(raw.length,row*height);
+    for (let y=0;y<height;y++) assert(raw[y*row]<=4,'PNG filter '+file);
+    const digest=createHash('sha256').update(raw).digest('hex');
+    assert(!seen.has(digest),'Repeated viewport frame '+file);
+    seen.add(digest);
+    images.set(file,readPixels ? samples(raw,width,height,channels) : digest);
+  }
+  return images;
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {
+  assert(process.argv[2], 'Usage: node scripts/unreal/dom-home-qa.mjs /path/to/Saved/HomeQA.json [--devices]');
+  const check = process.argv.includes('--devices') ? verifyDevicePhotos : verifyHomeFiles;
+  console.log(await check(resolve(process.argv[2])));
+}

@@ -33,3 +33,46 @@ test('inactive adaptation, stale renderer settings and cropped output fail', () 
     const r = runtime(); mutate(r); assert.throws(() => assertAutomaticReadback(r));
   }
 });
+
+function modern(performance) {
+  const r = runtime();
+  Object.assign(r.gameplayUI.automaticQuality, { active: !performance, performanceActive: performance,
+    tier: performance ? 2 : 1, recipeRevision: 9, targetFps: 60, screenPercentage: 60,
+    renderLines: 864, outputLines: performance ? 1440 : 0 });
+  Object.assign(r.renderSettings, {
+    'r.ScreenPercentage': 60, 'r.ScreenPercentage.MaxResolution': 864, 'r.Brezi.OutputLines': performance ? 1440 : 0,
+    'sg.GlobalIlluminationQuality': 2, 'sg.ReflectionQuality': 2, 'sg.ShadowQuality': performance ? 1 : 2,
+    'sg.FoliageQuality': performance ? 1 : 2, 'foliage.DensityScale': performance ? .35 : .75,
+    'r.Brezi.DoubleGlass': Number(!performance), 'r.Brezi.LocalLightShadows': Number(!performance),
+    'r.Brezi.Lumen.FinalGatherQuality': performance ? .5 : .75,
+    'r.Brezi.Lumen.ReflectionQuality': performance ? .5 : .75, 'r.Lumen.Reflections.DownsampleFactor': 2,
+    'r.Lumen.ScreenProbeGather.RadianceCache.NumProbesToTraceBudget': 100,
+  });
+  for (const panel of r.doubleGlass) panel.enabled = !performance;
+  r.finalViewPostProcessSettings = { renderThreadAntiAliasing: {
+    benchmarkRasterSamples: 300, antiAliasingMethodName: 'TSR',
+    temporalOutputWidth: 2560, temporalOutputHeight: 1440,
+    primaryViewRectPixels: { width: 1536, height: 864 },
+    minimumPrimaryViewRectPixels: { width: 1280, height: 720 },
+    maximumPrimaryViewRectPixels: { width: 1536, height: 864 },
+  } };
+  return r;
+}
+
+test('modern sampling requires renderer observations and distinct performance and auto budgets', () => {
+  for (const mode of ['automatic', 'performance']) {
+    const r = modern(mode === 'performance');
+    assert.equal(assertAutomaticReadback(r, mode).targetFps, 60);
+    assert.throws(() => assertAutomaticReadback(r, mode === 'performance' ? 'automatic' : 'performance'));
+    for (const mutate of [state => { state.gameplayUI.automaticQuality.tier = 3; },
+      state => { state.renderSettings['sg.ReflectionQuality'] = 1; },
+      state => { state.doubleGlass.pop(); },
+      state => { state.finalViewPostProcessSettings.renderThreadAntiAliasing.benchmarkRasterSamples = 0; },
+      state => { state.finalViewPostProcessSettings.renderThreadAntiAliasing.primaryViewRectPixels.width = 3840; },
+      state => { state.finalViewPostProcessSettings.renderThreadAntiAliasing.antiAliasingMethodName = 'TAA'; }]) {
+      const bad = structuredClone(r);
+      mutate(bad);
+      assert.throws(() => assertAutomaticReadback(bad, mode));
+    }
+  }
+});

@@ -25,6 +25,7 @@ public:
     UBreziExteriorLighting();
     bool Initialize();
     void SetNightAlpha(double Alpha);
+    void SetCircuitLevels(double Alpha, float Terrace, float Pool);
     void RefreshShadowPolicy();
     double GetNightAlpha() const { return NightAlpha; }
     TSharedRef<FJsonObject> Readback() const;
@@ -38,6 +39,7 @@ private:
     TArray<FBreziExteriorFixture> Fixtures;
     FString ContractSha1, SceneSha256, ObjSha256, Error;
     double NightAlpha = 0;
+    float TerraceLevel = -1.f, PoolLevel = -1.f;
     bool bInitialized = false;
     bool bReady = false;
 };

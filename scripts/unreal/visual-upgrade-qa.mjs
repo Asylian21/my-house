@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
+import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, relative, resolve } from 'node:path';
@@ -20,6 +21,9 @@ const save = (file, value) => writeFile(file, JSON.stringify(value, null, 2) + '
 const within = (parent, file) => { const name = relative(parent, file); return name && !name.startsWith('..') && !isAbsolute(name); };
 
 export function validateOptions(options) {
+  assert(options.sm5 === undefined || typeof options.sm5 === 'boolean', 'Invalid SM5 option');
+  if (options.pixels !== undefined) assert(options.mode === 'retina' &&
+    ['1920x1080', '2560x1440', '2940x1900', '3456x2234'].includes(options.pixels), 'Unexpected Retina target');
   assert(options.views.length && options.views.every(view => /^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(view)), 'Named source viewpoints required');
   assert(new Set(options.views).size === options.views.length, 'Views must be distinct');
   assert(['automatic', 'full', 'cinematic', 'native', 'balanced', 'performance', 'full-study'].includes(options.profile), 'Unknown render profile');
@@ -30,15 +34,26 @@ export function validateOptions(options) {
   assert(Number.isFinite(options.seconds) && options.seconds >= 10 && options.seconds <= 120, 'Motion duration must be 10–120 seconds');
   assert(options.motion !== 'walk' || (options.geometry && options.views.every(view => view === 'interior')), 'Walk needs exact geometry inputs and the interior viewpoint');
   assert(!options.guiLaunch || !options.offscreen, 'GUI launch and offscreen capture are mutually exclusive');
+  if (options.weather != null || options.strength != null) {
+    assert(options.motion==='static' && !options.recipe, 'Weather study requires a static named profile');
+    assert(Number.isInteger(options.weather) && options.weather>=0 && options.weather<=5, 'Weather must be 0..5');
+    assert(Number.isFinite(options.strength) && options.strength>=0 && options.strength<=1, 'Intensity must be 0..1');
+  }
   return options;
 }
 export function nativeArguments(options, view, sandbox, route = null) {
   validateOptions(options);
-  return ['-windowed', '-ResX=1920', '-ResY=1080', '-nosplash', `-UserDir=${sandbox}/`, `-abslog=${sandbox}/runtime.log`,
+  const [width, height] = (options.pixels ?? '1920x1080').split('x');
+  // A normal Mac window fits the available work area, which excludes the
+  // menu bar, Dock and application margins. Only the full display needs a Space.
+  const fullDisplay = !options.offscreen && options.pixels === '3456x2234';
+  return [fullDisplay ? '-fullscreen' : '-windowed', '-ResX=' + width, '-ResY=' + height, '-nosplash', `-UserDir=${sandbox}/`, `-abslog=${sandbox}/runtime.log`,
     `-BreziOutput=${options.mode}`, `-BreziView=${view}`, ...(options.recipe ? [] : [`-BreziRenderProfile=${options.profile}`]),
     '-BreziCaptureScene', '-BreziExitAfterCapture', '-BreziBenchmarkUncapped', '-BreziWalkAudit',
+    ...(options.sm5 ? ['-sm5'] : []),
     `-BreziWarmupFrames=${options.warmupFrames}`, `-BreziBenchmarkFrames=${options.frames}`,
     ...(options.night ? ['-BreziNight'] : []),
+    ...(options.weather != null ? ['-BreziWeather='+options.weather, '-BreziWeatherStrength='+options.strength] : []),
     ...(options.motion === 'orbit' ? ['-BreziRealtimeOrbit', `-BreziBenchmarkSeconds=${options.seconds}`] : []),
     ...(options.motion === 'walk' ? ['-BreziRealtimeWalk', `-BreziRealtimeWalkRoute=${route}`, `-BreziBenchmarkSeconds=${options.seconds}`] : []),
     ...(options.offscreen ? ['-RenderOffScreen', '-unattended'] : [])];
@@ -69,14 +84,97 @@ async function execute(launch, args, evidence, row) {
   await save(resolve(evidence, 'process.json'), outcome);
   return { outcome, log };
 }
-export async function captureSuite(options, config = configuration()) {
+// A batch never trusts persisted cache records. Check every byte and code signature
+// at both ends and detect replaced files, in-place changes or additions on every
+// launch. Exclude Saved, Intermediate and evidence directories which receive writes.
+export function batchFingerprint(paths) {
+  const hash = createHash('sha256');
+  function visit(path) {
+    const stat = lstatSync(path, { bigint: true });
+    assert(stat.isFile() || stat.isDirectory(), 'Unexpected special file or link: ' + path);
+    hash.update(JSON.stringify([path, ...[stat.dev, stat.ino, stat.mode, stat.size, stat.mtimeNs, stat.ctimeNs].map(String)]));
+    if (stat.isDirectory()) for (const child of readdirSync(path).sort()) visit(resolve(path, child));
+  }
+  for (const path of paths) visit(path);
+  return hash.digest('hex');
+}
+function targetFingerprint(config, installed) {
+  const receipt = JSON.parse(readFileSync(resolve(config.output, 'visual-package.json')));
+  const app = installed ? '/Applications/Dom.app' : receipt.appPath;
+  assert(installed || within(config.output, app), 'Archive outside the candidate output');
+  const receipts = readdirSync(config.output).filter(name =>
+    /^(visual-package|candidate-current|source-clone|visual-authoring-validation|visual-quality-source-delta|.*-runtime-source-delta|dom2-runtime|dom2-build|model-game-build)\.json$/.test(name)
+    || (installed && name === 'visual-installation.json')).sort();
+  const proofs = [];
+  if (receipts.includes('dom2-build.json')) {
+    const build = JSON.parse(readFileSync(resolve(config.output, 'dom2-build.json')));
+    const model = JSON.parse(readFileSync(resolve(config.output, 'model-game-build.json')));
+    proofs.push(model.graph, ...[...build.phases, ...model.phases].map(phase => phase.log));
+    assert(proofs.every(file => within(config.output, file)), 'Build proof escaped candidate');
+  }
+  return batchFingerprint([app, ...proofs, ...receipts.map(name => resolve(config.output, name)),
+    ...['Source', 'Config', 'Build', 'Content', 'Binaries', 'BreziTwin.uproject'].map(name => resolve(config.project, name))]);
+}
+export async function withVerifiedCaptureBatch(run) {
+  const targets = new Map();
+  let closed = false;
+  async function capture(options, config = configuration()) {
+    assert(!closed, 'Closed native batch');
+    validateOptions(options);
+    const installed = !!options.installed;
+    const key = JSON.stringify([config.output, config.project, config.engine, installed]);
+    if (!targets.has(key)) {
+      const fingerprint = targetFingerprint(config, installed);
+      const receipt = await checkPackage(config, { installed });
+      targets.set(key, { config, installed, fingerprint, receipt, sessions: [] });
+    }
+    const target = targets.get(key);
+    const suite = await executeSuite(options, config, () => {
+      assert(!closed && targetFingerprint(config, installed) === target.fingerprint, 'Package changed during batch');
+      return target.receipt;
+    });
+    if (suite.status !== 'failed') target.sessions.push(suite.session);
+    return suite;
+  }
+  // Preserve the capture failure as well as any later integrity failures.
+  const failures = [];
+  let result;
+  try { result = await run(capture); }
+  catch (error) { failures.push(error); }
+  closed = true;
+  async function verifyTargets() {
+    for (const { config, installed, fingerprint, receipt, sessions } of targets.values()) {
+      try {
+        assert.deepEqual(await checkPackage(config, { installed }), receipt, 'Package receipt changed during batch');
+        assert.equal(targetFingerprint(config, installed), fingerprint, 'Package changed during batch');
+      } catch (error) {
+        failures.push(error);
+        // A later CLI resume must not accept a session from a failed batch.
+        for (const session of sessions) {
+          try {
+            const file = resolve(session, 'suite.json');
+            const suite = JSON.parse(await readFile(file));
+            await save(file, { ...suite, status: 'failed', batchError: String(error.message) });
+          } catch (writeError) { failures.push(writeError); }
+        }
+      }
+    }
+  }
+  await verifyTargets();
+  if (failures.length === 1) throw failures[0];
+  if (failures.length) throw new AggregateError(failures, 'Native batch integrity failed');
+  return result;
+}
+export function captureSuite(options, config = configuration()) {
+  return executeSuite(options, config, () => checkPackage(config, { installed: !!options.installed }));
+}
+async function executeSuite(options, config, checkTarget) {
   validateOptions(options);
   const recipePath = options.recipe ? resolve(ROOT, options.recipe) : null;
   const recipeBytes = recipePath ? await readFile(recipePath) : null;
   const recipe = recipeBytes ? validateStudyRecipe(JSON.parse(recipeBytes)) : null;
   const recipeBinding = recipe ? { path: recipePath, sha256: sha(recipeBytes), cvars: recipe,
     method: 'Complete ordered numeric recipe in fresh Saved/Config/Mac/Engine.ini. No named profile or ExecCmds argument. Every requested value and composed Lumen budget is read back natively.' } : null;
-  const checkTarget = () => checkPackage(config, { installed: !!options.installed });
   const receipt = await checkTarget(), receiptPath = resolve(config.output, 'visual-package.json'), receiptSha256 = await hashFile(receiptPath);
   const launch = await resolveAppLaunch(receipt.appPath);
   const actualLaunch = { ...launch }, archivedLaunch = { ...receipt.bundle.launch };
@@ -87,7 +185,9 @@ export async function captureSuite(options, config = configuration()) {
   const viewpoints = JSON.parse(viewsBytes), walking = JSON.parse(walkingBytes);
   const viewIds = new Set((viewpoints.views ?? viewpoints.viewpoints).map(view => view.id));
   for (const view of options.views) assert(viewIds.has(view), 'Viewpoint is not staged in this candidate: ' + view);
-  const session = resolve(config.output, 'qa', `native-${Date.now()}-${randomUUID()}`);
+  const destination = config.evidenceOutput ?? config.output;
+  assert(within(resolve(ROOT, 'output/unreal'), destination));
+  const session = resolve(destination, 'qa', `native-${Date.now()}-${randomUUID()}`);
   await mkdir(session, { recursive: true });
   const processObserver = options.guiLaunch ? await prepareProcessObserver(resolve(session, 'process-observer')) : null;
   if (recipeBytes) await writeFile(resolve(session, 'recipe-input.json'), recipeBytes);
@@ -134,14 +234,31 @@ export async function captureSuite(options, config = configuration()) {
       const originalReport = resolve(diagnostics, reports[0]), reportBytes = await readFile(originalReport), runtime = JSON.parse(reportBytes);
       assert(runtime.status === 'capture-complete' && runtime.processId === outcome.pid && runtime.rhi === 'Metal'
         && runtime.buildConfiguration === 'Shipping' && runtime.activeView === view && runtime.screenshotSaved, 'Native identity, renderer or capture differs');
+      if (options.sm5) assert.equal(runtime.shaderPlatform, 'METAL_SM5', 'Forced SM5 did not run on Metal SM5');
       assert(Date.parse(runtime.recordedAtUtc) >= Date.parse(outcome.startedAt) - 1000
         && Date.parse(runtime.recordedAtUtc) <= Date.parse(outcome.endedAt) + 1000, 'Stale native report');
       assert(runtime.warmupFrames === options.warmupFrames, 'Warmup count differs');
+      if (options.weather != null) {
+        const sky=runtime.gameplayUI?.atmosphere;
+        assert.equal(sky?.weatherMode,options.weather,'Weather mode did not reach the running scene');
+        assert(Math.abs(sky.weatherStrength-options.strength)<1e-5,'Weather intensity did not reach the running scene');
+        assert.equal(sky.hour,options.night?23:16.5,'Time of day changed during weather capture');
+        assert(sky.skyBound && sky.fogBound, 'Unbound sky or fog');
+        const field=sky.precipitation;
+        const expected=[2,3,5].includes(options.weather) && options.strength>0;
+        assert.equal(field?.active,expected,'Missing or stale precipitation');
+        assert(field.collisionFree && field.meshComponents === Number(expected));
+        if (expected) {
+          assert.equal(field.mode,options.weather);
+          assert(Math.abs(field.strength-options.strength)<1e-5);
+        }
+        if (options.night && options.weather===0) assert(sky.stars>0,'Missing stars');
+      }
       if (options.motion === 'static') assert(runtime.requestedBenchmarkFrames === options.frames && runtime.frameInterval.sampleCount === options.frames, 'Benchmark sample count differs');
       else assert((runtime.realtimeWalk ?? runtime.realtimeOrbit)?.requestedSeconds === options.seconds, 'Realtime motion duration differs');
       assert(runtime.walking.worldContractValidated === true && runtime.walking.worldContractErrors.length === 0
         && runtime.walking.sceneSha256 === walking.provenance.sceneSha256, 'Architectural walking world differs');
-      const pixels = options.mode === '4k' ? [3840, 2160] : [1920, 1080];
+      const pixels = options.mode === '4k' ? [3840, 2160] : (options.pixels ?? '1920x1080').split('x').map(Number);
       assert.deepEqual(runtime.screenshotPixels, pixels, 'Scene target differs');
       assert.equal(runtime.screenshotKind, 'current-scene-render-target-preserving-view-history');
       assert(within(diagnostics, resolve(runtime.screenshotPath)), 'Image escaped this native invocation');
@@ -158,11 +275,14 @@ export async function captureSuite(options, config = configuration()) {
       assert.equal(runtime.renderSettings['r.SecondaryScreenPercentage.GameViewport'], 100);
       if (recipe) assertRecipeReadback(runtime, recipe);
       if (options.profile === 'automatic') row.automaticQuality = assertAutomaticReadback(runtime);
+      if (options.profile === 'performance' && receipt.recipeRevision >= 9)
+        row.automaticQuality = assertAutomaticReadback(runtime, 'performance');
       if (options.profile === 'full') {
         assertFullSceneReadback(runtime);
         if (receipt.recipeRevision === 6) assertRecipeReadback(runtime, QUALITY_CHANGED_CVARS);
       }
       Object.assign(row, timing, { status: options.offscreen ? 'native-offscreen-capture-validated-diagnostic-only' : 'native-capture-and-focused-timing-validated', entry, pixels, originalReport,
+        rhi: runtime.rhi, shaderPlatform: runtime.shaderPlatform,
         originalCapture: runtime.screenshotPath, runtimeReportSha256: sha(reportBytes), screenshotSha256: sha(png),
         frame: runtime.frameInterval, settings: runtime.renderSettings, postprocess: runtime.finalViewPostProcessSettings,
         foreground: runtime.focusDuringBenchmark, screenshotPath: resolve(evidence, 'capture.png'), visualQualityAccepted: false });
@@ -175,16 +295,23 @@ export async function captureSuite(options, config = configuration()) {
   suite.status = suite.cases.length === options.views.length && suite.cases.every(row => ['native-capture-and-focused-timing-validated', 'native-offscreen-capture-validated-diagnostic-only'].includes(row.status))
     ? 'visual-native-capture-suite-validated-awaiting-image-review' : 'failed';
   suite.endedAt = new Date().toISOString(); await save(resolve(session, 'suite.json'), suite);
-  console.log(JSON.stringify({ status: suite.status, suitePath: resolve(session, 'suite.json'), captures: suite.cases.map(row => ({ view: row.view, path: row.screenshotPath, fps: row.fps, error: row.error })) }, null, 2));
+  console.log(JSON.stringify({ status: suite.status, suitePath: resolve(session, 'suite.json'), captures: suite.cases.map(row => ({ view: row.view, path: row.screenshotPath, rhi: row.rhi, shaderPlatform: row.shaderPlatform, fps: row.fps, error: row.error })) }, null, 2));
   if (suite.status === 'failed') process.exitCode = 1;
   return suite;
 }
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  const { values } = parseArgs({ options: { views: { type: 'string', default: 'interior,street,terrace,pool' },
+  const { values } = parseArgs({ options: { pixels: {type: 'string'}, views: { type: 'string', default: 'interior,street,terrace,pool' },
+    weather: { type: 'string' }, strength: { type: 'string' },
+    sm5: { type: 'boolean' }, batch: { type: 'boolean' },
     profile: { type: 'string', default: 'full' }, mode: { type: 'string', default: 'retina' }, motion: { type: 'string', default: 'static' },
     night: { type: 'boolean', default: false }, frames: { type: 'string', default: '300' }, warmup: { type: 'string', default: '1200' },
     seconds: { type: 'string', default: '20' }, geometry: { type: 'string' }, recipe: { type: 'string' }, offscreen: { type: 'boolean', default: false }, 'gui-launch': { type: 'boolean', default: false }, installed: { type: 'boolean', default: false }, 'verify-only': { type: 'boolean', default: false } }, allowPositionals: false });
   if (values['verify-only']) console.log(JSON.stringify({ status: 'visual-target-integrity-validated', appPath: (await checkPackage(configuration(), { installed: values.installed })).appPath }, null, 2));
-  else await captureSuite({ views: values.views.split(','), profile: values.recipe ? 'full-study' : values.profile, mode: values.mode, motion: values.motion, night: values.night,
-    frames: Number(values.frames), warmupFrames: Number(values.warmup), seconds: Number(values.seconds), geometry: values.geometry ?? null, recipe: values.recipe ?? null, offscreen: values.offscreen, guiLaunch: values['gui-launch'], installed: values.installed });
+  else {
+    const run = capture => capture({ views: values.views.split(','), pixels: values.pixels, sm5: values.sm5, profile: values.recipe ? 'full-study' : values.profile, mode: values.mode, motion: values.motion, night: values.night,
+    ...(values.weather!==undefined||values.strength!==undefined ? { weather:Number(values.weather || NaN),strength:Number(values.strength || NaN) } : {}),
+    frames: Number(values.frames), warmupFrames: Number(values.warmup), seconds: Number(values.seconds), geometry: values.geometry ?? null, recipe: values.recipe ?? null, offscreen: values.offscreen, guiLaunch: values['gui-launch'], installed: values.installed },
+    {...configuration(), evidenceOutput: process.env.DOM_QA_OUTPUT && resolve(process.env.DOM_QA_OUTPUT)});
+    await (values.batch ? withVerifiedCaptureBatch(run) : run(captureSuite));
+  }
 }

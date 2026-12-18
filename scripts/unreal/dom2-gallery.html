@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="sk">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dom v Březí · Porovnanie</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101713'/%3E%3Cpath fill='%23d2edb7' d='M5 15 16 6l11 9v11h-8v-9h-6v9H5Z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101713;color:#f6f5f0;font:15px/1.5 system-ui,sans-serif;--accent:#d2edb7;--mute:#b8c2bb}
+[hidden]{display:none!important}
+main{width:min(96%,1540px);margin:auto;padding:20px 12px}
+header,footer,.nav,.bar,.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:20px}.label{margin:0;color:var(--accent);font-size:11px;font-weight:650;letter-spacing:.18em;text-transform:uppercase}
+h1{font-size:clamp(21px,2.4vw,36px);line-height:1.16;font-weight:520;letter-spacing:-.03em;margin:4px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,19vw,286px);gap:18px}
+section{min-width:0}button,a{color:inherit;text-decoration:none;font:inherit;cursor:pointer}
+a{border-bottom:1px solid #6f7d74}button{background:#1c2721;border:1px solid #36443b;border-radius:10px;padding:8px 14px}
+button:hover,a:hover{color:var(--accent);background:#25342a}
+button:focus-visible,a:focus-visible,figure:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+button[aria-pressed=true]{color:#102218;background:var(--accent);border-color:transparent}
+figure{aspect-ratio:16/9;position:relative;margin:0;overflow:hidden;border-radius:12px;background:#1f2722;isolation:isolate;--x:50%;touch-action:pan-y}
+figure img,figure input{position:absolute;inset:0;width:100%;height:100%;margin:0;display:block;user-select:none;pointer-events:none}
+#earlier{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+figure input{opacity:0;cursor:ew-resize;pointer-events:auto}
+#seam{position:absolute;top:0;bottom:0;left:var(--x);width:2px;background:#fff;box-shadow:0 0 4px #0006;pointer-events:none}
+#seam::after{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);content:"‹  ›";font-size:21px;letter-spacing:1px;display:grid;place-items:center;background:white;color:#18251d;border-radius:50%;width:40px;height:40px;box-shadow:0 3px 20px #0004}
+.tag{position:absolute;top:15px;padding:5px 12px;background:#111b17dc;color:#fff;font-size:13px;border-radius:7px;pointer-events:none}
+#old{left:15px}#fresh{right:15px}
+.bar{margin:14px 0 0;justify-content:flex-start}.bar small{color:var(--mute)}
+#list{height:0;min-height:100%;overflow:auto;scrollbar-color:#586c5a transparent;padding:2px 6px}
+#list button{display:flex;width:100%;align-items:center;gap:12px;background:none;border-color:transparent;font-size:14px;text-align:left;padding:9px 10px}
+#list button::before{content:attr(data-index);font:11px ui-monospace,monospace;color:#a6b0a7}
+#list button:hover{background:#223228}#list button[aria-current=true]{background:#293e2f;color:var(--accent);border-color:#44614c}
+footer{color:var(--mute);margin:24px 0 0;border-top:1px solid #324035;padding-top:14px;font-size:13px}
+#count{min-width:52px;font:13px ui-monospace,monospace;color:var(--mute)}.nav{gap:9px}
+.top{margin-bottom:8px}#modes{display:flex;background:#18231c;border:1px solid #334239;border-radius:12px;padding:4px;gap:4px}
+#modes a{padding:7px 15px;border:0;border-radius:8px;color:var(--mute);font-size:14px;font-weight:550;text-align:center}
+#modes a[aria-current=page]{background:#334939;color:var(--accent)}
+#list button[data-shots]::before{content:attr(data-shots);border:1px solid #415348;border-radius:5px;text-align:center;min-width:20px;padding:3px 1px}
+#list button[aria-current=true]::before{color:inherit}
+#clock{left:15px;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+#caption{margin:12px 0 0;color:var(--mute);min-height:1.5em}
+#states button{font-variant-numeric:tabular-nums}
+#example{object-fit:contain}
+#original{color:var(--accent);border-bottom-color:#819675}
+@media(max-width:850px){.grid{display:block}main{width:100%}#list{height:235px;min-height:0;margin:20px 0 0;padding:0}#list button{padding:7px}button{padding:7px 10px}.bar{gap:8px}.tag{top:8px}#seam::after{width:30px;height:30px;font-size:17px}}
+@media(max-width:600px){#modes{width:100%;margin-bottom:6px}#modes a{flex:auto;padding:9px 5px}#states button{flex-grow:1;font-size:14px}#clock{left:8px}.nav button{min-width:42px;min-height:40px}header{margin-bottom:12px}.top .label{font-size:10px}}
+</style>
+<main>
+<div class="top">
+<p class="label">Dom · Březí &nbsp; / &nbsp; Hlavný návrh C / B / B</p>
+<nav id="modes" aria-label="Galéria" hidden>
+  <a id="comparisonLink" href="#porovnanie">Pred a po</a>
+  <a id="cinemaLink" href="#fotoreal">Fotoreal</a>
+  <a id="examplesLink" href="#ovladanie">Ukážky ovládania</a>
+</nav>
+</div>
+<header>
+<h1 id="title" aria-live="polite"></h1>
+<div class="nav"><button id="prev" aria-label="Predošlý pohľad">←</button><span id="count"></span><button id="next" aria-label="Ďalší pohľad">→</button></div>
+</header>
+<div class="grid">
+<section>
+<figure>
+<div id="pair">
+<img id="later" alt="Nová verzia"><img id="earlier" alt="Pôvodná verzia">
+<div id="seam" aria-hidden="true"></div>
+<span id="old" class="tag">Pred</span><span id="fresh" class="tag">Po</span>
+<input id="split" type="range" min="0" max="100" value="50" aria-label="Podiel pôvodného záberu">
+</div>
+<img id="example" alt="" hidden>
+<span id="clock" class="tag" hidden></span>
+</figure>
+<div class="bar" id="compare"><button data-value="100">Pred</button><button data-value="50">Porovnať</button><button data-value="0">Po</button>
+<small>Potiahnite deliacu čiaru alebo použite šípky na klávesnici.</small></div>
+<div class="bar" id="states" role="group" aria-label="Zábery ukážky" hidden></div>
+<p id="caption" aria-live="polite" hidden></p>
+</section>
+<nav id="list" aria-label="Všetky pohľady"></nav>
+</div>
+<footer id="comparisonFooter"><span>Metal · 2560 × 1440 · Plynulosť · Denné svetlo · Pôvodné snímky z aplikácie</span>
+<div class="nav"><span>Otvoriť PNG</span><a id="linkA" target="_blank" rel="noopener">Pred</a><a id="linkB" target="_blank" rel="noopener">Po</a></div>
+</footer>
+<footer id="exampleFooter" hidden><span>1920 × 1080 · Zábery z aplikácie · Šípkami ← a → prejdete všetky ukážky.</span>
+<a id="original" target="_blank" rel="noopener">Otvoriť pôvodnú snímku PNG ↗</a></footer>
+</main>
+<script>
+const rows=/*PAIRS*/;
+const home=/*HOME*/;
+const cinema=/*CINEMA*/;
+const $=id=>document.getElementById(id);
+let examples=[],frames=[];
+const lastFrame=new Map();
+let index=0,frame=0,showExamples=false;
+const list=$('list'), range=$('split');
+const controls=[...document.querySelectorAll('[data-value]')];
+function adjust(value){
+  range.value=value;
+  document.querySelector('figure').style.setProperty('--x',range.value+'%');
+  $('seam').hidden=value==0||value==100;
+  $('old').hidden=value<13;
+  $('fresh').hidden=value>87;
+  controls.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===range.value)));
+}
+function select(i,total,title,selected){
+  $('title').textContent=title;
+  $('count').textContent=String(i+1).padStart(2,'0')+' / '+total;
+  for(const [j,b] of [...list.children].entries())b.setAttribute('aria-current',String(selected===j));
+  const el=list.children[selected];
+  if(el.offsetTop-list.firstChild.offsetTop<list.scrollTop || el.offsetTop-list.firstChild.offsetTop+el.offsetHeight>list.scrollTop+list.clientHeight)
+    list.scrollTop=el.offsetTop-list.firstChild.offsetTop-list.clientHeight/2;
+}
+function display(i){
+  index=(i+rows.length)%rows.length;
+  const r=rows[index];
+  select(index,rows.length,r.label,index);
+  $('earlier').src=$('linkA').href=r.before.png;
+  $('later').src=$('linkB').href=r.after.png;
+}
+function time(hour){
+  const mins=Math.round(hour*60);
+  return [Math.floor(mins/60),mins%60].map(n=>String(n).padStart(2,'0')).join(':');
+}
+function showFrame(i){
+  frame=(i+frames.length)%frames.length;
+  lastFrame.set(examples,frame);
+  const {group,position,shot}=frames[frame];
+  const {label,shots}=examples[group];
+  select(frame,frames.length,label,group);
+  $('example').src=$('original').href=shot.png;
+  $('example').alt=label+' · '+shot.state;
+  $('caption').textContent=shot.caption;
+  $('clock').hidden=shot.hour===null;
+  $('clock').textContent=shot.hour===null?'':time(shot.hour);
+  const states=$('states');
+  states.hidden=shots.length===1;
+  if(states.dataset.group!==String(group)){
+    const first=frame-position;
+    const focused=states.contains(document.activeElement);
+    states.dataset.group=group;
+    states.replaceChildren(...shots.map((s,n)=>{
+      const b=document.createElement('button');
+      b.textContent=s.state+(shots.length>1&&shots[0].hour!==shots[1].hour?' · '+time(s.hour):'');
+      b.onclick=()=>showFrame(first+n);
+      return b;
+    }));
+    if(focused) (states.hidden?list.children[group]:states.children[position]).focus({preventScroll:true});
+  }
+  [...states.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===position)));
+}
+function mode(){
+  examples=location.hash==='#fotoreal'?cinema:location.hash==='#ovladanie'?home:[];
+  frames=examples.flatMap(({shots},group)=>shots.map((shot,position)=>({group,position,shot})));
+  showExamples=frames.length>0;
+  const heading=examples===cinema?'Fotoreal':'Ukážky ovládania';
+  document.title='Dom v Březí · '+(showExamples?heading:'Porovnanie');
+  $('modes').hidden=!home.length&&!cinema.length;
+  $('examplesLink').hidden=!home.length;
+  $('cinemaLink').hidden=!cinema.length;
+  $('comparisonLink').setAttribute('aria-current',showExamples?'false':'page');
+  $('examplesLink').setAttribute('aria-current',showExamples&&examples===home?'page':'false');
+  $('cinemaLink').setAttribute('aria-current',showExamples&&examples===cinema?'page':'false');
+  delete $('states').dataset.group;
+  for(const id of ['pair','compare','comparisonFooter'])$(id).hidden=showExamples;
+  for(const id of ['example','caption','exampleFooter'])$(id).hidden=!showExamples;
+  $('clock').hidden=$('states').hidden=true;
+  list.setAttribute('aria-label',showExamples?heading+' a počet záberov':'Všetky pohľady');
+  list.scrollTop=0;
+  list.replaceChildren(...(showExamples?examples:rows).map((r,i)=>{
+    const b=document.createElement('button');
+    b.textContent=r.label;
+    if(showExamples) b.dataset.shots=String(r.shots.length);
+    else b.dataset.index=String(i+1).padStart(2,'0');
+    b.onclick=()=>showExamples?showFrame(frames.findIndex(f=>f.group===i)):display(i);
+    return b;
+  }));
+  if(showExamples)showFrame(lastFrame.get(examples)??0);
+  else display(index);
+}
+function move(delta){
+  if(showExamples)showFrame(frame+delta);
+  else display(index+delta);
+}
+controls.forEach(b=>b.onclick=()=>adjust(b.dataset.value));
+range.oninput=()=>adjust(range.value);
+$('prev').onclick=()=>move(-1);
+$('next').onclick=()=>move(1);
+document.addEventListener('keydown',e=>{
+  if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&e.target!==range&&['ArrowLeft','ArrowRight'].includes(e.key)) {
+    e.preventDefault();move(e.key==='ArrowRight'?1:-1);
+  }
+});
+window.addEventListener('hashchange',mode);
+mode();adjust(50);
+</script>
+</html>

@@ -7,7 +7,7 @@ public class BreziTwin : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore" });
         PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "Slate", "SlateCore", "Json", "RHI", "RenderCore", "ImageCore", "PhysicsCore", "BuildSettings" });
-        PrivateDependencyModuleNames.AddRange(new[] { "MeshDescription", "StaticMeshDescription" });
+        PrivateDependencyModuleNames.AddRange(new[] { "MeshDescription", "StaticMeshDescription", "Renderer" });
         if (Target.Platform == UnrealTargetPlatform.Mac) PublicFrameworks.Add("AppKit");
     }
 }
