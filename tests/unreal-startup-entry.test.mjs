@@ -37,3 +37,18 @@ test('same PID optional one self-exec, one UE entry, ordered and clean',()=>{
  for(const s of [re+re+enter+engine,enter+enter+engine,enter+re+engine,re+engine,(re+enter+engine).replace('pid=123','pid=124'),re+enter,'BreziStartupLauncher: pid=123\n'+enter+engine])assert(inspectLauncherExecution(launch,outcome,s).errors.length);
  assert(inspectLauncherExecution(launch,{...outcome,signal:'SIGABRT'},re+enter+engine).errors.length);
 });
+
+test('a Shipping walkthrough without the UE log requires the same process, clock and live scene', () => {
+  const launch = {entryKind:'same-binary-self-exec', forcedFlags:[...startupFlags]};
+  const outcome = {pid:123, code:0, signal:null, startedAt:'2026-12-12T10:00:00Z', endedAt:'2026-12-12T10:01:00Z'};
+  const entry = 'BreziStartupEntry: pid=123 phase=enter-engine forcedFlags=-LLM,-DetectHitchesWithLLM\n';
+  const sceneSha256 = 'a'.repeat(64);
+  const proof = {status:'passed-continuous-walkthrough', processId:123, sceneSha256, recordedAtUtc:'2026-12-12T10:00:59Z',
+    walking:{worldContractValidated:true, successfulEntries:1, sceneSha256}};
+  assert.deepEqual(inspectLauncherExecution(launch,outcome,entry,proof).errors,[]);
+  for (const change of [{processId:124}, {status:'running'}, {recordedAtUtc:'2026-12-11T10:00:59Z'},
+    {sceneSha256:'b'.repeat(64)}, {walking:{...proof.walking, successfulEntries:2}}])
+    assert(inspectLauncherExecution(launch,outcome,entry,{...proof,...change}).errors.length);
+  assert(inspectLauncherExecution(launch,outcome,'',proof).errors.length);
+  assert(inspectLauncherExecution(launch,{...outcome,code:1},entry,proof).errors.length);
+});

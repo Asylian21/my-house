@@ -10,7 +10,7 @@ import { requireIdleApp, resolveAppLaunch, inspectLauncherExecution } from './ap
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const VIEWS = ['interior', 'street', 'terrace', 'pool', ...Array.from({ length: 12 }, (_, i) => `room-1-${String(i + 1).padStart(2, '0')}`), 'room-dressing'];
-const MENU_SECTIONS = ['rooms', 'atmosphere', 'controls'];
+const MENU_SECTIONS = ['rooms', 'atmosphere', 'controls', 'home'];
 const EXPERIMENTS = { 'vsync-off': 'r.VSync 0', 'software-lumen': 'r.Lumen.HardwareRayTracing 0',
   'clustered-lights': 'r.UseClusteredDeferredShading_ToBeRemoved 1',
   'local-shadows-high': 'r.Shadow.Virtual.SMRT.RayCountLocal 4',

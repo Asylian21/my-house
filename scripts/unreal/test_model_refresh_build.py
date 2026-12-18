@@ -19,6 +19,22 @@ def write(path, data):
 
 
 class ConfigurationTests(unittest.TestCase):
+    def test_parallel_compiles_wait_for_pch_and_do_not_overlap_link(self):
+        order = [('compile', {'Id': 0}), ('compile', {'Id': 1, 'PrerequisiteActions': [0]}),
+                 ('compile', {'Id': 2, 'PrerequisiteActions': [0]}),
+                 ('link', {'Id': 3, 'PrerequisiteActions': [1, 2]}), ('metadata', {'Id': 4})]
+        verified = []
+
+        def execute(index, group, action):
+            self.assertTrue(set(action.get('PrerequisiteActions', [])).issubset(verified))
+            if group != 'compile':
+                self.assertEqual(len(verified), index)
+            return index
+
+        for _, _, index in BUILD.execute_plan(order, 6, execute):
+            verified.append(index)
+        self.assertEqual(verified, list(range(len(order))))
+
     def test_legacy_default_and_explicit_shipping(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory).resolve()

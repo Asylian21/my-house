@@ -1,12 +1,23 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstat, readFile, readdir } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import assert from "node:assert/strict";
+import { lstat, readdir } from "node:fs/promises";
 import { resolve, relative } from "node:path";
 import { promisify } from "node:util";
 import { resolveAppLaunch } from "./app-launch.mjs";
 
 const exec = promisify(execFile);
-const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+// Cooked Metal containers can exceed the 2 GiB limit of a single readFile.
+export async function hashFile(file) {
+  const before = await lstat(file);
+  assert(before.isFile() && !before.isSymbolicLink(), 'Expected a regular file: ' + file);
+  const digest = createHash('sha256');
+  for await (const bytes of createReadStream(file, { highWaterMark: 1024 * 1024 })) digest.update(bytes);
+  const after = await lstat(file);
+  assert(before.ino === after.ino && before.size === after.size && before.mtimeMs === after.mtimeMs, 'Input changed while hashing: ' + file);
+  return digest.digest('hex');
+}
 
 export const requiredUfsDependencies = ["BreziTwin/BreziTwin.uproject", "BreziTwin/Content/Data/viewpoints.json",
   "BreziTwin/Content/Data/walking.json", "BreziTwin/Content/Data/hidden-collision.json",
@@ -40,7 +51,7 @@ async function inventory(app) {
 /** Hashing alone does not establish an executable, signed, or standalone package. */
 export async function hashPackagedPayload(app) {
   const payloadHashes = {};
-  for (const file of await inventory(app)) payloadHashes[file.path] = sha(await readFile(resolve(app, file.path)));
+  for (const file of await inventory(app)) payloadHashes[file.path] = await hashFile(resolve(app, file.path));
   return payloadHashes;
 }
 

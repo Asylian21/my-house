@@ -2,26 +2,15 @@
  * This draft deliberately supports the project's current local ad-hoc identity.
  */
 import { execFile } from "node:child_process";
-import { readFile, writeFile, mkdir, readdir, lstat } from "node:fs/promises";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { resolve, relative, dirname, isAbsolute } from "node:path";
 import { promisify } from "node:util";
 import { compareSignatureOnly } from "./macho-signature.mjs";
 import { startupFlags, resolveAppLaunch } from "./app-launch.mjs";
 import { inspectStartupEntry } from "./startup-entry.mjs";
+import { hashPackagedPayload as inventory } from "./package-verify.mjs";
 const exec = promisify(execFile), sha = bytes => createHash("sha256").update(bytes).digest("hex");
-async function inventory(app) {
-  const result = {};
-  async function walk(directory) {
-    for (const name of await readdir(directory)) {
-      const path = resolve(directory, name), stat = await lstat(path);
-      if (stat.isSymbolicLink()) throw new Error("App payload contains a symlink");
-      if (stat.isDirectory()) await walk(path); else if (stat.isFile()) result[relative(app, path)] = sha(await readFile(path));
-      else throw new Error("Non-regular app payload");
-    }
-  }
-  await walk(app); return result;
-}
 export async function prepareSealResources(app,beforeFiles,resources) {
   const prepared=[],seen=new Set();
   for(const entry of resources) {
@@ -85,7 +74,7 @@ export async function sealStartupEntry({app,source,output,additionalResources=[]
   await writeFile(resolve(output,'engine-before-signature.bin'),before.subarray(proof.beforeStructure.signature.offset));
   const launch=await resolveAppLaunch(app);
   const report={status:'self-exec-entry-sealed-and-signed',generatedAt:new Date().toISOString(),app,commands,linkedEntry,proof,launch,
-    additionalResources:resources.map(({bytes,...entry})=>entry),
+    additionalResources:resources.map(entry=>Object.fromEntries(Object.entries(entry).filter(([key])=>key!=='bytes'))),
     entrySourceSha256:sha(sourceBytes),beforeFiles,afterFiles,originalEntitlements,finalEntitlements,entitlementSemanticDiff:[],
     codeSignature:'deep-strict-valid',actualGameLaunchPending:true,
     scope:'The app binary intentionally gains a compiled entry point during build. This receipt separately proves final sealing changed only signature bytes/validated signing-size fields and the declared added JSON resources, not the already linked code or original Info.plist.'};

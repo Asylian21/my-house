@@ -6,6 +6,7 @@ It does not accept or alter historical continuous-caustics build receipts.
 Use --check for a read-only preflight; no native tool runs in that mode.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -307,6 +308,30 @@ def xcode_arguments(workspace, run, configuration):
             *stable_names, '-hideShellScriptEnvironment', '-derivedDataPath', str(run / 'derived-data')]
 
 
+def execute_plan(order, jobs, execute):
+    """Fan out only compiler actions whose prerequisite phases already passed."""
+    completed = set()
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        start = 0
+        while start < len(order):
+            batch = []
+            for index in range(start, min(start + jobs, len(order))):
+                group, action = order[index]
+                if batch and group != 'compile':
+                    break
+                if not set(action.get('PrerequisiteActions', [])).issubset(completed):
+                    break
+                batch.append((group, action, pool.submit(execute, index, group, action)))
+                if group != 'compile':
+                    break
+            need(batch, 'No ready action in validated topological order')
+            for group, action, future in batch:
+                # The caller verifies the outputs before iteration resumes.
+                yield group, action, future.result()
+                completed.add(action['Id'])
+            start += len(batch)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=Path(os.environ.get('BREZI_MODEL_OUTPUT', ROOT / 'output/unreal/model-refresh-20260922')))
@@ -314,6 +339,7 @@ def main():
     parser.add_argument('--graph', type=Path)
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--phase-timeout', type=int, default=600)
+    parser.add_argument('--compile-jobs', type=int, choices=range(1, 13), default=1)
     args = parser.parse_args()
     output, engine = args.output.resolve(), args.engine.resolve()
     graph = (args.graph or output / 'game-actions.json').resolve()
@@ -338,12 +364,14 @@ def main():
     env.update(TMPDIR=str(run / 'tmp') + '/', UBT_NO_POST_DEPLOY='true', UE_SKIP_UBT_SDK_SETUP='0',
                PATH=str(dotnet.parent) + ':' + env.get('PATH', ''))
     try:
-        for index, (group, action) in enumerate(order):
+        def execute(index, group, action):
             argv = [action['CommandPath'], *shlex.split(action['CommandArguments'])]
             if group == 'xcode':
                 argv = xcode_arguments(workspace, run, configuration)
             print(f'[{index + 1}/{len(order)}] {group}: {action.get("StatusDescription", action["Id"])}', flush=True)
-            phase = run_phase(argv, cwd, env, run / f'{index:02d}-{group}.log', args.phase_timeout)
+            return run_phase(argv, cwd, env, run / f'{index:02d}-{group}.log', args.phase_timeout)
+
+        for group, action, phase in execute_plan(order, args.compile_jobs, execute):
             phase.update(actionId=action['Id'], phase=group)
             report['phases'].append(phase); save(report_path, report)
             need(phase['exitCode'] == 0 and 'error' not in phase, 'Native phase failed; see ' + phase['log'])

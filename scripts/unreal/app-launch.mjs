@@ -38,7 +38,7 @@ export async function resolveAppLaunch(app,validatedBundle=null) {
     throw Error('Current entry differs from the validated bundle receipt');
   return launch;
 }
-export function inspectLauncherExecution(launch,outcome,log) {
+export function inspectLauncherExecution(launch,outcome,log,walkthrough) {
   const errors=[],text=String(log),pid=outcome?.pid;
   if(!Number.isSafeInteger(pid) || pid<=1)errors.push('Missing parent-observed child PID');
   const entries=[...text.matchAll(/^BreziStartupEntry: pid=(\d+) phase=enter-engine forcedFlags=-LLM,-DetectHitchesWithLLM$/gm)];
@@ -46,9 +46,18 @@ export function inspectLauncherExecution(launch,outcome,log) {
   if(entries.length!==1 || Number(entries[0][1])!==pid || execs.length>1 || execs.some(m=>Number(m[1])!==pid) || (execs.length && execs[0].index>entries[0].index))
     errors.push('Entry/self-exec count, order or PID differs from the parent-owned process');
   if(/^BreziStartupEntry: (?:rejected=|execv-failed-errno=)/m.test(text) || /^BreziStartupLauncher:/m.test(text))errors.push('Rejected startup or obsolete helper path');
-  if(!text.includes('Engine is initialized. Leaving FEngineLoop::Init()'))errors.push('Engine initialization after app entry was not observed');
+  // Shipping can omit UE logs. A completed walkthrough is recorded by
+  // the engine after world validation, in the launch-specific diagnostics.
+  const initializedByWalk = walkthrough?.status === 'passed-continuous-walkthrough'
+    && walkthrough.processId === pid && walkthrough.walking?.worldContractValidated === true
+    && walkthrough.walking?.successfulEntries === 1 && /^[a-f0-9]{64}$/.test(walkthrough.sceneSha256)
+    && walkthrough.sceneSha256 === walkthrough.walking.sceneSha256
+    && Date.parse(walkthrough.recordedAtUtc) >= Date.parse(outcome.startedAt) - 1000
+    && Date.parse(walkthrough.recordedAtUtc) <= Date.parse(outcome.endedAt) + 1000;
+  if(!initializedByWalk && !text.includes('Engine is initialized. Leaving FEngineLoop::Init()'))errors.push('Engine initialization after app entry was not observed');
   if(outcome?.code!==0 || outcome?.signal!=null)errors.push('Game process did not exit cleanly');
   if(launch?.entryKind!=='same-binary-self-exec' || JSON.stringify(launch?.forcedFlags)!==JSON.stringify(startupFlags))errors.push('Launch receipt does not pin self-exec policy');
   return {status:errors.length?'failed':'recorded-self-exec-entry-chain',errors,pid:pid??null,selfExecCount:execs.length,
+    ...(initializedByWalk ? {initializationEvidence:'fresh-process-bound-shipping-walkthrough'} : {}),
     scope:'Original GUI executable remains the main app. Parent PID matches app entry and optional single self-exec marker before engine init. AppKit fixture independently checks actual NSProcessInfo arguments; native report PID checks remain separate.'};
 }

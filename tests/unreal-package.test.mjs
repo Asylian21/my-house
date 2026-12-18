@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, writeFile, rm, symlink, rename } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
@@ -33,6 +34,21 @@ async function fixture(t, withPayload = true) {
   }
   return { directory, app, engine, put, run: () => verifyPackage(app, engine) };
 }
+
+test("streamed IoStore hashing covers every chunk including a partial final read", async (t) => {
+  const f = await fixture(t);
+  const file = `${payloadDirectory}/BreziTwin-Mac.ucas`;
+  const bytes = Buffer.alloc(2 * 1024 * 1024 + 13, 0x7f);
+  bytes.write("end", bytes.length - 3);
+  await f.put(file, bytes);
+  const inventory = await hashPackagedPayload(f.app);
+  assert.equal(inventory[file], sha256(bytes));
+  bytes[bytes.length - 1] ^= 1;
+  await f.put(file, bytes);
+  await assert.rejects(verifyPackagedPayload(f.app, {
+    status: "bundle-validated", payloadHashScope: "all-bundle-files", payloadHashes: inventory
+  }), /Packaged payload changed.*BreziTwin-Mac\.ucas/);
+});
 
 test("a full payload without the original application executable is rejected", async (t) => {
   const f = await fixture(t);
@@ -145,7 +161,6 @@ test("an old partial receipt cannot establish current complete-bundle provenance
 // Package selection fixtures validate receipt joins only. They never invoke an app,
 // codesign, PlistBuddy, or UnrealPak; complete payload mutation cases are above.
 import { realpath } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import { selectPackageReport, loadSelectedPackage, inspectDeliveryReceipts, renderProfileForAction }
   from '../scripts/unreal/package-resolver.mjs';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
