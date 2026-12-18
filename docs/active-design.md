@@ -42,6 +42,7 @@ Všetky ďalšie úpravy a opravy vychádzajú z C/B/B. Výber musí prechádza�
 | `/docs/model` | Technické podklady a model s výberom C/B/B. |
 | `/archiv` | Vstup k alternatívam, dispozičným štúdiám a historickým snímkam. |
 | `/archiv/podorys` | Alternatívne zostavy C s prepínačmi A/B; `mode=study` sprístupní zachované dispozičné štúdie. |
+| [Nádrž vedľa kotla](http://localhost:5173/archiv/podorys/technicka) | Porovnanie súčasnej technickej 1.07 s nádržou v rade, s posunom priečky o 150 mm k WC a kúpeľni aj bez neho. [Pohľad od dverí](http://localhost:5173/archiv/podorys/technicka?view=3d&camera=entry) ukazuje samostatnú štúdiu. Hlavná zostava a uložené varianty zostávajú nezmenené. |
 | `/archiv/podorys?...&view=manual` | Manuál konkrétnej archívnej zostavy; zachová jej `heating` a `living`. |
 | `/archiv/3d` | 3D konkrétnej archívnej zostavy C; zachová jej `heating` a `living`. |
 | `/v1`, `/v2`, `/archiv/model` | Zachované historické vstupy, dostupné z archívu. |
