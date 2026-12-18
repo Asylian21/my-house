@@ -2,9 +2,27 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
+## Nainštalovaný Dom R4 z 18. decembra 2026
+
+Vydanie `dom-boiler-20261218-r4` je v `/Applications/Dom.app`. Bežný spúšťač a priame pohľady v [návode pre macOS](dom-macos-app.md) otvárajú tú istú inštaláciu. Lokálny výber `output/unreal/dom-app-current.json` a [manifest zdrojov](../unreal/current-release.json) označujú rovnakú mapu a vydanie.
+
+Po kontrole podpisu a obsahu balíka prešli skúšky štartu v režime Shipping na Metal, panela **Môj dom**, chôdze cez technickú miestnosť a prepínania oboch rozložení. Na trase dlhej 16,1 m sa panel po odchode skryl a pri návrate sa obnovila voľba **Pri stene**. Skúška použila vstupy v Unreal Engine. Šesť [záberov z aplikácie](dom-macos-app.md#technická-miestnosť-107-s-prepínačom-rozloženia) umožňuje porovnať kotol, fasádu a miesto pri dverách. [Lokálny záznam skúšky](../output/unreal/dom-boiler-20261218-r4/native-installed-review.json) obsahuje aj väzbu na konkrétne spustenia.
+
+### Kontrola projektu po čistení
+
+* V priečinkoch aplikácií aj v registri Launch Services zostal pre `local.brezi.twin` jediný záznam `/Applications/Dom.app`. Spustenie cez `npm run unreal:open -- boiler` s diagnostickým záznamom potvrdilo správny proces, zobrazený panel, dve dostupné možnosti a aktívnu voľbu **Pri stene**.
+* Opakovaná [skúška chôdze](../output/unreal/dom-boiler-20261218-r4/qa/HomeQA-Boiler-869e7379-258d-47fc-8835-1f02d7bdd937/walk/test.json) a [kontrola vybavenia](../output/unreal/dom-boiler-20261218-r4/qa/HomeQA-Boiler-869e7379-258d-47fc-8835-1f02d7bdd937/controls/test.json) prešli aj po odstránení starých zostavení. Scéna uchováva obidva varianty v jednom balíku.
+* Web prešiel kontrolou kódu, 553 jednotkovými testami, zostavením a 28 skúškami vykreslenia. Overenie knižnice dokumentácie potvrdilo 78 záznamov a 186 súborov. Na počítači aj v úzkom zobrazení 390 × 844 sa po návrate z archívu otvoril nový hlavný pôdorys.
+* Samostatná kontrola TypeScriptu stále hlási staršie chyby. Pri porovnaní s `69f3a27` sa ich zoznam nezmenil. Tento krok je mimo `npm test`.
+* Čistenie odstránilo generované balíky, vyrovnávacie pamäte a pracovné kópie po kontrole záloh. Uchované zostali editovateľné projekty, testovacie záznamy, snímky a súbory na overenie R4. Dva pracovné projekty potrebujú aj svoje skompilované súbory v `Binaries/Mac`. Nainštalovaná aplikácia má vlastný podpísaný balík.
+
+[Lokálny audit a postup obnovy](../output/unreal/final-20261218-audit/README.md) obsahuje merania miesta na disku, kontroly a odkazy na podklady. Lokálne výstupy a záložné ZIP súbory sa do Gitu neukladajú.
+
+Nasledujúce kapitoly dokumentujú zostavy z **12. decembra** a ich vtedajšie kontroly. Výsledky merania výkonu platia pre označené vydania.
+
 ## Čas a počasie v scéne
 
-Aktuálna aplikácia je v `/Applications/Dom.app`. Záloha pôvodnej R4 zostala v `output/unreal/dom-weather-20261212-r3/installation-rollback/Dom.app`. Po výmene prešli dve nezávislé spustenia nainštalovanej aplikácie, jedno so štartom za postavou a druhé s otvoreným panelom počasia. Kontrola podpisu aj obnova zdrojov prešli.
+Záloha vtedajšej R4 je v `output/unreal/dom-weather-20261212-r3/installation-rollback/dom2-20261212-r4.zip`. Po výmene prešli dve nezávislé spustenia nainštalovanej aplikácie, jedno so štartom za postavou a druhé s otvoreným panelom počasia. Kontrola podpisu aj obnova zdrojov prešli.
 
 Zostava `dom-weather-20261212-r3` z 12. decembra 2026 zachováva návrh C/B/B, oba odstupy 3 000 mm a postavu pri štarte. V galérii `output/unreal/dom-weather-20261212-r3/pocasie/index.html` sú rovnaké pohľady pri rôznych nastaveniach. Drevník so štyrmi poľami má 1 084 polien v dvoch radoch do hĺbky. Vedľa technického východu sú na konzolách dve statické vonkajšie jednotky. Počasie vizuálne mení oblohu, svetlo, tiene, opar a zrážky. Sneh sa postupne neukladá a na zemi nevznikajú mláky.
 
@@ -73,7 +91,7 @@ Po výmene aplikácie v `/Applications/Dom.app` prešli kontrola podpisu, test �
 
 Pri automatizovaných kliknutiach s voľným kurzorom sa v kuchyni výber nie vždy zhodoval s polohou ukazovateľa. Pri jednej skúške bola pod kurzorom rúra a výzva označovala zásuvku pod ňou. Nie je overené, či sa rozdiel opakuje s fyzickou myšou. Dlhší popis akcie môže pri otvorenom spodnom paneli čiastočne prekrývať rad šípok. Pre presné ovládanie sa tlačidlom **HRA** vráťte k zameriavaču a riaďte sa názvom predmetu pri výzve.
 
-Predchádzajúca podpísaná aplikácia je v `output/unreal/dom2-20261212-r4/installation-rollback/Dom.app`. Jej pôvodný výber vydania uchováva vedľa nej súbor `current-selection.json`. Overený archív editovateľnej decembrovej verzie a spôsob jeho obnovy opisuje [návod na obnovu](unreal-main-recovery.md).
+Podpísané novembrové vydanie je v `output/unreal/dom2-20261212-r4/installation-rollback/interior-textiles-workshop-20261119.zip`. Pôvodný výber vydania uchováva súbor `current-selection.json` v rovnakom priečinku. Overený archív editovateľnej decembrovej verzie a spôsob jeho obnovy opisuje [návod na obnovu](unreal-main-recovery.md).
 
 ## Podklady
 

@@ -1,44 +1,46 @@
 # Dom pre macOS
 
-Aktuálna verzia pre macOS sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+Aktuálna verzia **R4 z 18. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Kláves **T** rozbalí čas a počasie priamo v scéne. Pre pohľad na Mliečnu cestu vyberte **Jasno** a **23:00**.
 
 * [Prechádzka, počasie, Môj dom, scény a kvalita obrazu](dom-prechadzka.md)
-* [Zostavenie, overenie a merania vydania z 12. decembra 2026](dom-overenie.md)
+* [Kontrola vydania R4 a staršie merania výkonu](dom-overenie.md)
 * [Obnova editovateľnej scény C/B/B](unreal-main-recovery.md)
 
 ## Technická miestnosť 1.07 s prepínačom rozloženia
 
-[Otvoriť technickú miestnosť](../output/unreal/dom-boiler-20261218-r4/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../output/unreal/dom-boiler-20261218-r4/package/Mac/BreziTwin.app) · [Projekt Unreal](../output/unreal/dom-boiler-20261218-r4/Project/BreziTwin/BreziTwin.uproject)
+[Otvoriť technickú miestnosť](../output/unreal/dom-boiler-20261218-r4/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-boiler-20261218-r4/Project/BreziTwin/BreziTwin.uproject)
 
-V samostatnej zostave R4 sa pri každom vstupe do technickej miestnosti vpravo hore zobrazí panel **Technická miestnosť · varianty**. Predvolená je voľba **Pri stene**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť myšou.
+Pri každom vstupe do technickej miestnosti sa vpravo hore zobrazí panel **Technická miestnosť · varianty**. Predvolená je voľba **Pri stene**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť myšou.
 
 | Voľba | Rozloženie |
 | --- | --- |
 | [Pri stene](../output/unreal/dom-boiler-20261218-r4/Nahlady/01-nove.png) | Kotol a zásobník pri obvodovej stene, bočný dymovod do čierneho komína na fasáde, roletová skriňa za dverami. |
-| [Pôvodné](../output/unreal/dom-boiler-20261218-r4/Nahlady/02-povodne.png) | Stav z nainštalovaného Domu pred prvým otočením kotla. Vráti sa aj pôvodný dymovod, regál a skriňa na svojom mieste. |
+| [Pôvodné](../output/unreal/dom-boiler-20261218-r4/Nahlady/02-povodne.png) | Stav z vydania z 12. decembra pred prvým otočením kotla. Vráti sa aj pôvodný dymovod, regál a skriňa na svojom mieste. |
 
-Po odchode panel zmizne a vybrané rozloženie zostane viditeľné aj zvonka až do ďalšieho vstupu. Ak by nové umiestnenie zariadenia zasiahlo postavu, ustúpte ku dverám a prepnite znova. Zostava nemení nainštalovaný Dom ani výber C/B/B na webe.
+Po odchode panel zmizne a vybrané rozloženie zostane viditeľné aj zvonka až do ďalšieho vstupu. Ak by nové umiestnenie zariadenia zasiahlo postavu, ustúpte ku dverám a prepnite znova. Prepínanie v aplikácii nemení hlavný návrh C/B/B na webe.
 
 Z rovnakého miesta sa dá porovnať [fasáda s komínom](../output/unreal/dom-boiler-20261218-r4/Nahlady/03-komin.png) a [pôvodná fasáda](../output/unreal/dom-boiler-20261218-r4/Nahlady/04-povodna-fasada.png), ako aj [skriňa pri vstupe](../output/unreal/dom-boiler-20261218-r4/Nahlady/05-skrina.png) a [pôvodný regál](../output/unreal/dom-boiler-20261218-r4/Nahlady/06-regal.png).
 
-[Skúška prechodu v aplikácii](../output/unreal/dom-boiler-20261218-r4/qa/HomeQA-Boiler-145c8f29-560a-477d-8114-4ef1195a4602/walk/test.json) sledovala postavu na trase 16,1 m z kuchyne cez technickú miestnosť von a späť. Pri zatvorených bočných dverách ostal výber zachovaný aj po cúvnutí. Vonku sa panel skryl, pri návrate sa obnovila voľba **Pri stene**. Vstupy počas skúšky spracoval priamo Unreal. [Porovnanie geometrie](../output/unreal/dom-boiler-20261218-r4/qa/layout-match.json) kontroluje obidve zostavy voči nainštalovanému projektu a R2.
+[Skúška prechodu v nainštalovanej aplikácii](../output/unreal/dom-boiler-20261218-r4/qa/HomeQA-Boiler-e4d9a7db-9668-4919-b57b-75e84663c944/walk/test.json) sledovala postavu v 1 217 vzorkách na trase 16,1 m z kuchyne cez technickú miestnosť von a späť. Pri zatvorených bočných dverách ostal výber zachovaný aj po cúvnutí. Vonku sa panel skryl, pri návrate sa obnovila voľba **Pri stene**. Vstupy počas skúšky spracoval priamo Unreal. [Porovnanie geometrie](../output/unreal/dom-boiler-20261218-r4/qa/layout-match.json) kontroluje obidve zostavy voči vydaniu z 12. decembra a voči R2.
 
-[Skúška vybavenia](../output/unreal/dom-boiler-20261218-r4/qa/HomeQA-Boiler-145c8f29-560a-477d-8114-4ef1195a4602/controls/test.json) dvakrát prepla nové rozloženie na pôvodné a späť. Overila polohu všetkých 18 lamiel otvorenej aj zatvorenej rolety, polohu regulátora a štyroch kontroliek zapnutého kotla aj prekážky pre chôdzu.
+[Skúška vybavenia](../output/unreal/dom-boiler-20261218-r4/qa/HomeQA-Boiler-e4d9a7db-9668-4919-b57b-75e84663c944/controls/test.json) dvakrát prepla nové rozloženie na pôvodné a späť. Overila polohu všetkých 18 lamiel otvorenej aj zatvorenej rolety, polohu regulátora a štyroch kontroliek zapnutého kotla aj prekážky pre chôdzu.
 
-## Predchádzajúca zostava R2 s komínom na fasáde
+## Priame pohľady v nainštalovanej aplikácii
 
-Samostatná zostava Unreal C/B/B z 18. decembra 2026 (R2) má štyri priame vstupy. [Náhľady z aplikácie](../output/unreal/dom-boiler-20261218-r2/Nahlady) zachytávajú obraz pri rozlíšení 1 920 × 1 080 px. Stačí spustiť jeden z odkazov na aplikáciu. V otvorenom okne prepnete pohľad cez **Tab → Priestory**. Ak chcete prejsť ku kotlu pešo, zvoľte **Esc → Miestnosti → Technická miestnosť**.
+Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. Všetky odkazy otvárajú tú istú aplikáciu. Z koreňa projektu funguje aj `npm run unreal:open -- boiler`.
 
-| Pohľad | Otvoriť v aplikácii | Náhľad |
-| --- | --- | --- |
-| Kotol so zásobníkom a bočné koleno | [Kotol](../output/unreal/dom-boiler-20261218-r2/Otvorit-technicku.command) | [Interiér](../output/unreal/dom-boiler-20261218-r2/Nahlady/01-kotol.png) |
-| Skriňa na mieste regála | [Skriňa](../output/unreal/dom-boiler-20261218-r2/Otvorit-skrinu.command) | [Pri vstupe](../output/unreal/dom-boiler-20261218-r2/Nahlady/02-skrina.png) |
-| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-boiler-20261218-r2/Otvorit-komin.command) | [Detail](../output/unreal/dom-boiler-20261218-r2/Nahlady/03-komin.png) |
-| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-boiler-20261218-r2/Otvorit-dom-zboku.command) | [Fasáda](../output/unreal/dom-boiler-20261218-r2/Nahlady/04-fasada.png) |
+| Pohľad | Otvoriť v R4 |
+| --- | --- |
+| Kotol so zásobníkom a bočné koleno | [Kotol](../output/unreal/dom-boiler-20261218-r4/Otvorit-technicku.command) |
+| Skriňa na mieste regála | [Skriňa](../output/unreal/dom-boiler-20261218-r4/Otvorit-skrinu.command) |
+| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-boiler-20261218-r4/Otvorit-komin.command) |
+| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-boiler-20261218-r4/Otvorit-dom-zboku.command) |
 
-[Porovnanie pôdorysov](../output/unreal/dom-boiler-20261218-r2/Nahlady/06-podorys.png) · [Prechádzka od obývačky](../output/unreal/dom-boiler-20261218-r2/package/Mac/BreziTwin.app) · [Editovateľný projekt](../output/unreal/dom-boiler-20261218-r2/Project/BreziTwin/BreziTwin.uproject)
+## Predchádzajúce návrhy R1 a R2
+
+[Náhľady R2](../output/unreal/dom-boiler-20261218-r2/Nahlady) · [Porovnanie pôdorysov](../output/unreal/dom-boiler-20261218-r2/Nahlady/06-podorys.png) · [Editovateľný projekt R2](../output/unreal/dom-boiler-20261218-r2/Project/BreziTwin/BreziTwin.uproject)
 
 Kotol zostal chrbtom k priečke so sprchou a dvierkami ku kuchyni. Oproti R1 sa spolu so zásobníkom posunul o 86 cm k východnej stene a o 4 cm smerom k sprche, aby horák nechal voľný priechod pri vonkajších dverách. Pri pohľade spredu je kotol vľavo a zásobník peliet vpravo. Nádrž 800 l zostala na mieste. Za dverami je pôvodná roletová servisná skriňa. V scéne je vedená ako `TECH-STORE`. Regál aj jeho obsah sú odstránené.
 
@@ -48,21 +50,21 @@ Dymovod Ø159 mm sa vo výške 1 870 mm stáča do obvodovej steny. Na fasáde n
 
 V [bežnom pohľade na miestnosť](../output/unreal/dom-boiler-20261218-r2/Nahlady/05-technicka.png) vidno aj horné koleno. V [skúške ovládania](../output/unreal/dom-boiler-20261218-r2/qa/HomeQA-Boiler-a076626d-f8b5-4cdb-847e-b69e9e256630/controls/test.json) sa roleta skrine otvorila a zatvorila bez zablokovania. Regulátor pri kotle zapol kúrenie a po uložení a opätovnom načítaní scény zostalo kúrenie zapnuté.
 
-[Predchádzajúca zostava R1](../output/unreal/dom-boiler-20261218-r1/Otvorit-technicku.command) zachováva prvé otočenie kotla a [komín cez strechu](../output/unreal/dom-boiler-20261218-r1/qa/angles/BreziTwin/Saved/Diagnostics/roof-boiler-day-20261218T110818-scene.png).
+Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unreal/dom-boiler-20261218-r1/qa/angles/BreziTwin/Saved/Diagnostics/roof-boiler-day-20261218T110818-scene.png).
 
 ## Obnova aktuálnej zostavy s oboma rozloženiami
 
-[Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **Pri stene**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú. Z nainštalovaného projektu `dom-weather-20261212-r3` sa dá vytvoriť nová kópia v nepoužitom adresári.
+[Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **Pri stene**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
+
+[Obnova editovateľnej mapy a zdrojov R4](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-boiler-rebuild
-node scripts/unreal/visual-upgrade.mjs prepare
-node scripts/unreal/dom2-runtime.mjs build
-node scripts/unreal/visual-upgrade.mjs import --script scripts/unreal/dom-boiler-import.py
-node scripts/unreal/visual-upgrade.mjs package
-node scripts/unreal/visual-upgrade-qa.mjs --views room-1-07,boiler,boiler-cabinet,boiler-facade,boiler-stack --profile balanced --pixels 1920x1080 --frames 240 --warmup 240 --offscreen
-node scripts/unreal/dom-boiler-qa.mjs
+export DOM_VISUAL_OUTPUT=output/unreal/dom-boiler-20261218-r4
+node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
+node scripts/unreal/dom-boiler-qa.mjs --installed walk controls new old facade originalFacade cabinet shelf
 ```
+
+[Záznam overenia inštalácie](../output/unreal/dom-boiler-20261218-r4/native-installed-review.json) spája kontroly štartu, panela Môj dom a oboch rozložení s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
 
 ## Pôvodná verzia r46a z októbra 2026
 
@@ -84,7 +86,7 @@ Jednorazovú výmenu pôvodnej ikony zaznamenáva `rebrand-dom-app.mjs` v samost
 
 Po natívnom overení sa aktuálna inštalácia zapisuje do `output/unreal/dom-app-current.json`. `npm run unreal:open` potom overí a otvorí túto aplikáciu. Výslovné historické premenné `BREZI_MODEL_OUTPUT` alebo `BREZI_PACKAGE_REPORT` obchádzajú nový predvolený vstup.
 
-## Vyhľadávanie v macOS
+### Vyhľadávanie v macOS v októbri
 
 Spotlight má v zozname vynechaných umiestnení iba generované priečinky projektu `output/unreal` a `unreal/BreziTwin/Binaries`. Zdroje a potrebné vývojové balíky zostávajú zachované. Nainštalovaná `/Applications/Dom.app` zostáva indexovaná.
 
@@ -92,11 +94,11 @@ Staré registrácie `local.brezi.twin` boli cielene odregistrované. Registráci
 
 Šesť nepotrebných starých balíkov bolo pôvodne presunutých do Koša pod `~/.Trash/Dom-old-apps-20261003-r1`. Pri čistení 3. októbra bol odstránený iba tento presne určený projektový priečinok. Potrebné vývojové závislosti finálnej scény, testovacie vzorky, licencie a používané historické vizuálne podklady zostávajú v projekte. Registrácie starých balíkov a testovacích fixture aplikácií boli cielene odregistrované; fixture súbory zostali zachované.
 
-Záznamy pôvodného balenia, natívneho vstupu a renderu domu sú v `output/unreal/dom-app-20261003-r1`; výmena ikony má záznam v `dom-app-20261003-r2`. Aktuálny výkonový balík a jeho zdrojový projekt sú v `output/unreal/dom-app-20261003-performance-r3`. Jeho Shipping zostavenie je čerstvo zostavené a natívne overené; zachované knižnice Editoru pochádzajú zo schváleného autorského projektu. Nové zostavenie Editoru nie je súčasťou výkonového dôkazu.
+Záznamy pôvodného balenia, natívneho vstupu a renderu domu sú v `output/unreal/dom-app-20261003-r1`; výmena ikony má záznam v `dom-app-20261003-r2`. Vtedajší výkonový balík a jeho zdrojový projekt boli v `output/unreal/dom-app-20261003-performance-r3`. Jeho Shipping zostavenie je čerstvo zostavené a natívne overené; zachované knižnice Editoru pochádzajú zo schváleného autorského projektu. Nové zostavenie Editoru nie je súčasťou výkonového dôkazu.
 
-## Overenie po čistení
+### Overenie po októbrovom čistení
 
-Celý aktuálny autorský projekt je v `output/unreal/dom-app-20261003-performance-r3/Project/BreziTwin`. Zachované zostávajú Source, Config, Content, Build, descriptor a potrebné natívne závislosti. Príprava nového izolovaného balíka prešla kontrolou presnej kópie; po všetkých odstráneniach prešiel read-only plán Shipping zostavenia s 39 akciami, 28 kompiláciami a 226 overenými vstupmi. Tento plán znovu nespúšťal natívnu kompiláciu. [Záznam vstupov na opätovné zostavenie](../output/unreal/performance-20261003-r1/storage-audit/read-only-rebuild-preflight-after-all-cleanup-r3-r1.json).
+Vtedajší autorský projekt bol v `output/unreal/dom-app-20261003-performance-r3/Project/BreziTwin`. Zachované zostávajú Source, Config, Content, Build, descriptor a potrebné natívne závislosti. Príprava nového izolovaného balíka prešla kontrolou presnej kópie; po všetkých odstráneniach prešiel read-only plán Shipping zostavenia s 39 akciami, 28 kompiláciami a 226 overenými vstupmi. Tento plán znovu nespúšťal natívnu kompiláciu. [Záznam vstupov na opätovné zostavenie](../output/unreal/performance-20261003-r1/storage-audit/read-only-rebuild-preflight-after-all-cleanup-r3-r1.json).
 
 Nainštalovaný balík po čistení dosiahol v r38 **74,26 FPS**, p99 **23,32 ms**, maximum **28,99 ms**, pri 600 plne fokusovaných vzorkách a výstupe 1920 × 1080. Podpis, payload, mapa a aktuálny výber sa nezmenili. Bežný `npm run unreal:open` úspešne spustil aplikáciu cez LaunchServices s predvoleným Plným modelom a r38. Záverečné naviazanie CUA na okno zlyhalo, preto sa nový GUI/Finder ani natívny Close test netvrdí; skoršie vizuálne a ovládacie testy presne toho istého balíka sú zachované v dokumentácii výkonu.
 

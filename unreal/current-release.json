@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "release": "dom-weather-20261212-r3",
+  "release": "dom-boiler-20261218-r4",
   "activeDesign": "C/B/B",
   "streetAndRightSetbackMm": 3000,
   "unrealEngine": "5.8.2",
   "engineChangelist": 56702186,
   "defaultMap": "/Game/Brezi/Maps/Brezi",
-  "packageReceiptSha256": "f2b7ad14f55952111085d16e56e139c0f3f9269c20f1d8c93eee19eb5f1da270",
-  "sourceMapSha256": "4b0b189ae682e110d08ea113208637f3e82e3125cd0baeadbfb2c813bd6a3ee7",
+  "packageReceiptSha256": "cc6168d9b3521af5f87b976e16c4dde909f9b2b61eba7330e88b2459e9044000",
+  "sourceMapSha256": "0749fcba40b2661d1d27675d6f5274f580ac3851e58a73470e939879f0fea234",
   "editableSource": {
-    "filename": "dom-cbb-20261212-weather-r3-editable.zip",
-    "bytes": 2183012694,
-    "sha256": "110df36ced49ff9a2c2ed6f1ef54aff5e4b7b59597b0b63b772df814ff592bc9",
-    "inventorySha256": "6e555b0fc0d9d88ed555f5efbfcb60504c41b316d713be1e3a4c0179f49cae1c",
-    "fileCount": 6110
+    "filename": "dom-cbb-20261218-boiler-r4-editable.zip",
+    "bytes": 2183653508,
+    "sha256": "512c01d77dc022a360cbea25017f7ecf57049a5707230a3fd507d8e7dd7d5ed5",
+    "inventorySha256": "c26f68179a504d73063ecbc596ce9853d47378dca40d93485c922efb751adbed",
+    "fileCount": 6125
   }
 }
