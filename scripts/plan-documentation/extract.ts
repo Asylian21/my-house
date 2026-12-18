@@ -3,7 +3,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { buildInterior, buildLivingDiningFitout, buildLivingFireplace, buildTechnicalHeatingFitout } from '../../lib/babylon-interior';
-import { HEATING_LAYOUTS, type HeatingLayoutId } from '../../lib/technical-design';
+import { HEATING_MODELS, type HeatingModelId } from '../../lib/technical-design';
 import { LIVING_LAYOUTS, type LivingLayoutId } from '../../lib/twin-living-layouts';
 import { SCENE_CENTER_MM } from '../../lib/twin-render-frame';
 import { TwinSceneController } from '../../lib/babylon-scene';
@@ -71,10 +71,10 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
     buildLivingFireplace(interiorContext,materials,LIVING_LAYOUTS.B.stove);
     buildLivingDiningFitout(interiorContext,materials,LIVING_LAYOUTS.B);
     for(const mesh of scene.meshes)if(!sharedMeshes.has(mesh))layoutOf.set(mesh,'B');
-    const heatingOf=new Map<AbstractMesh,HeatingLayoutId>();
+    const heatingOf=new Map<AbstractMesh,HeatingModelId>();
     for(const mesh of scene.meshes)if(mesh.name.startsWith('TECHNICAL'))heatingOf.set(mesh,'A');
     const beforeHeatingB=new Set(scene.meshes);
-    buildTechnicalHeatingFitout(interiorContext,materials,HEATING_LAYOUTS.B);
+    buildTechnicalHeatingFitout(interiorContext,materials,HEATING_MODELS.B);
     for(const mesh of scene.meshes)if(!beforeHeatingB.has(mesh))heatingOf.set(mesh,'B');
     const vehicle=buildGarageSuperbVehicle(scene,{register:identity,realisticOnly:identity,castShadow:identity});
     vehicle.root.position.set((GARAGE_VEHICLE.route.parkedMm.x-SCENE_CENTER_MM.x)/1000,-GARAGE_VEHICLE.wheelGroundOffsetM,(SCENE_CENTER_MM.y-GARAGE_VEHICLE.route.parkedMm.y)/1000);
@@ -109,6 +109,10 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
       pipe.position.set((flue.centerMm.x-SCENE_CENTER_MM.x)/1000,(flue.baseElevationMm+flue.terminationElevationMm)/2000,(SCENE_CENTER_MM.y-flue.centerMm.y)/1000);
       if(flue.layout)layoutOf.set(pipe,flue.layout);
     }
+    // Append the current installation last to keep component ids of archived plans stable.
+    const beforeWall=scene.meshes.length;
+    buildTechnicalHeatingFitout(interiorContext,materials,HEATING_MODELS['B-wall']);
+    for(const mesh of scene.meshes.slice(beforeWall))heatingOf.set(mesh,'B-wall');
     const meshes = scene.meshes.filter(mesh=>mesh.isVisible && mesh.visibility>0 && !mesh.metadata?.walkCollisionOnly && !mesh.metadata?.navigationGuard && mesh.getTotalVertices()>0).map((mesh,index)=>{
       const matrix = mesh.computeWorldMatrix(true);
       const vertices=mesh.getVerticesData('position') ?? [];
@@ -128,6 +132,6 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
       return {id:`mesh-${index}`,name:mesh.name,source:shellNames.has(mesh)?'shell':'interior',rect:{x0:round(x0),y0:round(y0),x1:round(x1),y1:round(y1)},z0:round(z0),z1:round(z1),
         polygon:hull(projected).map(p=>p.join(',')).join(' '),...(silhouettePath?{silhouettePath}:{}),color:surface?.albedoColor?.toHexString() ?? '#c9cbd0',...(layout?{layout}:{}),...(heatingLayout?{heatingLayout}:{})};
     });
-    return {revision:3,projection:'World-space orthographic convex silhouettes; measurements in mm; at rest. Living-room pieces carry `layout` A or B; technical-room pieces carry `heatingLayout` A or B; everything else is shared.',meshes};
+    return {revision:3,projection:'World-space orthographic convex silhouettes; measurements in mm; at rest. Living-room pieces carry `layout` A or B; technical-room pieces carry `heatingLayout` A, B (archive) or B-wall (active); everything else is shared.',meshes};
   } finally { scene.dispose(); engine.dispose(); }
 }

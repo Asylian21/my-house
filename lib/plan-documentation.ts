@@ -4,7 +4,7 @@ import { BEDROOM_FITOUT, CHILDRENS_BEDROOM_FITOUTS, HALLWAY_BUILT_IN_WARDROBES, 
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, LIVING_LAYOUT_IDS, diningTableRectMm, type LivingLayoutId } from './twin-living-layouts';
 import { HOUSE } from './twin-active-house';
 import { CHILDREN_WINDOW_DESIGN } from './twin-children-design';
-import { HEATING_SOURCES, HEATING_LAYOUTS, DEFAULT_HEATING_LAYOUT_ID, heatingRoomNotes, heatingTransportNote, type HeatingLayoutId } from './technical-design';
+import { HEATING_SOURCES, HEATING_MODELS, WALL_HEATING_NOTES, DEFAULT_HEATING_LAYOUT_ID, heatingRoomNotes, heatingTransportNote, type HeatingModelId } from './technical-design';
 
 export type PlanCategory = 'furniture'|'equipment'|'lighting'|'walls'|'openings'|'finishes';
 export const PLAN_CATEGORIES:Record<PlanCategory,string>={furniture:'Nábytok',equipment:'Vybavenie',lighting:'Svetlá',walls:'Steny',openings:'Okná a dvere',finishes:'Povrchy a detaily'};
@@ -19,7 +19,7 @@ export interface PlanItem {
   rect:RectMm; z0:number; z1:number; nominal?:RectMm; note?:string;
   /** Living-room pieces exist once per layout; shared items carry no layout. */
   layout?:LivingLayoutId;
-  heatingLayout?:HeatingLayoutId;
+  heatingLayout?:HeatingModelId;
   opening?:{width:number;height:number;sill:number;clearWidth?:number};
   product?:{label:string;dimensions:string;source:string};
 }
@@ -132,7 +132,7 @@ const grouped=new Map<string,PlanItem>();
 for(const mesh of generated.meshes) {
   const [base,name,category]=semantic(mesh);
   const layout=mesh.layout as LivingLayoutId|undefined;
-  const heatingLayout=mesh.heatingLayout as HeatingLayoutId|undefined;
+  const heatingLayout=mesh.heatingLayout as HeatingModelId|undefined;
   const id=layoutItemId(base,layout);
   const item=grouped.get(id)??{id,name,category,roomId:'',meshes:[],rect:mesh.rect,z0:mesh.z0,z1:mesh.z1,...(layout?{layout}:{}),...(heatingLayout?{heatingLayout}:{})};
   item.meshes.push(mesh);grouped.set(id,item);
@@ -203,31 +203,42 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   if(opening)item.opening={width:opening.widthMm,height:opening.heightMm,sill:opening.sillMm};
   if(opening&&CHILDREN_WINDOW_DESIGN[opening.id])Object.assign(item,CHILDREN_WINDOW_DESIGN[opening.id]);
   if(opening?.id==='EAST-03'){
-    item.opening!.clearWidth=HEATING_LAYOUTS.A.accumulator.transport.clearWidthMm;
-    item.note='Otvor 900 mm, posunutý o 300 mm k sprche, krídlo otvárané von. Pri kuchyni zostáva 812 mm muriva pre regál 750 × 300 mm. Čistý pás súčasného modelu rámu a otvoreného krídla je 648 mm. Pre nádrž s demontovanou izoláciou treba overiť skutočný voľný otvor: Ø897 mm pri 1 000 l, Ø745 mm pri 800 l. Nominálne dvere „90“ nie sú zárukou 900 mm čistého priechodu.';
+    item.opening!.clearWidth=HEATING_MODELS.A.accumulator.transport.clearWidthMm;
+    item.note='Otvor 900 mm, posunutý o 300 mm k sprche, krídlo otvárané von. Pri kuchyni zostáva 812 mm muriva. Čistý pás súčasného modelu rámu a otvoreného krídla je 648 mm. Pre nádrž s demontovanou izoláciou treba overiť skutočný voľný otvor: Ø897 mm pri 1 000 l, Ø745 mm pri 800 l. Nominálne dvere „90“ nie sú zárukou 900 mm čistého priechodu.';
   }
   if(item.heatingLayout){
-    const h=HEATING_LAYOUTS[item.heatingLayout],b=h.boiler,t=h.accumulator;
+    const h=HEATING_MODELS[item.heatingLayout],b=h.boiler,t=h.accumulator;
     item.roomId='ROOM-1-07';
+    const wall=h.flue.termination==='EXTERIOR_WALL_STACK';
     if(item.id===`${h.id}-WOOD-PELLET-BOILER`){
       item.name=`DEFRO Firewood Duo Plus ${b.referenceOutputKw} kW`;
       item.nominal=b.body.footprintMm;
       item.product={label:'Celá zostava kotla a násypky · š × h × v',dimensions:`${numberSk(b.catalogueSizeMm.width)} × ${numberSk(b.catalogueSizeMm.depth)} × 1 391 mm`,source:HEATING_SOURCES.boiler};
-      item.note=`Čelo smeruje doprava, dvierka sú zatvorené a násypka je pod kotlom v pôdoryse. Modulácia na pelety ${b.pelletOutputRangeKw.join('–')} kW. Podstavec +50 mm. ${heatingRoomNotes(item.heatingLayout)[3]}`;
+      item.note=wall?`${h.summary} ${WALL_HEATING_NOTES.clearances}`:`Čelo smeruje doprava, dvierka sú zatvorené a násypka je pod kotlom v pôdoryse. Modulácia na pelety ${b.pelletOutputRangeKw.join('–')} kW. Podstavec +50 mm. ${WALL_HEATING_NOTES.clearances}`;
     }
     if(item.id===`${h.id}-BUFFER-TANK-${t.nominalVolumeL}L`){
       item.name=`DEFRO DBO-S ${numberSk(t.nominalVolumeL)} l`;
       item.product={label:'Nádrž s izoláciou · priemer × výška',dimensions:`Ø${numberSk(t.outerDiameterMm)} × ${numberSk(t.heightMm)} mm`,source:HEATING_SOURCES.accumulator};
-      item.note=`Vľavo hore nad kotlom, 100 mm od hotových stien. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ${heatingTransportNote(item.heatingLayout)}`;
+      item.note=`${wall?'V ľavom hornom rohu':'Vľavo hore nad kotlom'}, 100 mm od hotových stien. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ${heatingTransportNote(h.layout)}`;
     }
-    if(item.id.endsWith('-PELLET-HOPPER'))item.note='Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
+    if(item.id.endsWith('-PELLET-HOPPER'))item.note=wall?'Zásobník peliet na 180 kg je pri priečke so sprchou, vľavo od kotla v pôdoryse. Podávač vedie šikmo k horáku. Rozmery a prevádzkové odstupy treba preveriť.':'Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
     if(item.id.endsWith('-PELLET-BURNER'))item.note='Úzky horák na zatvorených dvierkach. Celkový predný presah J = 429 mm je z výrobného výkresu. Šírka 220 mm, výška 260 mm a delenie na teleso 350 mm + krčok 79 mm sú zaokrúhlené proporcie odvodené z výkresu; detailné montážne rozmery treba potvrdiť.';
-    if(item.id.endsWith('-BOILER-FLUE'))item.note=`Pevné hrdlo kotla 139 mm zostáva. Návrh kolena Ø159 mm s polomerom osi 100 mm a zvislej rúry do výšky 2 600 mm; odstup povrchu rúry od ľavej steny ${numberSk(h.flue.wallClearanceMm)} mm. Konkrétny diel, servis a pokračovanie nad strop nie sú potvrdené.`;
-    if(item.id.endsWith('-OPEN-SHELVING')){
+    if(wall&&item.id.endsWith('-WALL-CHIMNEY')){
+      item.name='Vonkajší komín na fasáde';
+      item.note=WALL_HEATING_NOTES.flue;
+    }
+    if(wall&&item.id.endsWith('-BOILER-FLUE')){
+      item.name='Dymovod cez východnú stenu';
+      item.note=WALL_HEATING_NOTES.flue;
+    }else if(item.id.endsWith('-BOILER-FLUE'))item.note=`Pevné hrdlo kotla 139 mm zostáva. Návrh kolena Ø159 mm s polomerom osi 100 mm a zvislej rúry do výšky 2 600 mm; odstup povrchu rúry od ľavej steny ${numberSk(h.flue.wallClearanceMm)} mm. Konkrétny diel, servis a pokračovanie nad strop nie sú potvrdené.`;
+    if(h.shelving&&item.id.endsWith('-OPEN-SHELVING')){
       item.nominal=h.shelving.footprintMm;
       item.note='Oceľový regál 750 × 300 × 2 000 mm s piatimi policami. Otvorený smerom doľava, prístup 600 mm; stojí na stene uvoľnenej posunom vonkajších dverí. Bez výklopných dvierok v priechode.';
     }
-    if(item.id.endsWith('-STORAGE-CABINET'))item.note='Servisná skriňa 720 × 261 × 1 750 mm vpravo dole pri východnej stene, čelom doľava do miestnosti. Priestor pre tri vrecia a vysávač; požiarne oddelenie ešte nie je navrhnuté.';
+    if(wall&&item.id.endsWith('-STORAGE-CABINET')){
+      item.name='Servisná skriňa za dverami';
+      item.note=WALL_HEATING_NOTES.cabinet;
+    }else if(item.id.endsWith('-STORAGE-CABINET'))item.note='Servisná skriňa 720 × 261 × 1 750 mm vpravo dole pri východnej stene, čelom doľava do miestnosti. Priestor pre tri vrecia a vysávač; požiarne oddelenie ešte nie je navrhnuté.';
     if(item.id.endsWith('-VACUUM'))item.product={label:'Rozmerový príklad · Electrolux WQ61-40OG',dimensions:'255 × 140 × 1 105 mm pri otočenom uložení',source:HEATING_SOURCES.vacuum};
     if(item.id.endsWith('-HYDRAULIC-RESERVE'))item.note='Priestor pre montážny návrh hydrauliky. Rozvody ani expanzná nádoba nemajú potvrdené výrobné rozmery.';
   }
@@ -243,13 +254,13 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   return item;
 });
 /** Items shown for one living-room layout: everything shared plus that layout's pieces. */
-export const planItemsFor=(layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingLayoutId=DEFAULT_HEATING_LAYOUT_ID)=>PLAN_ITEMS_ALL.filter(item=>(!item.layout||item.layout===layout)&&(!item.heatingLayout||item.heatingLayout===heatingLayout));
-/** Items of the default layout; the active 3D model shows this arrangement. */
+export const planItemsFor=(layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID)=>PLAN_ITEMS_ALL.filter(item=>(!item.layout||item.layout===layout)&&(!item.heatingLayout||item.heatingLayout===heatingLayout));
+/** Legacy defaults for shared elements. Main routes supply the active model explicitly. */
 export const PLAN_ITEMS:PlanItem[]=planItemsFor(DEFAULT_LIVING_LAYOUT_ID);
 export const PLAN_ITEM_BY_ID=new Map(PLAN_ITEMS_ALL.map(item=>[item.id,item]));
 export const PLAN_MESH_BY_ID=new Map(PLAN_ITEMS_ALL.flatMap(item=>item.meshes.map(mesh=>[mesh.id,{mesh,item}] as const)));
 /** Guidance paragraphs of a room; the living room explains the selected layout. */
-export const planRoomNotes=(roomId:string,layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingLayoutId=DEFAULT_HEATING_LAYOUT_ID):string[]|undefined=>roomId==='ROOM-1-07'?heatingRoomNotes(heatingLayout):roomId==='ROOM-1-03'?[...LIVING_LAYOUTS[layout].notes]:PLAN_ROOM_NOTES[roomId];
+export const planRoomNotes=(roomId:string,layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID):string[]|undefined=>roomId==='ROOM-1-07'?heatingRoomNotes(heatingLayout):roomId==='ROOM-1-03'?[...LIVING_LAYOUTS[layout].notes]:PLAN_ROOM_NOTES[roomId];
 export const PLAN_ROOMS=INTERIOR_ROOMS.map(room=>({...room,name:room.name.replace('Hlavný obytný priestor s kuchyňou','Obývačka a kuchyňa').replace('Zádverie, chodba, vstup','Zádverie'),area:roomAreaM2(room),bounds:roomBoundsMm(room)}));
 export const PLAN_FULL_BOUNDS:RectMm={x0:5350,y0:1550,x1:29200,y1:23300};
 
@@ -263,7 +274,7 @@ export function zoomPlanAt(view:PlanViewBox,factor:number,anchor:{x:number;y:num
   const width=Math.min(140000,Math.max(600,view.width*factor)),ratio=width/view.width;
   return {x:anchor.x+(view.x-anchor.x)*ratio,y:anchor.y+(view.y-anchor.y)*ratio,width,height:view.height*ratio};
 }
-export function searchPlanItems(query:string,roomId:string,category:PlanCategory|'all',layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingLayoutId=DEFAULT_HEATING_LAYOUT_ID) {
+export function searchPlanItems(query:string,roomId:string,category:PlanCategory|'all',layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID) {
   const words=normalizeSearch(query).trim().split(/\s+/).filter(Boolean);
   return planItemsFor(layout,heatingLayout).filter(item=>(!roomId||item.roomId===roomId)&&(category==='all'||item.category===category)&&words.every(word=>normalizeSearch(`${item.name} ${item.id} ${PLAN_ROOMS.find(r=>r.id===item.roomId)?.number} ${PLAN_ROOMS.find(r=>r.id===item.roomId)?.name} ${item.meshes.map(m=>m.name).join(' ')}`).includes(word)));
 }

@@ -1,5 +1,5 @@
 import { memo, useId, type ReactNode, type SVGProps } from 'react';
-import { SERVICE_CORE_REVISION, HEATING_LAYOUTS, DEFAULT_HEATING_LAYOUT_ID, type HeatingLayoutId } from '@/lib/technical-design';
+import { SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
 import { INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
 import { PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
@@ -15,12 +15,13 @@ const SORTED_PARTS=PLAN_ITEMS_ALL.flatMap(item=>item.meshes.map(mesh=>({mesh,ite
 export function MeshSilhouette({mesh,d,...props}:{mesh:PlanMesh}&SVGProps<SVGPathElement>){
   return <path {...props} d={d??mesh.silhouettePath??`M${mesh.polygon.replaceAll(' ','L')}Z`} style={mesh.silhouettePath?{...props.style,stroke:'none'}:props.style} fillRule="nonzero"/>;
 }
-export function PlanDimensions({rect,unit='mm',size=130,offsetMm}:{rect:RectMm;unit?:'mm'|'cm'|'m';size?:number;offsetMm?:number}) {
+export function PlanDimensions({rect,unit='mm',size=130,offsetMm,left=false,sideOffsetMm}:{rect:RectMm;unit?:'mm'|'cm'|'m';size?:number;offsetMm?:number;left?:boolean;sideOffsetMm?:number}) {
   const offset=offsetMm??size*2.4, x=(rect.x0+rect.x1)/2,y=-(rect.y0+rect.y1)/2;
+  const side=left?rect.x0-(sideOffsetMm??offset):rect.x1+(sideOffsetMm??offset),sideLabel=side+(left?-1:1)*size*1.25;
   return <g className="pd-dimensions" fontSize={size} pointerEvents="none" fill="#245ccd" stroke="#245ccd" strokeWidth={1}>
-    <path vectorEffect="non-scaling-stroke" fill="none" d={`M${rect.x0},${-rect.y0+offset}H${rect.x1} M${rect.x0},${-rect.y0+offset-size/2}v${size} M${rect.x1},${-rect.y0+offset-size/2}v${size} M${rect.x1+offset},${-rect.y0}V${-rect.y1} M${rect.x1+offset-size/2},${-rect.y0}h${size} M${rect.x1+offset-size/2},${-rect.y1}h${size}`}/>
+    <path vectorEffect="non-scaling-stroke" fill="none" d={`M${rect.x0},${-rect.y0+offset}H${rect.x1} M${rect.x0},${-rect.y0+offset-size/2}v${size} M${rect.x1},${-rect.y0+offset-size/2}v${size} M${side},${-rect.y0}V${-rect.y1} M${side-size/2},${-rect.y0}h${size} M${side-size/2},${-rect.y1}h${size}`}/>
     <text x={x} y={-rect.y0+offset+size*1.25} textAnchor="middle" stroke="white" strokeWidth={size*.35} paintOrder="stroke fill">{formatMm(rect.x1-rect.x0,unit)}</text>
-    <text x={rect.x1+offset+size*1.25} y={y} textAnchor="middle" transform={`rotate(-90 ${rect.x1+offset+size*1.25} ${y})`} stroke="white" strokeWidth={size*.35} paintOrder="stroke fill">{formatMm(rect.y1-rect.y0,unit)}</text>
+    <text x={sideLabel} y={y} textAnchor="middle" transform={`rotate(-90 ${sideLabel} ${y})`} stroke="white" strokeWidth={size*.35} paintOrder="stroke fill">{formatMm(rect.y1-rect.y0,unit)}</text>
   </g>;
 }
 
@@ -35,7 +36,7 @@ interface PlanDrawing {
   overlay?: ReactNode;
 }
 
-export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,selectedId,componentId,roomId,labels=true,dimensions=false,unit='mm',clipRect,unitsPerPixel=17,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID,drawing}:{layers:Record<PlanCategory,boolean>;details:boolean;overhead:boolean;selectedId:string|null;componentId:string|null;roomId:string;labels?:boolean;dimensions?:boolean;unit?:'mm'|'cm'|'m';clipRect?:RectMm;unitsPerPixel?:number;livingLayout?:LivingLayoutId;heatingLayout?:HeatingLayoutId;drawing?:PlanDrawing}) {
+export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,selectedId,componentId,roomId,labels=true,dimensions=false,unit='mm',clipRect,unitsPerPixel=17,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID,drawing}:{layers:Record<PlanCategory,boolean>;details:boolean;overhead:boolean;selectedId:string|null;componentId:string|null;roomId:string;labels?:boolean;dimensions?:boolean;unit?:'mm'|'cm'|'m';clipRect?:RectMm;unitsPerPixel?:number;livingLayout?:LivingLayoutId;heatingLayout?:HeatingModelId;drawing?:PlanDrawing}) {
   // Paint the model from floor upwards, while keeping high joinery selectable
   // through the inventory. Door symbols carry the architectural swing, not a
   // misleading closed-leaf silhouette. Living-room pieces of the other layout
@@ -99,7 +100,7 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       </g>;
     })}</g>}
     {layers.walls&&<><AcousticWallMarks roomId={roomId} fontSize={Math.min(110,unitsPerPixel*11)}/><BathroomDoorAxis roomId={roomId} minX={clipRect?.x0}/></>}
-    {dimensions&&<>{!roomId&&<PlanDimensions rect={{x0:6440,y0:3000,x1:28040,y1:22035}} unit="m" size={150}/>}{rooms.filter(r=>r.id===roomId).map(r=><PlanDimensions key={r.id} rect={r.bounds} unit={unit} offsetMm={600}/>)}</>}
+    {dimensions&&<>{!roomId&&<PlanDimensions rect={{x0:6440,y0:3000,x1:28040,y1:22035}} unit="m" size={150} sideOffsetMm={heatingLayout==='B-wall'?660:undefined}/>}{rooms.filter(r=>r.id===roomId).map(r=><PlanDimensions key={r.id} rect={r.bounds} unit={unit} offsetMm={600} left={roomId==='ROOM-1-07'}/>)}</>}
     <g pointerEvents="none" fill="#7c889a" fontSize="130" letterSpacing="20" textAnchor="middle"><text x="15350" y="-11800">ZÁHRADA</text><text x="17300" y="-2100">ULICA · VSTUP</text></g>
   </>;
 });
@@ -114,32 +115,48 @@ export function ItemMiniature({item,componentId}:{item:PlanItem;componentId?:str
   </svg>;
 }
 
-export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heatingLayout?:HeatingLayoutId}){
-  const h=HEATING_LAYOUTS[heatingLayout],b=h.boiler,t=h.accumulator,door=SERVICE_CORE_REVISION.exteriorDoor;
+export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heatingLayout?:HeatingModelId}){
+  const h=HEATING_MODELS[heatingLayout],b=h.boiler,t=h.accumulator,door=SERVICE_CORE_REVISION.exteriorDoor;
   const zones=[{rect:b.serviceRectMm,color:'#256eaa',label:`Pred kotlom ${numberSk(b.frontServiceClearanceMm)} mm`},
     {rect:t.serviceRectMm,color:'#187c75',label:'Prípojky · 600'},
     {rect:h.storage.frontClearanceRectMm,color:'#93602a',label:'Skriňa · 600'},
-    {rect:h.shelving.frontClearanceRectMm,color:'#7b664c',label:'Police · 600'}];
-  return <g pointerEvents="none" aria-label={`Obslužné priestory · technická ${heatingLayout}`} className="pd-clearances">
+    ...(h.shelving?[{rect:h.shelving.frontClearanceRectMm,color:'#7b664c',label:'Police · 600'}]:[])];
+  return <g pointerEvents="none" aria-label={`Obslužné priestory · technická ${h.layout}`} className="pd-clearances">
     {zones.map(({rect:r,color,label})=><g key={color}>
       <Box r={r} fill={color} fillOpacity=".08" stroke={color} strokeWidth="1.25" strokeDasharray="6 4" vectorEffect="non-scaling-stroke"/>
-      <text x={(r.x0+r.x1)/2} y={-(r.y0+r.y1)/2} fontSize="75" fill={color} stroke="white" strokeWidth="24" paintOrder="stroke" textAnchor="middle">{label}</text>
+      {!h.shelving&&r===b.serviceRectMm?
+        <text x={(r.x0+r.x1)/2} y={-r.y1+230} fontSize="70" fill={color} stroke="white" strokeWidth="21" paintOrder="stroke" textAnchor="middle">
+          Pred kotlom<tspan x={(r.x0+r.x1)/2} dy="94">{numberSk(b.frontServiceClearanceMm)} mm</tspan>
+        </text>:
+        <text x={(r.x0+r.x1)/2} y={-(r.y0+r.y1)/2} fontSize="75" fill={color} stroke="white" strokeWidth="24" paintOrder="stroke" textAnchor="middle">{label}</text>}
     </g>)}
     <text x={t.centerMm.x} y={-t.centerMm.y-35} textAnchor="middle" fontSize="90" fill="#187c75" stroke="white" strokeWidth="28" paintOrder="stroke">{numberSk(t.nominalVolumeL)} l · Ø{numberSk(t.outerDiameterMm)}</text>
     <text x={t.centerMm.x} y={-t.centerMm.y+85} textAnchor="middle" fontSize="70" fill="#187c75" stroke="white" strokeWidth="22" paintOrder="stroke">bez izolácie Ø{t.transportDiameterWithoutInsulationMm}</text>
-    <text x={HOUSE.facades.east.faceXmm+420} y={-(door.startYmm+door.widthMm/2)+30} textAnchor="middle" fontSize="80" fill="#45596e" stroke="white" strokeWidth="24" paintOrder="stroke">{door.id} · {door.widthMm}</text>
+    <text x={HOUSE.facades.east.faceXmm+320} y={-(door.startYmm+door.widthMm/2)+30} textAnchor="middle" fontSize="80" fill="#45596e" stroke="white" strokeWidth="24" paintOrder="stroke">{door.id} · {door.widthMm}</text>
     <text x={(h.boiler.hopper.footprintMm.x0+h.boiler.hopper.footprintMm.x1)/2} y={-h.boiler.hopper.footprintMm.y0-100} textAnchor="middle" fontSize="65" fill="#45596e" stroke="white" strokeWidth="22" paintOrder="stroke">Zásobník · 180 kg</text>
-    <text x={b.body.footprintMm.x1+90} y={-b.body.footprintMm.y0+120} fontSize="80" fill="#256eaa" stroke="white" strokeWidth="24" paintOrder="stroke">Čelo kotla →</text>
+    {h.shelving?<><text x={b.body.footprintMm.x1+90} y={-b.body.footprintMm.y0+120} fontSize="80" fill="#256eaa" stroke="white" strokeWidth="24" paintOrder="stroke">Čelo kotla →</text>
     <text x={h.flue.centerMm.x} y={-h.flue.centerMm.y+175} textAnchor="middle" fontSize="65" fill="#45596e" stroke="white" strokeWidth="22" paintOrder="stroke">Dymovod ↑</text>
-    <text x={h.shelving.footprintMm.x0-40} y={-h.shelving.footprintMm.y1+80} textAnchor="end" fontSize="70" fill="#7b664c" stroke="white" strokeWidth="22" paintOrder="stroke">Regál 750 × 300</text>
+    <text x={h.shelving.footprintMm.x0-40} y={-h.shelving.footprintMm.y1+80} textAnchor="end" fontSize="70" fill="#7b664c" stroke="white" strokeWidth="22" paintOrder="stroke">Regál 750 × 300</text></>:<>
+      <text x={h.flue.centerMm.x} y={-b.body.footprintMm.y1+300} textAnchor="middle" fontSize="67" fontWeight="600" fill="#256eaa" stroke="white" strokeWidth="22" paintOrder="stroke">Kotol ↑</text>
+      <text x={h.flue.centerMm.x-130} y={-h.flue.centerMm.y+20} textAnchor="end" fontSize="67" fill="#45596e" stroke="white" strokeWidth="20" paintOrder="stroke">Dymovod →</text>
+      {'stack' in h.flue&&<>
+        <circle cx={h.flue.stack.centerMm.x} cy={-h.flue.stack.centerMm.y} r={h.flue.stack.diameterMm/2} fill="none" stroke="#cad3dc" strokeWidth="9"/>
+        <text x={h.flue.stack.centerMm.x} y={-h.flue.stack.centerMm.y-230} textAnchor="middle" fontSize="70" fill="#45596e" stroke="white" strokeWidth="22" paintOrder="stroke">Komín Ø{h.flue.stack.diameterMm}</text>
+      </>}
+    </>}
   </g>;
 }
-export function TechnicalLegend({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heatingLayout?:HeatingLayoutId}){
-  const h=HEATING_LAYOUTS[heatingLayout],b=h.boiler;
+export function TechnicalLegend({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heatingLayout?:HeatingModelId}){
+  const h=HEATING_MODELS[heatingLayout],b=h.boiler;
+  if('stack' in h.flue)return <p className="pd-clearance-legend">
+    <span>Modrá · obsluha kotla</span><span>Zelená · prípojky nádrže</span><span>Hnedá · skriňa</span>
+    <strong style={{color:'#aa6021',flexBasis:'100%'}}>Od prednej steny kotla po skriňu je {numberSk(b.frontServiceClearanceMm)} mm. Pred horákom zostáva {numberSk(b.clearFloorBeyondBurnerMm)} mm.</strong>
+    <small>Bočný dymovod vo výške {numberSk(h.flue.stack.branchElevationMm)} mm ústi do komína na fasáde. Medzera pri východnej stene je len {b.modeledSideClearanceMm} mm. Servisné a požiarne odstupy vyžadujú odborné overenie.</small>
+  </p>;
   return <p className="pd-clearance-legend"><span>Modrá: obsluha kotla</span><span>Zelená: prípojky nádrže</span><span>Hnedá: skriňa a police</span><strong style={{color:'#aa6021',flexBasis:'100%'}}>Nádrž vľavo hore, kotol pod ňou, zásobník dole. Dvierka zatvorené, čelo doprava. Pred telesom {numberSk(b.frontServiceClearanceMm)} mm, pred horákom {numberSk(b.clearFloorBeyondBurnerMm)} mm. Návod uvádza vpredu 2 000 mm; odstupy musí vyriešiť dodávateľ.</strong><small>Za telesom je {b.modeledRearClearanceMm} mm k ľavej stene, zvislý dymovod je {numberSk(h.flue.wallClearanceMm)} mm od nej. Rozmerový obal zahŕňa kotol, násypku a podávač so zatvorenými dvierkami. Koleno, podávač a servisné otváranie treba potvrdiť. Napravo zostáva voľná plocha aspoň 1 050 × 1 330 mm, spoločná pre obsluhu a priechod k vonkajším dverám. Servisné plochy ponechať voľné.</small></p>;
 }
 
-export function StaticPlan({viewBox,roomId='',labels=true,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{viewBox:PlanViewBox;roomId?:string;labels?:boolean;livingLayout?:LivingLayoutId;heatingLayout?:HeatingLayoutId}) {
+export function StaticPlan({viewBox,roomId='',labels=true,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{viewBox:PlanViewBox;roomId?:string;labels?:boolean;livingLayout?:LivingLayoutId;heatingLayout?:HeatingModelId}) {
   return <svg xmlns="http://www.w3.org/2000/svg" viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`} role="img" aria-label="Pôdorys aktuálneho 3D modelu">
     <PlanGeometry layers={{furniture:true,equipment:true,lighting:false,walls:true,openings:true,finishes:true}} details overhead={false} selectedId={null} componentId={null} roomId={roomId} labels={labels&&roomId!=='ROOM-1-07'} dimensions unitsPerPixel={viewBox.width/600} clipRect={{x0:viewBox.x,x1:viewBox.x+viewBox.width,y0:-viewBox.y-viewBox.height,y1:-viewBox.y}} livingLayout={livingLayout} heatingLayout={heatingLayout}/>
     {roomId==='ROOM-1-07'&&<TechnicalClearances heatingLayout={heatingLayout}/>}

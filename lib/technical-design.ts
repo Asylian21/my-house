@@ -105,9 +105,55 @@ function heatingFitout(layout:HeatingLayoutId){
     installationStatus:'SPATIAL_DESIGN_REQUIRES_INSTALLER_AND_FIRE_REVIEW' as const,
   };
 }
-export type TechnicalHeatingFitout=ReturnType<typeof heatingFitout>;
-export const HEATING_LAYOUTS:Record<HeatingLayoutId,TechnicalHeatingFitout>={A:heatingFitout('A'),B:heatingFitout('B')};
+export const HEATING_LAYOUTS={A:heatingFitout('A'),B:heatingFitout('B')};
 export const TECHNICAL_HEATING_FITOUT=HEATING_LAYOUTS[DEFAULT_HEATING_LAYOUT_ID];
+
+// Keep the catalogue and both archived arrangements intact. Unreal C/B/B R4
+// has its rear spigot at (1205.5, 266.9) cm in the common 15200/10800 mm frame.
+function wallHeatingFitout() {
+  const original=HEATING_LAYOUTS.B, b=original.boiler;
+  const id=original.id+'-WALL';
+  const bodyWidth=b.model.body.x1;
+  const originMm={x:27500-1-bodyWidth,y:8131};
+  const placed=(r:RectMm)=>rect(originMm.x+r.x0,originMm.y+r.y0,originMm.x+r.x1,originMm.y+r.y1);
+  const oppositeSide=(r:RectMm)=>rect(bodyWidth-r.x1,r.y0,bodyWidth-r.x0,r.y1);
+  // Only the pellet accessories change sides. The boiler, hinges and door
+  // controls retain their original handedness.
+  const model={...b.model,hopper:oppositeSide(b.model.hopper),assemblyFootprintMm:oppositeSide(b.model.assemblyFootprintMm)};
+  const body=placed(model.body), hopper=placed(model.hopper), assembly=placed(model.assemblyFootprintMm);
+  const storageRect=rect(27239,9961,27500,10681);
+  const storageId='TECHNICAL-WALL-STORAGE-COMPACT-RESERVE';
+  const serviceRectMm=rect(body.x0,body.y1,body.x1,storageRect.y0);
+  const centerMm={x:originMm.x+bodyWidth/2,y:originMm.y-original.flue.stockRearProjectionMm-original.flue.elbowCenterlineRadiusMm};
+  const facadeXmm=28040;
+  const stack={centerMm:{x:facadeXmm+275,y:centerMm.y},facadeXmm,diameterMm:230,
+    branchElevationMm:1870,baseElevationMm:440,topElevationMm:6160,upperElbowRadiusMm:120};
+  return {...original,id,summary:'Kotol pri východnej stene, chrbtom k sprche. Dymovod vedie cez stenu do vonkajšieho komína.',
+    boiler:{...b,model,originMm,rotationDegrees:0,front:'NORTH' as const,
+      assemblyFootprintMm:assembly,body:{...b.body,footprintMm:body},
+      hopper:{...b.hopper,footprintMm:hopper,side:'WEST' as const,fillingStandingPointMm:{x:26560,y:9190}},
+      burner:{...b.burner,footprintMm:placed(model.burner)},
+      feeder:{...b.feeder,outletAcrossMm:bodyWidth-b.feeder.outletAcrossMm,accessoryDirection:1},
+      serviceRectMm,frontServiceClearanceMm:serviceRectMm.y1-body.y1,
+      clearFloorBeyondBurnerMm:serviceRectMm.y1-placed(model.burner).y1,
+      clearFloorBeyondFeederMm:serviceRectMm.y1-assembly.y1,
+      doorOpeningReserveMm:rect(body.x0-b.doorSideExtensionMm,body.y1,body.x1,body.y1+bodyWidth),
+      modeledSideClearanceMm:27500-body.x1,sideServiceMeasuredFrom:'EAST_BODY_TO_WALL' as const,
+      modeledRearClearanceMm:body.y0-7751,modeledRearConnectionClearanceMm:assembly.y0-7751,
+      sideClearancesMm:{west:assembly.x0-24831,east:27500-assembly.x1}},
+    flue:{...original.flue,id:id+'-FLUE',centerMm,stack,topElevationMm:stack.topElevationMm,
+      wallClearanceMm:centerMm.y-original.flue.diameterMm/2-7751,termination:'EXTERIOR_WALL_STACK' as const},
+    storage:{...original.storage,id:storageId,footprintMm:storageRect,
+      frontClearanceRectMm:rect(storageRect.x0-600,storageRect.y0,storageRect.x0,storageRect.y1)},
+    hydraulicReserve:{...original.hydraulicReserve,id:storageId+'-HYDRAULIC',footprintMm:storageRect},
+    shelving:null,
+  };
+}
+/** Internal placement key, never a URL parameter or a third heating size. */
+export const HEATING_MODELS={...HEATING_LAYOUTS,'B-wall':wallHeatingFitout()};
+export type HeatingModelId=keyof typeof HEATING_MODELS;
+export type TechnicalHeatingFitout=typeof HEATING_MODELS[HeatingModelId];
+export const heatingModelFor=(layout:HeatingLayoutId,archive=false):HeatingModelId=>!archive&&layout==='B'?'B-wall':layout;
 export const HEATING_OPERATION_NOTES=[
   'Primárne pelety; kusové drevo v kotle iba ako núdzová záloha. Samostatné kachle v obývačke sa neodpočítavajú od potrebného výkonu hlavného zdroja.',
   'Podlahovka: dve detské izby, pracovňa, spálňa, obývačka s kuchyňou a WC pri kuchyni. V kúpeľniach iba rebríky, v chladnejšej garáži malé vykurovacie teleso.',
@@ -118,7 +164,30 @@ export function heatingTransportNote(layout:HeatingLayoutId){
   const tank=HEATING_LAYOUTS[layout].accumulator;
   return `Izolácia je odnímateľná: na prepravu má nádrž Ø${tank.transportDiameterWithoutInsulationMm} mm. Pri skutočne voľných 900 mm zostáva ${tank.transport.clearanceAtTrue900Mm} mm celkovej rezervy. Označenie dverí „90“ samo nepotvrdzuje čistý priechod; súčasná kresba rámu a otvoreného krídla modeluje 648 mm. Pred objednaním overiť konkrétnu zárubňu, demontáž krídla, presahy hrdiel a celú trasu. Izolácia sa montuje späť v miestnosti.`;
 }
-export function heatingRoomNotes(layout:HeatingLayoutId){
+function wallHeatingNotes(h:typeof HEATING_MODELS['B-wall']){
+  const b=h.boiler,{stack}=h.flue;
+  return {
+    orientation:h.summary+' Dvierka smerujú ku kuchyni. V pôdoryse je zásobník peliet vľavo od kotla a akumulačná nádrž v ľavom hornom rohu.',
+    catalogue:'DEFRO Firewood Duo Plus 15 kW a DBO-S 800 l. Zostava s násypkou má 1 188 × 1 296 × 1 391 mm a stojí na 50 mm podstavci.',
+    flue:`Dymovod Ø159 mm sa vo výške ${stack.branchElevationMm} mm stáča k východnej fasáde. Vonkajší komín Ø${stack.diameterMm} mm má čistiace dvierka a hornú hranu vo výške ${stack.topElevationMm} mm.`,
+    clearances:`Od čela telesa po skriňu je ${b.frontServiceClearanceMm} mm, od horáka ${b.clearFloorBeyondBurnerMm} mm. Pri stene zostáva iba ${b.modeledSideClearanceMm} mm. Ide o priestorový návrh. Odstupy, obsluhu, prestup stenou, kotvenie aj požiarne riešenie musí preveriť projektant.`,
+    cabinet:'Roletová skriňa 720 × 261 × 1 750 mm je za dverami pri kuchyni na mieste pôvodného regála. Nad ňou je rezerva pre hydrauliku.',
+  };
+}
+export const WALL_HEATING_NOTES=wallHeatingNotes(HEATING_MODELS['B-wall']);
+export function heatingRoomNotes(layout:HeatingModelId){
+  if(layout==='B-wall'){
+    const h=HEATING_MODELS[layout];
+    return [
+      WALL_HEATING_NOTES.orientation,
+      WALL_HEATING_NOTES.catalogue,
+      WALL_HEATING_NOTES.flue,
+      WALL_HEATING_NOTES.clearances,
+      heatingTransportNote(h.layout),
+      WALL_HEATING_NOTES.cabinet,
+      ...HEATING_OPERATION_NOTES,
+    ];
+  }
   const h=HEATING_LAYOUTS[layout],b=h.boiler,t=h.accumulator;
   return [
     'Technická miestnosť má rovnú priečku bez zuba: 2 689 × 2 971 mm, spolu 7,99 m². Nádrž stojí vľavo hore, 100 mm od hotových stien. Pod nádržou je teleso kotla čelom doprava do miestnosti, pod kotlom násypka. Technológia tak tvorí jeden pás pri ľavej stene. Dvierka sú zatvorené. Výrobca umožňuje násypku na oboch stranách. Prípojky nádrže smerujú šikmo doprava dolu, mimo kuchynského vstupu.',

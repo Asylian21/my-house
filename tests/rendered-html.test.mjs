@@ -868,10 +868,19 @@ test('separates project sections and defaults the current floor plan to C/B/B',a
     assert.doesNotMatch(html,/aria-label="Variant (technickej miestnosti|obývacej zóny)"|role="tablist" aria-label="Varianty pôdorysu"/,path);
     if(path==='/podorys'||path==='/koncept-2d'||path==='/docs/manual'){
       assert.match(html,/data-item="sofa-B"/);
-      assert.match(html,/data-item="TECHNICAL-PLUS15-DBOS800/);
+      assert.match(html,/data-item="TECHNICAL-PLUS15-DBOS800-WALL-WOOD-PELLET-BOILER"/);
+      assert.match(html,/data-item="TECHNICAL-PLUS15-DBOS800-WALL-CHIMNEY"/);
+      assert.doesNotMatch(html,/data-item="TECHNICAL-[^"]*OPEN-SHELVING"/);
       assert.match(html,/Dom na parcele/);
     }
   }
+  const room=await(await render('/podorys?variant=c&heating=b&living=b&room=1.07')).text();
+  assert.match(room,/Komín Ø/);
+  assert.match(room,/Dymovod →/);
+  const old=await(await render('/archiv/podorys?variant=c&heating=b&living=b')).text();
+  assert.match(old,/data-item="TECHNICAL-PLUS15-DBOS800-WOOD-PELLET-BOILER"/);
+  assert.match(old,/data-item="TECHNICAL-[^"]*OPEN-SHELVING"/);
+  assert.doesNotMatch(old,/data-item="TECHNICAL-[^"]*WALL-CHIMNEY"/);
   const site=(await(await render('/koncept-2d?variant=c&heating=b&living=b&site=1')).text()).replaceAll(/<!--.*?-->/g,'');
   assert.match(site,/class="parcel-geometry"/);
   assert.equal((site.match(/>3,000 m</g)??[]).length,2);

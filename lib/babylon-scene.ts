@@ -1,4 +1,4 @@
-import { DEFAULT_HEATING_LAYOUT_ID, HEATING_LAYOUTS, type HeatingLayoutId } from './technical-design';
+import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, heatingModelFor, type HeatingModelId } from './technical-design';
 import { DEFAULT_LIVING_LAYOUT_ID, houseFluesForLiving, livingWalkArrival, type LivingLayoutId } from './twin-living-layouts';
 import type { TwinDesignSelection } from './twin-design-selection';
 
@@ -918,7 +918,7 @@ function translatedPoint(point: Point2Mm, offset: Point2Mm): Point2Mm {
 }
 
 /** Frame the room's useful interior when entering from the room picker. */
-function walkLookTargetMm(room: InteriorRoom, heatingLayout: HeatingLayoutId): Point2Mm {
+function walkLookTargetMm(room: InteriorRoom, heatingLayout: HeatingModelId): Point2Mm {
   switch (room.id) {
     case "ROOM-1-03":
       return { x: 24540, y: 21000 };
@@ -950,7 +950,7 @@ function walkLookTargetMm(room: InteriorRoom, heatingLayout: HeatingLayoutId): P
     case "ROOM-1-05":
       return { x: 28500, y: room.standingPointMm.y };
     case "ROOM-1-07": {
-      const body = HEATING_LAYOUTS[heatingLayout].boiler.body.footprintMm;
+      const body = HEATING_MODELS[heatingLayout].boiler.body.footprintMm;
       return { x: (body.x0 + body.x1) / 2, y: (body.y0 + body.y1) / 2 };
     }
     default:
@@ -960,7 +960,7 @@ function walkLookTargetMm(room: InteriorRoom, heatingLayout: HeatingLayoutId): P
 
 export class TwinSceneController {
   readonly surfaceCleanupReport: ReturnType<typeof cleanCoplanarSceneSurfaces>;
-  private readonly heatingLayout:HeatingLayoutId;
+  private readonly heatingLayout:HeatingModelId;
   private readonly livingLayout: LivingLayoutId;
   private readonly archiveRoof: boolean;
   private readonly showFirewoodRack: boolean;
@@ -1058,12 +1058,13 @@ export class TwinSceneController {
     ) => void,
     options: TwinSceneOptions = {},
   ) {
-    this.heatingLayout=options.heatingLayout??DEFAULT_HEATING_LAYOUT_ID;
+    this.heatingLayout=heatingModelFor(options.heatingLayout??DEFAULT_HEATING_LAYOUT_ID,options.archive);
     this.livingLayout=options.livingLayout??DEFAULT_LIVING_LAYOUT_ID;
     this.archiveRoof=options.archive??false;
     this.showFirewoodRack = !options.archive && (options.showFirewoodRack ?? true);
     canvas.dataset.livingLayout=this.livingLayout;
-    canvas.dataset.heatingLayout=this.heatingLayout;
+    canvas.dataset.heatingLayout=HEATING_MODELS[this.heatingLayout].layout;
+    canvas.dataset.heatingModel=this.heatingLayout;
     canvas.dataset.planVariant='C';
     this.engine = new Engine(canvas, true, {
       preserveDrawingBuffer: false,
@@ -7974,7 +7975,11 @@ export class TwinSceneController {
       INTERIOR_ROOMS.find((candidate) => candidate.id === roomId) ??
       INTERIOR_ROOMS.find((candidate) => candidate.id === "ROOM-1-03") ??
       INTERIOR_ROOMS[0];
-    const arrival = room.id === 'ROOM-1-03' ? livingWalkArrival(this.livingLayout) : null;
+    // From the kitchen entrance the wall layout fits in view, including the
+    // flue elbow. The old standing point is beside the relocated burner.
+    const arrival = room.id === 'ROOM-1-03' ? livingWalkArrival(this.livingLayout)
+      : room.id === 'ROOM-1-07' && this.heatingLayout === 'B-wall'
+        ? {standing:{x:26270,y:10400},look:{x:26900,y:8520}} : null;
     // The revised bath is viewed from its clear central aisle. The old arrival
     // framed only the window above the newly moved tub.
     const standing = arrival?.standing ?? (room.id === 'ROOM-1-11' ? {x:13900,y:5250} : room.standingPointMm);

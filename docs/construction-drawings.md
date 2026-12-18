@@ -39,7 +39,7 @@ Následná obrazová požiadavka stavebníka dopĺňa **D1.1.ZA-03: priestorový
 - Voda a odpad sa vedú **nad nosnou doskou** v novej podlahovej skladbe. Žiadne dodatočné vrty do dosky. Nový návrh musí určiť priemery, trasy, spády, križovania, celkovú hrúbku vrstiev a presné vývody cez obvod.
 - Nové základy, doska, vence, preklady, krov, oceľové rámy a spoje vyžadujú koordinovaný statický výpočet aktuálneho domu. Geotechnické parametre založenia domu ani nový statický výpočet nie sú doložené.
 - H200 a SM30 zostávajú vo zvolenej geometrii. Ich pôvodnú nosnú funkciu, stabilitu, kotvenie a napojenia treba vyriešiť v novom návrhu.
-- Kotolňa B má v modeli iba rezervu napojenia dymovodu pod stropom; neexistuje hotový návrh vonkajšej trasy komína.
+- Technická miestnosť B má v modeli bočný dymovod cez východnú stenu do vonkajšieho komína K2. Umiestnenie a výška sú študijné. Prestup, kotvenie a odstupy zostávajú otvorené v R08.
 
 ### Doplnenie stavebníka 14.09.2026: výšky, kúrenie, povala a rozostavané základy
 
@@ -87,7 +87,7 @@ R01 nový nosný systém; R02 geotechnika a založenie; R03 nová podlaha a rozv
 
 | Požiadavka | Aktuálny dôkaz | Stav pred stavbou |
 | --- | --- | --- |
-| Všetky strany a zalomené fasády | PO-01 až PO-08, dva doplnkové pohľady vratných líc, pôvodné kódy a kóty | Geometria z modelu; chýba konečný terén, sokel, detaily povrchov a vonkajší dymovod kotolne |
+| Všetky strany a zalomené fasády | PO-01 až PO-08, dva doplnkové pohľady vratných líc, pôvodné kódy a kóty | Geometria z modelu; chýba konečný terén, sokel, detaily povrchov a realizačné riešenie komína K2 |
 | Dva až tri rezy so stopami | RE-01 až RE-03, spoločné CUTS v pôdoryse aj rezoch | Tri rezy existujú; nové základy, podlahové a strešné vrstvy, nosné prvky a spoje stále chýbajú |
 | Pôdorys základov | ZA-01 obsahuje presné nadväzujúce steny a osi, ZA-02 rozmery zadania, ZA-03 priestorové návrhové trasy | Nesplnené: bez nového návrhu založenia a výstuže |
 | Pôdorys strechy | ST-01 zo spoločných vrcholov, rovín a hrán strechy | Geometria existuje; krov, kotvenie, skladby a odvodnenie sú otvorené |

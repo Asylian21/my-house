@@ -56,7 +56,7 @@ import {
   type LivingLayout,
   type LivingLayoutId,
 } from "./twin-living-layouts";
-import { DEFAULT_HEATING_LAYOUT_ID, HEATING_LAYOUTS, type HeatingLayoutId, type TechnicalHeatingFitout } from "./technical-design";
+import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, type HeatingModelId, type TechnicalHeatingFitout } from "./technical-design";
 import { type LayerId, type Point2Mm } from "./twin-site";
 import { HOUSE } from "./twin-active-house";
 import { MM_TO_M, sceneXM as xM, sceneZM as zM } from "./twin-render-frame";
@@ -84,7 +84,7 @@ export interface InteriorBuildContext {
   registerAnimatedDoor?(door: AnimatedDoorRegistration): void;
   /** Arrangement of the living/dining zone in 1.03, shared by 2D and 3D. */
   readonly livingLayout?: LivingLayoutId;
-  readonly heatingLayout?: HeatingLayoutId;
+  readonly heatingLayout?: HeatingModelId;
 }
 
 export interface InteriorMaterials {
@@ -1425,7 +1425,7 @@ function buildKitchen(context: InteriorBuildContext, materials: InteriorMaterial
 export function buildTechnicalHeatingFitout(
   context: InteriorBuildContext,
   materials: InteriorMaterials,
-  fitout: TechnicalHeatingFitout = HEATING_LAYOUTS[context.heatingLayout ?? DEFAULT_HEATING_LAYOUT_ID],
+  fitout: TechnicalHeatingFitout = HEATING_MODELS[context.heatingLayout ?? DEFAULT_HEATING_LAYOUT_ID],
 ) {
   const boilerMeshStart=context.scene.meshes.length;
   const installed = fitout.boiler;
@@ -1753,15 +1753,16 @@ export function buildTechnicalHeatingFitout(
   flueStub.position.set(xM(bodyCenter.x), .964, zM((bodyRect.y0+assemblyRect.y0)/2));
   finish(context, flueStub, materials.fireplace);
 
-  // Retain the factory outlet. The installation elbow and vertical rise are
-  // separate from the catalogue envelope and stop at the ceiling connection.
+  // Retain the factory outlet in both placements. Split the two bends at
+  // the vertical run so the two projected silhouettes do not fill the corner.
   const flue=fitout.flue,fluePath=Array.from({length:25},(_,index)=>{
     const angle=index/24*Math.PI/2;
     return new Vector3(xM(bodyCenter.x),
       (flue.outletElevationMm+flue.elbowCenterlineRadiusMm*(1-Math.cos(angle)))*MM_TO_M,
       zM(-flue.stockRearProjectionMm-flue.elbowCenterlineRadiusMm*Math.sin(angle)));
   });
-  fluePath.push(new Vector3(xM(bodyCenter.x),(flue.topElevationMm-boiler.baseElevationMm)*MM_TO_M,
+  const riseTop='stack' in flue?flue.stack.branchElevationMm-flue.stack.upperElbowRadiusMm:flue.topElevationMm;
+  fluePath.push(new Vector3(xM(bodyCenter.x),(riseTop-boiler.baseElevationMm)*MM_TO_M,
     zM(-flue.stockRearProjectionMm-flue.elbowCenterlineRadiusMm)));
   const flueRise=CreateTube(`${fitout.id} · BOILER-FLUE · koleno nahor a zvislý dymovod · montážny návrh`,
     {path:fluePath,radius:flue.diameterMm/2*MM_TO_M,tessellation:32,cap:Mesh.CAP_START},context.scene);
@@ -1781,6 +1782,7 @@ export function buildTechnicalHeatingFitout(
   boilerRoot.scaling.x=installed.mirrorX?-1:1;
   boilerRoot.rotation.y=installed.rotationDegrees*Math.PI/180;
   boilerRoot.position.set(xM(installed.originMm.x),0,zM(installed.originMm.y));
+  if ('stack' in flue) buildWallChimney(context, materials, fitout.id, flue);
 
   const tank = fitout.accumulator;
   const tankRadiusMm = tank.outerDiameterMm / 2;
@@ -1888,12 +1890,68 @@ export function buildTechnicalHeatingFitout(
   for (const mesh of context.scene.meshes.slice(connectionStart)) mesh.setParent(connectionRoot);
   connectionRoot.rotation.y = tank.connectionAzimuthDegrees * Math.PI / 180;
   buildTechnicalStorageReserve(context,materials,fitout);
-  buildTechnicalShelving(context,materials,fitout);
+  if (fitout.shelving) buildTechnicalShelving(context,materials,fitout.shelving);
+}
+
+function buildWallChimney(context: InteriorBuildContext, materials: InteriorMaterials, id: string,
+  flue: typeof HEATING_MODELS['B-wall']['flue']) {
+  const { stack, centerMm } = flue;
+  const { x, y } = stack.centerMm;
+  const { branchElevationMm: branch, upperElbowRadiusMm: radius, facadeXmm: facade,
+    topElevationMm: top, baseElevationMm: base } = stack;
+  const dark = materials.fireplace;
+  const trim = pbr(context.scene, "real-technical-flue-trim", "#33383d", .42, .48);
+  const attach = (mesh: Mesh, material = dark) => finish(context, mesh, material, { shadow: true, pickable: true });
+  const path = Array.from({ length: 25 }, (_, i) => {
+    const angle = Math.PI * i / 48;
+    return new Vector3(xM(centerMm.x + radius * (1 - Math.cos(angle))),
+      (branch - radius + radius * Math.sin(angle)) * MM_TO_M, zM(y));
+  });
+  // A straight first segment keeps the end ring level at the vertical joint.
+  path.unshift(new Vector3(xM(centerMm.x), (branch - radius - 8) * MM_TO_M, zM(y)));
+  path.push(new Vector3(xM(facade), branch * MM_TO_M, zM(y)));
+  attach(CreateTube(`${id} · BOILER-FLUE · bočné koleno a prestup stenou`,
+    { path, radius: flue.diameterMm / 2 * MM_TO_M, tessellation: 32 }, context.scene));
+  const name = `${id} · CHIMNEY · `;
+  const round = (label: string, cx: number, z: number, diameter: number, height: number, cross = false, material = dark) => {
+    const part = CreateCylinder(name + label, { diameter: diameter * MM_TO_M, height: height * MM_TO_M, tessellation: 48 }, context.scene);
+    if (cross) part.rotation.z = Math.PI / 2;
+    part.position.set(xM(cx), z * MM_TO_M, zM(y));
+    attach(part, material);
+  };
+  const plate = (label: string, cx: number, cy: number, z: number, w: number, d: number, h: number, material = dark) =>
+    attach(texturedBox(context.scene, name + label, { x: cx, y: cy }, w, d, h * MM_TO_M, z * MM_TO_M, 1), material);
+  round('nástenná rozeta', facade + 5, branch, 335, 14, true);
+  round('odbočka', (facade + x) / 2, branch, 219, x - facade, true);
+  round('čierny plášť', x, (base + top - 120) / 2, stack.diameterMm, top - 120 - base);
+  for (const z of [base + 14, 940, 1500, 2130, 2820, 3760, 4700, 5640, top - 150])
+    round('spoj plášťa', x, z, 235, 25, false, trim);
+  for (const z of [2470, 2930]) {
+    round('objímka', x, z, 240, 34, false, trim);
+    plate('kotviaca platňa', facade + 4, y, z - 31, 10, 180, 62);
+    for (const offset of [-50, 50]) plate('držiak', facade + 95, y + offset, z - 15, 180, 10, 30);
+  }
+  plate('nástenná konzola', (facade + x + 160) / 2, y, base - 10, x + 160 - facade, 340, 10);
+  for (const offset of [-117, 117]) {
+    const rib = texturedBox(context.scene, name + 'vzpera konzoly', { x: facade + 166, y: y + offset }, 418, 8, .024, (base - 156) * MM_TO_M, 1);
+    rib.rotation.z = Math.atan2(260, 328);
+    attach(rib);
+  }
+  plate('revízny otvor', x + 103, y, 560, 92, 183, 320, trim);
+  plate('čistiace dvierka', x + 153, y, 584, 8, 148, 272);
+  for (const offset of [-85, 85]) plate('podpera hlavice', x, y + offset, top - 125, 12, 12, 110);
+  const cap = CreateCylinder(name + 'hlavica', { height: .021, diameterBottom: .296, diameterTop: .026, tessellation: 48 }, context.scene);
+  cap.position.set(xM(x), (top - 10.5) * MM_TO_M, zM(y));
+  attach(cap);
+  const guard = navigationGuard(context, materials, name + 'navigačný obrys',
+    { x0: facade, x1: x + 175, y0: y - 180, y1: y + 180 });
+  guard.position.y = 3.09;
+  guard.scaling.y = 6.18 / 6;
 }
 
 /** A usable shallow rack on the wall freed by moving the exterior opening. */
-function buildTechnicalShelving(context:InteriorBuildContext,materials:InteriorMaterials,fitout:TechnicalHeatingFitout){
-  const shelving=fitout.shelving,r=shelving.footprintMm,c=rectCenter(r);
+function buildTechnicalShelving(context:InteriorBuildContext,materials:InteriorMaterials,shelving:NonNullable<TechnicalHeatingFitout['shelving']>){
+  const r=shelving.footprintMm,c=rectCenter(r);
   const box=(label:string,center:Point2Mm,width:number,depth:number,height:number,bottom:number)=>{
     const mesh=texturedBox(context.scene,`${shelving.id} · OPEN-SHELVING · ${label}`,center,width,depth,height*MM_TO_M,bottom*MM_TO_M,1);
     finish(context,mesh,materials.steel,{shadow:true,pickable:true});

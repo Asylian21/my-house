@@ -14,6 +14,10 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
+Od 18. 12. 2026 sa [technická miestnosť 1.07](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) v hlavnom návrhu zhoduje s predvolenou zostavou Domu v Unreal. Kotol je pri východnej stene chrbtom k sprche, zásobník peliet je v pôdoryse vľavo od neho. Dymovod sa stáča cez stenu do vonkajšieho komína. Skriňa je za dverami pri kuchyni, regál sa odstránil. Ide o priestorovú štúdiu, odstupy aj vedenie dymovodu musí preveriť projektant.
+
+Parameter `heating=b` aj označenie C/B/B zostávajú rovnaké. Pôdorys, webové 3D, manuál a exporty používajú umiestnenie `heatingModelFor('B', false)`. [Archívna technická B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zachováva polohu pred otočením kotla, regál aj pôvodný dymovod. V aplikácii Dom sa toto rozloženie volá **Pôvodné**.
+
 Konštrukčné zadanie doplnené 14. 9. 2026: povala bude slúžiť iba na odkladanie vecí, mimo otvorenej katedrály obývačky 1.03. Nosné stropy budú drevené, bez betónovej stropnej dosky a betónovej nadbetonávky. Monolitické základy a prízemná doska zostávajú predmetom predchádzajúceho zadania. Používateľ žiada aspoň jeden schod pri vstupe; výšku hotovej podlahy má určiť nový návrh podľa zameraných základov a terénu. Uličný referenčný bod R0 je oznámených 184,200 m, nejde automaticky o hotovú podlahu. Podrobnosti a stav návrhu sú vo [výkresovej dokumentácii](construction-drawings.md); tieto požiadavky sa nesmú zameniť s už overenými realizačnými prierezmi a výškami.
 
 Následné spresnenie základov: podľa stavebníka je doska vyliata **aj s lodžiou a krytou terasou**. Priestorový pohľad preto zahŕňa celý L-obrys vrátane oboch plôch; hranica uzavretého interiéru ho nesmie skrátiť. Zobrazenie má ulicu dole, garáž vľavo a dlhé krídlo vpravo. Oznámený rozsah nenahrádza zameranie skutočných líc, hrúbky alebo výstuže. Nové vnútorné trasy R4–R6 a ich stav opisuje [priestorový podklad základov](construction-foundation-axon.md).

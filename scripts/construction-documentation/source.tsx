@@ -8,7 +8,7 @@ import { INTERIOR_ROOMS, INTERIOR_DOORS, INTERIOR_WALLS, BATHROOM_FITOUT, ceilin
 import { ACOUSTIC_ASSEMBLIES, ACOUSTIC_WALL_SPECS } from '../../lib/acoustic-walls';
 import { CODED_OPENINGS, FACADES, GRID_X, GRID_Y, FOOTPRINT, SITE_BOUNDARY, SHELL_WALL_MESHES, INTERIOR_WALL_MESHES, MATERIAL_LEGEND, PLAN_EXTENT, TERRACES } from '../../lib/plan-export';
 import { ACTIVE_JOINED_ROOF_PARAMETERS, deriveJoinedRoofGeometry, roofHeightMm } from '../../lib/twin-roof';
-import { HEATING_LAYOUTS } from '../../lib/technical-design';
+import { HEATING_MODELS, heatingModelFor } from '../../lib/technical-design';
 import { LIVING_LAYOUTS } from '../../lib/twin-living-layouts';
 import h200Junction from '../../lib/h200-junction.json';
 import { DECK_BOARD_LAYOUT } from '../../lib/deck-boards';
@@ -56,11 +56,11 @@ export function drawingSource() {
     shellMeshes:SHELL_WALL_MESHES,interiorMeshes:INTERIOR_WALL_MESHES,materials:MATERIAL_LEGEND,planExtent:PLAN_EXTENT,
     terraces:TERRACES,acousticAssemblies:ACOUSTIC_ASSEMBLIES,acousticWalls:ACOUSTIC_WALL_SPECS,h200Junction,
     roof:deriveJoinedRoofGeometry(),roofParameters:ACTIVE_JOINED_ROOF_PARAMETERS,
-    heating:HEATING_LAYOUTS.B,living:LIVING_LAYOUTS.B,deck:DECK_BOARD_LAYOUT,renderTerrain:EXTERIOR_RENDER_STABILITY,
+    heating:HEATING_MODELS[heatingModelFor(ACTIVE_DESIGN.heatingLayout)],living:LIVING_LAYOUTS[ACTIVE_DESIGN.livingLayout],deck:DECK_BOARD_LAYOUT,renderTerrain:EXTERIOR_RENDER_STABILITY,
     livingFlueRoofMm:roofHeightMm('WING_INNER',LIVING_LAYOUTS.B.stove.centerMm.x,LIVING_LAYOUTS.B.stove.centerMm.y),
   };
 }
 
 export function originalPlanSvg(color:boolean) {
-  return renderToStaticMarkup(createElement(ExportSheet,{level:3,color,livingLayout:'B',heatingLayout:'B'}));
+  return renderToStaticMarkup(createElement(ExportSheet,{level:3,color,livingLayout:ACTIVE_DESIGN.livingLayout,heatingLayout:heatingModelFor(ACTIVE_DESIGN.heatingLayout)}));
 }
