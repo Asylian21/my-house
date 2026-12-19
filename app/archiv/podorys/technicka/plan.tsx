@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { PassageClearance } from './passage';
 import { HeaterGaps } from '@/app/koncept-2d/heater-gaps';
+import { KitchenAir } from '@/app/koncept-2d/kitchen-air';
 import { Box, Door, Label } from '@/app/koncept-2d/plan-svg';
 import { CORE_DOORS, CORE_FIXED_WALLS, PASSAGE_WIDTH_MM, SHOWER_WINDOW, type CoreStudy } from '@/lib/archive/technical-room-study';
 import { pelletFeedPath, PREVIOUS_SERVICE_CORE } from '@/lib/technical-design';
@@ -178,6 +179,7 @@ export function CorePlan({ study, focus, dimensions, path = false, heater, child
   const swing = Math.hypot(leaf-3,28);
   const route=study.passage.map(([x,y])=>x+','+(-y)).join(' ');
   const showTech=focus!=='bath', showSanitary=focus!=='tech';
+  const showKitchenAir=showTech&&study.view==='wider'&&!heater&&!study.bay;
   return <svg className="core-plan" viewBox={bounds[focus]} role="img" aria-label="Pôdorys technickej miestnosti, WC a kúpeľne" data-layout={study.view} data-hopper-side={study.heating.boiler.hopper.side}>
     <title>{`Technická miestnosť ${m2(areas.technical)}, WC ${m2(areas.wc)}, kúpeľňa ${m2(areas.bathroom)}`}</title>
     <defs>
@@ -223,13 +225,17 @@ export function CorePlan({ study, focus, dimensions, path = false, heater, child
       <polyline points={route} strokeWidth="16" strokeDasharray="64 36"/>
     </g>}
     {showTech && path && (children ?? <PassageClearance study={study}/>)}
+    {showKitchenAir&&<>
+      <KitchenAir id="kitchen-exhaust"/>
+      <KitchenAir id="kitchen-air"/>
+    </>}
     <g fill="#405866" fontWeight="550" fontSize="118">
       {showSanitary && <>
         <Label x={center(toilet)-65} y={focus==='bath' && dimensions ? 9510 : 9705}>WC · {m2(areas.wc)}</Label>
         <Label x={center(bathroom[0])+64} y={7742}>Kúpeľňa · {m2(areas.bathroom)}</Label>
       </>}
       {showTech && <>
-        <Label x={kitchen.startMm-520} y={11346}>Z kuchyne</Label>
+        <Label x={kitchen.startMm-520} y={showKitchenAir?11575:11346}>Z kuchyne</Label>
         <Label x={faceX+90} y={outside.startYmm+350}>Von</Label>
       </>}
     </g>

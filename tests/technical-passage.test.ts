@@ -1,4 +1,5 @@
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
@@ -12,6 +13,28 @@ function bounds(mesh:AbstractMesh) {
   return { x0:SCENE_CENTER_MM.x+1000*lo.x, x1:SCENE_CENTER_MM.x+1000*hi.x,
     y0:SCENE_CENTER_MM.y-1000*hi.z, y1:SCENE_CENTER_MM.y-1000*lo.z,
     z0:1000*lo.y, z1:1000*hi.y };
+}
+
+// The duct is a single bent mesh. Its overall bounding box projects the low
+// connection inside the hood all the way across the utility-room doorway.
+function obstacleBounds(mesh:AbstractMesh) {
+  if (!mesh.name.startsWith('KITCHEN-EXHAUST · ') || !mesh.metadata?.bendRadiusMm) return [bounds(mesh)];
+  const matrix=mesh.computeWorldMatrix(true);
+  const vertices=mesh.getVerticesData('position')!;
+  const indices=mesh.getIndices()!;
+  expect(indices.length).toBeGreaterThan(0);
+  const points=Array.from({length:vertices.length/3},(_,i)=>{
+    const p=Vector3.TransformCoordinates(Vector3.FromArray(vertices,3*i),matrix);
+    return {x:SCENE_CENTER_MM.x+1000*p.x,y:SCENE_CENTER_MM.y-1000*p.z,z:1000*p.y};
+  });
+  const boxes=[];
+  for(let i=0;i<indices.length;i+=3){
+    const a=points[indices[i]],b=points[indices[i+1]],c=points[indices[i+2]];
+    boxes.push({x0:Math.min(a.x,b.x,c.x),x1:Math.max(a.x,b.x,c.x),
+      y0:Math.min(a.y,b.y,c.y),y1:Math.max(a.y,b.y,c.y),
+      z0:Math.min(a.z,b.z,c.z),z1:Math.max(a.z,b.z,c.z)});
+  }
+  return boxes;
 }
 
 // Babylon stores matrices as float32. Permit contact at a face within 0.1 mm.
@@ -108,7 +131,7 @@ describe('technical room · passage from the open side door', () => {
       const threshold = bounds(scene.meshes.find(m=>m.name.endsWith('EAST-03 · nízky prah'))!);
       expect(threshold.z1).toBeCloseTo(20,1);
       const obstacles = scene.meshes.filter(m=>m.isEnabled() && (m.isVisible || m.checkCollisions))
-        .map(bounds).filter(b=>b.z0<2000 && b.z1>threshold.z1+.1);
+        .flatMap(obstacleBounds).filter(b=>b.z0<2000 && b.z1>threshold.z1+.1);
       const gap = (x0:number,y0:number,x1:number,y1:number) => Math.min(...obstacles.map(b=>
         Math.hypot(Math.max(0,x0-b.x1,b.x0-x1),Math.max(0,y0-b.y1,b.y0-y1))-radius));
       expect(gap(turnX,turnY,outsideX,outsideY)).toBeCloseTo(24,1);
@@ -138,9 +161,9 @@ describe('technical room · passage from the open side door', () => {
       const corner = { x0:kitchen.startMm+kitchen.widthMm, x1:study.clear.x1,
         y0:door.startYmm+door.widthMm, y1:study.clear.y1, z0:0, z1:ventilation.ceilingMm };
       expect(corner).toEqual({ x0:26881, x1:27500, y0:10200, y1:10702, z0:0, z1:2600 });
-      // Include the step off the green route. The test reaches the floor, the
-      // former appliance at shoulder height and the old reserve up to the ceiling.
-      const landing = {...corner, y0:check.edgeY};
+      // Include the step off the green route and keep the full height of the
+      // side door free. Only the extraction run may cross above this space.
+      const landing = {...corner, y0:check.edgeY, z1:door.heightMm};
       const underHeater = {...dhw.footprintMm, z0:dhw.bottomMm-dhw.serviceBelowMm, z1:dhw.bottomMm};
       const meshes = scene.meshes.filter(m=>m.isEnabled() && (m.isVisible || m.checkCollisions));
       const guards = meshes.filter(m=>m.metadata?.walkCollisionOnly && /DHW ·|HRV ·|SERVICE-RACK ·/.test(m.name));
@@ -161,8 +184,12 @@ describe('technical room · passage from the open side door', () => {
       expect(jacket.y1-recommended.y0).toBeCloseTo(190,1);
       const access = {...recommended,y0:jacket.y1};
       const tankGap = {...heater,y0:tank.y1,y1:jacket.y0};
+      const parts=meshes.map(m=>({name:m.name,boxes:obstacleBounds(m)}));
+      const above=parts.filter(m=>m.boxes.some(b=>overlaps(b,corner)));
+      expect(above.length).toBeGreaterThan(0);
+      expect(above.every(m=>m.name.startsWith('KITCHEN-EXHAUST · '))).toBe(true);
       for (const zone of [landing,underHeater,access,tankGap]) {
-        expect(meshes.filter(m=>overlaps(bounds(m),zone)).map(m=>m.name)).toEqual([]);
+        expect(parts.filter(m=>m.boxes.some(b=>overlaps(b,zone))).map(m=>m.name)).toEqual([]);
       }
 
       const doors = model.doors.filter(d=>d.id===door.id || d.id===kitchen.id);

@@ -6,6 +6,7 @@ import { PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, nu
 import { DEFAULT_LIVING_LAYOUT_ID, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import type { RectMm } from '@/lib/twin-interior';
 import { Box, Door } from './plan-svg';
+import { KitchenAir, exhaustEdgeY, isKitchenAir } from './kitchen-air';
 import { acousticMeshInfo } from '@/lib/acoustic-walls';
 import { AcousticHatches, AcousticWallMarks, BathroomDoorAxis } from './acoustic-wall-detail';
 
@@ -61,6 +62,8 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
   // stay out of the drawing entirely.
   const patternPrefix=`pd-pattern-${useId().replace(/[^a-z0-9_-]/gi,'')}`;
   const rooms=drawing?.rooms??PLAN_ROOMS;
+  const airFocus=roomId==='ROOM-1-03'||roomId==='ROOM-1-07';
+  const airVisible=heatingLayout==='B-wall'&&(layers.equipment||isKitchenAir(selectedId??''));
   const visibleParts=SORTED_PARTS.filter(({item})=>(!item.layout||item.layout===livingLayout)&&(!item.heatingLayout||item.heatingLayout===heatingLayout));
   const polygons=clipRect?visibleParts.filter(({item,mesh:m})=>{
     const dx=drawing?.meshOffsetsXMm?.get(item.id)??0,dy=drawing?.meshOffsetsYMm?.get(item.id)??0;
@@ -78,7 +81,7 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       {room.rectsMm.map((rect,index)=><Box key={index} r={rect} fill={roomId===room.id?'#e0eaff':drawing?.roomFills?.[room.id]??ROOM_COLORS[i]} stroke="#c7cdd4" strokeWidth="8"/>)}
     </g>)}</g>
     <g className="pd-model-components">{polygons.map(({item,mesh,tiny,upperCabinet,fill:partFill,stroke})=>{
-      if(drawing?.hideMesh?.(item,mesh))return null;
+      if(isKitchenAir(item.id)||drawing?.hideMesh?.(item,mesh))return null;
       const selected=item.id===selectedId, component=mesh.id===componentId;
       const physicalCeiling=/podhľad|štít podhľadu|Podkladová|· podlaha/.test(mesh.name);
       // Selecting the whole assembly must not put a solid lid over the basin.
@@ -111,6 +114,17 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       const item=PLAN_ITEMS.find(item=>item.id===door.label.split(' · ')[0]);
       return <g key={door.id} data-item={item?.id}><Door door={door}/></g>;
     })}</g>}
+    {airVisible&&polygons.filter(({item})=>isKitchenAir(item.id)).map(({item,mesh})=>{
+      if(!isKitchenAir(item.id)||drawing?.hideMesh?.(item,mesh))return null;
+      const selected=item.id===selectedId, component=mesh.id===componentId;
+      if(!layers[item.category]&&!selected&&!component)return null;
+      return <g key={mesh.id} data-item={item.id} data-component={mesh.id}
+        className={`pd-part${selected?' is-selected':''}${component?' is-component':''}`}
+        opacity={roomId&&!airFocus&&!selected ? .25 : 1}>
+        <KitchenAir id={item.id} selected={selected||component} overhead={overhead} unitsPerPixel={unitsPerPixel}
+          compact={!selected&&!airFocus&&unitsPerPixel>15}/>
+      </g>;
+    })}
     {labels&&<g pointerEvents="none" className="pd-room-labels">{rooms.filter(room=>!roomId||room.id===roomId).map(room=>{
       // Position inside the largest room rectangle; the kitchen/living area
       // needs its label away from the dining/sofa cluster.
@@ -118,7 +132,9 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       const x=room.standingPointMm.x;
       const fs=Math.min(300,unitsPerPixel*12),showName=(r.x1-r.x0)/unitsPerPixel>90;
       // At house scale the room number needs two lines of clearance below the vanity.
-      const y=room.number==='1.03'?-12500:room.number==='1.05'&&!drawing
+      const y=room.number==='1.03'?-12500:room.number==='1.07'&&airVisible
+        ?Math.max(-room.standingPointMm.y,-exhaustEdgeY+2*fs)
+        :room.number==='1.05'&&!drawing
         ?Math.max(-room.standingPointMm.y,-BATHROOM_FITOUT.builtIn.footprintMm.y0+2.25*fs)
         :-room.standingPointMm.y;
       return <g key={room.id} opacity={roomId&&roomId!==room.id?0.35:1}>
@@ -128,7 +144,8 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       </g>;
     })}</g>}
     {layers.walls&&<><AcousticWallMarks roomId={roomId} fontSize={Math.min(110,unitsPerPixel*11)}/><BathroomDoorAxis roomId={roomId} minX={clipRect?.x0}/></>}
-    {dimensions&&<>{!roomId&&<PlanDimensions rect={{x0:6440,y0:3000,x1:28040,y1:22035}} unit="m" size={150} sideOffsetMm={heatingLayout==='B-wall'?660:undefined}/>}{rooms.filter(r=>r.id===roomId).map(r=><PlanDimensions key={r.id} rect={r.bounds} unit={unit} offsetMm={600} left={roomId==='ROOM-1-07'}/>)}</>}
+    {dimensions&&<>{!roomId&&<PlanDimensions rect={{x0:6440,y0:3000,x1:28040,y1:22035}} unit="m" size={150} sideOffsetMm={heatingLayout==='B-wall'?660:undefined}/>}{rooms.filter(r=>r.id===roomId).map(r=><PlanDimensions key={r.id} rect={r.bounds} unit={unit}
+      offsetMm={roomId==='ROOM-1-03'&&airVisible?r.bounds.y0-exhaustEdgeY+100:600} sideOffsetMm={600} left={roomId==='ROOM-1-07'}/>)}</>}
     <g pointerEvents="none" fill="#7c889a" fontSize="130" letterSpacing="20" textAnchor="middle"><text x="15350" y="-11800">ZÁHRADA</text><text x="17300" y="-2100">ULICA · VSTUP</text></g>
   </>;
 });
@@ -139,7 +156,7 @@ export function ItemMiniature({item,componentId}:{item:PlanItem;componentId?:str
   const pad=Math.max(r.x1-r.x0,r.y1-r.y0)*.16+50;
   return <svg viewBox={`${r.x0-pad} ${-r.y1-pad} ${r.x1-r.x0+pad*2} ${r.y1-r.y0+pad*2}`} aria-label={`Pohľad zhora: ${item.name}`} role="img">
     <AcousticHatches prefix={patternPrefix}/>
-    {item.meshes.map(m=>projectPlanPart(item,m)).sort((a,b)=>a.elevation-b.elevation)
+    {isKitchenAir(item.id)?<KitchenAir id={item.id} compact/>:item.meshes.map(m=>projectPlanPart(item,m)).sort((a,b)=>a.elevation-b.elevation)
       .map(({mesh:m,upperCabinet,fill,stroke})=>upperCabinet&&m.id!==componentId?null:
         <MeshSilhouette key={m.id} mesh={m} fill={m.id===componentId?'#3e78e9':acousticMeshInfo(m.name)?`url(#${patternPrefix}-${acousticMeshInfo(m.name)!.material})`:fill} opacity={componentId&&m.id!==componentId?0.15:1} stroke={stroke??'#677486'} strokeWidth=".5" vectorEffect="non-scaling-stroke"/>)}
   </svg>;

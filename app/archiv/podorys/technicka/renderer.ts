@@ -98,20 +98,24 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
     ? { pose:[point(study.equipment.ventilation.footprintMm.x1+1990,10450,.92),point(25000,9310,1.28),point(26030,9650,2.52)], fov:1.30, fill:.78 }
     : { pose:[point(26960,9300,1.37),point(25160,9940,1.21),point(25750,9620,2.52)], fov:1.4, fill:.52 };
   const fieldOfView = {
-    overview:orbit.fov, entry:1.23, passage:1.38, service:serviceView.fov, climate:1.01, bath:1.28, wc:1.28,
+    overview:orbit.fov, entry:1.23, passage:1.38, service:serviceView.fov, duct:.85, kitchen:.98, climate:1.01, bath:1.28, wc:1.28,
   };
+  const air = study.view==='wider'&&!study.bay;
   const resize = () => {
     const aspect = engine.getRenderWidth()/engine.getRenderHeight();
     orbit.radius=Math.max(16.2,17.4/aspect);
-    eye.fov=Math.max(fieldOfView[current],2*Math.atan((current==='climate' ? .8 : 1)/aspect));
+    const span=current==='climate' ? (air ? .7 : .8) : current==='duct' ? .68 : current==='kitchen' ? .72 : 1;
+    eye.fov=Math.max(fieldOfView[current],2*Math.atan(span/aspect));
     dirty = true;
   };
   const setView=async (view: CameraView, open: boolean)=>{
     current=view;
     const overhead=view==='overview';
+    const cutaway=overhead || view==='duct';
     const entrance=view==='entry' || view==='passage';
-    model.setCutaway(overhead);
-    model.setExterior(view==='climate' || view==='passage');
+    model.setCutaway(cutaway);
+    model.setExterior(view==='climate' || view==='passage' || view==='kitchen');
+    model.setAirView(view==='duct'||view==='kitchen'||view==='overview'?view:null);
     model.setOpen(open && view==='bath' ? view : null);
     scene.activeCamera=overhead?orbit:eye;
     for (const door of model.doors) {
@@ -119,9 +123,9 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
       if (door.id===study.entry.door.id) door.apply(view==='passage'?1:0,0);
       if (door.id===CORE_DOORS.wc.id) door.apply(view==='wc'?1:0,0);
     }
-    sun.setEnabled(overhead || view==='climate');
-    lamp.setEnabled(!overhead);
-    ambient.intensity=overhead ? .67 : entrance ? .69 : view==='service' ? serviceView.fill : .52;
+    sun.setEnabled(cutaway || view==='climate');
+    lamp.setEnabled(!cutaway);
+    ambient.intensity=cutaway ? .67 : entrance ? .69 : view==='service' ? serviceView.fill : view==='kitchen' ? .74 : .52;
     orbit.detachControl();
     if (overhead) {
       orbit.attachControl(canvas, false);
@@ -131,7 +135,9 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
         entry:[point(26481,10640,1.58),point(26185,8320,.90),point(26030,9640,2.52)],
         passage:[point(25950,10450,1.60),point(27280,axisY-398,1.20),point(26500,axisY+150,2.52)],
         service:serviceView.pose,
-        climate:[point(30440,9410+moveMm,1.38),point(28150,9960+moveMm,1.06),point(29500,10000+moveMm,2.52)],
+        duct:[point(27020,8640,5.1),point(26250,10600,1.89),point(26030,9640,2.52)],
+        kitchen:[point(26710,13200,1.86),point(26260,11012,2.08),point(25800,12550,3.35)],
+        climate:[point(air?30700:30440,9410+moveMm,1.38),point(28150,9960+moveMm,air?1.24:1.06),point(29500,10000+moveMm,2.52)],
         bath:[point(23610,6680,1.49),point(23667,8470,1.14),point(23760,7480,2.52)],
         wc:[point(22760,10201,1.56),point(23940,9660,.95),point(23680,9800,2.52)],
       };
@@ -139,9 +145,10 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
       eye.position.copyFrom(position);
       eye.setTarget(target);
       lamp.position.copyFrom(light);
-      lamp.intensity=entrance?4.2:view==='service'?3.6:2.6;
+      lamp.direction=view==='kitchen'?point(26481,11012,2.4).subtract(light).normalize():Vector3.Down();
+      lamp.intensity=entrance?4.2:view==='service'?3.6:view==='kitchen'?6:2.6;
     }
-    const map = shadows[overhead || view==='climate'?0:1].getShadowMap()!;
+    const map = shadows[cutaway || view==='climate'?0:1].getShadowMap()!;
     map.renderList = scene.meshes.filter(mesh => mesh.isEnabled() && mesh.isVisible && mesh.visibility>0 &&
       !/Strop|Podlaha|navigačný obrys/.test(mesh.name));
     resize();

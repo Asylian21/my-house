@@ -9,7 +9,7 @@ import {
 /** Local C/B/B comparison. These keys never select a main plan or a heating size. */
 export const CORE_VIEWS = ['today', 'row', 'r9', 'wider', 'setback'] as const;
 export type CoreView = (typeof CORE_VIEWS)[number];
-export const CORE_CAMERAS = ['overview', 'entry', 'passage', 'service', 'climate', 'bath', 'wc'] as const;
+export const CORE_CAMERAS = ['overview', 'entry', 'passage', 'service', 'duct', 'kitchen', 'climate', 'bath', 'wc'] as const;
 export type CameraView = (typeof CORE_CAMERAS)[number];
 export const TARGET_SHIFT_MM = SERVICE_CORE_REVISION.shiftMm;
 export const BOILER_GUIDE = { side: 500, rear: 500, front: 2000 } as const;

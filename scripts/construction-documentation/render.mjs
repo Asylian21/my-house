@@ -242,10 +242,16 @@ function facadeSheet(d,f,index){
   out+=legend(592,338);
   out+=paragraph(592,407,'Obvodový plášť SO30 + TI20: nosné murivo 300 mm a ETICS 200 mm. Voľné piliere SO50: 500 mm plné murivo. Skladby a detaily DT/SK.',222,3).svg;
   if(def.id==='E'){
+    const {axisMm,terminalWidthMm:w,terminalHeightMm:h}=d.kitchenAir.exhaust;
+    const [,y,z]=axisMm[4],cx=u(y);
+    out+=rect(cx-w/100,v(z+h/2),w/50,h/50,'medium','white');
+    for(const delta of [-60,0,60])out+=line(cx-w/100,v(z+delta),cx+w/100,v(z+delta),'thin');
+    out+=text(cx+4,v(z)+1,'V1',2.7,'halo');
+    out+=text(592,504,`V1 · odťah Ø ${d.kitchenAir.exhaust.diameterMm} mm · Y ${mm(y)} mm · os ${level(z)}`,3,'bold');
     const stack=d.heating.flue.stack;
     out+=text(592,440,'K2 · KOMÍN TECHNICKEJ MIESTNOSTI',3.3,'bold');
     out+=text(592,476,'KLIMATIZÁCIA · VONKAJŠIE JEDNOTKY',3.3,'bold');
-    out+=paragraph(592,484,'Dve jednotky nad sebou vedľa dverí 1.07. Dvere aj konzoly sú posunuté o 300 mm ku kuchyni. Dodávateľ preverí prúdenie vzduchu, servis, prenos vibrácií, kondenzát a odstup od dverí.',222,3).svg;
+    out+=paragraph(592,484,'Dve orientačné jednotky nad sebou vedľa dverí 1.07. Dvere aj konzoly sú posunuté o 300 mm ku kuchyni. Preveriť párovanie s vnútornou jednotkou, rozmery, servis, kondenzát a prúdenie. V1 označuje samostatný výduch digestora na fasáde.',222,3).svg;
     out+=paragraph(592,448,`Os komína je ${mm(stack.centerMm.x-stack.facadeXmm)} mm od fasády. Odbočka vo výške ${level(stack.branchElevationMm)}, ukončenie ${level(stack.topElevationMm)}. Prestup, kotvenie a odstupy sú predmetom návrhu R08.`,222,3).svg;
   }
   if(def.id==='L')out+=paragraph(592,448,`Bočná stena lodžie: X ${mm(d.house.porches.gardenLoggia.eastInnerXmm)}, Y ${mm(def.outer)}–${mm(d.footprint.gardenY)}; bez otvorov.`,222,3).svg;

@@ -15,6 +15,7 @@ import { ACTIVE_DESIGN } from '../lib/twin-design-selection';
 import { planItemsFor, searchPlanItems, unionBounds, type PlanMesh } from '../lib/plan-documentation';
 import { codedItems, drawnItems } from '../lib/plan-export';
 import generated from '../lib/plan-geometry.generated.json';
+import { exhaust } from '../lib/kitchen-air.json';
 import { contains, floorBoundary, inside, intersects } from './floor-plan-geometry';
 import { hull } from '../scripts/plan-documentation/extract';
 
@@ -243,7 +244,7 @@ describe('Service core dimensional and access contracts',()=>{
       if (mesh.name.includes('šikmý šnekový podávač')) expect(minimum-radius).toBeGreaterThan(70);
     }
   });
-  it('leaves the former cabinet and heater corner empty in the exported main design',()=>{
+  it('leaves the former cabinet corner free below the overhead kitchen duct',()=>{
     const kitchen=INTERIOR_DOORS.find(d=>d.id==='DOOR-103-107')!;
     const side=SERVICE_CORE_REVISION.exteriorDoor;
     const corner={x0:kitchen.startMm+kitchen.widthMm, x1:27500, y0:side.startYmm+side.widthMm, y1:10702};
@@ -255,7 +256,13 @@ describe('Service core dimensional and access contracts',()=>{
     const intrusions=generated.meshes.filter(m=>(!m.heatingLayout||m.heatingLayout===active)
       && (!m.layout||m.layout===ACTIVE_DESIGN.livingLayout) && m.z1>0 && m.z0<2600
       && (intersects(m.rect,corner)||intersects(m.rect,formerCabinet)));
-    expect(intrusions.map(m=>m.name)).toEqual([]);
+    // The full projection starts in the kitchen cabinet. Only the last
+    // high horizontal run crosses this corner, followed by the exterior grille.
+    expect(intrusions.map(m=>m.name)).toEqual([expect.stringMatching(/^KITCHEN-EXHAUST · /)]);
+    const [turn,end]=exhaust.axisMm.slice(-2);
+    expect(turn[0]+exhaust.bendRadiusMm).toBeLessThan(corner.x0);
+    expect(end[0]).toBeGreaterThan(corner.x1);
+    expect(Math.min(turn[2],end[2])-exhaust.diameterMm/2).toBeGreaterThan(side.heightMm);
   });
   it('keeps the room inventory, search and print exports on the selected model',()=>{
     const active='B-wall', living=ACTIVE_DESIGN.livingLayout,room='ROOM-1-07';

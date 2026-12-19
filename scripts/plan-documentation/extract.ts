@@ -13,6 +13,31 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.pure';
 import { HOUSE } from '../../lib/twin-active-house';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import air from '../../lib/kitchen-air.json';
+
+// Project the two overhead systems once. The duct turns in plan, so its
+// footprint must leave the corners free and include the facade terminal.
+function kitchenAirProjections(firstIndex:number) {
+  const {cooling:ac,exhaust}=air;
+  const [[hx,hy,hz],,[x],,[wall,y,z]]=exhaust.axisMm;
+  const end=wall+exhaust.terminalDepthMm, w=exhaust.terminalWidthMm/2;
+  const r=exhaust.diameterMm/2, left=ac.centerXmm-ac.widthMm/2, right=left+ac.widthMm;
+  const back=ac.wallYmm, front=back+ac.depthMm;
+  function project(index:number,name:string,points:number[][],z0:number,z1:number,color:string) {
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    return {id:`mesh-${firstIndex+index}`,name,source:'interior',heatingLayout:'B-wall' as const,
+      rect:{x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)},
+      z0,z1,polygon:points.map(([u,v])=>`${u},${-v}`).join(' '),color};
+  }
+  return [
+    project(0,`KITCHEN-AIR · ${ac.model}`,[[left,back],[right,back],[right,front],[left,front]],
+      ac.bottomMm,ac.bottomMm+ac.heightMm,'#DFE9EE'),
+    project(1,`KITCHEN-EXHAUST · Digestor ${exhaust.model} · Ø${exhaust.diameterMm}`,
+      [[hx-r,hy+r],[hx-r,hy-r],[x-r,hy-r],[x-r,y-r],[wall,y-r],[wall,y-w],[end,y-w],
+        [end,y+w],[wall,y+w],[wall,y+r],[x+r,y+r],[x+r,hy+r]],
+      hz,Math.max(exhaust.axisMm[1][2]+r,z+exhaust.terminalHeightMm/2),'#ACCCC7'),
+  ];
+}
 
 /** Interior meshes that belong to a living-room layout rather than to the shared model. */
 export const LIVING_LAYOUT_MESH=/^(LIVING-103-(TV-WALL|SOFA-L|DINING)|FIREPLACE-STOVE)/;
@@ -132,6 +157,7 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
       return {id:`mesh-${index}`,name:mesh.name,source:shellNames.has(mesh)?'shell':'interior',rect:{x0:round(x0),y0:round(y0),x1:round(x1),y1:round(y1)},z0:round(z0),z1:round(z1),
         polygon:hull(projected).map(p=>p.join(',')).join(' '),...(silhouettePath?{silhouettePath}:{}),color:surface?.albedoColor?.toHexString() ?? '#c9cbd0',...(layout?{layout}:{}),...(heatingLayout?{heatingLayout}:{})};
     });
-    return {revision:3,projection:'World-space orthographic convex silhouettes; measurements in mm; at rest. Living-room pieces carry `layout` A or B; technical-room pieces carry `heatingLayout` A, B (archive) or B-wall (active); everything else is shared.',meshes};
+    meshes.push(...kitchenAirProjections(meshes.length));
+    return {revision:4,projection:'World-space orthographic silhouettes in mm at rest, including schematic overhead services. Living-room pieces carry `layout` A or B; technical-room pieces carry `heatingLayout` A, B (archive) or B-wall (active); everything else is shared.',meshes};
   } finally { scene.dispose(); engine.dispose(); }
 }

@@ -149,6 +149,7 @@ import {
 import { captureNativeDoorMotion } from "./babylon-door-export";
 import { cleanCoplanarSceneSurfaces, retainOriginalSurfaceCollider } from "./babylon-surface-cleanup";
 import { buildGarageSuperbVehicle } from "./babylon-garage-vehicle";
+import { carriesKitchenExhaust, exhaustOpening } from "./babylon-kitchen-air";
 import { createFirewoodRack } from "./babylon-firewood-rack";
 import {
   INTERIOR_ROOMS,
@@ -5989,9 +5990,15 @@ export class TwinSceneController {
     const options = this.facadeLayerOptions(shell?.thicknessMm ?? FACADE_SHELL_THICKNESS_MM, shell);
     for (const [index, segment] of segmentFacadeMm(startYmm, endYmm, heightMm, openings).entries()) {
       for (const layer of exteriorWallLayers(segment, options)) {
-        const mesh = boxAtPlan(
-          this.scene,
-          `${name} · úsek ${index + 1} · ${WALL_LAYER_LABEL[layer.kind]}`,
+        const label = `${name} · úsek ${index + 1} · ${WALL_LAYER_LABEL[layer.kind]}`;
+        const perforated = this.heatingLayout === 'B-wall'
+          && carriesKitchenExhaust(faceXmm, layer.startMm, layer.endMm, layer.bottomMm, layer.topMm);
+        const x1 = faceXmm - layer.offsetMm;
+        const mesh = perforated
+          ? exhaustOpening(this.scene, label, { x0:x1-layer.depthMm, x1, y0:layer.startMm, y1:layer.endMm },
+            layer.bottomMm, layer.topMm, 'east')
+          : boxAtPlan(
+          this.scene, label,
           {
             x: faceXmm - outwardX * (layer.offsetMm + layer.depthMm / 2),
             y: (layer.startMm + layer.endMm) / 2,

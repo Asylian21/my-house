@@ -46,7 +46,7 @@ describe('client kitchen upper row, open sideboard and visible extractor', () =>
     const material = new PBRMaterial('kitchen-clearance-test', scene);
     const identity = (m: AbstractMesh) => m;
     buildInterior({
-      scene, anisotropy: 1, livingLayout: 'B', heatingLayout: 'B',
+      scene, anisotropy: 1, livingLayout: 'B', heatingLayout: 'B-wall',
       wall: material, soffit: material, glassFrame: material, chimneyMetal: material, timber: material,
       register: identity, realisticOnly: identity, castShadow: identity,
       registerAnimatedDoor: door => doors.push(door),
@@ -131,8 +131,11 @@ describe('client kitchen upper row, open sideboard and visible extractor', () =>
       const face = [];
       for (let i = 0; i < positions.length / 3; i++) {
         const n = Vector3.TransformNormal(Vector3.FromArray(normals, i * 3), world).normalize();
+        const p = Vector3.TransformCoordinates(Vector3.FromArray(positions, i * 3), world);
+        // The exhaust chase introduces a second, internal, east-facing edge.
+        if (normal.x && p.x < sceneXM(KITCHEN_RUN.rectMm.x1) - .001) continue;
         if (Vector3.Dot(n, normal) > .99) face.push({
-          world: Vector3.TransformCoordinates(Vector3.FromArray(positions, i * 3), world),
+          world: p,
           uv: new Vector3(uvs[i * 2], uvs[i * 2 + 1], 1),
         });
       }
@@ -219,12 +222,10 @@ describe('client kitchen upper row, open sideboard and visible extractor', () =>
       m => m.isVisible && m.name.startsWith(prefix) && !m.metadata?.coordinationOnly);
     expect(frontHit?.pickedMesh).toBe(front);
     expect(frontBounds.top - frontBounds.bottom).toBeGreaterThanOrEqual(64.9);
-    const outlet = bounds(mesh('odsávač · horná vratná mriežka'));
-    expect(outlet.bottom).toBeCloseTo(KITCHEN_DESIGN.upperExtension.topMm, 1);
-    expect(mesh('odsávač · servisná obálka').metadata.returnElevationMm).toBeCloseTo(outlet.bottom, 1);
-    const returnHit = scene.pickWithRay(new Ray(new Vector3(sceneXM(sampleX), outlet.top / 1000 + .01, sceneZM((outlet.y0 + outlet.y1) / 2)), Vector3.Up(), 3),
-      m => m.isVisible && (m.name.startsWith(prefix) || m.name.startsWith('1.03 · šikmý SDK podhľad')));
-    expect(returnHit?.pickedMesh?.name).toContain('šikmý SDK podhľad');
-    expect(returnHit!.distance).toBeGreaterThan(.1);
+    expect(mesh('odsávač · servisná obálka').metadata.returnElevationMm).toBeUndefined();
+    const topHit = scene.pickWithRay(new Ray(new Vector3(sceneXM(sampleX), 3, sceneZM(fb.y0 + 18)), Vector3.Down(), 1),
+      m => m.isVisible && (m.name.startsWith(prefix) || m.name.startsWith('KITCHEN-EXHAUST · ')));
+    expect(topHit?.pickedMesh?.name).toBe(prefix + 'horné skrinky · nadstavba · zapustený korpus');
+    expect(topHit!.pickedPoint!.y * 1000).toBeCloseTo(KITCHEN_DESIGN.upperExtension.topMm, 1);
   });
 });

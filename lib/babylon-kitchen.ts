@@ -1,4 +1,5 @@
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import '@babylonjs/core/Materials/standardMaterial';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
@@ -14,6 +15,7 @@ import { sceneXM as xM, sceneZM as zM } from './twin-render-frame';
 import { KITCHEN_TASK_LIGHT } from './twin-interior-lighting';
 import { createKitchenTaskLight, registerKitchenLightEmitter } from './babylon-interior-lighting';
 import { buildKitchenPendant } from './babylon-kitchen-pendant';
+import { exhaustChase } from './babylon-kitchen-air';
 
 type Finish = (mesh:Mesh, material:PBRMaterial, options?:{
   collide?:boolean; shadow?:boolean; pickable?:boolean; cameraOccluder?:boolean;
@@ -71,13 +73,18 @@ export function buildKitchenDesign(context:InteriorBuildContext, materials:Inter
   function box(name:string,r:RectMm,bottom:number,height:number,m:PBRMaterial,collide=false){
     return finish(rawBox(name,r,bottom,height),m,{collide,shadow:true,pickable:true});
   }
-  // Four pieces merged into one real opening. The sink is recessed into it;
-  // neither the stone nor the cabinet volume plugs the bowl with a solid slab.
-  function perforated(name:string,r:RectMm,hole:RectMm,bottom:number,height:number,m:PBRMaterial){
+  // Four pieces merged into one real opening. Keep both the sink bowl and the
+  // hood plenum clear of solid joinery. An optional top closes a service chase.
+  function recessed(name:string,r:RectMm,hole:RectMm,bottom:number,height:number,openingHeight=height){
     const pieces=[rect(r.x0,r.y0,hole.x0,r.y1),rect(hole.x1,r.y0,r.x1,r.y1),
       rect(hole.x0,r.y0,hole.x1,hole.y0),rect(hole.x0,hole.y1,hole.x1,r.y1)]
-      .map(p=>rawBox(name,p,bottom,height));
+      .filter(p=>p.x1>p.x0&&p.y1>p.y0).map(p=>rawBox(name,p,bottom,height));
+    if(openingHeight<height)pieces.push(rawBox(name,hole,bottom+openingHeight,height-openingHeight));
     const mesh=Mesh.MergeMeshes(pieces,true,true)!;mesh.name=`KITCHEN-RUN · ${name}`;
+    return mesh;
+  }
+  function perforated(name:string,r:RectMm,hole:RectMm,bottom:number,height:number,m:PBRMaterial){
+    const mesh=recessed(name,r,hole,bottom,height);
     mesh.metadata={planProjection:'TRIANGLE_SILHOUETTE'};
     return finish(mesh,m,{shadow:true,pickable:true});
   }
@@ -119,29 +126,33 @@ export function buildKitchenDesign(context:InteriorBuildContext, materials:Inter
   box('nika · tieňová škára pod kameňom',rect(back.x0+4,run.y0+4,run.x1-4,run.y1-8),860,20,shadow);
   box('nika · minerálna pracovná doska',back,880,20,stone);
   box('nika · súvislý minerálny obklad',rect(back.x0,run.y0,run.x1,run.y0+12),900,700,stone);
-  finish(rawBox('horné skrinky · matná nika 2026',rect(back.x0,run.y0,run.x1,run.y0+k.upperCabinets.depthMm),1600,650),oak,
-    {shadow:true,pickable:true,cameraOccluder:true});
+  const extraction=context.heatingLayout==='B-wall';
+  const hoodY=(d.hobRectMm.y0+d.hobRectMm.y1)/2,hoodHalfDepth=d.hood.depthMm/2;
+  const canopy=rect(k.extractorCenterXmm-440,hoodY-hoodHalfDepth,k.extractorCenterXmm+440,hoodY+hoodHalfDepth);
+  const nicheName='horné skrinky · matná nika 2026', niche=rect(back.x0,run.y0,run.x1,run.y0+k.upperCabinets.depthMm);
+  finish(extraction?recessed(nicheName,niche,canopy,1600,650):rawBox(nicheName,niche,1600,650),
+    oak,{shadow:true,pickable:true,cameraOccluder:true});
   for(const x of d.backModules.slice(1,-1))box('horné skrinky · modulová škára 2026',rect(x-2,run.y0+k.upperCabinets.depthMm-1,x+2,run.y0+k.upperCabinets.depthMm+2),1603,644,shadow);
   // Full-depth overhead units end flush with the cooking niche, keeping the
   // utility doorway and the wall over the east sideboard visually open.
   // Individual 22 mm fronts leave real 4 mm recessed joints, not painted lines.
   const upper=d.upperExtension,ur=upper.rectMm,frontY=ur.y1;
-  const upperPart=(name:string,r:RectMm,bottom:number,height:number,m:PBRMaterial)=>{
-    const mesh=box(`horné skrinky · ${name}`,r,bottom,height,m);
+  const upperPart=(name:string,r:RectMm,bottom:number,height:number,m:PBRMaterial,chase=false)=>{
+    const label=`horné skrinky · ${name}`;
+    const mesh=chase&&extraction
+      ? finish(recessed(label,r,exhaustChase,bottom,height,exhaustChase.top-bottom),m,{shadow:true,pickable:true})
+      : box(label,r,bottom,height,m);
     mesh.metadata={...mesh.metadata,revisionSourceId:upper.revisionSourceId,
       kitchenPart:'upper-extension'};
     return mesh;
   };
-  upperPart('nadstavba · zapustený korpus',rect(ur.x0,ur.y0,ur.x1,frontY-upper.frontThicknessMm-3),upper.bottomMm,upper.topMm-upper.bottomMm,oak);
+  upperPart('nadstavba · zapustený korpus',rect(ur.x0,ur.y0,ur.x1,frontY-upper.frontThicknessMm-3),upper.bottomMm,upper.topMm-upper.bottomMm,oak,true);
   upperPart('nadstavba · tmavé pozadie škár',rect(ur.x0+2,frontY-26,ur.x1-2,frontY-24),upper.bottomMm+2,upper.topMm-upper.bottomMm-4,shadow);
   for(let i=0;i<upper.moduleEdgesMm.length-1;i++){
     const x0=upper.moduleEdgesMm[i]+upper.revealMm/2,x1=upper.moduleEdgesMm[i+1]-upper.revealMm/2;
     upperPart(`nadstavba · dubové čelo ${i+1}`,rect(x0,frontY-upper.frontThicknessMm,x1,frontY),upper.bottomMm,upper.topMm-upper.bottomMm,oak);
   }
-  // The 880 mm canopy sits inside the 990 mm centre module. Recirculation
-  // travels through a reserved duct chase to the NEW 2700 mm cabinet top.
-  const hoodY=(d.hobRectMm.y0+d.hobRectMm.y1)/2,hoodHalfDepth=d.hood.depthMm/2;
-  const canopy=rect(k.extractorCenterXmm-440,hoodY-hoodHalfDepth,k.extractorCenterXmm+440,hoodY+hoodHalfDepth);
+  // The 880 mm canopy sits inside the 990 mm centre module.
   const filter=rect(canopy.x0+24,canopy.y0+20,canopy.x1-24,canopy.y1-32),hoodBottom=d.hood.bottomMm;
   perforated('odsávač · integrovaná spodná kazeta',canopy,filter,hoodBottom,d.hood.canopyHeightMm,metal);
   box('odsávač · grafitové čelo 2026',rect(canopy.x0+2,canopy.y1+.5,canopy.x1-2,canopy.y1+3),hoodBottom+7,65,glass);
@@ -154,15 +165,22 @@ export function buildKitchenDesign(context:InteriorBuildContext, materials:Inter
   }
   box('odsávač · stredová priečka filtrov',rect(k.extractorCenterXmm-5,filter.y0,k.extractorCenterXmm+5,filter.y1),hoodBottom+4,4,metal);
   for(let i=0;i<3;i++)box(`odsávač · ovládanie ${i+1}`,rect(canopy.x1-108+i*26,canopy.y1+3.5,canopy.x1-96+i*26,canopy.y1+4.5),hoodBottom+35,3,metal);
-  const vent=rect(k.extractorCenterXmm-300,run.y0+60,k.extractorCenterXmm+300,run.y0+270);
-  box('odsávač · horná vratná mriežka',vent,d.hood.returnElevationMm,3,shadow);
-  for(let i=0;i<9;i++)box(`odsávač · lamela vratnej mriežky ${i+1}`,rect(vent.x0+6,vent.y0+8+i*23,vent.x1-6,vent.y0+14+i*23),d.hood.returnElevationMm+3,2,metal);
   // Store the hidden appliance envelope for fit/coordination, not plan clutter.
   const hoodEnvelope=rawBox('odsávač · servisná obálka',canopy,hoodBottom,d.hood.bodyHeightMm);
   hoodEnvelope.isVisible=false;hoodEnvelope.isPickable=false;
-  hoodEnvelope.metadata={coordinationOnly:true,ductDiameterMm:150,ventilation:d.hood.ventilation,returnElevationMm:d.hood.returnElevationMm};
-  const duct=rawBox('odsávač · rezervovaná zvislá vzduchová trasa',rect(k.extractorCenterXmm-75,run.y0+90,k.extractorCenterXmm+75,run.y0+240),hoodBottom+d.hood.bodyHeightMm,d.hood.returnElevationMm-hoodBottom-d.hood.bodyHeightMm);
-  duct.isVisible=false;duct.isPickable=false;duct.metadata={coordinationOnly:true,ductDiameterMm:150};
+  hoodEnvelope.metadata={coordinationOnly:true,ductDiameterMm:d.hood.ductDiameterMm,ventilation:d.hood.ventilation};
+  if(extraction){
+    const body=rawBox('odsávač · telo',canopy,hoodBottom+d.hood.canopyHeightMm,d.hood.bodyHeightMm-d.hood.canopyHeightMm);
+    body.name='KITCHEN-EXHAUST · telo odsávača';
+    finish(body,metal,{shadow:true});
+  }else{
+    const vent=rect(k.extractorCenterXmm-300,run.y0+60,k.extractorCenterXmm+300,run.y0+270);
+    box('odsávač · horná vratná mriežka',vent,upper.topMm,3,shadow);
+    for(let i=0;i<9;i++)box(`odsávač · lamela vratnej mriežky ${i+1}`,rect(vent.x0+6,vent.y0+8+i*23,vent.x1-6,vent.y0+14+i*23),upper.topMm+3,2,metal);
+    hoodEnvelope.metadata={...hoodEnvelope.metadata,ventilation:'recirculation-with-top-return',returnElevationMm:upper.topMm};
+    const duct=rawBox('odsávač · rezervovaná zvislá vzduchová trasa',rect(k.extractorCenterXmm-75,run.y0+90,k.extractorCenterXmm+75,run.y0+240),hoodBottom+d.hood.bodyHeightMm,upper.topMm-hoodBottom-d.hood.bodyHeightMm);
+    duct.isVisible=false;duct.isPickable=false;duct.metadata={coordinationOnly:true,ductDiameterMm:d.hood.ductDiameterMm};
+  }
   box('varná doska · indukcia 800',d.hobRectMm,900,5,glass);
   for(const dx of [-230,230])for(const dy of [-110,110]){
     const cx=k.hobCenterXmm+dx,cy=(d.hobRectMm.y0+d.hobRectMm.y1)/2+dy;

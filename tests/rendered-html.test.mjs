@@ -934,7 +934,7 @@ test('isolates the three-room comparison and keeps its working links, cautions a
   const service=await (await render(path+'?view=3d&camera=service')).text();
   assert.match(service,/data-camera="service"/);
   assert.match(service,/Na stene za WC visí vedľa nádrže bojler Dražice/);
-  assert.match(service,/Kút medzi dverami je úplne voľný/);
+  assert.match(service,/Podlaha medzi dverami zostáva voľná/);
   const outdoor=await (await render(path+'?view=3d&camera=climate')).text();
   assert.match(outdoor,/data-camera="climate"/);
   assert.match(outdoor,/Dve vonkajšie jednotky na fasáde/);
@@ -955,6 +955,29 @@ test('isolates the three-room comparison and keeps its working links, cautions a
   assert.match(niche,/57,2 cm/);
   const main=await (await render('/podorys?variant=c&heating=b&living=b&room=1.07')).text();
   assert.doesNotMatch(main,/V rade \+15 cm|Pracovná doska so skrinkami/);
+});
+
+test('shows the independent wall exhaust and indoor split only on the current design', async () => {
+  const active=await (await render('/podorys?variant=c&heating=b&living=b&room=1.07')).text();
+  const archived=await (await render('/archiv/podorys?variant=c&heating=b&living=b&room=1.07')).text();
+  for(const id of ['kitchen-exhaust','kitchen-air']){
+    const symbol=new RegExp(`data-overhead="${id}"`);
+    assert.match(active,symbol);
+    assert.doesNotMatch(archived,symbol);
+  }
+  const path='/archiv/podorys/technicka?view=3d&camera=';
+  for(const camera of ['duct','kitchen']){
+    const view=await (await render(path+camera)).text();
+    assert.match(view,new RegExp(`data-camera="${camera}"`));
+    assert.match(view,camera==='duct'?/56,1 cm/:/FTXA50CW/);
+    assert.match(view,/východnej fasáde/);
+    assert.doesNotMatch(view,/strešnému výduchu/);
+    for (const previous of ['&layout=r9','&wc=full']){
+      const historical=await (await render(path+camera+previous)).text();
+      assert.match(historical,/data-camera="overview"/);
+      assert.doesNotMatch(historical,/>Odťah digestora<|>Nad dverami<|data-overhead="kitchen-exhaust"/);
+    }
+  }
 });
 
 test('keeps the bathroom basin above its counter and below the tap in the default plan', async () => {

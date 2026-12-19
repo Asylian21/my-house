@@ -27,6 +27,7 @@
 .core-drawing { overflow:hidden; }
 .core-tools, .core-toolbar { padding:13px 15px; font-size:14px; font-weight:530; flex-wrap:wrap; }
 .core-tools { border-bottom:1px solid var(--line); }
+.core-toolbar .core-switch { flex-wrap:wrap; }
 .core-toolbar { border-top:1px solid var(--line); }
 .core-caption { color:var(--subtle); font-size:13px; padding:0 16px 13px; }
 .core-modes, .core-format, .core-switch { display:flex; align-items:center; gap:4px; }

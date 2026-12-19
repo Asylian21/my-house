@@ -5,13 +5,14 @@ import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Scene } from '@babylonjs/core/scene';
 import {
-  buildBathroomFitout, buildDoor, buildTechnicalHeatingFitout, buildWcFitout,
+  buildBathroomFitout, buildDoor, buildKitchen, buildTechnicalHeatingFitout, buildVault, buildWcFitout,
   createInteriorMaterials, createUpholsteredBox, texturedBox, type InteriorBuildContext,
 } from '../babylon-interior';
+import { carriesKitchenExhaust, exhaustOpening } from '../babylon-kitchen-air';
 import { buildOpening, type OpeningBuildContext } from '../babylon-openings';
 import type { AnimatedDoorRegistration } from '../babylon-doors';
 import { rect } from '../floor-plan-concept';
-import type { RectMm } from '../twin-interior';
+import { INTERIOR_ROOMS, INTERIOR_WALL_HEIGHT_MM, KITCHEN_BEARING_WALL, KITCHEN_BEARING_WALL_EAST, type RectMm } from '../twin-interior';
 import { SERVICE_CORE_REVISION } from '../technical-design';
 import { HOUSE } from '../twin-active-house';
 import { sceneXM, sceneZM } from '../twin-render-frame';
@@ -44,6 +45,10 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
     return mesh;
   };
   const { technical: t, bathroom, toilet, heating } = study;
+  const air = study.view === 'wider' && !study.bay;
+  const facade = heating.flue.stack.facadeXmm;
+  const ductCut: AbstractMesh[]=[];
+  const lowered: AbstractMesh[]=[];
   for (const [i, floor] of [t, ...bathroom, toilet].entries()) {
     box('Podlaha '+i, floor, -80, 0, i === 0 ? m.epoxy : m.tile);
     fullHeight.push(box('Strop '+i, floor, 2600, 2650, m.ceiling));
@@ -55,10 +60,22 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
   const walls = [...CORE_FIXED_WALLS, ...study.walls].map(w=>w.rectMm).concat(study.entry.facadeWalls);
   for (const [i,r] of walls.entries()) {
     box('Stena '+i, r, -80, 700, lime);
-    fullHeight.push(box('Stena nad rezom '+i, r, 700, 2600, lime));
-    cutEdges.push(box('Rez '+i, r, 700, 714, charcoal));
+    const east = r.x1===facade && carriesKitchenExhaust(facade,r.y0,r.y1,700,2600);
+    if(air && (east || r.x1===KITCHEN_BEARING_WALL.x1 && r.y0===KITCHEN_BEARING_WALL.y0)) {
+      const mesh=exhaustOpening(scene,'Stena nad rezom '+i,r,700,2600,east?'east':'kitchen');
+      mesh.material=lime;
+      mesh.receiveShadows=true;
+      fullHeight.push(mesh);
+    }else{
+      fullHeight.push(box('Stena nad rezom '+i, r, 700, 2600, lime));
+    }
+    const edge=box('Rez '+i, r, 700, 714, charcoal);
+    cutEdges.push(edge);
+    if(air && (r.y0===KITCHEN_BEARING_WALL.y0 || r.x1===facade && r.y0>=t.y0)) {
+      lowered.push(edge);
+      ductCut.push(box('Stena pod odťahom '+i,r,700,2210,lime),box('Rez pod odťahom '+i,r,2210,2224,charcoal));
+    }
   }
-  const facade = heating.flue.stack.facadeXmm;
   const o = study.entry.door, w = SHOWER_WINDOW;
   const k = CORE_DOORS.kitchen;
   box('Prah do kuchyne', rect(k.startMm, k.wallSpanMm[0], k.startMm+k.widthMm, k.wallSpanMm[1]), -80, 0, m.epoxy);
@@ -87,12 +104,20 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
     });
   }
   fullHeight.push(...scene.meshes.slice(before));
+  const inspectionDoors=scene.meshes.slice(before).filter(mesh=>
+    mesh.name.startsWith(o.id)||mesh.name.startsWith(k.label)&&!mesh.name.endsWith('preklad'));
+  if(air){
+    ductCut.push(box('Preklad pod odťahom',rect(k.startMm,k.wallSpanMm[0],k.startMm+k.widthMm,k.wallSpanMm[1]),k.heightMm,2210,lime),
+      box('Rez nad kuchynskými dverami',rect(k.startMm,k.wallSpanMm[0],k.startMm+k.widthMm,k.wallSpanMm[1]),2210,2224,charcoal));
+    fullHeight.push(box('Fasáda nad podhľadom',rect(t.x1,t.y0,facade,k.wallSpanMm[1]),2600,INTERIOR_WALL_HEIGHT_MM,lime));
+  }
   // Continue the eastern wall past the study cut for the outdoor view only.
   const exteriorStart=scene.meshes.length;
   const window=HOUSE.facades.east.openings.find(item=>item.id==='EAST-04')!;
   const end=window.startYmm+window.widthMm;
-  const wall=(from:number,to:number,bottom=-80,top=2600)=>
-    box('Fasáda kuchyne',rect(t.x1,from,facade,to),bottom,top,lime);
+  const kitchenFace=air?KITCHEN_BEARING_WALL_EAST.x1:t.x1;
+  const wall=(from:number,to:number,bottom=-80,top=air?INTERIOR_WALL_HEIGHT_MM:2600)=>
+    box('Fasáda kuchyne',rect(kitchenFace,from,facade,to),bottom,top,lime);
   wall(k.wallSpanMm[1],window.startYmm);
   wall(window.startYmm,end,-80,window.sillMm);
   wall(window.startYmm,end,window.sillMm+window.heightMm);
@@ -100,12 +125,46 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
   buildOpening(openings,{
     name:window.id, axis:'X', faceMm:facade, centerMm:window.startYmm+window.widthMm/2,
     widthMm:window.widthMm, heightMm:window.heightMm, sillMm:window.sillMm, outward:1,
-    wallThicknessMm:facade-t.x1, kind:'window', frameMaterial:charcoal, curtains:false,
+    wallThicknessMm:facade-kitchenFace, kind:'window', frameMaterial:charcoal, curtains:false,
   });
-  box('Podlaha pri fasáde',rect(facade,4000,facade+3200,end+2000),-140,-80,finish('Dlažba pri dome','#b8b7b0'));
+  const paving=box('Podlaha pri fasáde',rect(facade,4000,facade+3200,end+2000),-140,-80,finish('Dlažba pri dome','#b8b7b0'));
   const exterior=scene.meshes.slice(exteriorStart);
   const setExterior=(enabled:boolean)=>exterior.forEach(mesh=>mesh.setEnabled(enabled));
   setExterior(false);
+
+  // Keep the kitchen outside the usual study crop. In the overhead inspection
+  // only the top cabinet row is lifted off, exposing the actual duct chase.
+  const kitchenStart=scene.meshes.length;
+  if(air){
+    box('Podlaha kuchyne',rect(KITCHEN_BEARING_WALL.x0,k.wallSpanMm[1],kitchenFace,end+2000),-80,0,m.vinyl);
+    for (const r of [KITCHEN_BEARING_WALL,KITCHEN_BEARING_WALL_EAST])
+      box('Nosná stena nad podhľadom',r,2600,INTERIOR_WALL_HEIGHT_MM,lime);
+    buildVault(context,m,INTERIOR_ROOMS.find(room=>room.id==='ROOM-1-03')!);
+  }
+  const kitchenShell=scene.meshes.slice(kitchenStart);
+  const backdrop=finish('Jemná omietka kuchyne','#bab8b4',.92);
+  const kitchenWall=scene.meshes.filter(mesh=>mesh.material===lime||mesh.material===m.plaster)
+    .map(mesh=>({mesh,material:mesh.material}));
+  const startFitout=scene.meshes.length;
+  if(air)buildKitchen({...context,heatingLayout:'B-wall'},m);
+  const fitout=scene.meshes.slice(startFitout);
+  for(const mesh of fitout)if(mesh.name.startsWith('KITCHEN-EXHAUST · lamela výduchu'))mesh.material=charcoal;
+  const setAirView=(view:'duct'|'kitchen'|'overview'|null)=>{
+    for (const {mesh,material} of kitchenWall) mesh.material=view==='kitchen'?backdrop:material;
+    for (const mesh of ductCut) mesh.setEnabled(view==='duct');
+    if(view==='duct'){
+      for (const mesh of inspectionDoors) mesh.setEnabled(true);
+      for (const mesh of lowered) mesh.setEnabled(false);
+      paving.setEnabled(true);
+    }
+    for(const mesh of kitchenShell)mesh.setEnabled(view==='kitchen'||view==='duct'&&mesh.name==='Podlaha kuchyne');
+    for(const mesh of fitout) {
+      const exhaust=mesh.name.startsWith('KITCHEN-EXHAUST · ');
+      const lift=mesh.metadata?.kitchenPart==='upper-extension'||mesh.name.includes('ISLAND-LIGHT')||mesh.name.startsWith('KITCHEN-AIR · ');
+      mesh.setEnabled(view!=='overview'&&(exhaust||view==='kitchen'||view==='duct'&&!lift));
+    }
+  };
+  setAirView(null);
   buildTechnicalHeatingFitout(context, m, heating);
   buildWcFitout(context, m, study.wcFitout);
   buildBathroomFitout(context, m, study.bathFitout);
@@ -161,6 +220,7 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
 
   return {
     doors,
+    setAirView,
     setExterior,
     setOpen(part: 'bath' | null) {
       for (const d of doors) if (d.subject==='APPLIANCE_DOOR') d.apply(part==='bath'?1:0,0);

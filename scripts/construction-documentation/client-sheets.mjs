@@ -53,6 +53,9 @@ export function clientServicesSheet(d,draw){
   out+=paragraph(535,262,`Sprcha z modelu: X ${mm(s.x0)}–${mm(s.x1)}; Y ${mm(s.y0)}–${mm(s.y1)} mm. Slovo „sprcha“ je vyložené ako sprchová plocha; vylúčenie celej kúpeľne 1.05 nebolo zadané.`,290,3).svg;
   out+=paragraph(535,310,'Bodkovaná plocha znamená požadovaný rozsah vykurovania, nie kladačský plán rúrok. Nábytok, steny a zariadenia, tepelné straty, okruhy, rozstupy a regulácia musia vstúpiť do samostatného výpočtu.',290,3).svg;
   out+=paragraph(535,360,'POVALA: potvrdená iba na odkladanie vecí. Drevené stropy a záklop, bez betónovej stropnej dosky a nadbetonávky. Rozsah zahŕňa garáž aj technickú; nad 1.03 zostáva otvorená katedrála. Skladovacie a bodové zaťaženia ešte treba navrhnúť.',290,3.1,'bold').svg;
+  const {cooling:ac,exhaust}=d.kitchenAir;
+  out+=text(535,400,'VZDUCHOTECHNIKA · 1.03 A 1.07',3.5,'bold');
+  out+=paragraph(535,410,`Samostatný odťah Ø ${exhaust.diameterMm} mm cez nosnú stenu a ponad dvere 1.07 k V1 na východnej fasáde. Overiť prívod náhradného vzduchu, podtlak pri kúrení a prestupy. Nad dverami v 1.03 je ${ac.model}, spodná hrana ${mm(ac.bottomMm)} mm. Výkon, vonkajšia jednotka, trasa chladiva a kondenzát vyžadujú návrh.`,290,3).svg;
   out+=text(12,445,'VODA A ODPAD NAD NOSNOU DOSKOU · ŽIADNE DODATOČNÉ VRTY DO DOSKY',3.5,'bold');
   out+=paragraph(12,456,'Výšky trasovania, priemery, spády, izolačné hrúbky, vývody cez obvod a skladby vykurovaných aj nevykurovaných podláh zostávajú súčasťou nového profesijného návrhu.',800,3).svg;
   return sheet(d,'D1.1.TZ-01','Podlahové vykurovanie a rozsah povaly',out,'Pôdorysná geometria bez zmeny. Nové požiadavky stavebníka sú zakreslené k miestnostiam; list nie je výpočtom kúrenia ani statickým návrhom pochôdzneho stropu.');

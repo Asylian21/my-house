@@ -4,17 +4,60 @@ import { useMemo, useState } from 'react';
 import { Box as Cube, Check, DraftingCompass, Footprints, Printer, Ruler } from 'lucide-react';
 import Link from '@/app/project-link';
 import { ACTIVE_DESIGN, designHref } from '@/lib/twin-design-selection';
-import { CORE_VIEWS, technicalRoomStudy, type CoreView, type CoreStudy, type CameraView } from '@/lib/archive/technical-room-study';
+import { CORE_CAMERAS, CORE_DOORS, CORE_VIEWS, technicalRoomStudy, type CoreView, type CoreStudy, type CameraView } from '@/lib/archive/technical-room-study';
 import { DRX_CONTROL_SERVICE_MM, HEATING_SOURCES } from '@/lib/technical-design';
 import { CorePlan, type PlanFocus } from './plan';
 import { PassageComparison } from './passage';
 import { RoomPreview } from './preview';
+import { KITCHEN_DESIGN } from '@/lib/twin-interior';
+import air from '@/lib/kitchen-air.json';
 import { cm, m2, sizeCm } from './units';
 
 const labels: Record<CoreView, string> = { today: 'Predtým', row: 'V rade', r9: 'Pelety pri stene', wider: 'Kotol pri stene', setback: 'Vzadu 50 cm' };
 const original = technicalRoomStudy('today');
 const planLabels = { all: 'Celok', tech: 'Technická', bath: 'WC a umývadlá' } as const;
-const viewLabels = { overview: 'Nadhľad', entry: 'Od dverí', passage: 'Priechod', service: 'Bojler a vetranie', climate: 'Klimatizácie', bath: 'Kúpeľňa', wc: 'WC' } as const;
+const viewLabels = { overview: 'Nadhľad', entry: 'Od dverí', passage: 'Priechod', service: 'Bojler a vetranie', duct: 'Odťah digestora', kitchen: 'Nad dverami', climate: 'Klimatizácie', bath: 'Kúpeľňa', wc: 'WC' } as const;
+
+function cameraFor(view:CoreView, keepWc:boolean, pose:CameraView):CameraView {
+  if ((pose==='duct'||pose==='kitchen') && (view!=='wider'||keepWc)) return 'overview';
+  return view==='today' && pose==='climate' ? 'passage' : pose;
+}
+
+function AirSummary({ camera, study }: {camera:CameraView; study:CoreStudy}) {
+  const {cooling:ac,exhaust}=air;
+  const indoor=camera==='kitchen';
+  const unit=study.equipment!.condensers;
+  const [,y,z]=exhaust.axisMm[4];
+  const gap=z-exhaust.terminalHeightMm/2-Math.max(...unit.centerHeightsMm)-unit.heightMm/2;
+  const side=study.entry.door;
+  return <div aria-live="polite" className="core-facts">
+    <div className="core-surface"><div>
+      <h2>{indoor?'Obývačka a kuchyňa · 1.03':'Technická miestnosť · 1.07'}</h2>
+      <strong>{indoor?'Daikin Stylish':'Odťah digestora'}</strong>
+    </div></div>
+    <p>{indoor?'Biela jednotka je v osi dverí. Vzduch môže prúdiť pozdĺž miestnosti k obývačke.'
+      :'Z hornej skrinky ide rúra cez stenu do technickej miestnosti. Popri rekuperácii sa stočí nad dvere a pokračuje k východnej fasáde.'}</p>
+    <dl>{indoor?<>
+      <div><dt>Vnútorná jednotka</dt><dd>{ac.model.split(' ').at(-1)}</dd></div>
+      <div><dt>Šírka</dt><dd>{cm(ac.widthMm)}</dd></div>
+      <div><dt>Výška a hĺbka</dt><dd>{sizeCm(ac.heightMm,ac.depthMm)}</dd></div>
+      <div><dt>Spodná hrana</dt><dd>{cm(ac.bottomMm)}</dd></div>
+      <div><dt>Nad dverným otvorom</dt><dd>{cm(ac.bottomMm-CORE_DOORS.kitchen.heightMm)}</dd></div>
+      <div><dt>Od hornej skrinky</dt><dd>{cm(ac.centerXmm-ac.widthMm/2-KITCHEN_DESIGN.upperExtension.rectMm.x1)}</dd></div>
+    </>:<>
+      <div><dt>Digestor</dt><dd>{exhaust.model}</dd></div>
+      <div><dt>Priemer rúry</dt><dd>{exhaust.diameterMm} mm</dd></div>
+      <div><dt>Spád smerom von</dt><dd>{exhaust.axisMm[1][2]-z} mm</dd></div>
+      <div><dt>Os výduchu nad podlahou</dt><dd>{cm(z)}</dd></div>
+      <div><dt>Od okraja bočných dverí</dt><dd>{cm(y-exhaust.terminalWidthMm/2-side.startYmm-side.widthMm)}</dd></div>
+      <div><dt>Nad hornou jednotkou</dt><dd>{cm(gap)}</dd></div>
+    </>}</dl>
+    <div className="core-warning"><h3>{indoor?'Výber vonkajšej jednotky':'Pred montážou'}</h3>
+      <p>{indoor?'Výkon treba overiť pre otvorený priestor so šikmým stropom. Vonkajšia jednotka RXA50B8 je väčšia ako rezerva na fasáde. Treba preveriť konzoly a servisné odstupy.'
+        :'Overiť preklad pri bočných dverách a prívod vzduchu pri kúrení. Výduch smeruje od fasády. Dodávateľ musí preveriť, či vonkajšia jednotka nebude nasávať mastné výpary.'}</p>
+    </div>
+  </div>;
+}
 
 function StudySummary({ study }: { study: CoreStudy }) {
   const { gap, portGap, sideCheck, areas, heating, technical, staging, equipment, view, bay } = study;
@@ -77,16 +120,23 @@ function Details({ study }: { study: CoreStudy }) {
         <h3>{equipment ? 'Bojler a rekuperácia' : 'Nádrž pri dverách'}</h3>
         <p>{equipment ? <>Vedľa nádrže visí <a href={equipment.dhw.source} target="_blank" rel="noreferrer">{equipment.dhw.model}</a> s objemom {equipment.dhw.capacityL} l a prípojkami dole.
           Ďalej ku kuchyni je <a href={equipment.ventilation.source} target="_blank" rel="noreferrer">{equipment.ventilation.model}</a>.
-          {equipment.rack && ' Pod ňou je voľne stojaci regál 60 × 28 × 75 cm.'} Kút medzi dverami je úplne voľný.</>
+          {equipment.rack && ' Pod ňou je voľne stojaci regál 60 × 28 × 75 cm.'} Podlaha medzi dverami zostáva voľná.</>
           : 'Nádrž je pri kuchyni. Za dverami stojí roletová servisná skriňa.'}</p>
       </div>
     </section>
     <section className="core-review">
+      {study.view==='wider' && !study.bay && <>
+        <h2>Odťah z kuchyne a klimatizácia</h2>
+        <p><a href={air.exhaust.source+'#page=46'} target="_blank" rel="noreferrer">{air.exhaust.model}</a> má samostatný odťah Ø {air.exhaust.diameterMm} mm. V hornej skrinke sa potrubie posunie nabok, aby obišlo vývody rekuperácie. Cez nosnú stenu prejde do technickej miestnosti, kde pokračuje pod stropom nad dverami k východnej fasáde. Na vodorovnej trase klesne o 43 mm. Statik musí potvrdiť oba prestupy vrátane uloženia prekladu pri bočných dverách.</p>
+        <p>Výduch smeruje priamo von, jeho spodná hrana je 56 cm nad hornou vonkajšou jednotkou. To je vzdialenosť v modeli. Pred montážou treba vylúčiť nasávanie pár a mastnoty do výmenníka aj späť do domu. Navrhnúť spätnú klapku, izoláciu studenej časti, odvod kondenzátu a prístup na čistenie.</p>
+        <p>Pri odťahu treba zabezpečiť náhradný vzduch. Pri súbehu s kachľami alebo kotlom závislým od vzduchu v dome <a href={air.exhaust.source+'#page=9'} target="_blank" rel="noreferrer">Miele uvádza najviac 4 Pa podtlaku</a>. Projektant s kominárom musia navrhnúť prívod a blokovanie odťahu pri nedostatočnom prívode. Súbeh treba overiť meraním.</p>
+        <p><a href={air.cooling.source} target="_blank" rel="noreferrer">{air.cooling.model}</a> je v osi dverí zo strany obývačky. Medzi skrinkou a jednotkou je 81 mm. <a href={air.cooling.manual} target="_blank" rel="noreferrer">Montážny návod</a> vyžaduje 50 mm po bokoch, 30 mm hore a voľných 500 mm pod prijímačom. Výkon, dosah prúdu vzduchu, odvod kondenzátu a vhodnú vonkajšiu jednotku treba potvrdiť. Dve jednotky na fasáde sú zatiaľ orientačné. <a href="https://www.daikin.cz/cs_cz/produkty/product.table.html/RXA-B8.html" target="_blank" rel="noreferrer">RXA50B8</a> má šírku 954 mm a výšku 734 mm. Pri zachovaní osí hornej jednotky by zostalo 13 mm po ostenie a 500 mm pod výduchom. <a href="https://www.daikin.eu/content/dam/document-library/Installer-reference-guide/ac/split/rxa-b8/RXA-B8_Installer%20reference%20guide_4PEN766272-7F_English.pdf#page=25" target="_blank" rel="noreferrer">Daikin zakazuje položiť jednu jednotku na druhú.</a> Osadenie na samostatných konzolách musí dodávateľ preveriť.</p>
+      </>}
       <h2>Čo preveriť pred montážou</h2>
       {equipment && <>
         <p>Podlaha pod bojlerom zostáva voľná. Na servis treba nechať <a href={equipment.dhw.drawing} target="_blank" rel="noreferrer">aspoň {cm(equipment.dhw.serviceBelowMm)} pod bojlerom</a>. Statik musí preveriť kotvenie oboch zariadení do priečky WC. Od plášťa nádrže po stenu sprchy ostáva {cm(study.tankRect.y0-study.clear.y0)}, po obálku bojlera {cm(equipment.dhw.footprintMm.y0-study.tankRect.y1)}. Dodávateľ musí preveriť montáž izolácie a prístup na servis.{study.heating.boiler.hopper.side==='WEST' && ' Potrubie z nádrže ku kotlu musí obísť zásobník peliet. Trasu určí projektant.'}</p>
         <p>Dvere aj obe klimatizácie na fasáde sú o {cm(study.entry.moveMm)} bližšie ku kuchyni. Medzi otvorom a nosnou stenou ostáva {cm(study.entry.wallReturnMm)} muriva. Statik preverí nadpražie a kotvenie jednotiek, dodávateľ odstupy na prúdenie vzduchu a servis.</p>
-        <p>DEFRO uvádza prietok {equipment.ventilation.ratedFlowM3h} m³/h. Štyri vývody smerujú nahor, nad nimi ostáva {cm(equipment.ventilation.headroomMm)}. <a href="https://www.defro.pl/wp-content/uploads/pliki_produktow/rekuperatory/DRX/STANDARD/WSPOLNY/instrukcje/Instrukcja%20obs%C5%82ugi%20-%20DRX_wyd.18_luty%202024_%20z%20wersj%C4%85%20C.pdf#page=21" target="_blank" rel="noreferrer">Na strane regulácie má byť približne {cm(DRX_CONTROL_SERVICE_MM)}.</a> Od jednotky po stenu kuchyne zostáva {cm(study.clear.y1-equipment.ventilation.footprintMm.y1)}. Projektant preverí prietoky, kondenzát, prašnosť a súbeh s kotlom.</p>
+        <p>DEFRO uvádza prietok {equipment.ventilation.ratedFlowM3h} m³/h. Štyri vývody smerujú nahor, nad nimi ostáva {cm(equipment.ventilation.headroomMm)}. <a href="https://www.defro.pl/wp-content/uploads/pliki_produktow/rekuperatory/DRX/STANDARD/WSPOLNY/instrukcje/Instrukcja%20obs%C5%82ugi%20-%20DRX_wyd.%2022_grudzie%C5%84%202026.pdf#page=27" target="_blank" rel="noreferrer">Na strane regulácie má byť približne {cm(DRX_CONTROL_SERVICE_MM)}.</a> Od jednotky po stenu kuchyne zostáva {cm(study.clear.y1-equipment.ventilation.footprintMm.y1)}. Projektant preverí prietoky, kondenzát, prašnosť a súbeh s kotlom.</p>
       </>}
       {study.passageCheck && <p>Podávač zostáva v pôvodnej dĺžke. <a href={HEATING_SOURCES.manual+'#page=16'} target="_blank" rel="noreferrer">Návod DEFRO</a> uvádza skrátenie pružnej hadice pri montáži. Musí viesť bez zalomenia so sklonom aspoň 45° k podlahe. To polohu motora nezmení. Úpravu pevného podávača musí potvrdiť výrobca.</p>}
       <p>Posun pridáva šírku. Hĺbka medzi povrchmi je stále {cm(study.clear.y1-study.clear.y0)}.
@@ -110,10 +160,10 @@ function Details({ study }: { study: CoreStudy }) {
 }
 
 function Choice<T extends string>({ choices, value, onChange, label, omit }: {
-  choices: Record<T,string>; value: T; onChange: (choice:T) => void; label: string; omit?: T;
+  choices: Record<T,string>; value: T; onChange: (choice:T) => void; label: string; omit?: T[];
 }) {
   return <div className="core-switch" role="group" aria-label={label}>
-    {(Object.keys(choices) as T[]).filter(key => key !== omit).map(key =>
+    {(Object.keys(choices) as T[]).filter(key => !omit?.includes(key)).map(key =>
       <button key={key} type="button" aria-pressed={key === value} onClick={() => onChange(key)}>{choices[key]}</button>)}
   </div>;
 }
@@ -127,11 +177,13 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
   const [dimensions, setDimensions] = useState(true);
   const [path, setPath] = useState(initialPassage);
   const [focus, setFocus] = useState<PlanFocus>(initialPassage ? 'tech' : 'all');
-  const [camera, setCamera] = useState<CameraView>(initialView==='today' && initialCamera==='climate' ? 'passage' : initialCamera);
+  const [camera, setCamera] = useState<CameraView>(cameraFor(initialView,initialKeepWc,initialCamera));
   const [open, setOpen] = useState(false);
   const [keepWc, setKeepWc] = useState(initialKeepWc);
   const study = useMemo(() => technicalRoomStudy(view, rack, keepWc), [view, rack, keepWc]);
   const canOpen = camera==='bath';
+  const showAir=threeD && view==='wider' && !keepWc && ['duct','kitchen','climate'].includes(camera);
+  const hiddenCameras=CORE_CAMERAS.filter(key=>cameraFor(view,keepWc,key)!==key);
 
   function togglePassage() {
     const url = new URL(window.location.href);
@@ -141,7 +193,7 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
   }
 
   function select(layout: CoreView, shelf: boolean, spatial: boolean, pose: CameraView = camera, full = keepWc) {
-    if (layout==='today' && pose==='climate') pose='passage';
+    pose=cameraFor(layout,full,pose);
     if (pose!==camera || shelf!==rack || layout!==view || full!==keepWc || !spatial) setOpen(false);
     setView(layout); setRack(shelf); setThreeD(spatial); setCamera(pose); setKeepWc(full);
     const url = new URL(window.location.href);
@@ -155,7 +207,7 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
   }
   return <>
     <header className="core-heading">
-      <div><h1>Kotol a zásobník peliet</h1><p>Technická miestnosť, WC a kúpeľňa · C / B / B</p></div>
+      <div><h1>{showAir?'Odťah a klimatizácia':'Kotol a zásobník peliet'}</h1><p>Technická miestnosť, WC a kúpeľňa · C / B / B</p></div>
       <button className="core-print" type="button" onClick={() => window.print()}><Printer size={16}/> Vytlačiť pôdorys</button>
     </header>
     <div className="core-board">
@@ -178,7 +230,7 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
           {study.shift > 0 && ' Prerušovaná zelená čiara označuje pôvodné líce priečky.'}
           {path && ' Zelený pás ukazuje 60 cm pri otvorených dverách.'}</p>
         <div className="core-toolbar">
-          {threeD ? <Choice choices={study.equipment ? viewLabels : {...viewLabels,service:'Pri kuchyni'}} label="Pohľad kamery" value={camera} omit={study.equipment ? undefined : 'climate'} onChange={pose=>select(view,rack,true,pose)}/>
+          {threeD ? <Choice choices={study.equipment ? viewLabels : {...viewLabels,service:'Pri kuchyni'}} label="Pohľad kamery" value={camera} omit={hiddenCameras} onChange={pose=>select(view,rack,true,pose)}/>
             : <Choice choices={planLabels} label="Výrez pôdorysu" value={focus} onChange={setFocus}/>}
           {threeD && canOpen && <button className="core-dims" type="button" aria-pressed={open} onClick={()=>setOpen(!open)}>
             {open?'Zavrieť dvierka':'Otvoriť dvierka'}
@@ -194,7 +246,9 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
           ? ` Pri priamom prechode širokom 60 cm zostáva ${cm(study.passageCheck.motorMarginMm)} k motoru a ${cm(study.passageCheck.burnerMarginMm)} k horáku.`
           : ' Prepni medzi „Pelety pri stene“ a „Kotol pri stene“ a porovnaj miesto pri prahu.'}</p>}
         {threeD && camera==='service' && study.equipment && <p className="core-caption">Na stene za WC visí vedľa nádrže bojler Dražice. Je {cm(study.equipment.dhw.bottomMm)} nad podlahou. Za ním nasleduje rekuperácia DEFRO Air{study.equipment.rack && ' s malým regálom pod ňou'}. {study.view==='wider' && <>Na oboch stranách bojlera je pozdĺž steny {cm(study.equipment.ventilation.controlSideClearanceMm)}.</>}</p>}
-        {threeD && camera==='climate' && study.equipment && <p className="core-caption">Dve vonkajšie jednotky na fasáde sú nad sebou. Spolu s dverami sa posunuli o {cm(study.entry.moveMm)} ku kuchyni.</p>}
+        {threeD && camera==='duct' && <p className="core-caption">Od digestora vedie samostatná rúra Ø {air.exhaust.diameterMm} mm cez horné skrinky a stenu. V technickej miestnosti obíde rekuperáciu a ponad dvere pokračuje k fasáde.</p>}
+        {threeD && camera==='kitchen' && <p className="core-caption">{air.cooling.model} má šírku {cm(air.cooling.widthMm)}. Spodná hrana je {cm(air.cooling.bottomMm)} nad podlahou, 52 cm nad dverným otvorom. Vzduch smeruje do obývačky.</p>}
+        {threeD && camera==='climate' && study.equipment && <p className="core-caption">Dve vonkajšie jednotky na fasáde sú nad sebou.{study.view==='wider' && !study.bay && ' Nad nimi je výduch digestora.'} Spolu s dverami sa posunuli o {cm(study.entry.moveMm)} ku kuchyni.</p>}
         {threeD && open && camera==='bath' && <p className="core-caption">Obe dvierka sa otvárajú do priestoru pred vežou. Umývadlo ostáva prístupné zľava.</p>}
         {view !== 'today' && <div className="core-options">
           {study.shift>0 && <button type="button" className="core-rack" aria-pressed={keepWc} onClick={()=>select(view,rack,threeD,camera,!keepWc)}>
@@ -208,7 +262,8 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
       <aside className="core-aside">
         <p className="core-tag">{view === 'today' ? 'Predošlé rozloženie' : view==='wider' && !study.bay ? 'Hlavný návrh · +15 cm' : view==='r9' && !study.bay ? 'R9 · +15 cm' : study.bay ? 'Výklenok 15 cm · pôvodné WC' : study.shift ? 'Priečka o 15 cm doľava' : 'Bez posunu priečky'}</p>
         <h2 className="core-print-only">{labels[view]}</h2>
-        <StudySummary study={study} />
+        {showAir && <div className="core-screen"><AirSummary camera={camera} study={study}/></div>}
+        <div className={showAir?'core-print-only':undefined}><StudySummary study={study} /></div>
       </aside>
     </div>
     <Details study={study}/>

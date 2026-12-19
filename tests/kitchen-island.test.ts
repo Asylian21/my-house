@@ -30,7 +30,7 @@ describe('freestanding kitchen island in the active C/B/B design',()=>{
   beforeAll(()=>{
     engine=new NullEngine();scene=new Scene(engine);
     const material=(name:string)=>new PBRMaterial(name,scene);
-    buildInterior({scene,anisotropy:1,livingLayout:'B',heatingLayout:'B',
+    buildInterior({scene,anisotropy:1,livingLayout:'B',heatingLayout:'B-wall',
       wall:material('wall'),soffit:material('soffit'),glassFrame:material('frame'),
       chimneyMetal:material('metal'),timber:material('timber'),
       register:mesh=>mesh,realisticOnly:mesh=>mesh,castShadow:mesh=>mesh});
@@ -201,9 +201,9 @@ describe('freestanding kitchen island in the active C/B/B design',()=>{
     const canopy=bounds(scene.getMeshByName('KITCHEN-RUN · odsávač · integrovaná spodná kazeta')!);
     expectBounds(canopy,r);
     expect(contains(cabinet,canopy)).toBe(true);
-    expect(hood.metadata.ventilation).toBe('recirculation-with-top-return');
-    const outlet=scene.getMeshByName('KITCHEN-RUN · odsávač · horná vratná mriežka')!;
-    expect(outlet.getBoundingInfo().boundingBox.minimumWorld.y*1000).toBeCloseTo(KITCHEN_DESIGN.upperExtension.topMm,1);
+    expect(hood.metadata.ventilation).toBe('extraction-through-utility-wall');
+    expect(scene.getMeshByName('KITCHEN-RUN · odsávač · horná vratná mriežka')).toBeNull();
+    expectBounds(bounds(scene.getMeshByName('KITCHEN-EXHAUST · telo odsávača')!),r);
     const extractors=scene.meshes.filter(mesh=>/KITCHEN-RUN.*odsávač/.test(mesh.name));
     expect(extractors.every(mesh=>!overlaps(bounds(mesh),KITCHEN_ISLAND.worktopRectMm))).toBe(true);
     expect(scene.meshes.some(mesh=>/KITCHEN-RUN.*komín/.test(mesh.name))).toBe(false);

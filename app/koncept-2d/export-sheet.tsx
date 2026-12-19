@@ -6,6 +6,7 @@ import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, type LivingLayoutId } from '@
 import { AXIS_OFFSET, AXIS_RADIUS, CODED_OPENINGS, CUT_PLANE_MM, DOOR_CHAINS, DOOR_TEXTS, EXPORT_LEVELS, EXPORT_REVISION, FACADES, FOOTPRINT as F, GRID_X, GRID_Y, INTERIOR_WALL_MESHES, ITEM_CODE_LABEL, MATERIAL_LEGEND, OPENING_BY_DOOR, PLAN_EXTENT, POOL, ROOM_KIND_LABEL, SECTION_CHAINS, SHELL_WALL_MESHES, SITE_BOUNDARY, SITE_LABELS, STRUCTURAL_EXTRAS, TERRACES, TERRACE_AREA_M2, clearHeightLabel, codedItems, drawnItems, facadeChains, finishCeiling, finishFloor, finishWalls, fixedSk, innerDims, roomAxes, roomKind, roomLabelPos, roomRectsByArea, shellWallClass, type ChainSpec, type CodedItem, type ExportLevel, type ItemCode, type PlanRoom, type RoomKind, type WallClass } from '@/lib/plan-export';
 import { Door } from './plan-svg';
 import { MeshSilhouette, projectPlanPart } from './documentation-plan';
+import { KitchenAir, isKitchenAir } from './kitchen-air';
 import { interiorWallClass } from '@/lib/plan-export';
 import { AcousticHatches, AcousticWallMarks, BathroomDoorAxis } from './acoustic-wall-detail';
 
@@ -270,7 +271,7 @@ function RoomLabels({pal,level}:{pal:Palette;level:ExportLevel}) {
 }
 function Items({pal,level,livingLayout,heatingLayout}:{pal:Palette;level:ExportLevel;livingLayout:LivingLayoutId;heatingLayout:HeatingModelId}) {
   const items=drawnItems(level,livingLayout,heatingLayout);
-  const parts=items.flatMap(item=>item.meshes.map(mesh=>projectPlanPart(item,mesh)))
+  const parts=items.filter(item=>!isKitchenAir(item.id)).flatMap(item=>item.meshes.map(mesh=>projectPlanPart(item,mesh)))
     .filter(part=>!part.tiny).sort((a,b)=>a.elevation-b.elevation);
   const polygon=(_item:PlanItem,mesh:PlanMesh)=>mesh.silhouettePath
     ?<MeshSilhouette key={mesh.id} mesh={mesh} fill={pal.itemStroke} fillOpacity={.55}/>
@@ -548,6 +549,8 @@ export function ExportSheet({level,color,livingLayout=DEFAULT_LIVING_LAYOUT_ID,h
         {level>=3&&<BathroomDoorAxis color={pal.ink}/>}
         <ExteriorOpenings pal={pal}/>
         <InteriorDoors/>
+        {drawnItems(level,livingLayout,heatingLayout).map(item=>isKitchenAir(item.id)
+          ? <KitchenAir key={item.id} id={item.id} compact mono={!color}/> : null)}
         {chains.map((c,i)=><Chain key={i} chain={c} color={pal.dim} fontSize={c.role==='facade'?T(2.2):T(2)}/>)}
         {level>=3&&<InnerDims pal={pal}/>}
         {level>=2&&<OpeningCodes pal={pal}/>}

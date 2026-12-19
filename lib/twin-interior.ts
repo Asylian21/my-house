@@ -7,6 +7,7 @@ import { CHILDREN_DESIGN_ID, CHILDREN_DOUBLE_WINDOW } from './twin-children-desi
 import { acousticWallLayers, acousticWallSpec } from './acoustic-walls';
 import { BATHROOM_FITOUT as serviceBathroomFitout } from './technical-design';
 import { OFFICE_DESK_PRODUCT } from './twin-office-desk';
+import kitchenAir from './kitchen-air.json';
 export * from './twin-interior-baseline';
 export { TECHNICAL_HEATING_FITOUT, WC_FITOUT } from './technical-design';
 
@@ -310,16 +311,14 @@ export const KITCHEN_DESIGN=Object.freeze({
   backModules:[23991,24501,25491,26001] as const,
   livingStorageRectMm:rect(23391,13510,26011,13770),
   eastStorageRectMm:rect(26941,KITCHEN_RUN.eastReturnRectMm.y0,27541,13780),
-  // Revised elevation: the oak bank ends at the cooking niche. The utility
-  // doorway and east sideboard retain an uninterrupted light wall above them.
+  // The oak bank stops short of the doorway and leaves space for the split unit.
   upperExtension:{
     revisionSourceId:'C-KITCHEN-OPEN-DOORWAY-2026-09-22',
     rectMm:rect(kitchenBackRunRectMm.x0,kitchenBackRunRectMm.y0,kitchenBackRunRectMm.x1,kitchenBackRunRectMm.y1),
     bottomMm:2258,topMm:2700,frontThicknessMm:22,revealMm:4,
     moduleEdgesMm:[22791,23391,23991,24501,25491,26001],
   },
-  hood:{bottomMm:1520,bodyHeightMm:430,canopyHeightMm:80,depthMm:293,ductDiameterMm:150,
-    returnElevationMm:2700,
-    ventilation:'recirculation-with-top-return' as const},
+  hood:{bottomMm:1520,bodyHeightMm:430,canopyHeightMm:80,depthMm:293,ductDiameterMm:kitchenAir.exhaust.diameterMm,
+    ventilation:'extraction-through-utility-wall' as const},
   materials:{timber:'natural-oak',fronts:'natural-oak',stone:'black-stone-satin'} as const,
 });

@@ -1,3 +1,4 @@
+import air from './kitchen-air.json';
 import generated from './plan-geometry.generated.json';
 import { ACOUSTIC_WALL_SPECS, acousticMeshInfo } from './acoustic-walls';
 import { BEDROOM_FITOUT, CHILDRENS_BEDROOM_FITOUTS, HALLWAY_BUILT_IN_WARDROBES, INTERIOR_DOORS, INTERIOR_ROOMS, KITCHEN_DESIGN, KITCHEN_ISLAND, KITCHEN_RUN, OFFICE_FITOUT, roomAreaM2, roomBoundsMm, type RectMm } from './twin-interior';
@@ -46,6 +47,9 @@ export const normalizeSearch=(value:string)=>value.normalize('NFD').replace(/[\u
 const names:Record<string,string>={BED:'Posteľ',WARDROBE:'Šatníková skriňa',DESK:'Pracovný stôl',CHAIR:'Stolička',FEATURE:'Nástenný panel',ART:'Obraz',LIGHT:'Svietidlo',BOOKS:'Knižnica',READING:'Čitateľský puf',PLAY:'Hrací koberec',DRAWING:'Kreslenie a pastelky',BENCH:'Lavička s botníkom',HOOKS:'Vešiakový panel',OVERHEAD:'Horná skriňa',MIRROR:'Zrkadlo',CABINET:'Skriňová zostava',PRINTER:'Tlačiareň','MONITOR-40-21:9':'Monitor',WHITEBOARD:'Magnetická tabuľa','UTILITY-SINK':'Pracovný drez','GARAGE-RACK':'Úložný regál','GARAGE-SHELF':'Nástenné police',PEGBOARD:'Náradie na stene','LONG-TOOL':'Záhradné náradie',MOWER:'Kosačka','GARAGE-CLUTTER':'Uložené predmety','WOOD-PELLET-BOILER':'Kotol na drevo a pelety','PELLET-HOPPER':'Zásobník peliet','PELLET-AUGER':'Podávač peliet','PELLET-BURNER':'Horák','PELLET-FEED-HOSE':'Hadica podávača','BUFFER-TANK-1000L':'Akumulačná nádrž','BUFFER-TANK-800L':'Akumulačná nádrž','WALL-HUNG-WC':'Závesné WC','COMPACT-BASIN':'Umývadlo so zrkadlom','BATH-1700':'Vaňa','BATH-WALL':'Vaňa',WC:'WC',WINDOW:'Obklad pri okne','VANITY-900':'Umývadlová skrinka so zrkadlom','WALK-IN-1250':'Sprchovací kút','BUILT-IN-2616':'Kúpeľňová zostava','LAUNDRY-TOWER':'Práčovňová skriňa','TOWEL-RADIATOR-600':'Rebríkový radiátor','BATH-105-WASHER':'Práčka','BATH-105-DRYER':'Sušička'};
 function semantic(mesh:PlanMesh):[string,string,PlanCategory] {
   const n=mesh.name, [prefix,tag='',part='']=n.split(' · ');
+  if(prefix==='KITCHEN-AIR')return ['kitchen-air','Klimatizácia nad dverami · '+air.cooling.model,'equipment'];
+  if(prefix==='KITCHEN-EXHAUST')return ['kitchen-exhaust','Odťah digestora cez fasádu','equipment'];
+  if(prefix==='KITCHEN-RUN' && /vratn(á mriežka|ej mriežky)/.test(n))return ['kitchen-hood-return','Vratná mriežka odsávača','equipment'];
   const acoustic=acousticMeshInfo(n);
   if(acoustic)return [acoustic.mark,`${acoustic.mark} · ${acoustic.assembly.name} (${acoustic.assembly.code})`,'walls'];
   if(/^(Lounge pohovka|Lounge ležadlo|Nízky stolík|Terasový stôl|Terasová stolička)/.test(prefix))return [prefix,prefix.replace(' z 3D','').replace('Lounge pohovka','Terasová pohovka').replace('Lounge ležadlo','Terasové ležadlo'),'furniture'];
@@ -192,8 +196,21 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     item.note='Integrovaná umývačka 600 mm v krajnom východnom module ostrovčeka smerom k malému oknu EAST-04. Od drezovej skrinky ju oddeľuje zásuvkový modul 600 mm. Dvierka sa otvárajú do pracovnej uličky, pri plnom otvorení zostáva po protiľahlú dosku 657 mm na obsluhu; bočný priechod 900 mm je voľný.';
   }
   if(item.id==='kitchen-sink')item.note='Podvesený nerezový drez 600 × 400 × 200 mm v skrinke 800 mm. Pod drezom je triedený odpad; umývačka je na konci ostrovčeka smerom k malému oknu, za jednou zásuvkovou skrinkou. Napravo zostáva 1 330 mm súvislej prípravnej plochy. Prívod vody, odpad a elektrinu viesť koordinovanou podlahovou trasou.';
-  if(item.id==='kitchen-upper')item.note='Dubová nadstavba široká 3 210 mm vo výške 2 258–2 700 mm končí zarovno s varnou nikou pred dverami. Päť čiel hrubých 22 mm má skutočné 4 mm škáry. Nad dverami do technickej miestnosti a nízkou bočnou linkou zostáva voľná svetlá stena; bez premostenia a vysokej skrine pri okne.';
-  if(item.id==='kitchen-extractor')item.note='Odsávač 880 mm v strednom module 990 mm má viditeľnú 80 mm kazetu s grafitovým čelom, oceľovým rámom a lamelovými filtrami. Spodná hrana je 1 520 mm, nominálne 620 mm nad pracovnou doskou. Recirkulačná trasa Ø150 mm prechádza nadstavbou k vratnej mriežke vo výške 2 700 mm. Odvádzanie vlhkosti rieši vetranie miestnosti; presnú montážnu vzdialenosť potvrdí vybraný spotrebič.';
+  if(item.id==='kitchen-upper')item.note='Dubová nadstavba široká 3 210 mm vo výške 2 258–2 700 mm končí zarovno s varnou nikou pred dverami. Päť čiel hrubých 22 mm má skutočné 4 mm škáry. Nad dverami nie je nábytok. Pri okne zostáva nízka bočná linka.';
+  if(item.id==='kitchen-extractor')item.note='Odsávač 880 mm v strednom module 990 mm má viditeľnú 80 mm kazetu s grafitovým čelom, oceľovým rámom a lamelovými filtrami. Spodná hrana je 1 520 mm, nominálne 620 mm nad pracovnou doskou. Presnú montážnu vzdialenosť potvrdí vybraný spotrebič.';
+  if(item.id==='kitchen-hood-return')item.note='V starších zostavách sa vzduch vracia z digestora do kuchyne nad skrinkami vo výške 2 700 mm.';
+  if(item.id==='kitchen-air'){
+    const ac=air.cooling;
+    item.roomId='ROOM-1-03';
+    item.product={label:ac.model,dimensions:`${ac.widthMm} × ${ac.depthMm} × ${ac.heightMm} mm`,source:ac.source};
+    item.note='Biela vnútorná jednotka v osi dverí fúka pozdĺž miestnosti k obývačke. Spodná hrana je 520 mm nad otvorom. Pri skrinke zostáva 81 mm. Pravou stranou sa dá viesť potrubie k fasáde. Výkon, vonkajšiu jednotku a odvod kondenzátu musí potvrdiť projektant.';
+  }
+  if(item.id==='kitchen-exhaust'){
+    const duct=air.exhaust;
+    item.roomId='ROOM-1-07';
+    item.product={label:duct.model+' · samostatný odťah',dimensions:`Ø ${duct.diameterMm} mm`,source:duct.source};
+    item.note='Potrubie prejde z horných skriniek cez stenu, nad dverami v technickej miestnosti sa tiahne až k fasáde. Výduch nad klimatizáciami smeruje von. Rozmery v pôdoryse označujú obálku trasy. Treba preveriť prestupy, čistenie, prúdenie pri vonkajších jednotkách a prívod vzduchu pri kúrení.';
+  }
   if(item.id==='kitchen-island'){
     item.nominal=KITCHEN_ISLAND.worktopRectMm;
     const top=item.nominal;
@@ -211,7 +228,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     item.opening!.clearWidth=HEATING_MODELS.A.accumulator.transport.clearWidthMm;
     item.note='Otvor široký 900 mm je posunutý o 300 mm ku kuchyni. Krídlo sa otvára von. Po nosnú stenu zostáva 512 mm muriva. Čistý pás súčasného modelu rámu a otvoreného krídla je 648 mm. Pre nádrž s demontovanou izoláciou treba overiť skutočný voľný otvor: Ø897 mm pri 1 000 l, Ø745 mm pri 800 l. Nominálne dvere „90“ nie sú zárukou 900 mm čistého priechodu.';
   }
-  if(item.heatingLayout){
+  if(item.heatingLayout && item.id.startsWith('TECHNICAL')){
     const h=HEATING_MODELS[item.heatingLayout],b=h.boiler,t=h.accumulator;
     item.roomId='ROOM-1-07';
     const wall=h.flue.termination==='EXTERIOR_WALL_STACK';
@@ -281,7 +298,8 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   return item;
 });
 /** Items shown for one living-room layout: everything shared plus that layout's pieces. */
-export const planItemsFor=(layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID)=>PLAN_ITEMS_ALL.filter(item=>(!item.layout||item.layout===layout)&&(!item.heatingLayout||item.heatingLayout===heatingLayout));
+export const planItemsFor=(layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID)=>PLAN_ITEMS_ALL.filter(item=>
+  (item.id!=='kitchen-hood-return'||heatingLayout!=='B-wall')&&(!item.layout||item.layout===layout)&&(!item.heatingLayout||item.heatingLayout===heatingLayout));
 /** Legacy defaults for shared elements. Main routes supply the active model explicitly. */
 export const PLAN_ITEMS:PlanItem[]=planItemsFor(DEFAULT_LIVING_LAYOUT_ID);
 export const PLAN_ITEM_BY_ID=new Map(PLAN_ITEMS_ALL.map(item=>[item.id,item]));

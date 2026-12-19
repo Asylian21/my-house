@@ -4,6 +4,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector";
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
 import { buildKitchenDesign } from "./babylon-kitchen";
+import { buildKitchenCooling, buildKitchenExhaust, exhaustOpening } from "./babylon-kitchen-air";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.pure";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.pure";
@@ -698,7 +699,7 @@ function buildFloorsAndCeilings(context: InteriorBuildContext, materials: Interi
  * load-bearing kitchen wall that carries the ring beam and the steel roof
  * frames (12. 9. 2026).
  */
-function buildVault(context: InteriorBuildContext, materials: InteriorMaterials, room: InteriorRoom) {
+export function buildVault(context: InteriorBuildContext, materials: InteriorMaterials, room: InteriorRoom) {
   const bounds = roomBoundsMm(room);
   const halfSpanMm = WING_RIDGE_XMM - bounds.x0;
   const wallClearMm = room.clearHeightMm;
@@ -792,9 +793,11 @@ function buildWalls(context: InteriorBuildContext, materials: InteriorMaterials)
       continue;
     }
     const rect = wall.rectMm;
-    const mesh = texturedBox(
-      context.scene,
-      `Vnútorná stena ${wall.id} · ${wall.role === "LOAD_BEARING" ? "nosná" : "priečka"} ${rect.x1 - rect.x0 < rect.y1 - rect.y0 ? rect.x1 - rect.x0 : rect.y1 - rect.y0} mm`,
+    const label = `Vnútorná stena ${wall.id} · ${wall.role === "LOAD_BEARING" ? "nosná" : "priečka"} ${rect.x1 - rect.x0 < rect.y1 - rect.y0 ? rect.x1 - rect.x0 : rect.y1 - rect.y0} mm`;
+    const mesh = context.heatingLayout === 'B-wall' && wall.id === 'C-KITCHEN-BEARING-WALL'
+      ? exhaustOpening(context.scene, label, rect, 0, INTERIOR_WALL_HEIGHT_MM, 'kitchen')
+      : texturedBox(
+      context.scene, label,
       rectCenter(rect),
       rect.x1 - rect.x0,
       rect.y1 - rect.y0,
@@ -1412,9 +1415,14 @@ export function interiorDoorPassage(
   };
 }
 
-/** Slim black bar handle on a front. */
-function buildKitchen(context: InteriorBuildContext, materials: InteriorMaterials) {
+/** Shared kitchen for the house and the utility-room inspection cut. */
+export function buildKitchen(context: InteriorBuildContext, materials: InteriorMaterials) {
   buildKitchenDesign(context, materials, (mesh, material, options) => finish(context, mesh, material, options));
+  if (context.heatingLayout === 'B-wall') {
+    const airFinish = (mesh: Mesh, material: PBRMaterial) => finish(context, mesh, material, { shadow: true, pickable: true });
+    buildKitchenExhaust(context.scene, airFinish);
+    buildKitchenCooling(context.scene, airFinish, createUpholsteredBox);
+  }
 }
 
 /**

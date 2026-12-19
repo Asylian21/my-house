@@ -40,6 +40,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       .map(([path, value]) => [path, value.sha256]));
     // Catch geometry or renderer changes in a source-only remote checkout too.
     sources['lib/technical-equipment.json'] = await hash('lib/technical-equipment.json');
+    sources['lib/kitchen-air.json'] = await hash('lib/kitchen-air.json');
     for (const directory of ['lib', 'scripts/construction-documentation']) {
       for (const file of await readdir(resolve(root, directory))) {
         if (!/\.(?:ts|tsx|mjs)$/.test(file)) continue;
