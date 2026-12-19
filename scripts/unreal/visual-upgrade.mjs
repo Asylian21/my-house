@@ -539,7 +539,7 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: doorImporter(script) ? 'The water heater, ventilation unit and small rack move to the west wall. The accumulator and its walking collision move 64 mm toward the shower. Updated service views. The door, boiler, condensers, original layout and R8 runtime are unchanged.'
+    scope: doorImporter(script) ? 'EAST-03 and both condensers move another 100 mm toward the kitchen. The boiler swaps places with the pellet hopper and sits by the facade. West-wall equipment and the accumulator stay in their R9 positions.'
       : dhwImporter(script) ? 'Wall-mounted DHW and its raised walking proxy. Other actors, controls, viewpoints and runtime are preserved.'
       : coreImporter(script) ? 'Straight +150 mm service partition, bathroom vanity and laundry, WC basin, heating row, DHW, ventilation, shelving and exterior AC pair. Includes the affected walking and interaction bindings.'
       : boilerImporter(script) ? 'Room 1.07 boiler, hopper, service cabinet and exterior stack. Five collision boxes, the shutter and related views follow the new layout. No other walking or fitting changes.'

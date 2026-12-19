@@ -58,6 +58,7 @@ const r6 = {packageReceiptSha256:'02af5e9abceecedc4afd1989af2f55709b29e5ca00a12d
 const r7 = {packageReceiptSha256:'9952bd351e45943c5954ccbf70eac8efa44b05bb5bfe6282ad02bbe98852bf95'};
 const r8 = {packageReceiptSha256:'25f88d98506bbd8da2a81b99b0af67ce5c055820a283e88369ae424d1933406f',
   nativeGame:{configuration:'Shipping'}};
+const r9 = {packageReceiptSha256:'bfd311db7e3939c1794e423fbc91d8dc8f686ca18f0e2d792901611838eb4334'};
 
 test('EAST-03 requires the complete door and cabinet update, rebuilt Game and unchanged configuration',()=>{
   const files = ['Doors.cpp','Home.cpp','Home.h','HomeQA.cpp','HomeScenes.cpp','HomeTechnical.cpp','PlayerController.cpp']
@@ -108,6 +109,17 @@ test('EAST-03 retry accepts only service meshes and data appropriate to its dono
     assert.throws(()=>verifyDoorChanges(r7,[...shared,unexpected]));
 });
 
+function verifyRequiredChanges(donor, changes) {
+  verifyDoorChanges(donor,changes,{complete:true});
+  for (const [i,row] of changes.entries()) {
+    const partial=changes.filter((_,index)=>index!==i);
+    verifyDoorChanges(donor,partial);
+    assert.throws(()=>verifyDoorChanges(donor,partial,{complete:true}));
+    assert.throws(()=>verifyDoorChanges(donor,[row,row]));
+    assert.throws(()=>verifyDoorChanges(donor,[{...row,beforeSha256:row.beforeSha256?null:'old'}]));
+  }
+}
+
 test('west wall equipment reuses the R8 Game and requires all ten meshes and the buffer walking update',()=>{
   verifyDoorDelta(r8,null);
   assert.throws(()=>verifyDoorDelta(r8,{compiledGame:r8.nativeGame}));
@@ -120,17 +132,41 @@ test('west wall equipment reuses the R8 Game and requires all ten meshes and the
     ...['Brezi/Maps/Brezi.umap','Data/walking.json','Data/viewpoints.json'].map(file=>({file,beforeSha256:'old',afterSha256:'new'})),
     ...assets.map(path=>({file:root+path,beforeSha256:null,afterSha256:'new'})),
   ];
-  verifyDoorChanges(r8,changes,{complete:true});
-  for (const [i,row] of changes.entries()) {
-    const partial=changes.filter((_,index)=>index!==i);
-    verifyDoorChanges(r8,partial);
-    assert.throws(()=>verifyDoorChanges(r8,partial,{complete:true}));
-    assert.throws(()=>verifyDoorChanges(r8,[row,row]));
-  }
+  verifyRequiredChanges(r8,changes);
   for (const file of ['Data/doors.json','Data/hidden-collision.json','Data/dom-fittings.json','Data/interior-lighting.json'])
     assert.throws(()=>verifyDoorChanges(r8,[{file,beforeSha256:'old',afterSha256:'new'}]));
-  assert.throws(()=>verifyDoorChanges(r8,[{...changes.at(-1),beforeSha256:'old'}]));
   assert.throws(()=>verifyDoorChanges(r7,changes));
+});
+
+test('the R10 facade layout requires updated boiler controls and the matched door build',()=>{
+  const files=['Doors','HomeInventory','HomeQA','HomeTechnical','PlayerController'].map(name=>'BreziTwin/Brezi'+name+'.cpp');
+  const other='BreziTwin/BreziHomeScenes.cpp';
+  const game=sha256=>({configuration:'Shipping',linkedEntry:{codeSection:{sha256}}});
+  const hashes=value=>Object.fromEntries([[other,'old'],...files.map(file=>[file,value])]);
+  const clone={...r9,nativeGame:game('old'),nativeQualityRecipeRevision:9,sourceHashes:{Source:hashes('old'),Config:{}}};
+  const build=sourceHashes=>({compiledGame:game('new'),delta:{sourceHashes,recipeRevision:9,expectedConfigHashes:{}}});
+  const updated=hashes('new');
+  verifyDoorDelta(clone,build(updated));
+  assert.throws(()=>verifyDoorDelta(clone,null));
+  assert.throws(()=>verifyDoorDelta(clone,{...build(updated),compiledGame:clone.nativeGame}));
+  assert.throws(()=>verifyDoorDelta(clone,build({...updated,[other]:'new'})));
+  for (const file of files) assert.throws(()=>verifyDoorDelta(clone,build({...updated,[file]:'old'})));
+});
+
+test('the R10 import must replace collision data and add precisely six facade meshes',()=>{
+  const root='Brezi/VisualUpgrade/Dom2/Facade/';
+  const mesh=key=>root+'Geometry/HeatingBHardware/StaticMeshes/Utility'+key+'_LOD0.uasset';
+  const old=['Brezi/Maps/Brezi.umap','Data/hidden-collision.json','Data/walking.json','Data/viewpoints.json'];
+  const added=[root+'ImportSettings.uasset',...['Amber','Connector','Enamel','Graphite','Instruments','Steel'].map(mesh)];
+  const changes=[
+    ...old.map(file=>({file,beforeSha256:'old',afterSha256:'new'})),
+    ...added.map(file=>({file,beforeSha256:null,afterSha256:'new'})),
+  ];
+  verifyRequiredChanges(r9,changes);
+  assert.throws(()=>verifyDoorChanges(r9,[{file:'Data/dom-fittings.json',beforeSha256:'old',afterSha256:'new'}]));
+  for (const file of [mesh('Linen'),mesh('Steel').replace('/Facade/','/West/')])
+    assert.throws(()=>verifyDoorChanges(r9,[{file,beforeSha256:null,afterSha256:'new'}]));
+  assert.throws(()=>verifyDoorChanges(r8,changes));
 });
 
 test('the immutable front pane, slot uniqueness and actual moving actor count are enforced',()=>{

@@ -38,10 +38,10 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
     assert(!ids.has(id),'Duplicate '+id);
     ids.add(id);
     const world = point.split(',').map(Number);
-    // The audit predates the straight partition and the side swap. Undo the
-    // 700 mm boiler move and -90° yaw, and centre the tap on the shorter vanity.
+    // Map the facade-side boiler back to the original regulator anchor.
+    // Account for the moved partition and the shorter vanity.
     const toOriginal = ([x,y,z]) => kind==='boiler'
-      ? [1005.1-(y-266.9),200.5+(x-1135.5),z]
+      ? [1005.1-(y-266.9),200.5+(x-1205.5),z]
       : [x+(westOffsets[id]??0),y,z];
     const anchor = toOriginal(world);
     if (kind==='boiler') {

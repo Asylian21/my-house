@@ -2,9 +2,20 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R9 z 19. decembra 2026
+## Nainštalovaný Dom R10 z 19. decembra 2026
 
-[Dom R9](dom-macos-app.md) v `/Applications/Dom.app` vychádza z návrhu C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) aj [kontrola inštalácie](../output/unreal/dom-west-20261219-r9/native-installed-review.json) sa vzťahujú na vydanie `dom-west-20261219-r9`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+[Dom R10](dom-macos-app.md) v `/Applications/Dom.app` vychádza z návrhu C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) aj [kontrola inštalácie](../output/unreal/dom-facade-20261219-r10/native-installed-review.json) sa vzťahujú na vydanie `dom-facade-20261219-r10`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+
+* Po opätovnom otvorení v editore obsahuje [mapa R10](../output/unreal/dom-facade-20261219-r10/visual-import-report.json) všetkých 6 864 objektov z R9. Zmenilo sa 105 objektov vrátane kolízií. Nové zostavenie aplikácie upravuje ovládanie kotla, zdroj jeho svetla a polohy oboch variantov vybavenia. Skúšobná obnova editovateľného projektu overila 6 178 súborov.
+* Na pohľade [od kuchyne](../output/unreal/dom-facade-20261219-r10/Nahlady/13-kurenie.png) stojí kotol pri fasáde a zásobník peliet medzi kotlom a akumulačnou nádržou. [Bojler a rekuperácia](../output/unreal/dom-facade-20261219-r10/Nahlady/07-stena-pri-wc.png) zostali na priečke s WC. [Bočné dvere a klimatizácie](../output/unreal/dom-facade-20261219-r10/Nahlady/09-klimatizacie.png) sú o 100 mm bližšie ku kuchyni. [Voľný kút](../output/unreal/dom-facade-20261219-r10/Nahlady/05-volny-kut.png) pri bočných dverách po prepnutí na **Pôvodné** zaberie [regál široký 450 mm](../output/unreal/dom-facade-20261219-r10/Nahlady/06-povodny-regal.png).
+* [Kontrola pohybu](../output/unreal/final-20261219-r10-audit/door-clearance.json) zahŕňala po 133 polôh oboch dverí aj s kovaním. Motor končí 12 mm pred hranou otvoru. Pri pásme širokom 600 mm na osi krídla zostáva od motora 162 mm a od horáka 234 mm. Na osi voľného otvoru z pôdorysu sú tieto vzdialenosti 210 a 282 mm.
+* Zo stredu miesta na plnenie peliet (X 26 560, Y 9 190 mm) je k zásobníku 515 mm a k šikmému podávaču približne 371 mm. Veko zostalo zatvorené. Model nesimuluje manipuláciu s vrecom. Medzi kotlom a obkladom zostáva iba 1 mm. [Montážne odstupy aj vedenie dymovodu](active-design.md) si vyžadujú ďalšiu úpravu.
+* Pri [prechode bez prepnutia](../output/unreal/dom-facade-20261219-r10/qa/HomeQA-Boiler-6e3ee2b2-d872-4f3a-8688-93cc2d11d0e7/walkDefault/test.json) aj pri [prechode s prepnutím](../output/unreal/dom-facade-20261219-r10/qa/HomeQA-Boiler-6e3ee2b2-d872-4f3a-8688-93cc2d11d0e7/walk/test.json) merala trasa z kuchyne von a späť 15,74 m. Každý beh obsahoval 14 krokov a 1 200 vzoriek. Postava so šírkou kolízie 44 cm sa v oboch smeroch zmestila do oboch sledovaných pásov. Po prepnutí na **Pôvodné** sa vonku panel skryl a pri návrate sa obnovilo rozloženie **V rade**.
+* [Kontrola vybavenia](../output/unreal/dom-facade-20261219-r10/qa/HomeQA-Boiler-6e3ee2b2-d872-4f3a-8688-93cc2d11d0e7/controls/test.json) zahŕňala 215 prvkov, z toho 135 pohyblivých prvkov, 15 svetiel a 19 dverí. Pri šiestich prepnutiach sa overila poloha kotla a jeho svetla, ovládanie rolety na skrini a šírka regála. V režime Metal prešiel bežný štart s postavou aj skúška panela **Môj dom**. Výkon sa nemeral.
+
+## Predchádzajúci Dom R9 z 19. decembra 2026
+
+[Kontrola po inštalácii R9](../output/unreal/dom-west-20261219-r9/native-installed-review.json) zachytáva vydanie so zásobníkom peliet pri fasáde a oboma zavesenými zariadeniami na priečke s WC.
 
 * Po opätovnom otvorení v editore obsahuje [mapa R9](../output/unreal/dom-west-20261219-r9/visual-import-report.json) všetkých 6 864 objektov z R8. Zmenilo sa 26 objektov vrátane kolízií. Kód aplikácie zostal rovnaký ako pri R8. Skúšobná obnova editovateľného projektu overila 6 171 súborov.
 * V pohľade [od bočných dverí na priečku s WC](../output/unreal/dom-west-20261219-r9/Nahlady/07-stena-pri-wc.png) sú vedľa seba akumulačná nádrž, bojler a rekuperácia. V [uvoľnenom kúte](../output/unreal/dom-west-20261219-r9/Nahlady/05-volny-kut.png) pri bočných dverách sa po prepnutí na **Pôvodné** zobrazí [regál](../output/unreal/dom-west-20261219-r9/Nahlady/06-povodny-regal.png).

@@ -56,11 +56,11 @@ const verify=async (id,extra,view,layout)=>{
     fixture.portals=fixture.portals.filter(p=>steps.some(s=>s.doorId===p.id));
     const side=fixture.portals.find(p=>p.id==='EAST-03');
     const east=steps.find(s=>s.doorId===side.id);
-    // R8: the 900 mm opening spans Y=70..160 cm in Unreal.
+    // R10: the 900 mm opening spans Y=60..150 cm in Unreal.
     for (const point of [side.fromPointCm,side.toPointCm,east.targetCm,east.approachCm])
-      assert(Math.abs(point[1]-115)<.02,'EAST-03 approach is off centre');
+      assert(Math.abs(point[1]-105)<.02,'EAST-03 approach is off centre');
     for (const bounds of [side.closedBoundsCm,east.closedBoundsCm]) {
-      assert(Math.abs(bounds.min[1]-78.1)<.02 && Math.abs(bounds.max[1]-151.9)<.02,'Stale EAST-03 leaf');
+      assert(Math.abs(bounds.min[1]-68.1)<.02 && Math.abs(bounds.max[1]-141.9)<.02,'Stale EAST-03 leaf');
     }
     fixture.counts={rooms:2,exteriorApproaches:1,doors:2,steps:steps.length};
     fixture.scope='Isolated continuous live crossing and return from the kitchen through 1.07 and EAST-03';
@@ -132,7 +132,12 @@ const verify=async (id,extra,view,layout)=>{
       assert(crossing.length>0,'Missing EAST-03 crossing on step '+step);
       const maxOffsetCm=Math.max(...crossing.map(s=>Math.abs(s.capsuleCenterCm[1]-(min[1]+max[1])/2)));
       assert(maxOffsetCm+radius<=30,'Walk left the 60 cm strip at EAST-03 on step '+step);
-      return {step,samples:crossing.length,maxOffsetCm};
+      // The design drawing uses the clear passage centre (plan Y=9798 mm),
+      // 48 mm towards the kitchen from the centre of the captured leaf.
+      const clearAxisCm=(10800-9798)/10;
+      const maxClearOffsetCm=Math.max(...crossing.map(s=>Math.abs(s.capsuleCenterCm[1]-clearAxisCm)));
+      assert(maxClearOffsetCm+radius<=30,'Walk left the 60 cm clear passage at EAST-03 on step '+step);
+      return {step,samples:crossing.length,maxOffsetCm,clearAxisCm,maxClearOffsetCm};
     });
     if(defaultWalk){
       assert(!args.some(a=>a.startsWith('-BreziTechnical')));
@@ -187,8 +192,10 @@ const verify=async (id,extra,view,layout)=>{
       assert.equal(c.matchingCabinet,42);
       assert.equal(c.matchingBoxes,1);
       assert(Math.abs(c.shelfOrFlueMinYcm-(c.layout===1?10.8:272.8))<.02);
-      assert(Math.abs(c.shelfOrFlueMaxYcm-(c.layout===1?65.8:308.8))<.02);
+      assert(Math.abs(c.shelfOrFlueMaxYcm-(c.layout===1?55.8:308.8))<.02);
       assert.deepEqual(c.cabinetCm,[1203,269,87]);
+      assert.deepEqual(c.boilerCm,c.layout===1?[1075,200,137]:[1205,197,137]);
+      assert.deepEqual(c.emitterCm,c.layout===1?[1075.2,200.5,137]:[1205.5,196.8,137]);
     }
     info.boiler=report.stages.map(s=>[s.stage,s.items.find(i=>i.id==='BOILER')]);
     assert(report.exercised.includes('BOILER'));
@@ -200,7 +207,7 @@ const verify=async (id,extra,view,layout)=>{
     assert.deepEqual(cabinet.map(s=>s.progress),[0,1,0,0,0]);
     assert(cabinet.every(s=>s.remote===false && !s.blocked));
     for (const s of cabinet) assert.deepEqual(s.pointCm,[1203,269,87]);
-    assert.deepEqual(info.boiler[0][1].pointCm,[1135,197,137]);
+    assert.deepEqual(info.boiler[0][1].pointCm,[1205,197,137]);
     assert(report.exercised.includes('TECH-STORE'));
     info.cabinet=cabinet;
     console.log(cabinet.map(s=>[s.pointCm,s.progress,s.blocked]));

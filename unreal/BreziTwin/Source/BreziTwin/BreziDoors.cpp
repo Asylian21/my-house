@@ -168,7 +168,7 @@ bool UBreziDoors::Initialize(UWorld* InWorld)
         // the sweep and interaction target with each relocated assembly.
         const bool bLaundry = Door.Id == TEXT("BATH-105-WASHER-DOOR") || Door.Id == TEXT("BATH-105-DRYER-DOOR");
         const FVector HingeOffset = bLaundry ? FVector(-15, 0, 0)
-            : Door.Id == TEXT("EAST-03") ? FVector(0, -20, 0) : FVector::ZeroVector;
+            : Door.Id == TEXT("EAST-03") ? FVector(0, -30, 0) : FVector::ZeroVector;
         Door.InteractionPoint += HingeOffset;
         Door.SelectionTag = FName(*FString(TEXT("BreziDoorId=") + Door.Id));
         Door.OpenPrompt = FText::FromString(FString(TEXT("E · Otvoriť ")) + Door.Label);

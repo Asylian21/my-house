@@ -225,7 +225,7 @@ void UBreziHome::TickQA(float Delta)
         if (!Contract.Load(Error)) { Q.Check(false,Error); return; }
         const auto& Store = State[*StoreId];
         const auto& Boiler = State[*BoilerId];
-        const FVector NewEmitter(1135.5,196.8,137), OldEmitter(1075.2,200.5,137);
+        const FVector NewEmitter(1205.5,196.8,137), OldEmitter(1075.2,200.5,137);
         const TCHAR* Stage = bPowered ? TEXT("devices") : TEXT("moved");
         // The movement test begins with an open shutter in the original room.
         // Returning to the main room must hide and reset it, including its blocker.
@@ -239,7 +239,7 @@ void UBreziHome::TickQA(float Delta)
             if (Step > 0) Q.Check(SetTechnicalLayout(Layout),Label+TEXT("switch failed"));
             Q.Check(GetTechnicalLayout()==Layout,Label+TEXT("wrong selection"));
             const FVector StorePoint(1203,269,87);
-            const FVector BoilerPoint = Layout ? FVector(1075,200,137) : FVector(1135,197,137);
+            const FVector BoilerPoint = Layout ? FVector(1075,200,137) : FVector(1205,197,137);
             const FVector Emit = Layout ? OldEmitter : NewEmitter;
             Q.Check(Store.Point.Equals(StorePoint,.01) && Store.EffectPoint.Equals(StorePoint,.01)
                 && Boiler.Point.Equals(BoilerPoint,.01) && Boiler.EffectPoint.Equals(Emit,.01),Label+TEXT("anchors"));
@@ -303,7 +303,7 @@ void UBreziHome::TickQA(float Delta)
             }
             Q.Check(MatchingCabinet==42 && MatchingBoxes==1,Label+TEXT("cabinet visibility and collision"));
             Q.Check(SharedBlockers==1 && FMath::Abs(SharedMinY-(bOld ? 10.8 : 272.8))<.02
-                && FMath::Abs(SharedMaxY-(bOld ? 65.8 : 308.8))<.02,Label+TEXT("shelf or flue collision"));
+                && FMath::Abs(SharedMaxY-(bOld ? 55.8 : 308.8))<.02,Label+TEXT("shelf or flue collision"));
             Q.Check(Leds.Num()==(bPowered ? 4 : 0) && LedMask==(bPowered ? 15 : 0) && !StaleLeds,
                 Label+TEXT("boiler LEDs"));
             TArray<FString> Errors;

@@ -120,9 +120,9 @@ void UBreziHome::BindTechnicalLayouts(const FBindings& Bindings)
         Problems.Add(TEXT("Missing original shelf collision"));
         return;
     }
-    // Keep the kitchen end at Y=10.8 cm. The 55 cm shelf ends 4.2 cm
-    // before the shifted EAST-03 reveal at Y=70 cm.
-    constexpr double ShelfScale = 55. / 75.;
+    // Keep the kitchen end at Y=10.8 cm. The 45 cm shelf ends 4.2 cm
+    // before the shifted EAST-03 reveal at Y=60 cm.
+    constexpr double ShelfScale = 45. / 75.;
     const FTransform ShelfPose(FQuat::Identity,FVector(0,10.8*(1.-ShelfScale),0),FVector(1,ShelfScale,1));
     Units.Append(Proxies);
     for (auto* Mesh : Buffer) Units.AddUnique(Mesh);

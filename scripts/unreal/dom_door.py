@@ -1,4 +1,4 @@
-"""Move EAST-03 another 5 cm towards the kitchen on the R7 map (Unreal cm)."""
+"""Move EAST-03 another 10 cm towards the kitchen on the R9 map (Unreal cm)."""
 import json
 from math import dist
 import shutil
@@ -26,7 +26,7 @@ def poses(offset):
     }
 
 
-DONOR = poses(-15.)
+DONOR = poses(-20.)
 POSES = poses(DY)
 LABELS = ({f'DOM_{i:05}' for i in POSES}
           | {f'VU_Clipped_DOM_{i:05}' for i in (132,136,1618)}
@@ -49,11 +49,11 @@ def apply(u, actors, expected, visual):
         pos, rot, scale = row['transform']
         visual.require(label not in paths and part['transform'] == row['transform']
                        and dist(pos,(0,old_dy,0)) < .001 and rot == [0,0,0,1]
-                       and dist(scale,(1,old_sy,1)) < .00001, 'Unexpected R7 placement '+label)
+                       and dist(scale,(1,old_sy,1)) < .00001, 'Unexpected R9 placement '+label)
         collides = i in COLLIDERS and label.startswith('DOM_')
         visual.require(collides == ('QUERY_AND_PHYSICS' in part['collision'])
                        and (i in MOVING) == ('BreziDoorId=EAST-03' in row['tags']),
-                       'Unexpected R7 door binding '+label)
+                       'Unexpected R9 door binding '+label)
         dy, sy = POSES[i]
         actor.modify()
         ok = actor.set_actor_location(u.Vector(0,dy,0), False, True)
@@ -85,7 +85,7 @@ def change_bounds(walking):
             for side, opposite in (('min','max'),('max','min')):
                 y = -source[opposite][1]/10
                 if abs(box[side][1] - (old_dy + old_sy*y)) > .001:
-                    raise ValueError('Unexpected R7 collision '+key)
+                    raise ValueError('Unexpected R9 collision '+key)
                 box[side][1] = dy + sy*y
             bounds[key] = box
     if set(bounds) != {f'DOM_{i:05}' for i in COLLIDERS}:
@@ -95,9 +95,8 @@ def change_bounds(walking):
 
 def update(out, content, save):
     source, final = out/'geometry', out/'final-geometry'
-    for name in (core.FILE, core.HIDDEN):
-        if (content/name).read_bytes() != (source/(content/name).name).read_bytes():
-            raise ValueError('Unexpected R7 walking input '+name)
+    if (content/core.FILE).read_bytes() != (source/'walking.json').read_bytes():
+        raise ValueError('Unexpected R9 walking input')
     walking = json.loads((content/core.FILE).read_bytes())
     bounds = change_bounds(walking)
     # The door poses and source scene are immutable capture inputs. BreziDoors
