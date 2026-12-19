@@ -64,36 +64,40 @@ describe('client placement: street and right boundary at 3 m', () => {
     const [start, end] = fence.pointsMm;
     const curbInset = site.SITE_FENCE.visualProposal.curbDepthMm / 2;
     for (const corner of rack.footprintMm.slice(0, 2)) {
-      expect(distanceToLine(corner, start, end)).toBeCloseTo(curbInset, 5);
+      expect(distanceToLine(corner, start, end)).toBeCloseTo(curbInset+20, 5);
     }
     const housewardEdge = rack.footprintMm.slice(2);
     const houseClearance = Math.min(...housewardEdge.map(p => p.x - HOUSE.facades.east.faceXmm));
-    expect(houseClearance).toBeGreaterThan(2389);
+    expect(houseClearance).toBeGreaterThan(1900);
     const approach = SIDE_ENTRY_APPROACH.privatePolygonMm;
     expect(Math.max(...rack.footprintMm.map(p => p.y))).toBeLessThan(Math.min(...approach.map(p => p.y)));
   });
 
-  it('moves only the house edge of the side paving and preserves the gate and kerb', () => {
+  it('keeps the entire side access on the centre of EAST-03, including the gate and dropped kerb', () => {
     const door = HOUSE.facades.east.openings.find(o => o.id === SIDE_ENTRY_APPROACH.accessOpeningId)!;
     const face = HOUSE.facades.east.faceXmm;
     for (const key of ['polygonMm', 'privatePolygonMm'] as const) {
       const active = SIDE_ENTRY_APPROACH[key], original = site.SITE_SURFACES.sideEntryApproach[key];
       const houseYs = active.filter(p => Math.abs(p.x-face)<=2).map(p=>p.y).sort((a,b)=>a-b);
-      expect(houseYs).toEqual([8851,10650]);
-      expect(Math.abs((houseYs[0]+houseYs[1])/2 - door.startYmm - door.widthMm/2)).toBeLessThanOrEqual(1);
+      expect(houseYs).toEqual([8850,10650]);
+      expect((houseYs[0]+houseYs[1])/2).toBe(door.startYmm + door.widthMm/2);
+      expect(new Set(active.map(p=>p.y))).toEqual(new Set(houseYs));
       expect(active.filter(p=>p.x>face+2)).toEqual(original.filter(p=>p.x>face+2));
     }
     expect(SIDE_ENTRY_APPROACH.roadReservePolygonMm).toEqual(site.SITE_SURFACES.sideEntryApproach.roadReservePolygonMm);
   });
 
   it('joins the road, side access and lawn cutout while retaining front entry widths', () => {
-    const delta = ACTIVE_HOUSE_PLACEMENT.translationMm.x;
     for (let i = 0; i < site.ROAD_CONTEXT.cornerParcelEdgeMm.length; i++) {
       samePoint(site.ROAD_CONTEXT.cornerParcelEdgeMm[i], SITE_BOUNDARY[i]);
     }
     const sideCurb = site.ROAD_CONTEXT.sideCurbAccessMm;
-    expect(sideCurb.gateStart.x).toBeCloseTo(34268 - delta, 8);
-    expect(SIDE_ENTRY_APPROACH.roadReservePolygonMm.some(p => p.x === sideCurb.gateStart.x)).toBe(true);
+    const [south,north]=site.ROAD_CONTEXT.cornerAsphaltEdgeMm.slice(-2);
+    for (const point of Object.values(sideCurb))expect(distanceToLine(point,south,north)).toBeCloseTo(0,6);
+    for(const point of [sideCurb.gateStart,sideCurb.gateEnd]){
+      expect(SIDE_ENTRY_APPROACH.roadReservePolygonMm).toContainEqual(point);
+      expect(site.ROAD_CONTEXT.cornerReserveSurfacePolygonsMm.flat()).toContainEqual(point);
+    }
     expect(PARCEL_LAWN_INTERIOR_CUTOUTS_MM[0]).toBe(SIDE_ENTRY_APPROACH.privatePolygonMm);
     expect(site.SITE_SURFACES.driveway).toBe(baseline.SITE_SURFACES.driveway);
     expect(site.SITE_SURFACES.entry).toBe(baseline.SITE_SURFACES.entry);

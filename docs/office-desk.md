@@ -1,6 +1,10 @@
 # Pracovňa 1.04 · C/B/B
 
-## Kút na čítanie a chladenie · R14
+## Kút na čítanie a chladenie · R15
+
+V [pracovni v 3D](http://localhost:5173/3d?variant=c&heating=b&living=b&room=1.04) kliknite na kreslo alebo podnožku, prípadne zvoľte **Sadnúť si**. Postava si vyloží nohy na podnožku. Kláves **V** prepína medzi pohľadom z kresla a pohľadom na postavu. Tlačidlom **Vstať** sa vrátite na voľnú plochu pred podnožkou. Skratka na sadnutie a vstávanie je **C**.
+
+V aplikácii [Dom pre macOS](dom-macos-app.md) príďte vedľa podnožky, namierte na ušiak a stlačte **E**. Opätovným stlačením vstanete. Pracovná stolička pri stole je samostatné miesto na sedenie.
 
 Jediné okno je teraz na uličnej fasáde. Pevné zasklenie O4 (FRONT-07) má rozmer **2 000 × 1 600 mm** a parapet vo výške 900 mm. Ovládanie jeho tienenia zostáva v Dome. Východná stena je v celej pracovni plná vrátane úseku Y 5 212–6 212 mm, kde bolo otváravé bočné okno O5.
 

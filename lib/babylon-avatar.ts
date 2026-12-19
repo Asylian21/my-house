@@ -11,6 +11,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/loaders/glTF";
+import { poseReadingRig, READING_CHAIR } from "./babylon-reading-pose";
 
 import {
   WALK_CAMERA,
@@ -175,14 +176,18 @@ export class AvatarController {
   private run: AnimationGroup | null = null;
   private selectedAvatarId: WalkAvatarId = DEFAULT_WALK_AVATAR_ID;
   private currentRig: LoadedAvatarRig | null = null;
+  private seated = false;
+  private readingRadius = 1.86;
+  private renderedReadingRadius = 1.86;
+  private restoreRig?: () => void;
   private readonly loadedRigs = new Map<WalkAvatarId, LoadedAvatarRig>();
   private readonly loadPromises = new Map<WalkAvatarId, Promise<LoadedAvatarRig>>();
   private active = false;
   private firstPerson = false;
   private sinceUserOrbitS = 10;
-  private preferredCameraRadiusM = WALK_CAMERA.radiusM;
-  private desiredCameraRadiusM = WALK_CAMERA.radiusM;
-  private effectiveCameraRadiusM = WALK_CAMERA.radiusM;
+  private preferredCameraRadiusM: number = WALK_CAMERA.radiusM;
+  private desiredCameraRadiusM: number = WALK_CAMERA.radiusM;
+  private effectiveCameraRadiusM: number = WALK_CAMERA.radiusM;
   private cameraObstructed = false;
   private cameraOccluders: CameraOccluder[] = [];
   private readonly nearbyCameraOccluders: CameraOccluder[] = [];
@@ -304,6 +309,19 @@ export class AvatarController {
     // ArcRotateCamera collisions overwrite alpha/radius on contact. A cached
     // five-ray obstruction fan below keeps desired and rendered radii apart.
     this.camera.checkCollisions = false;
+    this.camera.onAfterCheckInputsObservable.add(() => {
+      if (!this.seated) return;
+      const { alpha, radius } = this.camera;
+      if (radius !== this.renderedReadingRadius) this.readingRadius = radius;
+      // Only the diagonal between the desk chair and the stool crosses
+      // the tall headrest. Pull the camera in through this part of the arc
+      // and restore the user's pinch/wheel distance on the other side.
+      const edge = Math.min(1, Math.max(0, (alpha - 2.21) / .16),
+        Math.max(0, (2.79 - alpha) / .17));
+      const limit = 1.96 - .66 * edge * edge * (3 - 2 * edge);
+      this.renderedReadingRadius = Math.min(this.readingRadius, limit);
+      this.camera.radius = this.renderedReadingRadius;
+    });
     this.camera.detachControl();
   }
 
@@ -447,6 +465,8 @@ export class AvatarController {
       return;
     }
     if (this.currentRig) {
+      this.restoreRig?.();
+      this.restoreRig = undefined;
       for (const group of this.currentRig.animationGroups) group.stop();
       this.currentRig.root.setEnabled(false);
     }
@@ -460,15 +480,72 @@ export class AvatarController {
       group.stop();
       group.reset();
     }
-    for (const group of [rig.idle, rig.walk, rig.run]) {
-      group.play(true);
-      group.weight = group === rig.idle ? 1 : 0;
-    }
+    if (this.seated) this.poseInChair(rig);
+    else this.startLocomotion(rig);
     this.avatarMeshesEnabled = null;
     this.lastAvatarOpacity = Number.NaN;
     this.occluderSceneMeshCount = -1;
     this.setVisible(this.active && !this.firstPerson);
-    this.blendAnimations(Math.hypot(this.velocity.x, this.velocity.z));
+    if (!this.seated) this.blendAnimations(Math.hypot(this.velocity.x, this.velocity.z));
+  }
+
+  private startLocomotion(rig: LoadedAvatarRig) {
+    for (const group of [rig.idle, rig.walk, rig.run]) {
+      group.play(true);
+      group.weight = group === rig.idle ? 1 : 0;
+    }
+  }
+
+  private poseInChair(rig: LoadedAvatarRig) {
+    for (const group of rig.animationGroups) group.stop();
+    this.restoreRig = poseReadingRig(rig.id, rig.root);
+  }
+
+  get inReadingChair() { return this.seated; }
+
+  sitInReadingChair() {
+    if (this.seated) return;
+    const { x, z, yaw, exit } = READING_CHAIR;
+    // Keep the standing capsule and its recovery anchor outside both guards.
+    // Only the visual rig moves onto the seat, facing along the shared axis.
+    this.place(exit.x, exit.z, yaw);
+    this.seated = true;
+    this.root.position.set(x, this.surfaceY, z);
+    if (this.currentRig) this.poseInChair(this.currentRig);
+    this.adaptiveVisibility = 1;
+    this.setVisible(!this.firstPerson);
+    this.centerReadingView();
+  }
+
+  centerReadingView() {
+    if (!this.seated) return;
+    const camera = this.camera;
+    camera.target.copyFrom(READING_CHAIR.target);
+    const robot = this.selectedAvatarId === "robot";
+    const aspect = this.scene.getEngine().getAspectRatio(camera);
+    camera.target.y += this.surfaceY + (robot ? .04 : -.08);
+    camera.lowerAlphaLimit = 1.77;
+    camera.upperAlphaLimit = 3.40;
+    camera.lowerRadiusLimit = 1.05;
+    camera.upperRadiusLimit = 1.96;
+    camera.alpha = 2.21;
+    camera.beta = 1.27;
+    camera.radius = this.renderedReadingRadius = this.readingRadius = 1.86;
+    camera.fov = Math.max(robot ? 1.22 : 1.13, 2 * Math.atan(.47 / aspect));
+    camera.inertialAlphaOffset = camera.inertialBetaOffset = camera.inertialRadiusOffset = 0;
+    camera.getViewMatrix();
+  }
+
+  private leaveReadingChair() {
+    if (!this.seated) return;
+    this.seated = false;
+    this.restoreRig?.();
+    this.restoreRig = undefined;
+    if (this.currentRig) this.startLocomotion(this.currentRig);
+    this.camera.lowerAlphaLimit = this.camera.upperAlphaLimit = null;
+    this.camera.lowerRadiusLimit = WALK_CAMERA.obstructionMinRadiusM;
+    this.camera.upperRadiusLimit = WALK_CAMERA.maxRadiusM;
+    this.camera.fov = .95;
   }
 
   setFirstPerson(firstPerson: boolean) {
@@ -614,6 +691,7 @@ export class AvatarController {
    * window, such as the controlled pool-shaft ladder transition.
    */
   place(xM: number, zM: number, yawRad: number, surfaceHintM = 0) {
+    this.leaveReadingChair();
     this.active = true;
     this.collider.position.set(xM, surfaceHintM, zM);
     this.surfaceY = surfaceHintM;
@@ -678,6 +756,7 @@ export class AvatarController {
   }
 
   deactivate() {
+    this.leaveReadingChair();
     this.active = false;
     this.setVisible(false);
     this.velocity.setAll(0);
@@ -747,7 +826,7 @@ export class AvatarController {
    * still wins. Returns the share (0–1) of the requested push that was honoured.
    */
   nudge(dxM: number, dzM: number): number {
-    if (!this.active) return 0;
+    if (!this.active || this.seated) return 0;
     const distance = Math.hypot(dxM, dzM);
     if (!Number.isFinite(distance) || distance < 1e-6) return 1;
     this.positionBeforeMove.copyFrom(this.collider.position);
@@ -771,6 +850,7 @@ export class AvatarController {
 
   /** Rewinds only a short distance to the latest unobstructed movement anchor. */
   recover() {
+    if (this.seated) { this.centerReadingView(); return; }
     // Keep the recovery request latched after input is released, giving a
     // novice enough time to reach R/the button without losing the safe rewind.
     if (this.recoveryNeeded) this.collider.position.copyFrom(this.lastSafePosition);
@@ -810,16 +890,18 @@ export class AvatarController {
   }
 
   get pose(): AvatarPose {
+    const position = this.seated ? this.root.position : this.collider.position;
     return {
-      x: this.collider.position.x,
+      x: position.x,
       y: this.surfaceY,
-      z: this.collider.position.z,
+      z: position.z,
       yaw: this.yaw,
     };
   }
 
   /** Eye position for the first-person view. */
   get eyePosition() {
+    if (this.seated) return new Vector3(READING_CHAIR.x, this.surfaceY + READING_CHAIR.eyes, READING_CHAIR.z);
     return new Vector3(
       this.collider.position.x,
       this.cameraSurfaceY + 1.62,
@@ -844,6 +926,7 @@ export class AvatarController {
     modifiers: { boost: boolean; precision: boolean },
     headingOverride?: { x: number; z: number },
   ) {
+    if (this.seated) return 0;
     const rawDirectionalInput =
       commands.has("forward") ||
       commands.has("backward") ||
@@ -1498,6 +1581,11 @@ export class AvatarController {
 
   /** Exponential zoom of the chase camera from a normalised wheel delta. */
   zoom(pixels: number) {
+    if (this.seated) {
+      this.camera.radius = Math.max(this.camera.lowerRadiusLimit!,
+        Math.min(this.camera.upperRadiusLimit!, this.camera.radius * Math.exp(pixels * .0032)));
+      return;
+    }
     const next = this.preferredCameraRadiusM * Math.exp(pixels * 0.0032);
     this.preferredCameraRadiusM = Math.max(
       WALK_CAMERA.minRadiusM,

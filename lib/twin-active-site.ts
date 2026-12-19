@@ -1,4 +1,5 @@
 import * as c3 from './twin-site';
+import access from './side-access.json';
 import { ACTIVE_HOUSE_PLACEMENT, siteToHouseFrameMm } from './twin-house-placement';
 import type { Point2Mm, FenceRunMm, PhysicalFenceRunMm } from './twin-site';
 
@@ -15,7 +16,7 @@ const frontAccessXs = new Set<number>([
   ...c3.SITE_SURFACES.entry.polygonMm.map(p => p.x),
 ]);
 
-export const ROAD_CONTEXT = Object.freeze({
+export const ARCHIVED_ROAD_CONTEXT = Object.freeze({
   ...road,
   frontParcelEdgeMm: ring(road.frontParcelEdgeMm),
   frontOppositeParcelEdgeMm: ring(road.frontOppositeParcelEdgeMm),
@@ -43,6 +44,20 @@ export const ROAD_CONTEXT = Object.freeze({
   },
 });
 
+// Use the very same vertices on the paving, grass and dropped kerb. The
+// cadastral and asphalt lines are slightly oblique in the house frame.
+const { boundaryStartMm, boundaryEndMm, curb, gate }=access;
+export const ROAD_CONTEXT = Object.freeze({
+  ...ARCHIVED_ROAD_CONTEXT,
+  sideCurbAccessMm: curb,
+  cornerReserveSurfacePolygonsMm: ARCHIVED_ROAD_CONTEXT.cornerReserveSurfacePolygonsMm.map(ring=>ring.map(p=>{
+    const old=ARCHIVED_ROAD_CONTEXT.sideCurbAccessMm;
+    if(p.y===old.gateStart.y)return p.x===old.gateStart.x?curb.gateStart:boundaryStartMm;
+    if(p.y===old.gateEnd.y)return p.x===old.gateEnd.x?curb.gateEnd:boundaryEndMm;
+    return p;
+  })),
+});
+
 const fence = c3.SITE_FENCE;
 function rebaseFenceRun<T extends FenceRunMm | PhysicalFenceRunMm>(run: T) {
   return { ...run, pointsMm: run.pointsMm.map((p, i) => {
@@ -53,7 +68,7 @@ function rebaseFenceRun<T extends FenceRunMm | PhysicalFenceRunMm>(run: T) {
   }) };
 }
 const sideGate = fence.sidePedestrianGate;
-export const SITE_FENCE = Object.freeze({
+export const ARCHIVED_SITE_FENCE = Object.freeze({
   ...fence,
   annotatedCenterlineRuns: fence.annotatedCenterlineRuns.map(rebaseFenceRun),
   fixedRuns: fence.fixedRuns.map(rebaseFenceRun),
@@ -70,29 +85,47 @@ export const SITE_FENCE = Object.freeze({
   },
 });
 
-// Follow the physical fence (already inset from the cadastral line) on the
-// frontage side of the wicket, leaving its approach clear for carrying wood.
-const rackFence = SITE_FENCE.physicalFixedRuns.find(run => run.id === 'FENCE-PHYSICAL-EAST-UPPER')!;
-const [fenceStart, wicket] = rackFence.pointsMm;
-const dx = wicket.x - fenceStart.x;
-const dy = wicket.y - fenceStart.y;
-const fenceLength = Math.hypot(dx, dy);
-const along = { x: dx / fenceLength, y: dy / fenceLength };
+const { centerMm:rackCenter, along, ...rackSize } = access.firewoodRack;
 const inward = { x: -along.y, y: along.x };
-const rackSize = { widthMm: 2400, depthMm: 500, heightMm: 1600 };
-const distanceFromWicketMm = 1250 + rackSize.widthMm / 2;
-const distanceFromFenceAxisMm = (SITE_FENCE.visualProposal.curbDepthMm + rackSize.depthMm) / 2;
-const rackCenter = {
-  x: wicket.x - along.x * distanceFromWicketMm + inward.x * distanceFromFenceAxisMm,
-  y: wicket.y - along.y * distanceFromWicketMm + inward.y * distanceFromFenceAxisMm,
+const move = (p:Point2Mm, distance:number, offset=0):Point2Mm=>({
+  x:p.x+along.x*distance+inward.x*offset,
+  y:p.y+along.y*distance+inward.y*offset,
+});
+const gateOnBoundary = (p:Point2Mm) => move(p,0,-fence.visualProposal.physicalBoundaryInsetMm);
+const sidePedestrianGate = {
+  ...sideGate,...gate,
+  startMm:gateOnBoundary(gate.physicalStartMm),endMm:gateOnBoundary(gate.physicalEndMm),
+  terminalFrameCenterMm:gate.physicalEndMm,
 };
+function closeFence<T extends FenceRunMm|PhysicalFenceRunMm>(run:T,start:Point2Mm,end:Point2Mm) {
+  if(run.id.endsWith('EAST-UPPER'))return {...run,pointsMm:[run.pointsMm[0],start]};
+  if(run.id.endsWith('EAST-LOWER'))return {...run,pointsMm:[end,run.pointsMm[1]]};
+  return run;
+}
+export const SITE_FENCE = Object.freeze({
+  ...ARCHIVED_SITE_FENCE,sidePedestrianGate,
+  fixedRuns:ARCHIVED_SITE_FENCE.fixedRuns.map(run=>closeFence(run,sidePedestrianGate.startMm,sidePedestrianGate.endMm)),
+  physicalFixedRuns:ARCHIVED_SITE_FENCE.physicalFixedRuns.map(run=>closeFence(run,gate.physicalStartMm,gate.physicalEndMm)),
+});
+
+// The opening is measured between posts. The moving leaf leaves a reveal at
+// each post and pivots off its house-facing edge rather than the fence axis.
+const reveal=(gate.clearWidthMm-gate.leafWidthMm)/2;
+const startMm=move(gate.physicalStartMm,reveal),endMm=move(gate.physicalEndMm,-reveal);
+const hingeMm=move(startMm,0,gate.hingeInsetMm);
+export function rotateSideGatePoint(p:Point2Mm,angleDeg=gate.openingDeg):Point2Mm {
+  const radians=angleDeg*Math.PI/180,c=Math.cos(radians),s=Math.sin(radians);
+  const x=p.x-hingeMm.x,y=p.y-hingeMm.y;
+  return {x:hingeMm.x+c*x-s*y,y:hingeMm.y+s*x+c*y};
+}
+export const SIDE_GATE_LEAF=Object.freeze({
+  startMm,endMm,hingeMm,widthMm:gate.leafWidthMm,openingDeg:gate.openingDeg,
+  openStartMm:rotateSideGatePoint(startMm),openEndMm:rotateSideGatePoint(endMm),
+});
 
 /** Millimetres from rack center. Positive inward faces the house, positive along faces the wicket. */
 export function firewoodRackPoint(alongMm: number, inwardMm: number): Point2Mm {
-  return {
-    x: rackCenter.x + along.x * alongMm + inward.x * inwardMm,
-    y: rackCenter.y + along.y * alongMm + inward.y * inwardMm,
-  };
+  return move(rackCenter,alongMm,inwardMm);
 }
 
 export const FIREWOOD_RACK = Object.freeze({
@@ -118,7 +151,7 @@ const approachPoint = (p: Point2Mm): Point2Mm => {
   return { x: p.x - ACTIVE_HOUSE_PLACEMENT.translationMm.x * fraction, y: p.y };
 };
 const privateApproach = approach.privatePolygonMm.map(approachPoint);
-export const SITE_SURFACES = Object.freeze({
+export const ARCHIVED_SITE_SURFACES = Object.freeze({
   ...c3.SITE_SURFACES,
   sideEntryApproach: { ...approach,
     polygonMm: approach.polygonMm.map(approachPoint),
@@ -126,6 +159,25 @@ export const SITE_SURFACES = Object.freeze({
     roadReservePolygonMm: ring(approach.roadReservePolygonMm),
     areaM2: c3.polygonAreaM2(approach.polygonMm.map(approachPoint)),
     streetConnection: { ...approach.streetConnection, privateAreaM2: c3.polygonAreaM2(privateApproach) },
+  },
+});
+
+const wallStart={x:access.doorFaceXmm,y:access.axisYmm-access.widthMm/2};
+const wallEnd={x:access.doorFaceXmm,y:access.axisYmm+access.widthMm/2};
+const polygonMm=[curb.gateEnd,curb.gateStart,wallStart,wallEnd,curb.gateEnd];
+const privatePolygonMm=[boundaryEndMm,boundaryStartMm,wallStart,wallEnd,boundaryEndMm];
+const roadReservePolygonMm=[curb.gateEnd,curb.gateStart,boundaryStartMm,boundaryEndMm,curb.gateEnd];
+export const SITE_SURFACES = Object.freeze({
+  ...c3.SITE_SURFACES,
+  sideEntryApproach:{
+    ...approach,polygonMm,privatePolygonMm,roadReservePolygonMm,
+    placementStatus:'ALIGNED_WITH_EAST_03_AND_SIDE_GATE',
+    areaM2:c3.polygonAreaM2(polygonMm),
+    streetConnection:{
+      ...approach.streetConnection,
+      privateAreaM2:c3.polygonAreaM2(privatePolygonMm),
+      roadReserveAreaM2:c3.polygonAreaM2(roadReservePolygonMm),
+    },
   },
 });
 
@@ -141,6 +193,6 @@ export const UTILITY_ROUTES = c3.UTILITY_ROUTES.map(route => ({ ...route,
 }));
 
 export const PARCEL_LAWN_INTERIOR_CUTOUTS_MM = Object.freeze([
-  privateApproach,
+  privatePolygonMm,
   ...c3.PARCEL_LAWN_INTERIOR_CUTOUTS_MM.slice(1),
 ]);

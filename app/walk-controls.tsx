@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, RotateCcw, RotateCw, Square } from "lucide-react";
+import { Armchair, ArrowDown, ArrowUp, Footprints, RotateCcw, RotateCw, Square } from "lucide-react";
 import { useRef, type PointerEvent } from "react";
 import type { WalkTravelStatus, WalkTurn } from "@/lib/twin-walk-navigation";
 
@@ -13,6 +13,8 @@ interface Props {
   readonly onTurn: (direction: WalkTurn, active: boolean) => void;
   readonly onTurnStep: (direction: WalkTurn) => void;
   readonly onStop: () => void;
+  readonly readingAction?: "sit" | "stand" | null;
+  readonly onReadingAction?: () => void;
 }
 
 const directions = [
@@ -22,7 +24,7 @@ const directions = [
   {id:'backward', label:'Kráčať dozadu', short:'Dozadu', icon:ArrowDown, turn:false},
 ] as const;
 
-export function WalkControls({disabled,travel,onMove,onStep,onTurn,onTurnStep,onStop}:Props) {
+export function WalkControls({disabled,travel,onMove,onStep,onTurn,onTurnStep,onStop,readingAction,onReadingAction}:Props) {
   const presses=useRef(new Map<number,number>());
   const hold = (event:PointerEvent<HTMLButtonElement>, active:boolean, index:number) => {
     event.stopPropagation();
@@ -39,8 +41,16 @@ export function WalkControls({disabled,travel,onMove,onStep,onTurn,onTurnStep,on
       }
     }
   };
+  const seated = readingAction === "stand";
+  const ReadingIcon = seated ? Footprints : Armchair;
   return <div className="walk-controls glass" role="group" aria-label="Jednoduché ovládanie prechádzky">
-    <p className="walk-controls-tip">Kliknite na voľnú podlahu<br/><span> alebo podržte šípky.</span></p>
+    {readingAction ? <button className="walk-reading-action" type="button" disabled={disabled}
+      onClick={onReadingAction} aria-keyshortcuts="C"
+      title={seated ? "Vstať pred podnožkou" : "Sadnúť si do kresla a vyložiť nohy na podnožku"}>
+      <ReadingIcon size={18} aria-hidden="true"/>{seated ? "Vstať" : "Sadnúť si"}
+      <kbd className="key" aria-hidden="true">C</kbd>
+    </button> : <p className="walk-controls-tip">Kliknite na voľnú podlahu<br/><span> alebo podržte šípky.</span></p>}
+    {seated ? <p className="walk-controls-status" aria-live="polite">Nohy máte na podnožke.</p> : <>
     <div className="walk-controls-buttons">
       {directions.map((direction,index)=><button key={direction.id} type="button" className={`walk-control-${direction.id}`}
         disabled={disabled} aria-label={direction.label}
@@ -54,5 +64,6 @@ export function WalkControls({disabled,travel,onMove,onStep,onTurn,onTurnStep,on
       </button>
     </div>
     <p className="walk-controls-status" aria-live="polite">{travel==='walking'?'Kráčam na vybrané miesto…':travel==='blocked'?'Prekážka. Vyberte bližšie miesto.':'Pohľad otočíte potiahnutím.'}</p>
+    </>}
   </div>;
 }

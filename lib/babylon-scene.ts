@@ -7,7 +7,7 @@ export interface TwinSceneOptions extends Partial<TwinDesignSelection> {
   readonly archive?: boolean;
   readonly showFirewoodRack?: boolean;
 }
-import { ARCHIVED_EAST_OPENINGS, HOUSE, SIDE_ENTRY_APPROACH, PARCEL_LAWN_INTERIOR_CUTOUTS_MM } from "./twin-active-house";
+import { ARCHIVED_EAST_OPENINGS, HOUSE, SIDE_ENTRY_APPROACH, ARCHIVED_SIDE_ENTRY_APPROACH, PARCEL_LAWN_INTERIOR_CUTOUTS_MM, ARCHIVED_PARCEL_LAWN_INTERIOR_CUTOUTS_MM } from "./twin-active-house";
 import { EXTERIOR_LIGHTING, EXTERIOR_LIGHTING_SOURCE_GEOMETRY } from "./twin-exterior-lighting";
 import { setKitchenTaskLightingNightAlpha } from "./babylon-interior-lighting";
 import { DECK_BOARD_LAYOUT, planDeckBoards } from "./deck-boards";
@@ -77,8 +77,10 @@ import {
   POOL_SURROUND_DECK,
   POOL_TECHNOLOGY_SHAFT,
   RAINWATER_COORDINATION,
-  ROAD_CONTEXT,
-  SITE_FENCE,
+  ROAD_CONTEXT as ACTIVE_ROAD_CONTEXT,
+  ARCHIVED_ROAD_CONTEXT,
+  SITE_FENCE as ACTIVE_SITE_FENCE,
+  ARCHIVED_SITE_FENCE,
   SITE_SURFACES,
   TERRACE_ZONES_D1,
   UTILITY_ROUTES,
@@ -129,6 +131,7 @@ import {
 import { slatCenterDistancesMm } from "./twin-fence";
 import { buildInterior, createUpholsteredBox } from "./babylon-interior";
 import { AvatarController } from "./babylon-avatar";
+import { READING_CHAIR } from "./babylon-reading-pose";
 import { WalkDestination, easeWalkHeading, turnWalkHeading, type WalkTurn } from "./twin-walk-navigation";
 import { ArchvizPresentation } from "./babylon-archviz";
 import type { WalkAvatarId } from "./twin-avatar";
@@ -151,6 +154,7 @@ import { cleanCoplanarSceneSurfaces, retainOriginalSurfaceCollider } from "./bab
 import { buildGarageSuperbVehicle } from "./babylon-garage-vehicle";
 import { carriesKitchenExhaust, exhaustOpening } from "./babylon-kitchen-air";
 import { createFirewoodRack } from "./babylon-firewood-rack";
+import { createSideGate } from "./babylon-side-gate";
 import {
   INTERIOR_ROOMS,
   KITCHEN_ISLAND,
@@ -468,6 +472,7 @@ function createGradedPolygonEdgeSkirt(
     elevationForPoint: (point: Point2Mm) => number;
     transitionCurbs: readonly PlanBoxInstance[];
   },
+  sideShoulder?: { boundary: readonly Point2Mm[]; elevationM: number },
 ) {
   const openRing =
     ring.length > 1 &&
@@ -511,7 +516,22 @@ function createGradedPolygonEdgeSkirt(
       xM(start.x), baseElevationM, zM(start.y),
     ]);
 
-    // Only the two public front accesses have a higher shoulder beside them.
+    // Outside the property the side access slopes down to a dropped kerb.
+    // Close the vertical gap where the unpaved verge is higher than the path.
+    if(sideShoulder&&start.y===end.y){
+      const boundary=sideShoulder.boundary.find(point=>point.y===start.y);
+      if(boundary){
+        const curb=start.x>end.x?start:end;
+        const top=sideShoulder.elevationM;
+        appendFace([
+          xM(boundary.x),top,zM(boundary.y),
+          xM(curb.x),top,zM(curb.y),
+          xM(curb.x),elevationForPoint(curb),zM(curb.y),
+          xM(boundary.x),elevationForPoint(boundary),zM(boundary.y),
+        ]);
+      }
+    }
+
     if (!publicShoulder || start.x !== end.x || start.y === end.y) continue;
     const y0 = Math.max(Math.min(start.y, end.y), publicShoulder.minYmm);
     const y1 = Math.min(Math.max(start.y, end.y), publicShoulder.maxYmm);
@@ -1559,8 +1579,8 @@ export class TwinSceneController {
     const paverLengthPx = 128;
     const paverWidthPx = 64;
     const paverJointPx =
-      (ROAD_CONTEXT.surfaceFinish.visualJointMm /
-        ROAD_CONTEXT.surfaceFinish.visualModuleMm.length) *
+      (ACTIVE_ROAD_CONTEXT.surfaceFinish.visualJointMm /
+        ACTIVE_ROAD_CONTEXT.surfaceFinish.visualModuleMm.length) *
       paverLengthPx;
     const paverJointInsetPx = paverJointPx / 2;
     for (let row = 0; row < 16; row += 1) {
@@ -1752,7 +1772,8 @@ export class TwinSceneController {
     this.buildHouse();
     this.buildFence();
     this.buildLandscape();
-    this.doors.assertInventory(INTERACTIVE_DOOR_INVENTORY);
+    if(this.archiveRoof)this.doors.assertInventory(INTERACTIVE_DOOR_INVENTORY);
+    else this.doors.assertInventory([...INTERACTIVE_DOOR_INVENTORY,{id:ACTIVE_SITE_FENCE.sidePedestrianGate.id,kind:"HINGED"}]);
     this.avatar.setPassages(this.doors.passages());
     this.buildUtilities();
     this.surfaceCleanupReport = cleanCoplanarSceneSurfaces(this.scene.meshes, {
@@ -1982,6 +2003,11 @@ export class TwinSceneController {
     }
     if (this.navigationMode === "walk" && event.code === "KeyE") {
       if (!event.repeat) this.toggleDoorInteraction();
+      event.preventDefault();
+      return;
+    }
+    if (event.code === "KeyC" && this.getReadingChairAction()) {
+      if (!event.repeat) this.toggleReadingChair();
       event.preventDefault();
       return;
     }
@@ -2617,6 +2643,10 @@ export class TwinSceneController {
 
   private updateWalkMotion() {
     const avatar = this.avatar;
+    if (avatar.inReadingChair) {
+      this.canvas.dataset.walkView = this.walkView;
+      return;
+    }
     const deltaMs = this.engine.getDeltaTime();
     const turn = Number(this.manualWalkTurns.has("right") || this.keyboardWalkTurns.has("right"))
       - Number(this.manualWalkTurns.has("left") || this.keyboardWalkTurns.has("left"));
@@ -2688,6 +2718,12 @@ export class TwinSceneController {
       mesh.metadata?.walkCollisionOnly !== true && !mesh.isDescendantOf(this.avatar.root) &&
       (mesh.metadata?.walkSurface === true || mesh.checkCollisions || mesh.metadata?.cameraOccluder === true || (mesh.isVisible && mesh.visibility > 0)),
     );
+    if (this.avatar.inReadingChair) return;
+    const name = hit?.pickedMesh?.name ?? "";
+    if (name.startsWith("OFFICE-CHAIR · ") || name.startsWith("OFFICE-FOOTSTOOL · ")) {
+      this.toggleReadingChair();
+      return;
+    }
     const destination = resolveWalkFloor(this.scene, hit, this.avatar.pose.y);
     if (!destination) return;
     this.walkDestination.start(this.avatar.pose, destination);
@@ -2992,7 +3028,7 @@ export class TwinSceneController {
           this.scene,
           "Parcela 6012/26 · 753 m²",
           localRing,
-          PARCEL_LAWN_INTERIOR_CUTOUTS_MM,
+          this.archiveRoof ? ARCHIVED_PARCEL_LAWN_INTERIOR_CUTOUTS_MM : PARCEL_LAWN_INTERIOR_CUTOUTS_MM,
           EXTERIOR_RENDER_STABILITY.parcelGrassElevationM,
         );
         this.appearance(
@@ -3079,6 +3115,9 @@ export class TwinSceneController {
   }
 
   private buildStreetAndSite() {
+    const ROAD_CONTEXT = this.archiveRoof ? ARCHIVED_ROAD_CONTEXT : ACTIVE_ROAD_CONTEXT;
+    const sideEntry = this.archiveRoof ? ARCHIVED_SIDE_ENTRY_APPROACH : SIDE_ENTRY_APPROACH;
+    const sideVergeElevationM = -0.02;
     const paverRepeatMm =
       ROAD_CONTEXT.surfaceFinish.visualModuleMm.length * 8;
     const frontShoulderElevationForPoint = (point: Point2Mm) =>
@@ -3136,7 +3175,7 @@ export class TwinSceneController {
         this.scene,
         `Bočná cestná rezerva 6012/1 · hlinená krajnica ${index + 1} s otvorom EAST-03`,
         ring,
-        -0.02,
+        sideVergeElevationM,
       );
       this.appearance(
         sideReserve,
@@ -3418,13 +3457,13 @@ export class TwinSceneController {
     for (const surface of [
       SITE_SURFACES.driveway,
       SITE_SURFACES.entry,
-      SIDE_ENTRY_APPROACH,
+      sideEntry,
     ]) {
       const isStreetRamp =
         surface.id === SITE_SURFACES.driveway.id ||
         surface.id === SITE_SURFACES.entry.id;
       const isSideStreetRamp =
-        surface.id === SIDE_ENTRY_APPROACH.id;
+        surface.id === sideEntry.id;
       const yValues = surface.polygonMm.map((point) => point.y);
       const xValues = surface.polygonMm.map((point) => point.x);
       const minY = Math.min(...yValues);
@@ -3476,6 +3515,10 @@ export class TwinSceneController {
             elevationForPoint: frontShoulderElevationForPoint,
             transitionCurbs: frontTransitionCurbs,
           } : undefined,
+          isSideStreetRamp&&!this.archiveRoof ? {
+            boundary:sideEntry.privatePolygonMm.filter(point=>point.x>HOUSE.facades.east.faceXmm),
+            elevationM:sideVergeElevationM,
+          } : undefined,
         );
         this.appearance(
           edgeRestraint,
@@ -3489,6 +3532,7 @@ export class TwinSceneController {
   }
 
   private buildFence() {
+    const SITE_FENCE = this.archiveRoof ? ARCHIVED_SITE_FENCE : ACTIVE_SITE_FENCE;
     const style = SITE_FENCE.visualProposal;
     const fenceGradeMm = GROUND_Y / MM_TO_M;
     const fixedSlatBottomMm = Math.max(
@@ -3927,47 +3971,64 @@ export class TwinSceneController {
       SITE_FENCE.vehicleGate.terminalFrameCenterMm,
       SITE_FENCE.vehicleGate.supportPostCentersMm,
     );
-    buildGate(
-      SITE_FENCE.sidePedestrianGate.id,
-      SITE_FENCE.sidePedestrianGate.label,
-      SITE_FENCE.sidePedestrianGate.physicalStartMm,
-      SITE_FENCE.sidePedestrianGate.physicalEndMm,
-      SITE_FENCE.sidePedestrianGate.panelCount,
-      SITE_FENCE.sidePedestrianGate.infillTreatment,
-      SITE_FENCE.sidePedestrianGate.terminalFrameCenterMm,
-      SITE_FENCE.sidePedestrianGate.supportPostCentersMm,
-    );
+    if (!this.archiveRoof) {
+      const {id,supportPostCentersMm,physicalStartMm,physicalEndMm}=SITE_FENCE.sidePedestrianGate;
+      const postSizeMm=style.gatePostSizeMm;
+      const yawRad=sceneYawForPlanSegment(physicalStartMm,physicalEndMm);
+      this.buildThinBoxes("Bočná bránka · nosné stĺpiky",supportPostCentersMm.map(centerMm=>({
+        centerMm,widthMm:postSizeMm,depthMm:postSizeMm,heightMm:style.proposedHeightMm+50,
+        baseElevationMm:fenceGradeMm-50,yawRad,
+      })),this.materials.fence,this.realisticMaterials.fenceMetal,"building",id);
+      const {body,handles,door}=createSideGate(this.scene);
+      for(const mesh of [...body,...handles]){
+        this.appearance(mesh,this.materials.fence,handles.includes(mesh)?this.realisticMaterials.chimneyMetal:this.realisticMaterials.fenceMetal);
+        this.castShadow(mesh);
+        this.register(mesh,"building",id);
+      }
+      this.doors.register(door);
+    } else {
+      buildGate(
+        SITE_FENCE.sidePedestrianGate.id,
+        SITE_FENCE.sidePedestrianGate.label,
+        SITE_FENCE.sidePedestrianGate.physicalStartMm,
+        SITE_FENCE.sidePedestrianGate.physicalEndMm,
+        SITE_FENCE.sidePedestrianGate.panelCount,
+        SITE_FENCE.sidePedestrianGate.infillTreatment,
+        SITE_FENCE.sidePedestrianGate.terminalFrameCenterMm,
+        SITE_FENCE.sidePedestrianGate.supportPostCentersMm,
+      );
 
-    const wicketLengthMm = Math.hypot(
-      SITE_FENCE.sidePedestrianGate.physicalEndMm.x -
-        SITE_FENCE.sidePedestrianGate.physicalStartMm.x,
-      SITE_FENCE.sidePedestrianGate.physicalEndMm.y -
-        SITE_FENCE.sidePedestrianGate.physicalStartMm.y,
-    );
-    const wicketHandlePoint = pointAlongSegment(
-      SITE_FENCE.sidePedestrianGate.physicalStartMm,
-      SITE_FENCE.sidePedestrianGate.physicalEndMm,
-      Math.max(180, wicketLengthMm - 220),
-    );
-    const wicketHandle = CreateCylinder(
-      "Bočná bránka · nerezové zvislé madlo",
-      { height: 0.3, diameter: 0.026, tessellation: 20 },
-      this.scene,
-    );
-    wicketHandle.position.set(
-      xM(wicketHandlePoint.x - 55),
-      1.02,
-      zM(wicketHandlePoint.y),
-    );
-    wicketHandle.material = this.realisticMaterials.chimneyMetal;
-    wicketHandle.isPickable = false;
-    this.realisticOnly(wicketHandle);
-    this.castShadow(wicketHandle);
-    this.register(
-      wicketHandle,
-      "building",
-      SITE_FENCE.sidePedestrianGate.id,
-    );
+      const wicketLengthMm = Math.hypot(
+        SITE_FENCE.sidePedestrianGate.physicalEndMm.x -
+          SITE_FENCE.sidePedestrianGate.physicalStartMm.x,
+        SITE_FENCE.sidePedestrianGate.physicalEndMm.y -
+          SITE_FENCE.sidePedestrianGate.physicalStartMm.y,
+      );
+      const wicketHandlePoint = pointAlongSegment(
+        SITE_FENCE.sidePedestrianGate.physicalStartMm,
+        SITE_FENCE.sidePedestrianGate.physicalEndMm,
+        Math.max(180, wicketLengthMm - 220),
+      );
+      const wicketHandle = CreateCylinder(
+        "Bočná bránka · nerezové zvislé madlo",
+        { height: 0.3, diameter: 0.026, tessellation: 20 },
+        this.scene,
+      );
+      wicketHandle.position.set(
+        xM(wicketHandlePoint.x - 55),
+        1.02,
+        zM(wicketHandlePoint.y),
+      );
+      wicketHandle.material = this.realisticMaterials.chimneyMetal;
+      wicketHandle.isPickable = false;
+      this.realisticOnly(wicketHandle);
+      this.castShadow(wicketHandle);
+      this.register(
+        wicketHandle,
+        "building",
+        SITE_FENCE.sidePedestrianGate.id,
+      );
+    }
 
     const facadeReceiver = boxAtPlan(
       this.scene,
@@ -7768,7 +7829,7 @@ export class TwinSceneController {
     setKitchenTaskLightingNightAlpha(this.scene, alpha);
   }
 
-  setCameraPreset(preset: CameraPreset) {
+  setCameraPreset(preset: CameraPreset | "side-entry") {
     if (this.garageCinematicActive) return;
     this.setNavigationMode("orbit");
     this.resetOrbitInertia();
@@ -7778,7 +7839,22 @@ export class TwinSceneController {
     this.cancelOrbitZoomGlide();
   }
 
-  private applyCameraPreset(preset: CameraPreset) {
+  private applyCameraPreset(preset: CameraPreset | "side-entry") {
+    if (preset === "side-entry") {
+      // Look down the path from above the lowered kerb. Keep the rack in
+      // frame, including on a phone where the horizontal field is narrower.
+      const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight);
+      const gate = ACTIVE_SITE_FENCE.sidePedestrianGate;
+      const centerY = (gate.physicalStartMm.y + gate.physicalEndMm.y) / 2;
+      const streetEnd = Math.min(...FIREWOOD_RACK.footprintMm.map(p => p.y));
+      const portrait = aspect < 1;
+      this.orbitCamera.alpha = portrait ? -1.36 : -0.87;
+      this.orbitCamera.beta = portrait ? 0.64 : 0.55;
+      this.orbitCamera.radius = Math.max(11.25, (portrait ? 8.65 : 10.5) / Math.max(0.32, aspect));
+      this.orbitCamera.fov = 0.86;
+      this.orbitCamera.target.set(xM(gate.physicalStartMm.x - 330), 0.5, zM((centerY + streetEnd) / 2 + 1390));
+      return;
+    }
     if (preset === "garden") {
       const garden = gardenCameraForWidth(this.canvas.clientWidth);
       this.orbitCamera.alpha = garden.alpha;
@@ -7880,6 +7956,7 @@ export class TwinSceneController {
   setNavigationMode(mode: NavigationMode) {
     if (this.garageCinematicActive) return;
     if (mode === this.navigationMode) return;
+    this.restoreReadingView();
     this.clearFlightInput();
     if (mode === "walk") {
       this.enterWalkthrough();
@@ -7978,6 +8055,7 @@ export class TwinSceneController {
    */
   enterWalkthrough(roomId?: string) {
     if (this.garageCinematicActive) return;
+    this.restoreReadingView();
     const room =
       INTERIOR_ROOMS.find((candidate) => candidate.id === roomId) ??
       INTERIOR_ROOMS.find((candidate) => candidate.id === "ROOM-1-03") ??
@@ -8048,6 +8126,40 @@ export class TwinSceneController {
   private walkRoomId: string | null = null;
   private readonly avatar: AvatarController;
   private walkView: "third" | "first" = "first";
+  private priorReadingView: "third" | "first" | null = null;
+
+  getReadingChairAction() {
+    if (this.navigationMode !== "walk" || this.heatingLayout !== "B-wall" || this.garageCinematicActive) return null;
+    if (this.avatar.inReadingChair) return "stand";
+    return this.getWalkRoom()?.id === "ROOM-1-04" ? "sit" : null;
+  }
+
+  private restoreReadingView() {
+    if (!this.priorReadingView) return;
+    this.walkView = this.priorReadingView;
+    this.priorReadingView = null;
+    delete this.canvas.dataset.readingChair;
+  }
+
+  toggleReadingChair() {
+    const action = this.getReadingChairAction();
+    if (!action) return false;
+    this.clearFlightInput();
+    if (action === "sit") {
+      this.priorReadingView = this.walkView;
+      this.walkView = "third";
+      this.avatar.sitInReadingChair();
+      this.canvas.dataset.readingChair = "seated";
+      this.canvas.dataset.walkTravel = this.walkDestination.status;
+    } else {
+      this.restoreReadingView();
+      const { exit, yaw } = READING_CHAIR;
+      this.avatar.place(exit.x, exit.z, yaw);
+    }
+    this.applyWalkView();
+    this.canvas.focus({ preventScroll: true });
+    return true;
+  }
 
   private leaveWalkCollisions() {
     this.flightCamera.checkCollisions = false;
@@ -8060,6 +8172,7 @@ export class TwinSceneController {
     if (!this.avatar.isLoaded) {
       void this.avatar.load().catch(() => {
         // Without the glTF the walkthrough silently stays first-person.
+        if (this.walkView === "first" || this.navigationMode !== "walk") return;
         this.walkView = "first";
         if (!this.garageCinematicActive) this.applyWalkView();
       });
@@ -8084,6 +8197,10 @@ export class TwinSceneController {
   private applyWalkView(gaze?: Vector3) {
     if (this.garageCinematicActive) return;
     const avatar = this.ensureAvatar();
+    if (avatar.inReadingChair) {
+      gaze = undefined;
+      avatar.centerReadingView();
+    }
     const third = this.walkView === "third" && avatar.isLoaded;
     if (third) {
       if (gaze) {
@@ -8145,7 +8262,7 @@ export class TwinSceneController {
   }
 
   getDoorInteraction(id?: string): DoorInteractionSnapshot | null {
-    if (this.navigationMode !== "walk") return null;
+    if (this.navigationMode !== "walk" || this.avatar.inReadingChair) return null;
     const interaction = this.doors.getInteraction(id);
     if (interaction && !this.doorInteractionHasLineOfSight(interaction)) {
       return null;
@@ -8346,6 +8463,7 @@ export class TwinSceneController {
       roomId: this.getWalkRoom()?.id ?? null,
       avatarId: this.avatar.avatarId,
       activeAvatarId: this.avatar.activeAvatarId,
+      inReadingChair: this.avatar.inReadingChair,
       pose: this.avatar.pose,
       camera: this.avatar.cameraState,
       blocked: this.avatar.isBlocked,
@@ -8407,6 +8525,7 @@ export class TwinSceneController {
         this.interiorPostFxPlanApplied = null;
       }
       if (!scalingChanged) this.engine.resize();
+      if (this.avatar.inReadingChair) this.avatar.centerReadingView();
       if (this.garageCinematicActive && this.garageVehicleLastPose) {
         this.configureGarageCinematicCamera(this.garageVehicleLastPose);
       }

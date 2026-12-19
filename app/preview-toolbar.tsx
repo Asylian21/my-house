@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { BookOpen, ChevronDown, CircleHelp, Fullscreen, MapPin, MoreHorizontal, X } from "lucide-react";
+import { BookOpen, ChevronDown, CircleHelp, DoorOpen, Fullscreen, MapPin, MoreHorizontal, X } from "lucide-react";
 import { INTERIOR_ROOMS } from "@/lib/twin-interior";
 
 interface PreviewToolbarProps {
@@ -11,10 +11,11 @@ interface PreviewToolbarProps {
   readonly busy: boolean;
   readonly onRoomChange: (roomId: string) => void;
   readonly onDocumentation: () => void;
+  readonly onSideEntry?: () => void;
   readonly onHelp: () => void;
 }
 
-export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, onDocumentation, onHelp }: PreviewToolbarProps) {
+export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, onDocumentation, onSideEntry, onHelp }: PreviewToolbarProps) {
   const optionsRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -63,6 +64,7 @@ export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, on
         }}>
           <summary className="preview-more glass" aria-label="Ďalšie možnosti 3D" title="Ďalšie možnosti 3D"><MoreHorizontal size={21} aria-hidden="true" /></summary>
           <div className="preview-options-panel glass">
+            {onSideEntry && <button type="button" disabled={!ready || busy} onClick={() => chooseOption(onSideEntry)}><DoorOpen size={18} aria-hidden="true" />Bočný vstup</button>}
             <button type="button" disabled={!ready || busy} onClick={() => chooseOption(onDocumentation)}><BookOpen size={18} aria-hidden="true" />Dokumentácia</button>
             <button type="button" onClick={() => chooseOption(() => {
               if (document.fullscreenElement) void document.exitFullscreen();

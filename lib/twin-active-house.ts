@@ -1,4 +1,4 @@
-import { GARAGE_DEPTH_REVISION, HOUSE as baseline, SITE_SURFACES, ACTIVE_HOUSE_PLACEMENT, PARCEL_LAWN_INTERIOR_CUTOUTS_MM as siteCutouts, type Point2Mm } from './twin-active-site';
+import { GARAGE_DEPTH_REVISION, HOUSE as baseline, SITE_SURFACES, ARCHIVED_SITE_SURFACES, ACTIVE_HOUSE_PLACEMENT, PARCEL_LAWN_INTERIOR_CUTOUTS_MM as siteCutouts, type Point2Mm } from './twin-active-site';
 import { ACTIVE_CONCEPT, ACTIVE_LAYOUT_ID, OFFICE_FITOUT, totalActiveFloorAreaM2 } from './twin-interior';
 import { withChildrenWindow } from './twin-children-design';
 import { SERVICE_CORE_REVISION } from './technical-design';
@@ -60,8 +60,8 @@ east:{...baseline.facades.east,openings:ARCHIVED_EAST_OPENINGS.filter(o=>o.id!==
 wingWest:{...baseline.facades.wingWest,opening:{...baseline.facades.wingWest.opening,frameWidthMm:35}},
 }};
 
-// Fan the existing approach toward the relocated door. The boundary gate and
-// lowered street kerb stay aligned with each other; only the house end moves.
+// Only archived assemblies retain the old splayed route. Their boundary gate
+// and lowered street kerb are still centred on the original entrance.
 const originalSideDoor=baseline.facades.east.openings.find(o=>o.id==='EAST-03')!;
 const sideDoorShiftMm=SERVICE_CORE_REVISION.exteriorDoor.startYmm+SERVICE_CORE_REVISION.exteriorDoor.widthMm/2
   -originalSideDoor.startYmm-originalSideDoor.widthMm/2;
@@ -69,11 +69,13 @@ const alignHouseEdge=(points:readonly Point2Mm[])=>points.map(p=>Math.abs(p.x-HO
 const polygonAreaM2=(points:readonly Point2Mm[])=>Math.abs(points.reduce((sum,p,i)=>{
   const q=points[(i+1)%points.length];return sum+p.x*q.y-q.x*p.y;
 },0))/2_000_000;
-const sidePolygon=alignHouseEdge(SITE_SURFACES.sideEntryApproach.polygonMm);
-const sidePrivatePolygon=alignHouseEdge(SITE_SURFACES.sideEntryApproach.privatePolygonMm);
-export const SIDE_ENTRY_APPROACH={...SITE_SURFACES.sideEntryApproach,
+const sidePolygon=alignHouseEdge(ARCHIVED_SITE_SURFACES.sideEntryApproach.polygonMm);
+const sidePrivatePolygon=alignHouseEdge(ARCHIVED_SITE_SURFACES.sideEntryApproach.privatePolygonMm);
+export const ARCHIVED_SIDE_ENTRY_APPROACH={...ARCHIVED_SITE_SURFACES.sideEntryApproach,
   sourceId:SERVICE_CORE_REVISION.id,placementStatus:'CURRENT_DOOR_WITH_RETAINED_BOUNDARY_GATE',
   polygonMm:sidePolygon,privatePolygonMm:sidePrivatePolygon,areaM2:polygonAreaM2(sidePolygon),
-  streetConnection:{...SITE_SURFACES.sideEntryApproach.streetConnection,privateAreaM2:polygonAreaM2(sidePrivatePolygon)},
+  streetConnection:{...ARCHIVED_SITE_SURFACES.sideEntryApproach.streetConnection,privateAreaM2:polygonAreaM2(sidePrivatePolygon)},
 };
-export const PARCEL_LAWN_INTERIOR_CUTOUTS_MM = [SIDE_ENTRY_APPROACH.privatePolygonMm, ...siteCutouts.slice(1)];
+export const ARCHIVED_PARCEL_LAWN_INTERIOR_CUTOUTS_MM = [sidePrivatePolygon, ...siteCutouts.slice(1)];
+export const SIDE_ENTRY_APPROACH=SITE_SURFACES.sideEntryApproach;
+export const PARCEL_LAWN_INTERIOR_CUTOUTS_MM=siteCutouts;

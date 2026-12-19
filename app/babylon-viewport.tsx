@@ -81,6 +81,7 @@ interface BabylonViewportProps {
   readonly archive?: boolean;
   readonly exitHref?: string;
   readonly initialRoomId?: string;
+  readonly initialSideEntry?: boolean;
   readonly onReady?: () => void;
   readonly foundations: readonly FoundationStrip[];
   readonly selectionId: string | null;
@@ -116,6 +117,7 @@ export const BabylonViewport = forwardRef<
     archive=false,
     exitHref,
     initialRoomId,
+    initialSideEntry,
     onReady,
     foundations,
     selectionId,
@@ -146,8 +148,9 @@ export const BabylonViewport = forwardRef<
   const navigationModeRef = useRef(navigationMode);
   const onNavigationModeChangeRef = useRef(onNavigationModeChange);
   const onWalkAvatarChangeRef = useRef(onWalkAvatarChange);
+  const onWalkViewChangeRef = useRef(onWalkViewChange);
   const onReadyRef = useRef(onReady);
-  const initialDesignRef = useRef({design, archive, initialRoomId});
+  const initialDesignRef = useRef({design, archive, initialRoomId, initialSideEntry});
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [archvizUnavailable, setArchvizUnavailable] = useState(false);
   const [quality, setQuality] = useState<RenderQualityProfile | null>(null);
@@ -156,6 +159,7 @@ export const BabylonViewport = forwardRef<
   const [garageParkingState, setGarageParkingState] =
     useState<GarageParkingState>("away");
   const [walkView, setWalkView] = useState<"third" | "first">("first");
+  const [readingAction, setReadingAction] = useState<"sit" | "stand" | null>(null);
   const [walkTravel, setWalkTravel] = useState<WalkTravelStatus>("idle");
   const [walkBlocked, setWalkBlocked] = useState(false);
   const [doorInteraction, setDoorInteraction] =
@@ -170,6 +174,7 @@ export const BabylonViewport = forwardRef<
   navigationModeRef.current = navigationMode;
   onNavigationModeChangeRef.current = onNavigationModeChange;
   onWalkAvatarChangeRef.current = onWalkAvatarChange;
+  onWalkViewChangeRef.current = onWalkViewChange;
   onReadyRef.current = onReady;
 
   const enterRoom = (roomId?: string) => {
@@ -179,6 +184,7 @@ export const BabylonViewport = forwardRef<
     const room=controller.getWalkRoom();
     setWalkRoom(room ? `${room.number} · ${room.name}` : 'Exteriér · terasa a záhrada');
     setWalkRoomId(room?.id ?? null);
+    setReadingAction(controller.getReadingChairAction());
     setDoorInteraction(null);
     setWalkTravel('idle');
   };
@@ -303,7 +309,9 @@ export const BabylonViewport = forwardRef<
         if (!active) return;
         createdController.update(snapshotRef.current);
         setArchvizUnavailable(createdController.getArchvizStatus().status === "fallback");
-        if (initialDesignRef.current.initialRoomId) {
+        if (initialDesignRef.current.initialSideEntry) {
+          createdController.setCameraPreset("side-entry");
+        } else if (initialDesignRef.current.initialRoomId) {
           createdController.enterWalkthrough(initialDesignRef.current.initialRoomId);
         }
         setStatus("ready");
@@ -345,6 +353,7 @@ export const BabylonViewport = forwardRef<
       setWalkRoom("");
       setWalkRoomId(null);
       setWalkBlocked(false);
+      setReadingAction(null);
       setDoorInteraction(null);
       return;
     }
@@ -356,7 +365,12 @@ export const BabylonViewport = forwardRef<
       setWalkRoomId(room?.id ?? null);
       setWalkBlocked(controllerRef.current?.isWalkBlocked() ?? false);
       setWalkTravel(controllerRef.current?.getWalkTravelStatus() ?? "idle");
-      setWalkView(controllerRef.current?.getWalkView() ?? "first");
+      const currentView = controllerRef.current?.getWalkView() ?? "first";
+      if (currentView !== walkView) {
+        setWalkView(currentView);
+        onWalkViewChangeRef.current(currentView);
+      }
+      setReadingAction(controllerRef.current?.getReadingChairAction() ?? null);
       const nextInteraction = controllerRef.current?.getDoorInteraction() ?? null;
       // A fresh distance/point snapshot does not change the prompt. Retain the
       // state object so an unchanged poll cannot redraw the entire viewport.
@@ -368,7 +382,7 @@ export const BabylonViewport = forwardRef<
     read();
     const timer = window.setInterval(read, 200);
     return () => window.clearInterval(timer);
-  }, [status, navigationMode]);
+  }, [status, navigationMode, walkView]);
 
   const setMode = (mode: NavigationMode) => {
     const controller = controllerRef.current;
@@ -378,7 +392,7 @@ export const BabylonViewport = forwardRef<
     return true;
   };
 
-  const applyPreset = (preset: CameraPreset) => {
+  const applyPreset = (preset: CameraPreset | "side-entry") => {
     if (controllerRef.current?.isGarageCinematicActive()) return;
     if (preset === "parcels") onParcelOverviewRequest();
     if (!setMode("orbit")) return;
@@ -440,7 +454,7 @@ export const BabylonViewport = forwardRef<
         : "Dom 6012/26 · C";
   const contextMeta =
     navigationMode === "walk"
-      ? "Klik na podlahu · potiahnutím rozhľad"
+      ? readingAction === "stand" ? "Nohy na podnožke · potiahnutím rozhľad" : "Klik na podlahu · potiahnutím rozhľad"
       : navigationMode === "flight"
         ? "WASD pohyb · Q/E výška · Shift turbo"
         : "Březí u Mikulova · 753 m²";
@@ -519,6 +533,7 @@ export const BabylonViewport = forwardRef<
         ready={status === "ready"}
         busy={sceneBusy}
         onRoomChange={enterRoom}
+        onSideEntry={design && !archive ? () => applyPreset("side-entry") : undefined}
         onDocumentation={() => onWorkspaceChange("documentation")}
         onHelp={onToggleHelp}
       />}
@@ -692,6 +707,8 @@ export const BabylonViewport = forwardRef<
           <div className="hud-row hud-row-bottom">
             <div className="hud-slot hud-start">
               {navigationMode === "walk" && <WalkControls disabled={sceneBusy} travel={walkTravel}
+                readingAction={readingAction}
+                onReadingAction={()=>controllerRef.current?.toggleReadingChair()}
                 onMove={(direction,active)=>controllerRef.current?.setFlightCommand(direction,active)}
                 onStep={direction=>controllerRef.current?.nudgeFlight(direction)}
                 onTurn={(direction,active)=>controllerRef.current?.setWalkTurn(direction,active)}

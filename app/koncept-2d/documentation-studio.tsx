@@ -9,7 +9,7 @@ import { EXPORT_LEVELS, type ExportLevel } from '@/lib/plan-export';
 import { rasterizePlanView } from '@/lib/plan-png';
 import { DEFAULT_LIVING_LAYOUT_ID, normalizeLivingLayout, LIVING_LAYOUTS, LIVING_LAYOUT_IDS, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import type { RectMm } from '@/lib/twin-interior';
-import { HEATING_SOURCES, normalizeHeatingLayout, HEATING_LAYOUTS, HEATING_LAYOUT_IDS, HEATING_MODELS, heatingModelFor, type HeatingModelId, type HeatingLayoutId } from '@/lib/technical-design';
+import { HEATING_SOURCES, normalizeHeatingLayout, HEATING_LAYOUTS, HEATING_LAYOUT_IDS, HEATING_MODELS, SERVICE_CORE_REVISION, heatingModelFor, type HeatingModelId, type HeatingLayoutId } from '@/lib/technical-design';
 import { Box } from './plan-svg';
 import { HeaterGaps } from './heater-gaps';
 import { ItemMiniature, PlanDimensions, PlanGeometry, ROOM_COLORS, StaticPlan, TechnicalClearances, TechnicalLegend } from './documentation-plan';
@@ -20,7 +20,10 @@ import './documentation.css';
 import { ACTIVE_DESIGN, designHref } from '@/lib/twin-design-selection';
 import { useSearchParams } from 'next/navigation';
 import { ProjectNav } from '../project-nav';
-import { ParcelGeometry } from '../site-drawing';
+import { ACTIVE_PARCEL_BOUNDS, ParcelGeometry } from '../site-drawing';
+import { FIREWOOD_RACK, SITE_FENCE } from '@/lib/twin-active-site';
+import { SIDE_ENTRY_APPROACH } from '@/lib/twin-active-house';
+import sideAccess from '@/lib/side-access.json';
 import { HOUSE_SETBACKS, PARCEL_BOUNDS } from '@/lib/plan-site';
 import { ACOUSTIC_ASSEMBLY, OFFICE_ACOUSTIC_ASSEMBLY, ACOUSTIC_WALL_SPECS } from '@/lib/acoustic-walls';
 import { AcousticWallDetail } from './acoustic-wall-detail';
@@ -32,6 +35,14 @@ type Units='mm'|'cm'|'m';
 const INSPECTOR_TABS=[['selection','Výber',MousePointer2],['design','O návrhu',Layers3]] as const;
 const INITIAL_LAYERS={furniture:true,equipment:true,lighting:false,walls:true,openings:true,finishes:true};
 const defaultView=fitPlanRect(PLAN_FULL_BOUNDS,1.25,0);
+const sideEntryBounds={
+  x0:SERVICE_CORE_REVISION.technicalWestMm,
+  x1:Math.max(...SIDE_ENTRY_APPROACH.polygonMm.map(p=>p.x)),
+  y0:Math.min(...FIREWOOD_RACK.footprintMm.map(p=>p.y)),
+  y1:sideAccess.curb.transitionEnd.y,
+};
+const sideEntryPlan=`${designHref('/podorys')}&site=1&view=side-entry`;
+const sideEntryScene=`${designHref('/3d')}&view=side-entry`;
 const partsCount=(items:readonly PlanItem[])=>items.reduce((sum,item)=>sum+item.meshes.length,0);
 /** File-name suffix so exports of the alternative living-room layout do not overwrite the default ones. */
 const layoutFileSuffix=(layout:LivingLayoutId)=>layout===DEFAULT_LIVING_LAYOUT_ID?'':`-obyvacka-${layout.toLowerCase()}`;
@@ -65,9 +76,11 @@ function Dimensions({rect,height,unit}:{rect:RectMm;height:number;unit:Units}) {
 export function DocumentationStudio({archive=false,initialManual=false,initialLivingLayout=ACTIVE_DESIGN.livingLayout,initialHeatingLayout=ACTIVE_DESIGN.heatingLayout}:{archive?:boolean;initialManual?:boolean;initialLivingLayout?:LivingLayoutId;initialHeatingLayout?:HeatingLayoutId}) {
   const searchParams=useSearchParams();
   const siteVisible=searchParams.get('site')==='1';
+  const sideEntry=!archive&&siteVisible&&searchParams.get('view')==='side-entry';
   const [viewScope,setViewScope]=useState(siteVisible);
   const siteVisibleRef=useRef(siteVisible);
-  const planBounds=siteVisible?PARCEL_BOUNDS:PLAN_FULL_BOUNDS;
+  const parcelBounds=archive?PARCEL_BOUNDS:ACTIVE_PARCEL_BOUNDS;
+  const planBounds=siteVisible?parcelBounds:PLAN_FULL_BOUNDS;
   const svg=useRef<SVGSVGElement>(null),canvas=useRef<HTMLDivElement>(null),help=useRef<HTMLDialogElement>(null),inspectorTitle=useRef<HTMLHeadingElement>(null);
   const [view,setView]=useState(defaultView),[selectedId,setSelectedId]=useState<string|null>(null),[componentId,setComponentId]=useState<string|null>(null);
   const livingLayout=archive?normalizeLivingLayout(searchParams.get('living')??initialLivingLayout):ACTIVE_DESIGN.livingLayout;
@@ -102,7 +115,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
   const aspectRef=useRef(1.25);
   const viewRef=useRef(view);const pointers=useRef(new Map<number,Point>());const moved=useRef(false);const suppressClick=useRef(false);
   const lastGesture=useRef<{point:Point;distance:number}|null>(null);const pointerOrigin=useRef<Point|null>(null);
-  if(viewScope!==siteVisible){setViewScope(siteVisible);setView(fitPlanRect(siteVisible?PARCEL_BOUNDS:PLAN_FULL_BOUNDS,view.width/view.height,0));setRoomId('');setSelectedId(null);}
+  if(viewScope!==siteVisible){setViewScope(siteVisible);setView(fitPlanRect(planBounds,view.width/view.height,0));setRoomId('');setSelectedId(null);}
   useEffect(()=>{siteVisibleRef.current=siteVisible;},[siteVisible]);
   useEffect(()=>{viewRef.current=view;},[view]);
   useEffect(()=>{
@@ -121,13 +134,14 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
       const fitInitial=first;first=false;
       setView(current=>{
         if(fitInitial&&initialRoom&&!siteVisibleRef.current)return fitPlanRect(initialRoom.bounds,width/height,1100);
-        const bounds=siteVisibleRef.current?PARCEL_BOUNDS:PLAN_FULL_BOUNDS;
+        if(fitInitial&&sideEntry)return fitPlanRect(sideEntryBounds,width/height,550);
+        const bounds=siteVisibleRef.current?parcelBounds:PLAN_FULL_BOUNDS;
         const previousFit=fitPlanRect(bounds,previousAspect,0);
         const wasFitted=Math.abs(current.width-previousFit.width)<1&&Math.abs(current.x-previousFit.x)<1&&Math.abs(current.y-previousFit.y)<1;
         return fitInitial||wasFitted?fitPlanRect(bounds,width/height,0):{...current,y:current.y+current.height/2-current.width/(width/height)/2,height:current.width/(width/height)};
       });
     });observer.observe(el);return()=>observer.disconnect();
-  },[initialRoom]);
+  },[initialRoom,parcelBounds,sideEntry]);
   useEffect(()=>{
     const el=svg.current;if(!el)return;
     const wheel=(event:WheelEvent)=>{event.preventDefault();const r=el.getBoundingClientRect();const v=viewRef.current;
@@ -219,7 +233,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
   const exportSvg=()=>{
     const source=siteVisible?svg.current:document.getElementById('pd-export-source')?.querySelector('svg');if(!source)return;
     const copy=source.cloneNode(true) as SVGSVGElement;copy.setAttribute('xmlns','http://www.w3.org/2000/svg');copy.setAttribute('width','1600');copy.setAttribute('height','1500');
-    if(siteVisible){const b=PARCEL_BOUNDS;copy.setAttribute('viewBox',`${b.x0} ${-b.y1} ${b.x1-b.x0} ${b.y1-b.y0}`);copy.setAttribute('height',String(Math.round(1600*(b.y1-b.y0)/(b.x1-b.x0))));}
+    if(siteVisible){const b=parcelBounds;copy.setAttribute('viewBox',`${b.x0} ${-b.y1} ${b.x1-b.x0} ${b.y1-b.y0}`);copy.setAttribute('height',String(Math.round(1600*(b.y1-b.y0)/(b.x1-b.x0))));}
     const style=document.createElementNS('http://www.w3.org/2000/svg','style');style.textContent='text{font-family:Arial,sans-serif}.pd-doors path{fill:none;stroke:#536478;stroke-width:12}.fp-door-gap{fill:#fff}.pd-room-labels text{paint-order:stroke}';copy.prepend(style);
     download(`dom-variant-c${layoutFileSuffix(livingLayout)}-technicka-${heatingLayout.toLowerCase()}-${siteVisible?'dom-na-parcele':'podorys'}.svg`,new XMLSerializer().serializeToString(copy),'image/svg+xml');setAnnouncement('Vektorový pôdorys bol stiahnutý.');
   };
@@ -254,7 +268,13 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
   },[exportJob]);
   const startExport=(level:ExportLevel)=>{setExportJob({level,color:exportColor,livingLayout,heatingLayout});setAnnouncement(`Pripravujem PNG pôdorysu úrovne ${level}.`);};
   const measureEnd=measurement[1]??hoverPoint,measureDistance=measurement[0]&&measureEnd?Math.hypot(measureEnd.x-measurement[0].x,measureEnd.y-measurement[0].y):null;
-  const toggleSite=(show:boolean)=>{setRoomId('');setSelectedId(null);const url=new URL(window.location.href);if(show)url.searchParams.set('site','1');else url.searchParams.delete('site');window.history.replaceState(null,'',url);};
+  const toggleSite=(show:boolean)=>{
+    setRoomId('');setSelectedId(null);
+    const url=new URL(window.location.href);
+    if(sideEntry)url.searchParams.delete('view');
+    if(show)url.searchParams.set('site','1');else url.searchParams.delete('site');
+    window.history.replaceState(null,'',url);
+  };
   const scaleMm=view.width>50000?5000:view.width>7000?1000:100;
   return <main className="pd-root" data-library-open={libraryOpen} data-mobile-panel={mobilePanel} data-manual={manualOpen}>
     <h1 className="pd-visually-hidden">{manualOpen?'Manuál domu':'Pôdorys domu'}</h1>
@@ -341,6 +361,9 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
           {selected.id===ACTIVE_SHOWER_ID&&!archive&&<Link className="pd-focus-item" href={`${designHref('/3d')}&room=1.05`}>
             Sprcha v 3D<ArrowUpRight size={15} aria-hidden="true"/>
           </Link>}
+          {!archive&&selected.id.includes(SIDE_ENTRY_APPROACH.accessOpeningId)&&<Link className="pd-focus-item" href={sideEntry?sideEntryScene:sideEntryPlan}>
+            {sideEntry?'Bočný vstup v 3D':'Bránka a chodník na parcele'}<ArrowUpRight size={15} aria-hidden="true"/>
+          </Link>}
           {component?<div className="pd-selected-component"><button onClick={()=>setComponentId(null)}><ArrowLeft size={14}/>Celý prvok</button><strong>{component.name.split(' · ').slice(-1)[0]}</strong><span>Rozmery konkrétnej súčasti modelu</span></div>:null}
           <h3>{component?'Rozmery súčasti':selected.opening?'Stavebný otvor':selected.nominal?'Rozmery podľa zadania modelu':'Celkový rozmer modelu'}</h3>
           {selected.opening&&!component?<dl className="pd-dimension-grid"><div><dt>Šírka otvoru</dt><dd>{formatMm(selected.opening.width,unit)}</dd></div><div><dt>Výška otvoru</dt><dd>{formatMm(selected.opening.height,unit)}</dd></div><div><dt>Parapet od podlahy</dt><dd>{formatMm(selected.opening.sill,unit)}</dd></div></dl>:<Dimensions rect={component?.rect??selected.nominal??selected.rect} height={component?component.z1-component.z0:selected.z1-selected.z0} unit={unit}/>}
@@ -355,10 +378,25 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
           <h2 ref={inspectorTitle} tabIndex={-1}>{room.name}</h2>
           <div className="pd-summary-metric"><span>Čistá plocha miestnosti</span><strong>{numberSk(room.area,2)}<small>m²</small></strong><span>{`Výška ${formatMm(room.clearHeightMm,'m')}${room.ceiling==='VAULTED_TO_RIDGE'?' · šikmý strop':''}`}</span></div>
           <button className="pd-focus-item" onClick={()=>openLibrary('objects')}>Prvky v tejto miestnosti<ChevronRight size={16}/></button>
+          {!archive&&room.id==='ROOM-1-07'&&<Link className="pd-focus-item" href={sideEntryPlan}>Bránka a chodník na parcele<ArrowUpRight size={15} aria-hidden="true"/></Link>}
           <h3>Rozsah miestnosti</h3><Dimensions rect={room.bounds} height={room.clearHeightMm} unit={unit}/><p className="pd-dimension-note">Pri členitej miestnosti ide o celkový obal. Jednotlivé obdĺžnikové časti sú rozpísané v manuáli.</p>
           <RoomGuidance roomId={room.id} livingLayout={livingLayout} heatingLayout={heatingModel}/>
           {room.id==='ROOM-1-07'&&clearances&&<TechnicalLegend heatingLayout={heatingModel}/>}
           {ACOUSTIC_WALL_SPECS.some(w=>w.rooms.some(id=>id===room.id))&&<section className="pd-acoustic-index"><h3>Akustické steny v miestnosti</h3>{ACOUSTIC_WALL_SPECS.filter(w=>w.rooms.some(id=>id===room.id)).map(w=><button key={w.mark} onClick={()=>{const item=PLAN_ITEM_BY_ID.get(w.mark);if(item)choose(item,null,true);}}><strong>{w.mark}</strong><span>{w.location}</span><ChevronRight size={14}/></button>)}</section>}
+        </>:sideEntry?<>
+          <div className="pd-inspector-heading"><span className="pd-overline">TECHNICKÁ MIESTNOSŤ · 1.07</span></div>
+          <h2 ref={inspectorTitle} tabIndex={-1}>Bočný vstup</h2>
+          <p className="pd-object-note">Dvere, bránka a znížený obrubník sú na jednej osi. Chodník vedie rovno až k ulici.</p>
+          <Link className="pd-focus-item" href={sideEntryScene}>Bočný vstup v 3D<ArrowUpRight size={15} aria-hidden="true"/></Link>
+          <h3>Šírky</h3>
+          <dl className="pd-dimension-grid">
+            <div><dt>Otvor dverí</dt><dd>{formatMm(SERVICE_CORE_REVISION.exteriorDoor.widthMm,unit)}</dd></div>
+            <div><dt>Bránka</dt><dd>{formatMm(SITE_FENCE.sidePedestrianGate.clearWidthMm,unit)}</dd></div>
+            <div><dt>Chodník</dt><dd>{formatMm(sideAccess.widthMm,unit)}</dd></div>
+          </dl>
+          <h3>Drevník</h3>
+          <p className="pd-object-note">Dĺžka pozdĺž plota je {formatMm(Math.round(FIREWOOD_RACK.widthMm),unit)}. Koniec pri bránke je {formatMm(sideAccess.firewoodRack.chimneyGapMm,unit)} pred úrovňou konzoly komína.</p>
+          <Link className="pd-focus-item" href={`${designHref('/podorys')}&site=1`}>Celá parcela<ChevronRight size={16} aria-hidden="true"/></Link>
         </>:<div className="pd-selection-empty">
           <div className="pd-selection-icon"><MousePointer2 size={25} strokeWidth={1.5} aria-hidden="true"/></div>
           <span className="pd-overline">DETAIL VÝBERU</span>

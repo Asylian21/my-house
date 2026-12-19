@@ -224,9 +224,10 @@ function getEntityDetail(
         { label: "Dĺžka pozdĺž plota", value: fmt(FIREWOOD_RACK.widthMm), unit: "mm" },
         { label: "Hĺbka", value: fmt(FIREWOOD_RACK.depthMm), unit: "mm" },
         { label: "Výška", value: fmt(FIREWOOD_RACK.heightMm), unit: "mm" },
+        { label: "Medzera po úroveň konzoly komína", value: fmt(FIREWOOD_RACK.chimneyGapMm), unit: "mm" },
       ],
       sourceIds: [SOURCES.clientFirewoodRack.id],
-      note: "Polená sa vyberajú zo strany domu. Dve kryté polia stoja vedľa chodníka k bočnej bránke.",
+      note: "Štyri kryté polia majú po dva rady polien. Drevo sa vyberá zo strany domu. Strieška aj rám sa končia 10 cm pred úrovňou konzoly komína.",
     };
   }
 
@@ -522,11 +523,12 @@ function SourceBadge({ kind }: { kind: SourceRecord["kind"] }) {
   return <span className={`source-badge ${kind.toLowerCase()}`}>{map[kind]}</span>;
 }
 
-export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSPACE_MODE,initialRoomId}: {
+export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSPACE_MODE,initialRoomId,initialSideEntry=false}: {
   readonly design?: TwinDesignSelection;
   readonly archive?: boolean;
   readonly initialWorkspace?: WorkspaceMode;
   readonly initialRoomId?: string;
+  readonly initialSideEntry?: boolean;
 } = {}) {
   const viewportRef = useRef<BabylonViewportHandle>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -1118,8 +1120,9 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
           ref={viewportRef}
           design={design}
           archive={archive}
-          exitHref={immersivePreview && design ? designHref('/podorys', design, archive) : undefined}
-          initialRoomId={design&&initialWorkspace==='experience' ? initialRoomId ?? 'ROOM-1-03' : undefined}
+          exitHref={immersivePreview && design ? designHref('/podorys', design, archive)+(initialSideEntry?'&site=1&view=side-entry':'') : undefined}
+          initialRoomId={design&&initialWorkspace==='experience'&&!initialSideEntry ? initialRoomId ?? 'ROOM-1-03' : undefined}
+          initialSideEntry={initialSideEntry}
           onReady={()=>setPreviewReady(true)}
           foundations={foundations}
           selectionId={selectionId}

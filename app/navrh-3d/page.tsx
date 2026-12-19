@@ -14,7 +14,9 @@ export function generateMetadata() {
 
 export default async function DesignPreview({searchParams}: DesignPageProps) {
   await requireActiveDesign('/3d', searchParams);
-  const {room} = await searchParams;
+  const {room,view} = await searchParams;
   const initialRoomId = INTERIOR_ROOMS.find(item => item.number === room)?.id;
-  return <TwinStudio key={initialRoomId ?? 'main-design'} design={ACTIVE_DESIGN} initialRoomId={initialRoomId}/>;
+  const sideEntry = !initialRoomId && view === 'side-entry';
+  return <TwinStudio key={initialRoomId ?? (sideEntry ? 'side-entry' : 'main-design')} design={ACTIVE_DESIGN}
+    initialRoomId={initialRoomId} initialSideEntry={sideEntry}/>;
 }

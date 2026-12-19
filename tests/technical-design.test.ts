@@ -417,11 +417,12 @@ describe('Service core dimensional and access contracts',()=>{
     expect(h.shelving.footprintMm.y0-(SERVICE_CORE_REVISION.exteriorDoor.startYmm+SERVICE_CORE_REVISION.exteriorDoor.widthMm)).toBe(42);
     expect(h.shelving.footprintMm.x0-h.shelving.frontClearanceRectMm.x0).toBe(600);
   });
-  it('connects the relocated door to the existing boundary gate through a splayed approach',()=>{
+  it('connects the relocated door to the aligned boundary gate through a straight approach',()=>{
     const face=HOUSE.facades.east.faceXmm;
     const door=SERVICE_CORE_REVISION.exteriorDoor;
     const houseEdge=SIDE_ENTRY_APPROACH.polygonMm.filter(p=>Math.abs(p.x-face)<=2);
     expect(houseEdge).toHaveLength(2);
+    expect(new Set(SIDE_ENTRY_APPROACH.polygonMm.map(p=>p.y))).toEqual(new Set(houseEdge.map(p=>p.y)));
     expect(Math.min(...houseEdge.map(p=>p.y))).toBeLessThan(door.startYmm-400);
     expect(Math.max(...houseEdge.map(p=>p.y))).toBeGreaterThan(door.startYmm+door.widthMm+400);
     const gateEnd=(points:readonly {x:number;y:number}[])=>points.filter(p=>p.x>30000);

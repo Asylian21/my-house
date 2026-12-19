@@ -1,0 +1,40 @@
+{
+  "axisYmm": 9750,
+  "widthMm": 1800,
+  "doorFaceXmm": 28038,
+  "boundaryStartMm": { "x": 31087.860376934223, "y": 8850 },
+  "boundaryEndMm": { "x": 31081.32923305368, "y": 10650 },
+  "curb": {
+    "transitionStart": { "x": 34193.67458356771, "y": 8350 },
+    "gateStart": { "x": 34191.86037693422, "y": 8850 },
+    "gateEnd": { "x": 34185.32923305368, "y": 10650 },
+    "transitionEnd": { "x": 34183.515026420195, "y": 11150 }
+  },
+  "gate": {
+    "physicalStartMm": { "x": 30986.771180356463, "y": 9150.003949575852 },
+    "physicalEndMm": { "x": 30982.41711309749, "y": 10349.996050424148 },
+    "supportPostCentersMm": [
+      { "x": 30986.988883719412, "y": 9090.004344533438 },
+      { "x": 30982.19940973454, "y": 10409.995655466562 }
+    ],
+    "clearWidthMm": 1200,
+    "leafWidthMm": 1187,
+    "leafHeightMm": 1530,
+    "leafDepthMm": 52,
+    "leafBottomMm": 35,
+    "hingeInsetMm": 30,
+    "openingDeg": 96,
+    "postSizeMm": 120,
+    "heightMm": 1600
+  },
+  "firewoodRack": {
+    "centerMm": { "x": 30434.797415155444, "y": 5558.915215 },
+    "along": { "x": -0.0036283893824784466, "y": 0.999993417373579 },
+    "widthMm": 4122.677170342662,
+    "depthMm": 970,
+    "heightMm": 1600,
+    "baseMm": -65,
+    "bays": 4,
+    "chimneyGapMm": 100
+  }
+}

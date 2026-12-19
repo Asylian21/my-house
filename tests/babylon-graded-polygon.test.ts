@@ -26,7 +26,7 @@ const ramps = [SITE_SURFACES.driveway, SITE_SURFACES.entry, SIDE_ENTRY_APPROACH]
     return {
       name: surface.accessOpeningId,
       ring: surface.polygonMm,
-      triangles: side ? 4 : 2,
+      triangles: 2,
       height: (point: Point2Mm) => side
         ? -0.11 + ((maxX - point.x) / Math.max(1, maxX - minX)) * 0.095
         : point.y <= 0

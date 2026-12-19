@@ -1,37 +1,86 @@
-import { SITE_BOUNDARY } from '@/lib/plan-export';
+import { CODED_OPENINGS, SITE_BOUNDARY } from '@/lib/plan-export';
 import { HOUSE_SETBACKS, PARCEL_PATH, PARCEL_BOUNDS } from '@/lib/plan-site';
 import { HOUSE, SIDE_ENTRY_APPROACH } from '@/lib/twin-active-house';
-import { PLAN_ROOMS } from '@/lib/plan-documentation';
-import { FIREWOOD_RACK, SITE_FENCE, type Point2Mm } from '@/lib/twin-active-site';
+import { PLAN_ITEMS_ALL, PLAN_ROOMS } from '@/lib/plan-documentation';
+import { FIREWOOD_RACK, ROAD_CONTEXT, SIDE_GATE_LEAF, SITE_FENCE, type Point2Mm } from '@/lib/twin-active-site';
 
-const svgPoints = (points: readonly Point2Mm[]) => points.map(p => `${p.x},${-p.y}`).join(' ');
+// Avoid engine-dependent last digits in SVG attributes during hydration.
+const svgNumber = (n: number) => Number(n.toFixed(8));
+const svgPoints = (points: readonly Point2Mm[]) => points.map(p => `${svgNumber(p.x)},${svgNumber(-p.y)}`).join(' ');
+
+// Include the verge and dropped kerb in the live plan and its SVG export.
+const curb = ROAD_CONTEXT.sideCurbAccessMm;
+const door = CODED_OPENINGS.find(o => o.item.id.endsWith(SIDE_ENTRY_APPROACH.accessOpeningId))!.item;
+const doorLeaf = door.meshes.find(m => m.name.includes('krídlo otvárané von'))!.rect;
+const doorRadius = doorLeaf.y1 - doorLeaf.y0;
+const houseX = HOUSE.facades.east.faceXmm;
+export const ACTIVE_PARCEL_BOUNDS = {
+  ...PARCEL_BOUNDS,
+  x1: Math.max(PARCEL_BOUNDS.x1, curb.transitionStart.x + 550, curb.transitionEnd.x + 550),
+};
+
+function SideAccess() {
+  const approach = SIDE_ENTRY_APPROACH;
+  const gate = SITE_FENCE.sidePedestrianGate;
+  const { curbDepthMm, solidPanelDepthMm } = SITE_FENCE.visualProposal;
+  const post = gate.postSizeMm;
+  const { hingeMm, startMm, endMm, openStartMm, openEndMm } = SIDE_GATE_LEAF;
+  const radius = svgNumber(Math.hypot(endMm.x - hingeMm.x, endMm.y - hingeMm.y));
+  const angle = (Math.atan2(endMm.x - startMm.x, endMm.y - startMm.y) * 180 / Math.PI).toFixed(8);
+  const axisY = (gate.physicalStartMm.y + gate.physicalEndMm.y) / 2;
+  return <g>
+    <polygon data-road-approach={approach.accessOpeningId} points={svgPoints(approach.roadReservePolygonMm)} fill="#e1dfd5" stroke="#aaa99d" strokeWidth="14"/>
+    <polygon data-approach={approach.accessOpeningId} points={svgPoints(approach.privatePolygonMm)} fill="#d8d7cd" stroke="#aaa99d" strokeWidth="14"/>
+    <path d={`M${HOUSE.facades.east.faceXmm} ${-axisY} H${(curb.gateStart.x + curb.gateEnd.x) / 2}`}
+      fill="none" stroke="#868c83" strokeWidth="12" strokeDasharray="160 50 30 50"/>
+    <polyline points={svgPoints([curb.transitionStart, curb.gateStart, curb.gateEnd, curb.transitionEnd])}
+      fill="none" stroke="#808680" strokeWidth="48"/>
+    <polyline points={svgPoints([curb.gateStart, curb.gateEnd])} fill="none" stroke="#faf9f2" strokeWidth="24"/>
+    <g transform={`translate(${houseX} ${-doorLeaf.y0})`} fill="none">
+      <path d={`M0 ${-doorRadius} A${doorRadius} ${doorRadius} 0 0 1 ${doorRadius} 0`} stroke="#697772" strokeWidth="18"/>
+      <path d={`M0 0 H${doorRadius}`} stroke="#363f40" strokeWidth={doorLeaf.x1-doorLeaf.x0}/>
+    </g>
+    {SITE_FENCE.physicalFixedRuns.filter(run => run.id.startsWith('FENCE-PHYSICAL-EAST-')).map(run => <g key={run.id} fill="none">
+      <polyline points={svgPoints(run.pointsMm)} stroke="#b7beb8" strokeWidth={curbDepthMm}/>
+      <polyline points={svgPoints(run.pointsMm)} stroke="#596664" strokeWidth={solidPanelDepthMm}/>
+    </g>)}
+    <g data-site-object={gate.id} role="img" aria-label="Bočná bránka s otváraním k domu" fill="none">
+      <title>{`Bránka k technickej miestnosti · priechod ${gate.clearWidthMm} mm`}</title>
+      <polyline points={svgPoints([startMm, endMm])} stroke="#596664" strokeWidth="24" strokeDasharray="90 55"/>
+      <path d={`M${svgPoints([endMm])} A${radius} ${radius} 0 0 0 ${svgPoints([openEndMm])}`} stroke="#697772" strokeWidth="18"/>
+      <polyline data-gate-open={gate.id} points={svgPoints([openStartMm, openEndMm])} stroke="#363f40" strokeWidth={solidPanelDepthMm}/>
+      {gate.supportPostCentersMm.map((p,i)=><rect key={i} x={-post/2} y={-post/2} width={post} height={post}
+        fill="#363f40" transform={`translate(${p.x} ${-p.y}) rotate(${angle})`}/>)}
+      <circle cx={hingeMm.x} cy={-hingeMm.y} r="30" fill="#faf9f2" stroke="#363f40" strokeWidth="17"/>
+    </g>
+  </g>;
+}
 
 function FirewoodStorage() {
-  const { id, label, centerMm, along, widthMm, depthMm } = FIREWOOD_RACK;
-  const rotation = Math.atan2(-along.y, along.x) * 180 / Math.PI;
-  const gate = SITE_FENCE.sidePedestrianGate;
-  const frame = 40;
-  const bayWidth = (widthMm - 3 * frame) / 2;
-  const logCount = Math.round(bayWidth / 140);
-  const pitch = bayWidth / logCount;
-  return <g>
-    <polygon data-approach={SIDE_ENTRY_APPROACH.accessOpeningId} points={svgPoints(SIDE_ENTRY_APPROACH.privatePolygonMm)} fill="#d8d7cd" stroke="#aaa99d" strokeWidth="14"/>
-    {SITE_FENCE.physicalFixedRuns.filter(run => run.id.startsWith('FENCE-PHYSICAL-EAST-')).map(run => <g key={run.id} fill="none">
-      <polyline points={svgPoints(run.pointsMm)} stroke="#b7beb8" strokeWidth={SITE_FENCE.visualProposal.curbDepthMm}/>
-      <polyline points={svgPoints(run.pointsMm)} stroke="#596664" strokeWidth="48"/>
+  const { id, label, centerMm, along, widthMm, depthMm, bays } = FIREWOOD_RACK;
+  const rotation = (Math.atan2(-along.y, along.x) * 180 / Math.PI).toFixed(8);
+  const frame = 40, bayPitch = (widthMm - frame) / bays;
+  const logs = Math.max(1, Math.round((bayPitch - frame) / 140));
+  const pitch = (bayPitch - frame) / logs;
+  const rowDepth = depthMm / 2 - frame;
+  return <g data-site-object={id} role="img" aria-label={label} transform={`translate(${centerMm.x} ${-centerMm.y}) rotate(${rotation})`}>
+    <title>{`${label} · ${Math.round(widthMm)} × ${depthMm} mm · dva rady`}</title>
+    {/* The outer rectangle is the roof envelope. The cutaway and shadows stay inside it. */}
+    <rect x={-widthMm/2} y={-depthMm/2} width={widthMm} height={depthMm} fill="#414b4a"/>
+    {Array.from({length:bays},(_,bay)=><g key={bay} transform={`translate(${-widthMm/2 + frame + bay*bayPitch} 0)`}>
+      {[0,1].map(row=><g key={row} transform={`translate(0 ${row===0 ? -rowDepth : 0})`}>
+        {Array.from({length:logs},(_,i)=>{
+          const x = i*pitch, seed = i+bay+row;
+          const front = 10 + (seed%3)*10, back = rowDepth - 14 - (seed%4)*8;
+          return <path key={i} d={`M${x+8} ${front+12} l${pitch*.67} -12 L${x+pitch-4} ${front+27} L${x+pitch-9} ${back} l${-pitch*.72} -5 Z`}
+            fill={['#be9164','#d8b27f','#cfa273','#aa7950'][seed%4]}/>;
+        })}
+        <rect width={bayPitch-frame} height="48" fill="#241e17" opacity=".23"/>
+      </g>)}
     </g>)}
-    <polyline points={svgPoints([gate.physicalStartMm, gate.physicalEndMm])} fill="none" stroke="#596664" strokeWidth="28" strokeDasharray="110 70"/>
-    <g data-site-object={id} role="img" aria-label={label} transform={`translate(${centerMm.x} ${-centerMm.y}) rotate(${rotation})`}>
-      <title>{label}</title>
-      <rect x={-widthMm / 2} y={-depthMm / 2} width={widthMm} height={depthMm} fill="#424b48"/>
-      {[-widthMm / 2 + frame, frame / 2].map(start => Array.from({ length: logCount }, (_, i) => {
-        const x = start + i * pitch;
-        const front = -depthMm / 2 + 24 + (i % 3) * 13;
-        const back = depthMm / 2 - 30 - (i % 4) * 11;
-        return <path key={x} d={`M${x + 9},${front + 12} l${pitch * .68},-12 L${x + pitch - 4},${front + 30} L${x + pitch - 9},${back} l-${pitch * .73},-5 Z`} fill={['#b58a61', '#d2aa7d', '#c39a70'][i % 3]}/>;
-      }))}
-      <text y={-depthMm / 2 - 90} textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="210" fill="#694a32" stroke="#eef3ef" strokeWidth="64" paintOrder="stroke fill">Palivové drevo</text>
-    </g>
+    <rect x={-widthMm/2+12} y={-depthMm/2+12} width={widthMm-24} height={depthMm-24} fill="none" stroke="#8c9794" strokeWidth="14"/>
+    <rect x="-980" y="-160" width="1960" height="320" rx="44" fill="#303b3b" fillOpacity=".93"/>
+    <text y="75" textAnchor="middle" fontFamily="Arial, sans-serif" style={{fontSize:210}} fontWeight="600" fill="#fff">Palivové drevo</text>
   </g>;
 }
 
@@ -39,7 +88,7 @@ export function ParcelGeometry({dimensions=true, showFirewood=true}:{dimensions?
   return <g className="parcel-geometry" pointerEvents="none">
     <path d={PARCEL_PATH} fill="#e7efe9" fillOpacity=".62" stroke="#44806b" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
     {SITE_BOUNDARY.slice(0,-1).map((p,i)=><circle key={i} cx={p.x} cy={-p.y} r="70" fill="#fff" stroke="#44806b" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/>)}
-    {showFirewood&&<FirewoodStorage/>}
+    {showFirewood&&<><SideAccess/><FirewoodStorage/></>}
     <g fontFamily="Arial, sans-serif" fill="#356955" fontSize="310" textAnchor="middle"><text x="6500" y="-20400" fontWeight="600">PARCELA 6012/26</text><text x="6500" y="-21000">Březí u Mikulova</text><text x="15000" y="1150" letterSpacing="90" fontSize="250">ULICA · PARCELA 6012/1</text></g>
     {dimensions&&HOUSE_SETBACKS.map(({from,to,distance,side})=><g key={side}>
       <path d={`M${from.x},${-from.y}L${to.x},${-to.y}`} fill="none" stroke="#347760" strokeDasharray="5 4" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
@@ -48,11 +97,17 @@ export function ParcelGeometry({dimensions=true, showFirewood=true}:{dimensions?
   </g>;
 }
 export function SiteDrawing() {
-  const b=PARCEL_BOUNDS;
+  const b=ACTIVE_PARCEL_BOUNDS;
+  const chimney=PLAN_ITEMS_ALL.find(item=>item.id.endsWith('-WALL-CHIMNEY'))!;
+  const support=chimney.meshes.find(m=>m.name.endsWith('nástenná konzola'))!;
+  const pipe=chimney.meshes.find(m=>m.name.endsWith('čierny plášť'))!;
   return <svg viewBox={`${b.x0} ${-b.y1} ${b.x1-b.x0} ${b.y1-b.y0}`} role="img" aria-label="Pôdorys variantu C na parcele 6012/26, uličný aj pravý odstup domu 3 metre">
     <ParcelGeometry/>
     <path d={`M${HOUSE.footprintMm.map(p=>`${p.x},${-p.y}`).join('L')}Z`} fill="#e6eaf0" stroke="#536270" strokeWidth="25"/>
     {PLAN_ROOMS.flatMap(room=>room.rectsMm.map((r,i)=><rect key={`${room.id}-${i}`} x={r.x0} y={-r.y1} width={r.x1-r.x0} height={r.y1-r.y0} fill={room.number==='1.03'?'#dce8f6':'#f8fafc'} stroke="#536270" strokeWidth="15"/>))}
+    <rect x={door.rect.x0} y={-door.rect.y1} width={houseX-door.rect.x0} height={door.rect.y1-door.rect.y0} fill="#f8fafc" stroke="#536270" strokeWidth="16"/>
+    <polygon points={support.polygon} fill="#88918f"/>
+    <polygon points={pipe.polygon} fill="#363f40"/>
     {PLAN_ROOMS.map(room=><text key={room.id} x={room.standingPointMm.x} y={-room.standingPointMm.y} textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="255" fill="#536270">{room.number}</text>)}
   </svg>;
 }

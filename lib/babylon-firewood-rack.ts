@@ -7,11 +7,11 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { FIREWOOD_RACK } from "./twin-active-site";
 import { MM_TO_M, sceneXM, sceneZM } from "./twin-render-frame";
-import { EXTERIOR_RENDER_STABILITY } from "./twin-viewport-contract";
 
-const { widthMm, depthMm, heightMm, label } = FIREWOOD_RACK;
-const postMm = 36;
-const endPostX = widthMm / 2 - 44;
+const { widthMm, depthMm, heightMm, bays, label } = FIREWOOD_RACK;
+const postMm = 37;
+const endPostX = widthMm / 2 - 40;
+const bayWidth = 2 * endPostX / bays;
 const deckTopMm = 155;
 
 function finish(scene: Scene, name: string, hex: string, roughness: number, metallic = 0) {
@@ -31,35 +31,39 @@ function createFrame(scene: Scene) {
     mesh.rotation.x = pitch;
     parts.push(mesh);
   }
-  const railZ = depthMm / 2 - 47;
-  const roofRise = 48;
+  const railZ = depthMm / 2 - 43;
+  const roofRise = depthMm * .074;
   const slope = roofRise / depthMm;
   const pitch = -Math.atan(slope);
   const roofY = (z: number) => heightMm - 13 - roofRise / 2 + z * slope;
 
-  for (const x of [-endPostX, 0, endPostX]) {
-    for (const z of [-railZ, railZ]) {
+  for (let index=0;index<=bays;index++) {
+    const x=-endPostX+index*bayWidth;
+    for (const z of [-railZ,0,railZ]) {
       const uprightHeight = roofY(z) - 12;
       box(x, uprightHeight / 2, z, postMm, uprightHeight, postMm);
-      box(x, 4, z, 68, 8, 68);
+      box(x, 5, z, 73, 10, 73);
     }
-    for (const y of [deckTopMm - 50, 565, 1050]) {
-      box(x, y, 0, 28, 28, 2 * railZ - postMm);
+    for (const y of [deckTopMm - 30, 560, 1020, 1400]) {
+      for (const side of [-1,1])box(x, y, side * railZ / 2, 28, 28, railZ - postMm);
     }
     box(x, roofY(0) - 19, 0, postMm, 26, 2 * railZ - postMm, pitch);
   }
-  for (const z of [-railZ, railZ, 0]) {
-    box(0, deckTopMm - 23, z, 2 * endPostX, 46, 42);
+  for(let i=0;i<7;i++){
+    box(0,deckTopMm-22,-railZ+i*railZ/3,2*endPostX,44,36);
   }
   for (const z of [-railZ, railZ]) {
     box(0, roofY(z) - 25, z, 2 * endPostX, 36, 26);
   }
+  for(const height of [325,765,1195])box(0,height,railZ,2*endPostX,25,30);
   // Folded eaves and standing seams on the shallow sheet canopy.
   box(0, roofY(0), 0, widthMm, 8, depthMm - 3, pitch);
   for (const z of [-depthMm / 2 + 3, depthMm / 2 - 3]) {
     box(0, roofY(z) - 10, z, widthMm, 24, 4);
   }
-  for (let x = -widthMm / 2 + 160; x < widthMm / 2; x += 320) {
+  const seams=Math.ceil(widthMm/300);
+  for(let i=0;i<=seams;i++){
+    const x=-widthMm/2+6+i*(widthMm-12)/seams;
     box(x, roofY(0) + 7, 0, 7, 9, depthMm - 14, pitch);
   }
   const mesh = Mesh.MergeMeshes(parts, true)!;
@@ -86,9 +90,9 @@ function createSplitLogs(scene: Scene) {
     seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
     return seed / 4294967296;
   }
-  function billet(x: number, y: number, w: number, h: number) {
-    const frontZ = -depthMm / 2 + 27 + random() * 49;
-    const length = 340 + random() * 55;
+  function billet(x: number, y: number, w: number, h: number, rowZ:number) {
+    const frontZ = rowZ + 32 + random() * 18;
+    const length = 345 + random() * 30;
     const cut = Math.floor(random() * 3);
     const tilt = (random() - 0.5) * 0.18 + (random() < 0.5 ? Math.PI : 0);
     const cos = Math.cos(tilt), sin = Math.sin(tilt);
@@ -116,19 +120,23 @@ function createSplitLogs(scene: Scene) {
       face(i === 0 || next === 0 ? cut : 4, [profile[i], back[i], back[next], profile[next]]);
     }
   }
-  for (const bayStart of [-endPostX, 0]) {
-    const clearWidth = endPostX - postMm - 14;
+  // Four equal bays, each with a front and rear stack. Keep the end grain
+  // inside the canopy and leave the centre mullions clear.
+  for (let bay=0;bay<bays;bay++)for(const rowZ of [-depthMm/2,0]) {
+    const bayStart=-endPostX+bay*bayWidth;
+    const clearWidth = bayWidth - postMm - 14;
     let rowBase = deckTopMm;
-    const rows = bayStart === 0 ? 14 : 15;
+    const rows = 14+(bay%2);
     for (let row = 0; row < rows; row++) {
       const count = 7 + Math.floor(random() * 2);
       const weights = Array.from({ length: count }, () => 0.73 + random() * 0.54);
       const total = weights.reduce((sum, weight) => sum + weight, 0);
-      const rowHeight = 86 + random() * 16;
+      const rowHeight = 83 + random() * 14;
+      if(rowBase + rowHeight + 8 > heightMm - 125)break;
       let left = bayStart + postMm / 2 + 7;
       for (const weight of weights) {
         const cell = clearWidth * weight / total;
-        billet(left + cell / 2, rowBase + rowHeight / 2, cell - 3, rowHeight + 4);
+        billet(left + cell / 2, rowBase + rowHeight / 2, cell - 3, rowHeight + 4,rowZ);
         left += cell;
       }
       rowBase += rowHeight - 9;
@@ -160,7 +168,7 @@ export function createFirewoodRack(scene: Scene) {
   collider.checkCollisions = true;
   const { centerMm, along } = FIREWOOD_RACK;
   for (const mesh of [frame, ...firewood, collider]) {
-    mesh.position.set(sceneXM(centerMm.x), EXTERIOR_RENDER_STABILITY.parcelGrassElevationM, sceneZM(centerMm.y));
+    mesh.position.set(sceneXM(centerMm.x), FIREWOOD_RACK.baseMm * MM_TO_M, sceneZM(centerMm.y));
     mesh.rotation.y = Math.atan2(along.y, along.x);
     mesh.receiveShadows = mesh !== collider;
   }

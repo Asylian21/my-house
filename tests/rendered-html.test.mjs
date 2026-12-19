@@ -848,13 +848,41 @@ test('renders either heating size independently of the living layout and carries
   }
 });
 
-test('centres the private approach on the repositioned EAST-03 without moving the boundary gate', async () => {
+test('keeps the path straight from EAST-03 through the side gate to the dropped kerb', async () => {
   const overview=await (await render('/')).text();
-  const polygon=overview.match(/data-approach="EAST-03" points="([^"]+)"/);
-  assert.ok(polygon, 'The parcel view should draw the approach to the side entrance');
-  const points=polygon[1].split(' ').map(pair=>pair.split(',').map(Number));
-  assert.deepEqual(points.filter(([x])=>Math.abs(x-28040)<=2).map(([,y])=>-y).sort((a,b)=>a-b), [8851,10650]);
-  assert.deepEqual([...new Set(points.filter(([x])=>x>30000).map(([,y])=>-y))].sort((a,b)=>a-b), [9250,11049]);
+  function approach(attribute) {
+    const polygon=overview.match(new RegExp(attribute+'="EAST-03" points="([^"]+)"'));
+    assert.ok(polygon, 'Missing side entrance polygon '+attribute);
+    const points=polygon[1].split(' ').map(pair=>pair.split(',').map(Number));
+    assert.deepEqual([...new Set(points.map(([,y])=>-y))].sort((a,b)=>a-b),[8850,10650]);
+    return points;
+  }
+  const inside=approach('data-approach');
+  const outside=approach('data-road-approach');
+  assert.ok(inside.some(([x])=>Math.abs(x-28040)<=2));
+  assert.ok(outside.some(([x])=>x>34000));
+  // Both ends of the joint must be identical, including the slight skew of the boundary.
+  const joint=points=>new Set(points.filter(([x])=>x>31000&&x<31100).map(p=>p.join(',')));
+  assert.equal(joint(inside).size,2);
+  assert.deepEqual(joint(inside),joint(outside));
+});
+
+test('links the main side entry plan and exterior view without changing room or archive arrivals', async () => {
+  const query='?variant=c&heating=b&living=b';
+  const detailedPlan='/podorys'+query+'&site=1&view=side-entry';
+  const scene='/3d'+query+'&view=side-entry';
+  const markup=async path=>(await (await render(path)).text()).replaceAll('&amp;','&');
+  const plan=await markup(detailedPlan);
+  assert.ok(plan.includes('href="'+scene+'"'));
+  assert.match(plan,/Bočný vstup v 3D/);
+  const preview=await markup(scene);
+  assert.ok(preview.includes('href="'+detailedPlan+'"'));
+  assert.match(preview,/Bočný vstup/);
+  const room=await markup(scene+'&room=1.04');
+  assert.ok(!room.includes('href="'+detailedPlan+'"'));
+  const archived=await markup('/archiv'+scene);
+  assert.ok(!archived.includes('href="'+detailedPlan+'"'));
+  assert.doesNotMatch(archived,/Bočný vstup/);
 });
 
 test('opens the boiler comparison at the archived R8 position without adding alternatives to the main plan', async () => {
