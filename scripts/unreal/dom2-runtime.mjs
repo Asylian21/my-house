@@ -24,6 +24,33 @@ const proof = 'dom2-build.json';
 const scriptDir = 'Engine/Build/BatchFiles/Mac';
 const ns = 'Brezi/VisualUpgrade/Dom2/';
 
+// Choose the allowed edits from the verified donor, never from the files an
+// import happened to write. R7 already contains the original-only shutter.
+const doorDonor = '02af5e9abceecedc4afd1989af2f55709b29e5ca00a12de27521e669a7a261e1'; // R6
+const serviceDonor = '9952bd351e45943c5954ccbf70eac8efa44b05bb5bfe6282ad02bbe98852bf95'; // R7
+function serviceUpgrade(clone) {
+  assert([doorDonor,serviceDonor].includes(clone.packageReceiptSha256), 'Unexpected EAST-03 donor');
+  return clone.packageReceiptSha256 === serviceDonor;
+}
+
+// A failed commandlet may have written only a subset. The content validator
+// additionally requires the complete result and its saved/reloaded witnesses.
+export function verifyDoorChanges(clone, changes) {
+  const service = serviceUpgrade(clone);
+  const edits = new Set(['Brezi/Maps/Brezi.umap','Data/walking.json','Data/viewpoints.json']);
+  const additions = new Set();
+  if (service) {
+    additions.add(ns+'Service/ImportSettings.uasset');
+    for (const key of ['Blue','Charcoal','Cloud','Porcelain','Red','Zinc'])
+      additions.add(ns+'Service/Geometry/HeatingBHardware/StaticMeshes/Utility'+key+'_LOD0.uasset');
+  } else {
+    edits.add('Data/hidden-collision.json');
+    edits.add('Data/dom-fittings.json');
+  }
+  for (const {file,beforeSha256,afterSha256} of changes)
+    assert(afterSha256 && (beforeSha256 ? edits : additions).has(file), 'Unexpected EAST-03 content: '+file);
+}
+
 // Keep even unsuccessful imports intact. Never merge partial packages with a
 // subsequent commandlet run, or reuse their witnesses as proof of the next one.
 async function retryContent(c, clone, door = false) {
@@ -36,12 +63,8 @@ async function retryContent(c, clone, door = false) {
   const changes = contentChanges(clone.sourceHashes.Content,await authored(content));
   const boiler = !door && changes.find(row => row.file === 'Data/hidden-collision.json');
   if (boiler) await verifyBoilerWalking(c,clone,boiler);
-  for (const {file, beforeSha256, afterSha256} of changes) {
-    if (door) {
-      assert(beforeSha256 && afterSha256 && ['Brezi/Maps/Brezi.umap','Data/walking.json',
-        'Data/hidden-collision.json','Data/dom-fittings.json','Data/viewpoints.json'].includes(file), 'Unexpected EAST-03 content: '+file);
-      continue;
-    }
+  if (door) verifyDoorChanges(clone,changes);
+  else for (const {file, afterSha256} of changes) {
     if (boiler && file === boiler.file) continue;
     assert(afterSha256 && (file==='Brezi/Maps/Brezi.umap' || file==='Data/viewpoints.json' || file.startsWith(ns) ||
       /^Data\/dom-(fittings|atmosphere)\.json$/.test(file)), 'Unexpected local content: '+file);
@@ -53,8 +76,11 @@ async function retryContent(c, clone, door = false) {
   assert.deepEqual(await authored(fresh),clone.sourceHashes.Content);
   await rename(content,resolve(attempt,'Content'));
   await rename(fresh,content);
-  if (boiler || (door && await exists(resolve(c.output,'final-geometry'))))
-    await rename(resolve(c.output,'final-geometry'),resolve(attempt,'final-geometry'));
+  if (boiler) await rename(resolve(c.output,'final-geometry'),resolve(attempt,'final-geometry'));
+  if (door) for (const path of ['final-geometry','door-before.json','door-after.json','assets/utility-hardware']) {
+    const from = resolve(c.output,path);
+    if (await exists(from)) await rename(from,resolve(attempt,path.split('/').at(-1)));
+  }
   for (const name of await readdir(c.output)) {
     if (/^(visual-(import.*|baseline-witness|native-audit|authoring-validation)|dom2-reload-diff|dom2-reloaded-witness|dom_\w+-pass)\.(log|log\.json|json)$/.test(name))
       await rename(resolve(c.output,name),resolve(attempt,name));
@@ -166,15 +192,10 @@ export function verifyDoorDelta(clone, runtime) {
   assert.deepEqual(delta.expectedConfigHashes, clone.sourceHashes.Config);
   const changes = contentChanges(clone.sourceHashes.Source,delta.sourceHashes);
   assert(changes.every(row=>row.beforeSha256 && row.afterSha256), 'Unexpected source addition or deletion');
-  assert.deepEqual(changes.map(row=>row.file), [
-    'BreziTwin/BreziDoors.cpp',
-    'BreziTwin/BreziHome.cpp',
-    'BreziTwin/BreziHome.h',
-    'BreziTwin/BreziHomeQA.cpp',
-    'BreziTwin/BreziHomeScenes.cpp',
-    'BreziTwin/BreziHomeTechnical.cpp',
-    'BreziTwin/BreziPlayerController.cpp',
-  ], 'Unexpected EAST-03 runtime changes');
+  const files = serviceUpgrade(clone)
+    ? ['Doors.cpp','HomeQA.cpp','HomeTechnical.cpp','PlayerController.cpp']
+    : ['Doors.cpp','Home.cpp','Home.h','HomeQA.cpp','HomeScenes.cpp','HomeTechnical.cpp','PlayerController.cpp'];
+  assert.deepEqual(changes.map(row=>row.file), files.map(name=>'BreziTwin/Brezi'+name), 'Unexpected EAST-03 runtime changes');
 }
 
 export async function verifyDoorRuntime(c, clone, runtime) {

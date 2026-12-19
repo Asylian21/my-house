@@ -250,6 +250,8 @@ void UBreziHome::TickQA(float Delta)
                 Q.Check(!ApplyState(*StoreId,1.f) && !Activate(TEXT("TECH-STORE")) &&
                     GetStatus(TEXT("TECH-STORE")).IsEmpty(),Label+TEXT("hidden shutter control"));
             int32 MatchingSlats = 0, MatchingCabinet = 0, MatchingBoxes = 0;
+            int32 SharedBlockers = 0;
+            double SharedMinY = 0, SharedMaxY = 0;
             for (const auto& Part : Store.Parts)
             {
                 if (Part.Mesh.IsValid() && Part.Mesh->IsRegistered() && (!bOld || Part.Mesh->IsVisible())
@@ -271,6 +273,18 @@ void UBreziHome::TickQA(float Delta)
                     if (Box && It->IsHidden() && Box->IsQueryCollisionEnabled()==bOld &&
                         Box->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Block) ++MatchingBoxes;
                 }
+                // One source collision mesh serves the original shelf or the exterior flue.
+                if (It->ActorHasTag(TEXT("BreziSourceObjectId=COLL_3bd96fa0a2e3cd88f0fa")))
+                {
+                    const auto* Box = It->FindComponentByClass<UStaticMeshComponent>();
+                    if (Box && Box->IsQueryCollisionEnabled() && Box->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Block)
+                    {
+                        const FBox Bounds = Box->CalcBounds(Box->GetComponentTransform()).GetBox();
+                        SharedMinY = Bounds.Min.Y;
+                        SharedMaxY = Bounds.Max.Y;
+                        ++SharedBlockers;
+                    }
+                }
                 if (!It->ActorHasTag(TEXT("BreziHomeEffects"))) continue;
                 TArray<UStaticMeshComponent*> Meshes;
                 It->GetComponents(Meshes);
@@ -288,6 +302,8 @@ void UBreziHome::TickQA(float Delta)
                 }
             }
             Q.Check(MatchingCabinet==42 && MatchingBoxes==1,Label+TEXT("cabinet visibility and collision"));
+            Q.Check(SharedBlockers==1 && FMath::Abs(SharedMinY-(bOld ? 10.8 : 272.8))<.02
+                && FMath::Abs(SharedMaxY-(bOld ? 65.8 : 308.8))<.02,Label+TEXT("shelf or flue collision"));
             Q.Check(Leds.Num()==(bPowered ? 4 : 0) && LedMask==(bPowered ? 15 : 0) && !StaleLeds,
                 Label+TEXT("boiler LEDs"));
             TArray<FString> Errors;
@@ -302,6 +318,8 @@ void UBreziHome::TickQA(float Delta)
             Row->SetBoolField(TEXT("cabinetAvailable"),Store.bAvailable);
             Row->SetNumberField(TEXT("matchingCabinet"),MatchingCabinet);
             Row->SetNumberField(TEXT("matchingBoxes"),MatchingBoxes);
+            Row->SetNumberField(TEXT("shelfOrFlueMinYcm"),SharedMinY);
+            Row->SetNumberField(TEXT("shelfOrFlueMaxYcm"),SharedMaxY);
             Row->SetArrayField(TEXT("boilerCm"),BreziDeviceQA::Coordinates(Boiler.Point));
             Row->SetNumberField(TEXT("power"),Boiler.Level);
             Row->SetArrayField(TEXT("emitterCm"),BreziDeviceQA::Coordinates(Boiler.EffectPoint));

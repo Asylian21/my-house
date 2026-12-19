@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { renderConfig, verifyBindings, verifyDoorDelta } from '../scripts/unreal/dom2-runtime.mjs';
+import { renderConfig, verifyBindings, verifyDoorChanges, verifyDoorDelta } from '../scripts/unreal/dom2-runtime.mjs';
 import { inventory, authoredFiles, contentChanges } from '../scripts/unreal/visual-upgrade.mjs';
 import { nativeArguments } from '../scripts/unreal/visual-upgrade-qa.mjs';
 
@@ -54,12 +54,15 @@ test('both Metal targets are cooked, with the original content and graphics sett
   assert.equal(renderConfig('DefaultInput.ini',base),base);
 });
 
+const r6 = {packageReceiptSha256:'02af5e9abceecedc4afd1989af2f55709b29e5ca00a12de27521e669a7a261e1'};
+const r7 = {packageReceiptSha256:'9952bd351e45943c5954ccbf70eac8efa44b05bb5bfe6282ad02bbe98852bf95'};
+
 test('EAST-03 requires the complete door and cabinet update, rebuilt Game and unchanged configuration',()=>{
   const files = ['Doors.cpp','Home.cpp','Home.h','HomeQA.cpp','HomeScenes.cpp','HomeTechnical.cpp','PlayerController.cpp']
     .map(name=>'BreziTwin/Brezi'+name);
   const sources = hash=>Object.fromEntries(files.map(name=>[name,hash]));
   const game = sha256=>({configuration:'Shipping',linkedEntry:{codeSection:{sha256}}});
-  const clone = {nativeGame:game('old'),nativeQualityRecipeRevision:9,sourceHashes:{Source:sources('old'),Config:{}}};
+  const clone = {...r6,nativeGame:game('old'),nativeQualityRecipeRevision:9,sourceHashes:{Source:sources('old'),Config:{}}};
   const delta = {sourceHashes:sources('new'),recipeRevision:9,expectedConfigHashes:{}};
   const valid = {compiledGame:game('new'),delta};
   verifyDoorDelta(clone,valid);
@@ -70,6 +73,37 @@ test('EAST-03 requires the complete door and cabinet update, rebuilt Game and un
     {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziPlayerController.cpp':'old'}},
     {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziGameMode.cpp':'new'}}])
     assert.throws(()=>verifyDoorDelta(clone,{...valid,delta:{...delta,...patch}}));
+
+  const service = {...clone,...r7};
+  const sourceHashes = sources('old');
+  for (const name of ['Doors.cpp','HomeQA.cpp','HomeTechnical.cpp','PlayerController.cpp'])
+    sourceHashes['BreziTwin/Brezi'+name] = 'new';
+  const updated = {...valid,delta:{...delta,sourceHashes}};
+  verifyDoorDelta(service,updated);
+  assert.throws(()=>verifyDoorDelta(clone,updated));
+  assert.throws(()=>verifyDoorDelta(service,valid));
+  assert.throws(()=>verifyDoorDelta({...service,packageReceiptSha256:'other'},updated));
+  for (const [file,hash] of Object.entries(sourceHashes)) {
+    if (hash==='new') assert.throws(()=>verifyDoorDelta(service,{...valid,
+      delta:{...delta,sourceHashes:{...sourceHashes,[file]:'old'}}}));
+  }
+});
+
+test('EAST-03 retry accepts only service meshes and data appropriate to its donor',()=>{
+  const edit = file=>({file,beforeSha256:'old',afterSha256:'new'});
+  const add = file=>({file,beforeSha256:null,afterSha256:'new'});
+  const ns = 'Brezi/VisualUpgrade/Dom2/Service/';
+  const mesh = key=>ns+'Geometry/HeatingBHardware/StaticMeshes/Utility'+key+'_LOD0.uasset';
+  const shared = ['Brezi/Maps/Brezi.umap','Data/walking.json','Data/viewpoints.json'].map(edit);
+  const shutter = ['Data/hidden-collision.json','Data/dom-fittings.json'].map(edit);
+  const imported = [add(ns+'ImportSettings.uasset'),...['Blue','Charcoal','Cloud','Porcelain','Red','Zinc'].map(k=>add(mesh(k)))];
+  verifyDoorChanges(r6,[...shared,...shutter]);
+  verifyDoorChanges(r7,[...shared,...imported]);
+  verifyDoorChanges(r7,imported.slice(0,2));
+  assert.throws(()=>verifyDoorChanges(r6,imported));
+  for (const unexpected of [...shutter,add(mesh('Linen')),edit(mesh('Blue')),add('Data/viewpoints.json'),
+    {...shared[0],afterSha256:null},add(ns+'Unknown.uasset'),edit('Data/doors.json')])
+    assert.throws(()=>verifyDoorChanges(r7,[...shared,unexpected]));
 });
 
 test('the immutable front pane, slot uniqueness and actual moving actor count are enforced',()=>{

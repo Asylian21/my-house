@@ -56,11 +56,11 @@ const verify=async (id,extra,view,layout)=>{
     fixture.portals=fixture.portals.filter(p=>steps.some(s=>s.doorId===p.id));
     const side=fixture.portals.find(p=>p.id==='EAST-03');
     const east=steps.find(s=>s.doorId===side.id);
-    // R7: the closed leaf, passage and both approaches move 150 mm toward the kitchen.
+    // R8: the 900 mm opening spans Y=70..160 cm in Unreal.
     for (const point of [side.fromPointCm,side.toPointCm,east.targetCm,east.approachCm])
-      assert(Math.abs(point[1]-120)<.02,'EAST-03 approach is off centre');
+      assert(Math.abs(point[1]-115)<.02,'EAST-03 approach is off centre');
     for (const bounds of [side.closedBoundsCm,east.closedBoundsCm]) {
-      assert(Math.abs(bounds.min[1]-83.1)<.02 && Math.abs(bounds.max[1]-156.9)<.02,'Stale EAST-03 leaf');
+      assert(Math.abs(bounds.min[1]-78.1)<.02 && Math.abs(bounds.max[1]-151.9)<.02,'Stale EAST-03 leaf');
     }
     fixture.counts={rooms:2,exteriorApproaches:1,doors:2,steps:steps.length};
     fixture.scope='Isolated continuous live crossing and return from the kitchen through 1.07 and EAST-03';
@@ -120,19 +120,22 @@ const verify=async (id,extra,view,layout)=>{
     info.walk.minDelta=Math.min(...run.path.map(v=>v.deltaSeconds));
     const atDoor=run.path.filter(s=>s.step===8);
     assert(atDoor.some(s=>s.capsuleCenterCm[0]>1231),'Avatar must reach the side door reveal');
+    // Check both transitions in the 60 cm strip, including the original layout on the K test.
+    const {min,max}=fixture.portals.find(p=>p.id==='EAST-03').closedBoundsCm;
+    const radius=run.walking.capsuleRadiusCm;
+    assert.equal(radius,22);
+    info.walk.capsuleRadiusCm=radius;
+    info.walk.crossings=[9,11].map(step=>{
+      assert.equal(fixture.steps[step].portalId,'EAST-03');
+      const crossing=run.path.filter(s=>s.step===step && s.capsuleCenterCm[0]>=min[0]-radius
+        && s.capsuleCenterCm[0]<=max[0]+radius);
+      assert(crossing.length>0,'Missing EAST-03 crossing on step '+step);
+      const maxOffsetCm=Math.max(...crossing.map(s=>Math.abs(s.capsuleCenterCm[1]-(min[1]+max[1])/2)));
+      assert(maxOffsetCm+radius<=30,'Walk left the 60 cm strip at EAST-03 on step '+step);
+      return {step,samples:crossing.length,maxOffsetCm};
+    });
     if(defaultWalk){
       assert(!args.some(a=>a.startsWith('-BreziTechnical')));
-      const {min,max}=fixture.portals.find(p=>p.id==='EAST-03').closedBoundsCm;
-      const radius=run.walking.capsuleRadiusCm;
-      // Check the capsule as it passes the plane of the open door in both directions.
-      for(const step of [9,11]){
-        assert.equal(fixture.steps[step].portalId,'EAST-03');
-        const crossing=run.path.filter(s=>s.step===step && s.capsuleCenterCm[0]>=min[0]-radius
-          && s.capsuleCenterCm[0]<=max[0]+radius);
-        assert(crossing.length>0 && crossing.every(s=>Math.abs(s.capsuleCenterCm[1]-(min[1]+max[1])/2)+radius<=30),
-          'Default walk left the 60 cm strip at EAST-03 on step '+step);
-      }
-      info.walk.capsuleRadiusCm=radius;
       info.walk.entryImageSha256=await hashFile(resolve(dir,'region-ROOM-1-07.png'));
     }else{
       // The outside view retains the choice until the avatar comes back.
@@ -183,6 +186,8 @@ const verify=async (id,extra,view,layout)=>{
       assert.equal(c.cabinetAvailable,c.layout===1);
       assert.equal(c.matchingCabinet,42);
       assert.equal(c.matchingBoxes,1);
+      assert(Math.abs(c.shelfOrFlueMinYcm-(c.layout===1?10.8:272.8))<.02);
+      assert(Math.abs(c.shelfOrFlueMaxYcm-(c.layout===1?65.8:308.8))<.02);
       assert.deepEqual(c.cabinetCm,[1203,269,87]);
     }
     info.boiler=report.stages.map(s=>[s.stage,s.items.find(i=>i.id==='BOILER')]);
@@ -208,13 +213,14 @@ const options={
   service:['core-service',0],air:['core-air',0],originalService:['core-service',1],
   laundry:['core-laundry',0],wc:['core-wc',0],climate:['climate',0],
   row:['boiler',0],originalRow:['boiler',1],
+  heatingWall:['room-1-07',0],
   new:['boiler',0,true],old:['boiler',1,true],
   entry:['room-1-07',0,true],originalEntry:['room-1-07',1,true],
   cabinet:['boiler-cabinet',0],shelf:['boiler-cabinet',1],
   facade:['boiler-facade',0],originalFacade:['boiler-facade',1],
   stack:['boiler-stack',0],originalStack:['boiler-stack',1],
 };
-for(const id of modes.length?modes:['new','old','walk','controls','cabinet','shelf','facade','originalFacade']){
+for(const id of modes.length?modes:['new','old','walk','walkDefault','controls','cabinet','shelf','facade','originalFacade']){
   if(id==='walk'||id==='walkDefault') await verify(id,['-BreziRenderProfile=performance','-BreziOutput=retina']);
   else if(id==='controls') await verify('controls',['-BreziGameplay','-BreziRenderProfile=performance','-BreziHomeQA']);
   else {

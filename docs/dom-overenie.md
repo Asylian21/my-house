@@ -2,9 +2,19 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R7 z 19. decembra 2026
+## Nainštalovaný Dom R8 z 19. decembra 2026
 
-[Dom R7](dom-macos-app.md) v `/Applications/Dom.app` je samostatná verzia Shipping s návrhom C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) aj [kontrola inštalácie](../output/unreal/dom-door-20261219-r7/native-installed-review.json) sa vzťahujú na vydanie `dom-door-20261219-r7`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+[Dom R8](dom-macos-app.md) v `/Applications/Dom.app` je samostatná verzia Shipping s návrhom C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) aj [kontrola inštalácie](../output/unreal/dom-service-20261219-r8/native-installed-review.json) sa vzťahujú na vydanie `dom-service-20261219-r8`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+
+* Po opätovnom otvorení v editore obsahuje [mapa](../output/unreal/dom-service-20261219-r8/visual-import-report.json) všetkých 6 864 objektov z R7. Zmenilo sa 55 objektov. Obnova editovateľného projektu overila 6 160 súborov.
+* V pohľade [od kotla na kuchynské dvere](../output/unreal/dom-service-20261219-r8/Nahlady/07-pri-kuchyni.png) je vľavo rekuperácia, vpravo bojler. Od zárubne zostáva 13 mm na strane rekuperácie a 54,5 mm na strane bojlera. Pod bojlerom je voľný priestor 520 × 540 × 1 200 mm.
+* [Bočné dvere a klimatizácie](../output/unreal/dom-service-20261219-r8/Nahlady/09-klimatizacie.png) sú o ďalších 50 mm bližšie ku kuchyni. Od ostenia k [bojleru](../output/unreal/dom-service-20261219-r8/Nahlady/05-pri-dverach.png) zostáva 62 mm. V rozložení **Pôvodné** končí [regál široký 550 mm](../output/unreal/dom-service-20261219-r8/Nahlady/06-povodny-regal.png) 42 mm pred otvorom. [Kontrola pohybu](../output/unreal/final-20261219-r8-audit/door-clearance.json) overila na oboch dverách po 133 polôh vrátane kovania. Ide o vzorky digitálneho modelu. Odstupy pri montáži aj servise musí preveriť dodávateľ.
+* Pri [prechode bez prepnutia](../output/unreal/dom-service-20261219-r8/qa/HomeQA-Boiler-08fd158e-9c65-4e67-8d7e-2f3b657cf88f/walkDefault/test.json) aj pri [prechode s prepnutím](../output/unreal/dom-service-20261219-r8/qa/HomeQA-Boiler-08fd158e-9c65-4e67-8d7e-2f3b657cf88f/walk/test.json) merala trasa z kuchyne von a späť 15,89 m. Každý beh obsahoval 14 krokov a 1 208 vzoriek. Postava so šírkou kolízie 44 cm sa pri prechode v oboch smeroch zmestila do pásu širokého 60 cm. Po prepnutí na **Pôvodné** sa vonku panel skryl a pri návrate sa obnovilo rozloženie **V rade**.
+* [Kontrola vybavenia](../output/unreal/dom-service-20261219-r8/qa/HomeQA-Boiler-08fd158e-9c65-4e67-8d7e-2f3b657cf88f/controls/test.json) zahŕňala 215 prvkov, z toho 135 pohyblivých prvkov, 15 svetiel a 19 dverí. Pri šiestich kontrolách rozloženia sa overila aj funkčnosť rolety na skrini a správna poloha skráteného regála. V režime Metal prešiel bežný štart s postavou aj skúška panela **Môj dom**. Výkon sa nemeral.
+
+## Predchádzajúci Dom R7 z 19. decembra 2026
+
+[Kontrola po inštalácii R7](../output/unreal/dom-door-20261219-r7/native-installed-review.json) zachytáva vydanie s bojlerom na priečke s WC a prvým posunom bočných dverí.
 
 * Po opätovnom otvorení v editore obsahuje [mapa](../output/unreal/dom-door-20261219-r7/visual-import-report.json) všetkých 6 864 objektov z R6. Záloha editovateľného projektu obsahuje 6 153 súborov.
 * [Bočné dvere a obe klimatizácie](../output/unreal/dom-door-20261219-r7/Nahlady/09-klimatizacie.png) sú o 15 cm bližšie ku kuchyni. Vnútorné dvere zostali na mieste. V rozložení **V rade** je [miesto za dverami voľné](../output/unreal/dom-door-20261219-r7/Nahlady/05-volny-priestor.png). V rozložení **Pôvodné** má [regál pri kuchyni](../output/unreal/dom-door-20261219-r7/Nahlady/06-povodny-regal.png) šírku 60 cm, aby nezasahoval do otvoru.

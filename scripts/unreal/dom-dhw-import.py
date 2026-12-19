@@ -19,12 +19,12 @@ OLD = BLOCK + 'Dražice OKC 125 NTR/HV'
 MODEL = service.TANK['model']
 
 
-def replace(u, actors, out, expected):
+def replace_service_meshes(u, scene, out, expected, source_namespace, target_namespace):
+    """Rebuild the six shared material batches without changing their bindings."""
     parts = service.build(hardware)
-    del parts['Linen']  # rack boards have no DHW geometry
+    del parts['Linen']  # Unchanged rack boards.
     glb, meta = hardware.export_hardware(out, parts)
-    meshes = hardware.geometry.import_geometry(u, NAMESPACE, glb, meta)
-    scene = {a.get_path_name(): a for a in actors.get_all_level_actors()}
+    meshes = hardware.geometry.import_geometry(u, target_namespace, glb, meta)
     fixtures = {r['label'].split(' / ')[-1]: path for path, r in expected.items()
                 if core.TAG+'Service' in r['tags']}
     require(set(fixtures) == set(service.FINISHES), 'Unexpected service equipment')
@@ -34,13 +34,20 @@ def replace(u, actors, out, expected):
     for key, component in components.items():
         row, = expected[fixtures[key]]['components']
         mesh = meshes[key].get_path_name()
-        require(row['mesh'].replace(base.NAMESPACE+'/', NAMESPACE+'/') == mesh,
+        require(row['mesh'].startswith(source_namespace+'/') and
+                row['mesh'].replace(source_namespace+'/', target_namespace+'/') == mesh,
                 'Unexpected mesh replacement '+key)
         component.modify()
         require(component.set_static_mesh(meshes[key]), 'Cannot replace '+key)
         row['mesh'] = mesh
         meta[key].update(mesh=mesh, lods=lods[key])
 
+    return meta
+
+
+def replace(u, actors, out, expected):
+    scene = {a.get_path_name(): a for a in actors.get_all_level_actors()}
+    meta = replace_service_meshes(u, scene, out, expected, base.NAMESPACE, NAMESPACE)
     path, = [p for p, r in expected.items() if r['label'] == OLD]
     actor = scene[path]
     row = expected[path]

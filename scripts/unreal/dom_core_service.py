@@ -16,9 +16,8 @@ FINISHES = {
 TANK = core.SPEC['dhw']
 VENT = core.SPEC['ventilation']
 RACK = core.SPEC['rack']
-WALL = 9.8
-WEST = core.NEW_WEST + 1
-CY = (10800-TANK['centerYmm'])/10
+WALL = (10800-TANK['wallYmm'])/10
+CX = (TANK['centerXmm']-15200)/10
 HALF_WIDTH = TANK['widthMm']/20
 BOTTOM = TANK['bottomMm']/10
 LX = (VENT['leftMm']-15200)/10
@@ -28,20 +27,25 @@ Z1 = Z0 + VENT['caseHeightMm']/10
 RX = (RACK['leftMm']-15200)/10
 RY = WALL + RACK['wallGapMm']/10
 BOXES = {
-    TANK['model']: ((WEST,CY-HALF_WIDTH,BOTTOM),
-                    (WEST+TANK['depthMm']/10,CY+HALF_WIDTH,BOTTOM+TANK['heightMm']/10)),
+    TANK['model']: ((CX-HALF_WIDTH,WALL,BOTTOM),
+                    (CX+HALF_WIDTH,WALL+TANK['depthMm']/10,BOTTOM+TANK['heightMm']/10)),
     'DEFRO Air DRX 300 V': ((LX,WALL,Z0), (LX+VENT['widthMm']/10,FRONT,Z1)),
     'Otvorený regál': ((RX,RY,0), (RX+RACK['widthMm']/10,RY+RACK['depthMm']/10,RACK['heightMm']/10)),
 }
 
 
 def water_heater(h, p):
+    # Model locally with +X facing the aisle. Turn the whole assembly +90°
+    # about the mount centre, preserving winding and all other service meshes.
+    first = {k:len(part.row['verticesCm']) for k,part in p.items()}
     white, grey, dark, zinc = (p[k] for k in ('Porcelain','Cloud','Charcoal','Zinc'))
-    (wall,y0,bottom),(front,y1,top) = BOXES[TANK['model']]
-    back = wall + TANK['westGapMm']/10
+    wall, front = 0., TANK['depthMm']/10
+    y0, y1 = -HALF_WIDTH, HALF_WIDTH
+    bottom, top = BOTTOM, BOTTOM + TANK['heightMm']/10
+    back = TANK['wallGapMm']/10
     z = top - TANK['bracketFromTopMm']/10
     for sign in (-1,1):
-        y = CY + sign*TANK['bracketSpanMm']/20
+        y = sign*TANK['bracketSpanMm']/20
         h.box(zinc,(wall,y-2.1,z-5),(wall+.62,y+2.1,z+2),.23,.08)
         h.box(zinc,(wall+.4,y-2.1,z-5),(back+4,y+2.1,z-2),.42,.12)
         h.bolt(dark,(wall+.55,y,z),h.X,.73)
@@ -52,30 +56,34 @@ def water_heater(h, p):
     h.box(grey,(back+.16,y0+.16,top-2.32),(x-.16,y1-.16,top-1.86),9.34,.08)
     h.box(white,(back,y0,top-1.96),(x,y1,top),9.5,.77)
     h.box(grey,(back+.25,y0+.25,bottom+3.54),(x-.25,y1-.25,bottom+4.22),9.25,.18)
-    h.box(dark,(back+17,CY-13,bottom+.14),(x-2,CY+13,bottom+3.8),6.2,.64)
-    for y in (CY-9,CY+9):
+    h.box(dark,(back+17,-13,bottom+.14),(x-2,13,bottom+3.8),6.2,.64)
+    for y in (-9,9):
         h.bolt(zinc,(x-7,y,bottom+.33),(0,0,-1),.43)
 
     # Front pointer thermometer, with the coil concealed inside the enamel vessel.
     z = top-24
-    h.fascia(grey,x+.43,1.2,CY-3.79,CY+3.79,z-1.6,z+6.34,.58,.13)
-    h.fascia(dark,x+.54,.31,CY-3.4,CY+3.4,z-1.01,z+5.95,.32,.052)
+    h.fascia(grey,x+.43,1.2,-3.79,3.79,z-1.6,z+6.34,.58,.13)
+    h.fascia(dark,x+.54,.31,-3.4,3.4,z-1.01,z+5.95,.32,.052)
     for i in range(11):
         a = (i-5)*.212
         def tip(radius):
-            return (x+.56,CY+radius*sin(a),z+.05+radius*cos(a))
+            return (x+.56,radius*sin(a),z+.05+radius*cos(a))
         h.rod(white if i<9 else p['Red'],tip(2.94),tip(3.43),.068,7)
-    h.rod(white,(x+.62,CY,z),(x+.62,CY-.66,z+2.95),.104,9)
-    h.turned(zinc,(x+.53,CY,z),h.X,[(0,.33),(.21,.33)],12)
+    h.rod(white,(x+.62,0,z),(x+.62,-.66,z+2.95),.104,9)
+    h.turned(zinc,(x+.53,0,z),h.X,[(0,.33),(.21,.33)],12)
     # From the aisle (+X), left to right is decreasing Y. No external pipes assumed.
     colors = ('Red','Red','Cloud','Blue','Blue')  # coil in, hot, circulation, cold, coil out
     for offset,color in zip(TANK['portOffsetsMm'],colors):
-        org = (wall+TANK['portWallOffsetMm']/10,CY-offset/10,bottom)
+        org = (TANK['portWallOffsetMm']/10,-offset/10,bottom)
         h.turned(p[color],org,h.Z,[(2.72,2.03),(2.98,2.34),(3.75,2.34)],24)
         h.turned(zinc,org,h.Z,[(1.92,1.72),(2.03,1.84),(2.82,1.84)],6,flat=True)
         thread = [(i*.16,1.31 if i%2 else 1.21) for i in range(14)]
         h.turned(zinc,org,h.Z,[(.19,.96),(0,.96),*thread],20,cap=False)
         h.turned(dark,org,h.Z,[(.17,.97),(.28,.97)],20)
+    for key,part in p.items():
+        vertices = part.row['verticesCm']
+        start = first[key]
+        vertices[start:] = [(CX-y,WALL+x,z) for x,y,z in vertices[start:]]
 
 
 def ventilation(h,p):
