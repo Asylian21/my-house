@@ -17,9 +17,10 @@ TANK = core.SPEC['dhw']
 VENT = core.SPEC['ventilation']
 RACK = core.SPEC['rack']
 WALL = 9.8
-CX = core.NEW_WEST + 1 + TANK['westGapMm']/10 + TANK['diameterMm']/20
+WEST = core.NEW_WEST + 1
 CY = (10800-TANK['centerYmm'])/10
-R = TANK['diameterMm']/20
+HALF_WIDTH = TANK['widthMm']/20
+BOTTOM = TANK['bottomMm']/10
 LX = (VENT['leftMm']-15200)/10
 FRONT = WALL + VENT['depthMm']/10
 Z0 = VENT['bottomMm']/10
@@ -27,7 +28,8 @@ Z1 = Z0 + VENT['caseHeightMm']/10
 RX = (RACK['leftMm']-15200)/10
 RY = WALL + RACK['wallGapMm']/10
 BOXES = {
-    'Dražice OKC 125 NTR/HV': ((CX-R,CY-R,0), (CX+R,CY+R,TANK['heightMm']/10)),
+    TANK['model']: ((WEST,CY-HALF_WIDTH,BOTTOM),
+                    (WEST+TANK['depthMm']/10,CY+HALF_WIDTH,BOTTOM+TANK['heightMm']/10)),
     'DEFRO Air DRX 300 V': ((LX,WALL,Z0), (LX+VENT['widthMm']/10,FRONT,Z1)),
     'Otvorený regál': ((RX,RY,0), (RX+RACK['widthMm']/10,RY+RACK['depthMm']/10,RACK['heightMm']/10)),
 }
@@ -35,36 +37,45 @@ BOXES = {
 
 def water_heater(h, p):
     white, grey, dark, zinc = (p[k] for k in ('Porcelain','Cloud','Charcoal','Zinc'))
-    axis = (CX,CY,0)
-    top = TANK['heightMm']/10
-    for i in range(3):
-        angle = tau*i/3
-        h.turned(dark,(CX+19*cos(angle),CY+19*sin(angle),0),h.Z,[(0,1.9),(.6,1.9),(1,1.3),(2,1.3)],16)
-    h.turned(grey,axis,h.Z,[(.72,R-1.6),(1.,R-.23),(1.2,R),(2.3,R),(2.5,R-.1)],80)
-    h.turned(white,axis,h.Z,[(2.4,R-.35),(2.53,R),(top-7.5,R),(top-7.38,R-.21)],80)
-    h.turned(grey,axis,h.Z,[(top-7.45,R-.1),(top-7.3,R),(top-1.22,R),(top-.82,R-.25),
-                             (top-.6,R-.8),(top-.55,21.5)],80)
-    h.turned(white,axis,h.Z,[(top-.64,21.5),(top-.54,21.34),(top-.42,20.78),(top,10.4)],64)
-    h.fascia(grey,CX+R+.04,2.1,CY-9.2,CY+9.2,top-5.3,top-.69,.86,.12)
+    (wall,y0,bottom),(front,y1,top) = BOXES[TANK['model']]
+    back = wall + TANK['westGapMm']/10
+    z = top - TANK['bracketFromTopMm']/10
+    for sign in (-1,1):
+        y = CY + sign*TANK['bracketSpanMm']/20
+        h.box(zinc,(wall,y-2.1,z-5),(wall+.62,y+2.1,z+2),.23,.08)
+        h.box(zinc,(wall+.4,y-2.1,z-5),(back+4,y+2.1,z-2),.42,.12)
+        h.bolt(dark,(wall+.55,y,z),h.X,.73)
+
+    # Rounded enamel jacket, rolled lid and removable underside inspection cover.
+    x = front-.74
+    h.box(white,(back,y0,bottom+4),(x,y1,top-2.1),9.5,.44)
+    h.box(grey,(back+.16,y0+.16,top-2.32),(x-.16,y1-.16,top-1.86),9.34,.08)
+    h.box(white,(back,y0,top-1.96),(x,y1,top),9.5,.77)
+    h.box(grey,(back+.25,y0+.25,bottom+3.54),(x-.25,y1-.25,bottom+4.22),9.25,.18)
+    h.box(dark,(back+17,CY-13,bottom+.14),(x-2,CY+13,bottom+3.8),6.2,.64)
+    for y in (CY-9,CY+9):
+        h.bolt(zinc,(x-7,y,bottom+.33),(0,0,-1),.43)
+
     # Front pointer thermometer, with the coil concealed inside the enamel vessel.
-    x = CX+R
-    h.fascia(grey,x+.43,1.2,CY-3.79,CY+3.79,70.,77.94,.58,.13)
-    h.fascia(dark,x+.54,.31,CY-3.4,CY+3.4,70.59,77.55,.32,.052)
+    z = top-24
+    h.fascia(grey,x+.43,1.2,CY-3.79,CY+3.79,z-1.6,z+6.34,.58,.13)
+    h.fascia(dark,x+.54,.31,CY-3.4,CY+3.4,z-1.01,z+5.95,.32,.052)
     for i in range(11):
         a = (i-5)*.212
         def tip(radius):
-            return (x+.56,CY+radius*sin(a),71.65+radius*cos(a))
+            return (x+.56,CY+radius*sin(a),z+.05+radius*cos(a))
         h.rod(white if i<9 else p['Red'],tip(2.94),tip(3.43),.068,7)
-    h.rod(white,(x+.66,CY,71.6),(x+.66,CY-.66,74.55),.104,9)
-    h.turned(zinc,(x+.53,CY,71.6),h.X,[(0,.33),(.21,.33)],12)
-    # Top connections sit in shallow coloured sockets. No invented external pipe routing.
-    for j,(ox,oy) in enumerate(((0,-18.),(0,18.),(-16.,-8.),(-16.,8.),(-17.8,0.))):
-        org = (CX+ox,CY+oy,top)
-        h.turned(p['Blue' if j in (0,2) else 'Red'] if j<4 else grey,org,h.Z,
-                 [(-.93,2.57),(-.17,2.56),(-.04,2.27)],24)
-        h.turned(zinc,org,h.Z,[(-.22,1.95),(-.04,1.96),(0,1.84)],6,flat=True)
-        h.turned(dark,org,h.Z,[(-.03,1.23),(.01,1.24)],18)
-    h.turned(dark,(CX,CY-R+.13,16.3),(0,-1,0),[(0,2.74),(.49,2.73),(.62,2.41)],24)
+    h.rod(white,(x+.62,CY,z),(x+.62,CY-.66,z+2.95),.104,9)
+    h.turned(zinc,(x+.53,CY,z),h.X,[(0,.33),(.21,.33)],12)
+    # From the aisle (+X), left to right is decreasing Y. No external pipes assumed.
+    colors = ('Red','Red','Cloud','Blue','Blue')  # coil in, hot, circulation, cold, coil out
+    for offset,color in zip(TANK['portOffsetsMm'],colors):
+        org = (wall+TANK['portWallOffsetMm']/10,CY-offset/10,bottom)
+        h.turned(p[color],org,h.Z,[(2.72,2.03),(2.98,2.34),(3.75,2.34)],24)
+        h.turned(zinc,org,h.Z,[(1.92,1.72),(2.03,1.84),(2.82,1.84)],6,flat=True)
+        thread = [(i*.16,1.31 if i%2 else 1.21) for i in range(14)]
+        h.turned(zinc,org,h.Z,[(.19,.96),(0,.96),*thread],20,cap=False)
+        h.turned(dark,org,h.Z,[(.17,.97),(.28,.97)],20)
 
 
 def ventilation(h,p):

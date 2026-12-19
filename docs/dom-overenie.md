@@ -2,9 +2,18 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R5 z 19. decembra 2026
+## Nainštalovaný Dom R6 z 19. decembra 2026
 
-[Dom R5](dom-macos-app.md) v `/Applications/Dom.app` je samostatná verzia Shipping s podkladmi C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) a [kontrola po inštalácii](../output/unreal/dom-core-20261219-r5/native-installed-review.json) označujú rovnaké vydanie `dom-core-20261219-r5`. Obe hranice odstupu modelu ostali na 3 000 mm.
+[Dom R6](dom-macos-app.md) v `/Applications/Dom.app` je samostatná verzia Shipping s podkladmi C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) a [kontrola inštalácie](../output/unreal/dom-dhw-20261219-r6/native-installed-review.json) sa vzťahujú na vydanie `dom-dhw-20261219-r6`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+
+* Po opätovnom otvorení obsahuje [mapa](../output/unreal/dom-dhw-20261219-r6/visual-import-report.json) rovnakých 6 864 objektov ako v R5. Zmenilo sa šesť objektov vybavenia a kolízny objem bojlera. Záloha editovateľného projektu obsahuje 6 153 súborov.
+* [Bojler na stene](../output/unreal/dom-dhw-20261219-r6/Nahlady/07-pri-kuchyni.png) má päť spodných prípojok a siaha od 120 do 225 cm nad podlahou. V režime **Pôvodné** zostala [nádrž v rohu](../output/unreal/dom-dhw-20261219-r6/Nahlady/15-pri-kuchyni-povodne.png).
+* [Prechod](../output/unreal/dom-dhw-20261219-r6/qa/HomeQA-Boiler-f9722f23-c3d6-4231-a275-406b8327081f/walk/test.json) z kuchyne cez technickú von a späť meral 16,19 m pri 14 krokoch skúšky a 1 220 vzorkách. Po prepnutí na **Pôvodné** sa vonku panel skryl. Pri návrate sa obnovilo rozloženie **V rade**.
+* [Kontrola vybavenia](../output/unreal/dom-dhw-20261219-r6/qa/HomeQA-Boiler-f9722f23-c3d6-4231-a275-406b8327081f/controls/test.json) zahŕňala 215 prvkov, z toho 135 pohyblivých prvkov, 15 svetiel a 19 dverí. Prešlo aj šesť kontrol rozloženia. Ide o automatizované skúšky funkčnosti bez merania výkonu. [Porovnanie trás pri dverách](http://localhost:5173/archiv/podorys/technicka?passage=1) je samostatná geometrická štúdia.
+
+## Predchádzajúci Dom R5 z 19. decembra 2026
+
+[Kontrola po inštalácii R5](../output/unreal/dom-core-20261219-r5/native-installed-review.json) zachytáva vydanie s bojlerom na podlahe.
 
 * Po opätovnom otvorení v editore obsahuje [mapa](../output/unreal/dom-core-20261219-r5/visual-import-report.json) všetkých 6 854 pôvodných objektov a 10 nových. Zo zálohy sa obnovilo a overilo 6 146 súborov.
 * V režime Metal prešiel bežný štart s postavou aj skúška panela **Môj dom**. Snímky z aplikácie zachytávajú obe rozloženia aj novú polohu umývadiel, rekuperáciu, bojler a klimatizácie.

@@ -183,3 +183,46 @@ export async function verifyCoreContent(c,clone,changes,report) {
   await verifyFittings(c,clone,report);
   await verifyActors(c,report);
 }
+
+// R6 changes just the six shared material meshes that include water-heater parts and the one pawn blocker.
+export async function verifyDhwContent(c,changes,report) {
+  const file = name=>resolve(c.output,name);
+  const equipment = resolve(ROOT,'lib/technical-equipment.json');
+  assert.equal(report.productSha256,await hashFile(equipment));
+  assert(report.pipelineFiles['dom_core_service.py'] && report.pipelineFiles['dom-dhw-import.py']);
+  same(report.passes.map(p=>p.kind),['wall-dhw']);
+  same(changes.filter(x=>x.beforeSha256).map(x=>x.file),['Brezi/Maps/Brezi.umap']);
+  const prefix = 'Brezi/VisualUpgrade/Dom2/DHW/';
+  const added = new Set(changes.filter(x=>!x.beforeSha256).map(x=>x.file));
+  assert([...added].every(name=>name.startsWith(prefix) && /\.(uasset|ubulk|uexp)$/.test(name)));
+  const [before,after] = await Promise.all(['visual-baseline-witness.json','dom2-reloaded-witness.json'].map(async name=>{
+    assert.equal(await hashFile(file(name)),report.witnesses[name]);
+    return read(file(name));
+  }));
+  assert(Object.keys(before).length>6000);
+  const finishes = ['Porcelain','Cloud','Zinc','Charcoal','Blue','Red'];
+  const changed = [];
+  for (const [path,actor] of Object.entries(before)) {
+    const part = actor.components[0];
+    if (actor.label==='Dom / Technická miestnosť / Priechod / Dražice OKC 125 NTR/HV') {
+      assert(actor.tags.includes('BreziTechMove=ServiceBox') && actor.hidden && part.pawnResponse.includes('ECR_BLOCK'));
+      actor.label='Dom / Technická miestnosť / Priechod / '+(await read(equipment)).dhw.model;
+      const bounds=report.serviceProxies[path], pose=after[path].transform;
+      const low=[948.1,127,120], high=[1002.1,179,225];
+      for (let i=0;i<3;i++) {
+        near(bounds.min[i],low[i]); near(bounds.max[i],high[i]);
+        near(pose[0][i],(low[i]+high[i])/2); near(pose[2][i],(high[i]-low[i])/100,.00001);
+      }
+      same(pose[1],actor.transform[1]);
+      actor.transform=part.transform=pose;
+    } else if (actor.tags.includes('BreziTechMove=Service') && finishes.includes(actor.label.split(' / ').at(-1))) {
+      assert(part.mesh.startsWith('/Game/'+ns) && part.collision.includes('NO_COLLISION'));
+      part.mesh=part.mesh.replace('/Game/'+ns,'/Game/'+prefix);
+      assert(added.has(part.mesh.slice('/Game/'.length).split('.')[0]+'.uasset'));
+    } else continue;
+    changed.push(path);
+  }
+  assert.equal(changed.length,7);
+  same(changed.sort(),report.changedActors);
+  same(after,before,'Unexpected actor, transform, visibility, collision or binding change');
+}

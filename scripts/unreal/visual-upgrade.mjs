@@ -24,7 +24,8 @@ const GEOMETRY_FILES = ['scene.json', 'walking.json', 'hidden-collision.json'];
 const weatherImporter = script => script === resolve(import.meta.dirname, 'dom-weather-import.py');
 const boilerImporter = script => script === resolve(import.meta.dirname, 'dom-boiler-import.py');
 const coreImporter = script => script === resolve(import.meta.dirname, 'dom-core-import.py');
-const dom2Importer = script => weatherImporter(script) || boilerImporter(script) || coreImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
+const dhwImporter = script => script === resolve(import.meta.dirname, 'dom-dhw-import.py');
+const dom2Importer = script => weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
 const workshopImporter = script => dom2Importer(script) || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
 const isolatedInteriorImporter = script => workshopImporter(script) || script === resolve(import.meta.dirname, 'interior-review-import.py');
 export async function requireNativeIdle({ isolatedEditorProject } = {}) {
@@ -501,7 +502,11 @@ export async function validateContent(config = configuration()) {
   same([...report.changedAssets].sort(), nativeChanges.map(row => row.file).sort(), 'Importer changed-asset declarations differ from independent file hashes');
   same(report.finalContentHashes, roomView ? { ...after, [roomView.file]: roomView.beforeSha256 } : after, 'Importer saved content hashes differ');
   const home = script === resolve(import.meta.dirname, 'dom2-import.py');
-  if (coreImporter(script)) {
+  if (dhwImporter(script)) {
+    assertAllowedChanges(changes);
+    const { verifyDhwContent } = await import('./dom-core-validation.mjs');
+    await verifyDhwContent(config, changes, report);
+  } else if (coreImporter(script)) {
     const { verifyCoreContent } = await import('./dom-core-validation.mjs');
     await verifyCoreContent(config, clone, changes, report);
   } else if (boilerImporter(script)) {
@@ -527,7 +532,8 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: coreImporter(script) ? 'Straight +150 mm service partition, bathroom vanity and laundry, WC basin, heating row, DHW, ventilation, shelving and exterior AC pair. Includes the affected walking and interaction bindings.'
+    scope: dhwImporter(script) ? 'Wall-mounted DHW and its raised walking proxy. Other actors, controls, viewpoints and runtime are preserved.'
+      : coreImporter(script) ? 'Straight +150 mm service partition, bathroom vanity and laundry, WC basin, heating row, DHW, ventilation, shelving and exterior AC pair. Includes the affected walking and interaction bindings.'
       : boilerImporter(script) ? 'Room 1.07 boiler, hopper, service cabinet and exterior stack. Five collision boxes, the shutter and related views follow the new layout. No other walking or fitting changes.'
       : weatherImporter(script) ? 'Weather, sky, firewood and condensers. Original viewpoints, doors, walking geometry and bindings preserved. Additional views appended.'
       : home ? 'Dom 2.0. Original source assets, walking geometry, door poses and viewpoints preserved. Map edits, new visual assets, interaction bindings, native runtime and Metal configuration are recorded separately.'
