@@ -10,14 +10,13 @@ import { CorePlan, type PlanFocus } from './plan';
 import { RoomPreview } from './preview';
 import { cm, m2, sizeCm } from './units';
 
-const labels: Record<CoreView, string> = { today: 'Dnes', row: 'V rade', wider: 'V rade +15 cm', setback: 'Odstup 50 cm' };
+const labels: Record<CoreView, string> = { today: 'Dnes', row: 'V rade', wider: 'V rade +15 cm', setback: 'Vzadu 50 cm' };
 const original = technicalRoomStudy('today');
-const unshifted = technicalRoomStudy('row');
 const planLabels = { all: 'Celok', tech: 'Technická', bath: 'WC a umývadlá' } as const;
-const viewLabels = { overview: 'Nadhľad', entry: 'Od dverí', desk: 'Kút pri kuchyni', bath: 'Kúpeľňa', wc: 'WC' } as const;
+const viewLabels = { overview: 'Nadhľad', entry: 'Od dverí', passage: 'Priechod', desk: 'Kút pri kuchyni', bath: 'Kúpeľňa', wc: 'WC' } as const;
 
 function StudySummary({ study }: { study: CoreStudy }) {
-  const { gap, areas, heating, technical, staging, bench, view, bay } = study;
+  const { gap, portGap, sideCheck, areas, heating, technical, staging, bench, view, bay } = study;
   const b = heating.boiler;
   return <div aria-live="polite" className="core-facts">
     <div className="core-surface">
@@ -27,24 +26,26 @@ function StudySummary({ study }: { study: CoreStudy }) {
       </div>
     </div>
     <p>{view === 'today' ? 'Nádrž stojí v rohu pri kuchyni. Medzi ňou a vstupom ostáva iba úzky pás steny.'
-      : view === 'row' ? 'Aj bez posunu priečky sa nádrž v pôdoryse zmestí k násypke. Prípojky sa otočia dopredu a uvoľní sa roh pri vstupe.'
-      : bay ? 'Priečka ustúpi iba pri kúpeľni. Pri nádrži je rovnaká šírka ako pri posune celej priečky. WC aj jeho umývadlo ostanú na pôvodnom mieste.'
-      : view === 'wider' ? `V rade pri sprche je nádrž, zásobník peliet a kotol. Bez posunu priečky by medzi nádržou a zásobníkom ostalo ${cm(unshifted.gap!)}.`
-      : 'Kotol je 50 cm od fasády aj od priečky pri sprche. Medzera pri násypke sa tým výrazne zúži.'}</p>
+      : <>Kotol je medzi nádržou a zásobníkom peliet. Vývody smerujú ku kotlu.{' '}
+        {sideCheck ? 'Zostava je 50 cm od priečky za kotlom. Zásobník ostáva pri fasáde.'
+          : bay ? 'Výklenok pri nádrži zachová pôvodnú veľkosť WC aj polohu umývadla.'
+          : view === 'row' ? 'Bez posunu priečky zostáva menej miesta na pripojenie nádrže.'
+          : `Pri vonkajších dverách stojí kratší zásobník. Horák je o ${cm(b.modeledSideClearanceMm-original.heating.boiler.modeledSideClearanceMm)} ďalej od fasády.`}</>}</p>
     <dl>
       {bay && <div><dt>Šírka pri nádrži</dt><dd>{cm(technical.x1-bay.x0)}</dd></div>}
-      {gap !== null && <div><dt>Medzi nádržou a zásobníkom</dt><dd>{cm(gap)}</dd></div>}
+      {gap !== null && <div><dt>Od plášťa nádrže po kotol</dt><dd>{cm(gap)}</dd></div>}
+      {portGap !== null && <div><dt>Od vývodov po kotol</dt><dd>{cm(portGap)}</dd></div>}
       {bench && <div><dt>Pracovná doska</dt><dd>{(bench.x1-bench.x0)/10} × 50 cm</dd></div>}
-      {staging && <div><dt>Od prípojok po {bench ? 'dosku' : 'stenu'}</dt><dd>{cm(staging.y1-staging.y0)}</dd></div>}
-      <div><dt>Kotol od bočnej steny</dt><dd>{b.modeledSideClearanceMm === 1 ? '1 mm' : cm(b.modeledSideClearanceMm)}</dd></div>
+      {staging && <div><dt>Od nádrže po {bench ? 'dosku' : 'stenu'}</dt><dd>{cm(staging.y1-staging.y0)}</dd></div>}
+      <div><dt>{view === 'today' ? 'Kotol' : 'Zásobník'} od bočnej steny</dt><dd>{b.sideClearancesMm.east === 1 ? '1 mm' : cm(b.sideClearancesMm.east)}</dd></div>
       <div><dt>Za kotlom</dt><dd>{cm(b.modeledRearClearanceMm)}</dd></div>
-      <div><dt>Pred čelom po {view === 'setback' ? 'stenu' : 'skriňu'}</dt><dd>{cm(b.frontServiceClearanceMm)}</dd></div>
+      <div><dt>Pred čelom po {view === 'today' ? 'skriňu' : 'stenu'}</dt><dd>{cm(b.frontServiceClearanceMm)}</dd></div>
     </dl>
     <div className="core-warning">
       <h3>Odstupy ešte nevychádzajú</h3>
-      <p>{view === 'setback'
-        ? `Pred čelom chýba ${cm(study.depthShortfall)} do 2 m. Medzi nádržou a zásobníkom nie je servisná ulička.`
-        : 'Kotol je takmer pri fasáde. Výrobca zakresľuje 50 cm po bokoch aj vzadu a 2 m pred kotlom.'}</p>
+      <p>{sideCheck
+        ? `Pri odstupe 50 cm aj od fasády by vývody zasahovali do kotla o ${cm(sideCheck.overlap)}. Červená čiara v pôdoryse ukazuje, kam by sa posunul bok kotla.`
+        : 'Výrobca zakresľuje 50 cm po bokoch aj vzadu a 2 m pred kotlom. Treba preveriť aj prístup k vývodom.'}</p>
     </div>
   </div>;
 }
@@ -69,7 +70,7 @@ function Details({ study }: { study: CoreStudy }) {
         <h3>{bench ? 'Miesto pre domácnosť' : view === 'today' ? 'Nádrž pri dverách' : 'Voľný roh'}</h3>
         <p>{bench ? 'Na keramickú dosku položíš kôš alebo náradie. Dole sú zásuvky a miesto na vedro, hore plytké skrinky so svetlom. Kút necháva dvere voľné.'
           : view === 'today' ? 'Nádrž zaberá miesto, kde by sa dalo pracovať. Pri stene za dverami je plytká servisná skriňa.'
-          : 'Pri stene môže zostať voľné miesto na manipuláciu s väčšími vecami. Priestor pri prípojkách je spoločný s obsluhou nádrže.'}</p>
+          : 'Pri stene ostáva miesto na manipuláciu s väčšími vecami. Vývody nádrže doň nezasahujú.'}</p>
       </div>
     </section>
     <section className="core-review">
@@ -165,7 +166,8 @@ export function TechnicalStudy({ initialView, initialBench, initial3D, initialCa
         </div>
         {!threeD && path && focus!=='bath' && <p className="core-caption">Zelený pás má šírku 60 cm pri otvorených dverách.{dimensions && ' Modrá plocha patrí obsluhe kotla, okrová skrini.'}</p>}
         {threeD && camera==='overview' && <p className="core-caption">Potiahnutím otočíš model. Kolieskom alebo dvoma prstami ho priblížiš.</p>}
-        {threeD && open && camera==='desk' && study.staging && <p className="core-caption">Zásuvka sa vysunie o {cm(DRAWER_TRAVEL_MM)}. Medzi jej čelom a líniou prípojok ostáva približne {cm(study.staging.y1-study.staging.y0-DRAWER_TRAVEL_MM)}.</p>}
+        {threeD && camera==='passage' && <p className="core-caption">Pohľad ku vonkajším dverám. Prepni medzi „Dnes“ a „V rade +15 cm“ a porovnaj miesto pri prahu.</p>}
+        {threeD && open && camera==='desk' && study.staging && <p className="core-caption">Zásuvka sa vysunie o {cm(DRAWER_TRAVEL_MM)}. Medzi jej čelom a plášťom nádrže ostáva približne {cm(study.staging.y1-study.staging.y0-DRAWER_TRAVEL_MM)}.</p>}
         {threeD && open && camera==='bath' && <p className="core-caption">Obe dvierka sa otvárajú do priestoru pred vežou. Umývadlo ostáva prístupné zľava.</p>}
         {view !== 'today' && <div className="core-options">
           {study.shift>0 && <button type="button" className="core-bench" aria-pressed={keepWc} onClick={()=>select(view,bench,threeD,camera,!keepWc)}>

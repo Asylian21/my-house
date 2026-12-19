@@ -110,7 +110,8 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
     model.setOpen(open && (view==='desk' || view==='bath') ? view : null);
     scene.activeCamera=overhead?orbit:eye;
     for (const door of model.doors) {
-      if (door.id===CORE_DOORS.kitchen.id) door.apply(view==='entry'?1:0,0);
+      if (door.id===CORE_DOORS.kitchen.id) door.apply(view==='entry' || view==='passage'?1:0,0);
+      if (door.id===CORE_DOORS.outside.id) door.apply(view==='passage'?1:0,0);
       if (door.id===CORE_DOORS.wc.id) door.apply(view==='wc'?1:0,0);
     }
     sun.setEnabled(overhead);
@@ -123,6 +124,7 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
     } else {
       const poses = {
         entry:[point(26481,10640,1.58),point(26030,8240,.82),point(26030,9640,2.52)],
+        passage:[point(26170,9950,1.59),point(27420,9260,.75),point(26500,9650,2.52)],
         desk:[point(26720,9490,1.5),point(25430,10430,1.1),point(25430,9780,2.52)],
         bath:[point(23610,6680,1.49),point(23667,8470,1.14),point(23760,7480,2.52)],
         wc:[point(22760,10201,1.56),point(23940,9660,.95),point(23680,9800,2.52)],
@@ -131,7 +133,7 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
       eye.position.copyFrom(position);
       eye.setTarget(target);
       lamp.position.copyFrom(light);
-      lamp.intensity=view==='entry'?4.2:2.6;
+      lamp.intensity=view==='entry' || view==='passage'?4.2:2.6;
     }
     const map = shadows[overhead?0:1].getShadowMap()!;
     map.renderList = scene.meshes.filter(mesh => mesh.isEnabled() && mesh.isVisible && mesh.visibility>0 &&

@@ -9,7 +9,7 @@ import {
 /** Local C/B/B comparison. These keys never select a main plan or a heating size. */
 export const CORE_VIEWS = ['today', 'row', 'wider', 'setback'] as const;
 export type CoreView = (typeof CORE_VIEWS)[number];
-export const CORE_CAMERAS = ['overview', 'entry', 'desk', 'bath', 'wc'] as const;
+export const CORE_CAMERAS = ['overview', 'entry', 'passage', 'desk', 'bath', 'wc'] as const;
 export type CameraView = (typeof CORE_CAMERAS)[number];
 export const TARGET_SHIFT_MM = 150;
 export const BOILER_GUIDE = { side: 500, rear: 500, front: 2000 } as const;
@@ -80,8 +80,7 @@ export function technicalRoomStudy(view: CoreView, withBench = true, keepWc = fa
   const vanity = { ...bathFitout.builtIn.footprintMm, x1: vanityEnd };
   const tower = { ...bathFitout.builtIn.footprintMm, x0: vanityEnd };
   const heating = view === 'today' ? base : wallHeatingFitout({
-    tankByShower: true, westFaceMm: (bay ?? technical).x0+FINISH_MM,
-    eastGapMm: view === 'setback' ? BOILER_GUIDE.side : base.boiler.modeledSideClearanceMm,
+    inRow: true, westFaceMm: (bay ?? technical).x0+FINISH_MM,
     rearGapMm: view === 'setback' ? BOILER_GUIDE.rear : base.boiler.modeledRearClearanceMm,
   });
   const { accumulator: tank, boiler } = heating;
@@ -91,10 +90,16 @@ export function technicalRoomStudy(view: CoreView, withBench = true, keepWc = fa
   // Scribe strips at the wall and door jamb. A ceramic top over enclosed metal modules.
   const niche = rect(clear.x0 + 100, clear.y1 - 500, kitchenDoor.startMm - 100, clear.y1);
   const bench = view !== 'today' && withBench ? niche : null;
-  const gap = view === 'today' ? null : boiler.hopper.footprintMm.x0 - tankRect.x1;
-  // Measure to the pipe tips. Keep the whole rectangular catalogue envelope
-  // free for the auger even where its sloping pipe leaves a corner open.
-  const staging = view === 'today' ? null : rect(niche.x0, tankRect.y1 + tank.connectionProjectionMm,
+  const gap = view === 'today' ? null : boiler.body.footprintMm.x0 - tankRect.x1;
+  const portGap = gap === null ? null : gap - tank.connectionProjectionMm;
+  // Show the side setback as a collision check, never build a boiler through
+  // the four ports. The rear setback remains visible in both 2D and 3D.
+  const sideLimit = clear.x1 - BOILER_GUIDE.side - boiler.catalogueSizeMm.width;
+  const sideCheck = view === 'setback' ? {
+    bodyX: sideLimit, overlap: tankRect.x1 + tank.connectionProjectionMm - sideLimit,
+  } : null;
+  // The ports face the boiler, leaving the full depth from the jacket to the bench.
+  const staging = view === 'today' ? null : rect(niche.x0, tankRect.y1,
     Math.min(niche.x1,boiler.assemblyFootprintMm.x0), bench?.y0 ?? clear.y1);
   // The round jacket clears the finished corner although its rectangular bounds overlap the return.
   const cornerGap = bay ? Math.hypot(tank.centerMm.x-clear.x0,bay.y1-FINISH_MM-tank.centerMm.y)-radius : null;
@@ -105,12 +110,12 @@ export function technicalRoomStudy(view: CoreView, withBench = true, keepWc = fa
   // The scene test checks the actual frame, handles, auger and hose along this line.
   const passage = [
     [26460, 11370], [26460, 9920],
-    ...(view === 'setback' ? [[26680, 9740], [26880, 9720], [27170, 9620]] : [[26980, 9618]]),
-    [27470, 9595], [27775, 9490], [28800, 9490],
+    ...(view === 'setback' ? [[26780, 9770], [27080, 9680]] : [[26980, 9618]]),
+    [27470, 9595], [27775, 9498], [28610, 9498],
   ];
   return {
     view, shift, wcShift, technical, bay, cornerGap, clear, toilet, bathroom, walls, areas, heating, tankRect, vanity, tower,
-    wcFitout, bathFitout, bench, staging, gap, targetDepth,
+    wcFitout, bathFitout, bench, staging, gap, portGap, sideCheck, targetDepth,
     flueOffset, passage, depthShortfall: targetDepth - (clear.y1 - clear.y0),
     wcApproach: wcFitout.basin.footprintMm.x0 - toilet.x0,
     // Preserve the actual leaf swing including the hinge offset beyond the lining.

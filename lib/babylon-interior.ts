@@ -56,7 +56,7 @@ import {
   type LivingLayout,
   type LivingLayoutId,
 } from "./twin-living-layouts";
-import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, type HeatingModelId, type TechnicalHeatingFitout } from "./technical-design";
+import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, pelletFeedPath, type HeatingModelId, type TechnicalHeatingFitout } from "./technical-design";
 import { type LayerId, type Point2Mm } from "./twin-site";
 import { HOUSE } from "./twin-active-house";
 import { MM_TO_M, sceneXM as xM, sceneZM as zM } from "./twin-render-frame";
@@ -1647,11 +1647,9 @@ export function buildTechnicalHeatingFitout(
   // The feeder rises in front of the separate hopper, outside the boiler body.
   // L extends beyond K on this side of the manufacturer's dimensioned drawing.
   // Mounting proposal for the separate auger; length/incline need supplier confirmation.
-  const augerOutlet={x:fitout.boiler.feeder.outletAcrossMm,y:assemblyRect.y1-155/2,elevationM:1.09};
-  // Change the side of the pellet accessories without mirroring boiler hinges or controls.
-  const accessoryDirection=fitout.boiler.feeder.accessoryDirection;
+  const { inlet, outlet:augerOutlet, motorSize, hoseStart, hoseControl, hoseEnd } = pelletFeedPath(installed);
   const augerPath = [
-    new Vector3(xM(hopperCenter.x + accessoryDirection*22), 0.34, zM(hopperCenter.y + 10)),
+    new Vector3(xM(inlet.x), 0.34, zM(inlet.y)),
     new Vector3(xM(augerOutlet.x),augerOutlet.elevationM,zM(augerOutlet.y)),
   ];
   const auger = CreateTube(
@@ -1664,8 +1662,8 @@ export function buildTechnicalHeatingFitout(
     context.scene,
     `${fitout.id} · PELLET-AUGER · motor s prevodovkou`,
     { x:augerOutlet.x,y:augerOutlet.y },
-    155,
-    155,
+    motorSize,
+    motorSize,
     0.19,
     0.98,
     1,
@@ -1712,9 +1710,6 @@ export function buildTechnicalHeatingFitout(
   );
   finish(context, burnerWindow, materials.blackGlass);
 
-  const hoseStart = { x:augerOutlet.x+accessoryDirection*75,elevationM:augerOutlet.elevationM,y:augerOutlet.y };
-  const hoseControl = { x: accessoryDirection>0?bodyRect.x1+86:bodyRect.x0-86, elevationM: 1.03, y: frontYmm + 74 };
-  const hoseEnd = { x: burnerCenter.x, elevationM: (burnerSpec.bottomMm+burnerSpec.heightMm)*MM_TO_M, y: burnerRect.y0 + 195 };
   const hosePath = Array.from({ length: 13 }, (_, index) => {
     const t = index / 12;
     const oneMinusT = 1 - t;

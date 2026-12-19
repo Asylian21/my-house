@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Scene } from '@babylonjs/core/scene';
 import { buildCoreScene } from '../lib/archive/technical-room-scene';
 import { CORE_DOORS, CORE_VIEWS, technicalRoomStudy } from '../lib/archive/technical-room-study';
 import { area } from '../lib/floor-plan-concept';
-import { HEATING_MODELS, wallHeatingFitout } from '../lib/technical-design';
+import { HEATING_MODELS, pelletFeedPath, wallHeatingFitout } from '../lib/technical-design';
 import { BATHROOM_FITOUT, INTERIOR_WALLS, WC_FITOUT, type RectMm } from '../lib/twin-interior';
 import { SCENE_CENTER_MM } from '../lib/twin-render-frame';
 import { contains, intersects, swingHits } from './floor-plan-geometry';
@@ -30,9 +31,12 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(today.bench).toBeNull();
     expect(row.walls).toEqual(today.walls);
     expect(row.technical).toEqual(today.technical);
-    expect(row.heating.boiler).toEqual(today.heating.boiler);
-    expect(wider.heating.boiler.originMm).toEqual(today.heating.boiler.originMm);
-    expect(wider.heating.flue).toEqual(today.heating.flue);
+    expect(today.heating.boiler.hopper.side).toBe('WEST');
+    expect(today.heating.accumulator.connectionAzimuthDegrees).toBe(330);
+    expect(row.heating.boiler.assemblyFootprintMm).toEqual(today.heating.boiler.assemblyFootprintMm);
+    expect(wider.heating.boiler.originMm.x).toBe(today.heating.boiler.originMm.x-700);
+    expect(wider.heating.flue.stack).toEqual(today.heating.flue.stack);
+    expect(wider.heating.flue.centerMm.x).toBe(today.heating.flue.centerMm.x-700);
   });
 
   it('moves one straight 139 mm partition and conserves the complete floor and partition area', () => {
@@ -93,29 +97,51 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(s.cornerGap!).toBeGreaterThan(s.heating.accumulator.wallClearanceMm);
     expect(s.gap).toBe(technicalRoomStudy(view).gap);
     expect(width(s.bench!)).toBe(1050);
-    expect(contains(s.staging!,s.heating.accumulator.serviceRectMm)).toBe(true);
+    expect(s.heating.accumulator).toEqual(technicalRoomStudy(view).heating.accumulator);
     const parts=[s.technical,s.bay!,s.toilet,...s.bathroom,...s.walls.map(w=>w.rectMm)];
     expect(area(parts)).toBeCloseTo(area([today.technical,today.toilet,...today.bathroom,...today.walls.map(w=>w.rectMm)]),8);
     for (const [i,r] of parts.entries()) expect(parts.slice(i+1).some(other=>intersects(other,r))).toBe(false);
   });
 
   it('compares jacket spacing separately from boiler servicing and handling constraints', () => {
-    expect([row.gap,wider.gap,setback.gap]).toEqual([422,572,73]);
-    expect(setback.gap!-setback.shift).toBe(-77);
-    expect([row.flueOffset,wider.flueOffset,setback.flueOffset]).toEqual([1060,1060,1559]);
-    expect([wider.heating.boiler.frontServiceClearanceMm,setback.heating.boiler.frontServiceClearanceMm]).toEqual([1174,1795]);
-    expect(setback.heating.boiler).toMatchObject({modeledSideClearanceMm:500,modeledRearClearanceMm:500});
+    expect([row.gap,wider.gap,setback.gap]).toEqual([422,572,572]);
+    expect([row.portGap,wider.portGap,setback.portGap]).toEqual([242,392,392]);
+    expect(setback.sideCheck).toEqual({bodyX:25812,overlap:107});
+    expect([today.flueOffset,row.flueOffset,wider.flueOffset,setback.flueOffset]).toEqual([1060,1760,1760,1760]);
+    expect([wider.heating.boiler.frontServiceClearanceMm,setback.heating.boiler.frontServiceClearanceMm]).toEqual([1915,1795]);
+    expect(setback.heating.boiler).toMatchObject({modeledSideClearanceMm:701,modeledRearClearanceMm:500});
     expect(setback.targetDepth).toBe(3156);
     expect(setback.depthShortfall).toBe(205);
     expect(width(row.bench!)).toBe(1050);
     expect(width(wider.bench!)).toBe(1200);
     expect(width(wider.staging!)).toBe(1200);
-    expect(width(setback.staging!)).toBe(1031);
+    expect(width(setback.staging!)).toBe(1200);
     for(const s of [row,wider,setback]) {
+      const {boiler:b,accumulator:tank,flue}=s.heating;
+      const body=b.body.footprintMm, hopper=b.hopper.footprintMm;
+      expect(s.tankRect.x1+tank.connectionProjectionMm).toBeLessThan(body.x0);
+      expect(tank.connectionAzimuthDegrees).toBe(0);
+      expect(tank.serviceRectMm.x1).toBe(body.x0);
+      expect(width(tank.serviceRectMm)).toBe(s.portGap);
+      expect(body.x1).toBeLessThan(hopper.x0);
+      expect(b.hopper.side).toBe('EAST');
+      expect(b.feeder).toEqual(HEATING_MODELS.B.boiler.feeder);
+      const {hoseStart,hoseControl,hoseEnd}=pelletFeedPath(b);
+      for (const axis of ['x','y','elevationM'] as const) {
+        expect(hoseControl[axis]).toBeCloseTo((hoseStart[axis]+hoseEnd[axis])/2);
+      }
+      expect(hoseStart.elevationM).toBeGreaterThan(hoseEnd.elevationM);
+      expect(b.hopper.fillingStandingPointMm.x).toBe((hopper.x0+hopper.x1)/2);
+      expect(b.doorOpeningReserveMm.x0).toBe(body.x0);
+      expect(b.doorOpeningReserveMm.x1).toBe(body.x1+b.doorSideExtensionMm);
+      expect(b.sideClearancesMm.east).toBe(1);
+      expect(hopper.y1).toBeLessThan(CORE_DOORS.outside.startYmm);
+      expect(flue.centerMm.x).toBe((body.x0+body.x1)/2);
+      expect(flue.stack.centerMm.y+flue.diameterMm/2).toBeLessThan(hopper.y0);
       expect(contains(s.clear,s.tankRect)).toBe(true);
       expect(depth(s.bench!)).toBe(500);
-      expect(depth(s.staging!)).toBe(1213);
-      expect(contains(s.staging!,s.heating.accumulator.serviceRectMm)).toBe(true);
+      expect(depth(s.staging!)).toBe(1393);
+      expect(s.staging!.y0).toBe(s.tankRect.y1);
       expect(swingHits(CORE_DOORS.kitchen,s.bench!)).toBe(false);
       for(const r of [s.heating.boiler.assemblyFootprintMm,s.heating.boiler.doorOpeningReserveMm,
         s.heating.storage.frontClearanceRectMm,s.heating.boiler.serviceRectMm]) {
@@ -125,7 +151,7 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
       }
       const clear=technicalRoomStudy(s.view,false);
       expect(clear.bench).toBeNull();
-      expect(depth(clear.staging!)).toBe(1713);
+      expect(depth(clear.staging!)).toBe(1893);
       expect(clear.heating).toEqual(s.heating);
     }
   });
@@ -139,14 +165,33 @@ function bounds(m:AbstractMesh) {
     y0:SCENE_CENTER_MM.y-1000*hi.z,y1:SCENE_CENTER_MM.y-1000*lo.z,z0:1000*lo.y,z1:1000*hi.y };
 }
 
+// The diagonal tube's axis-aligned box includes an empty corner at the door.
+// Bound every vertex (and thus every triangle) by the plane parallel to the
+// tube that is closest to the doorway. Positive values are clear of the tube.
+function augerClearance(mesh:AbstractMesh, study:typeof wider) {
+  const {inlet,outlet}=pelletFeedPath(study.heating.boiler);
+  const dx=outlet.y-inlet.y,dy=inlet.x-outlet.x;
+  const project=(x:number,y:number)=>(x*dx+y*dy)/Math.hypot(dx,dy);
+  const vertices=mesh.getVerticesData('position')!;
+  const transform=mesh.computeWorldMatrix(true);
+  let edge=-Infinity;
+  for(let i=0;i<vertices.length;i+=3) {
+    const p=Vector3.TransformCoordinates(Vector3.FromArray(vertices,i),transform);
+    edge=Math.max(edge,project(SCENE_CENTER_MM.x+1000*p.x,SCENE_CENTER_MM.y-1000*p.z));
+  }
+  expect(Number.isFinite(edge)).toBe(true);
+  return (x:number,y:number)=>project(x,y)-edge;
+}
+
 describe('full-scale study geometry', () => {
-  const layouts = [...CORE_VIEWS.map(view=>({view,keepWc:false})),
-    {view:'wider' as const,keepWc:true},{view:'setback' as const,keepWc:true}];
-  it.each(layouts)('$view · full WC $keepWc · verifies a 600 mm path between open doors against the meshes', ({view,keepWc}) => {
+  const layouts = CORE_VIEWS.flatMap(view=>
+    (view==='wider' || view==='setback'?[false,true]:[false]).flatMap(keepWc=>
+      (view==='today'?[false]:[true,false]).map(bench=>({view,keepWc,bench}))));
+  it.each(layouts)('$view · full WC $keepWc · bench $bench · verifies a 600 mm path between open doors against the meshes', ({view,keepWc,bench}) => {
     const engine = new NullEngine(), scene=new Scene(engine);
     scene.useRightHandedSystem=true;
     try {
-      const s=technicalRoomStudy(view,true,keepWc);
+      const s=technicalRoomStudy(view,bench,keepWc);
       const model=buildCoreScene(scene,s);
       model.setCutaway(false);
       for(const d of model.doors) if(d.passage) d.apply(1,0);
@@ -156,11 +201,28 @@ describe('full-scale study geometry', () => {
       expect(transport.clearWidthMm).toBeLessThan(s.heating.accumulator.transportDiameterWithoutInsulationMm);
       const parts=scene.meshes.filter(m=>m.isEnabled() && m.isVisible && m.visibility>0).map(bounds)
         .filter(b=>b.z0<1850 && b.z1>30);
+      const auger=scene.meshes.find(m=>m.name.includes('šikmý šnekový podávač'))!;
+      const distanceFromAuger=augerClearance(auger,s);
       const nozzles=parts.filter(b=>b.name.includes('hydraulické hrdlo'));
       expect(nozzles).toHaveLength(4);
       if (s.bay) for(const b of nozzles) expect(b.x0-s.clear.x0).toBeGreaterThan(150);
+      // The former burner entered this 60 × 60 cm landing. Verify the whole
+      // square inside the open jamb, including the two ends of the sloped auger.
+      const center=SCENE_CENTER_MM.y-door.passage!.center.z*1000;
+      const landing={x0:s.clear.x1-600,x1:s.clear.x1,y0:center-300,y1:center+300};
+      const intrusions=parts.filter(b=>b.name!==auger.name && intersects(b,landing)).map(b=>b.name);
+      if (view==='today') expect(intrusions.some(name=>name.includes('PELLET-BURNER'))).toBe(true);
       if (s.staging) {
-        for(const tip of nozzles) expect(tip.y1).toBeCloseTo(s.staging.y0,1);
+        const body=s.heating.boiler.body.footprintMm;
+        for (const x of [landing.x0,landing.x1]) for (const y of [landing.y0,landing.y1])
+          expect(distanceFromAuger(x,y)).toBeGreaterThan(0);
+        expect(intrusions).toEqual([]);
+        for(const tip of nozzles) {
+          expect(tip.x1).toBeCloseTo(s.tankRect.x1+s.heating.accumulator.connectionProjectionMm,1);
+          expect(body.x0-tip.x1).toBeCloseTo(s.portGap!,1);
+          expect(tip.y1).toBeLessThan(s.staging.y0);
+          expect(tip.x1-tip.x0).toBeGreaterThan(tip.y1-tip.y0);
+        }
         const clear={x0:s.staging.x0+1,y0:s.staging.y0+1,x1:s.staging.x1-1,y1:s.staging.y1-1};
         expect(parts.filter(b=>intersects(b,clear)).map(b=>b.name)).toEqual([]);
       }
@@ -173,7 +235,7 @@ describe('full-scale study geometry', () => {
           const x=ax+(bx-ax)*j/steps,y=ay+(by-ay)*j/steps;
           for(const b of parts) {
             const dx=Math.max(0,b.x0-x,x-b.x1),dy=Math.max(0,b.y0-y,y-b.y1);
-            if(dx*dx+dy*dy<304**2) conflicts.add(b.name);
+            if(dx*dx+dy*dy<304**2 && (b.name!==auger.name || distanceFromAuger(x,y)<304)) conflicts.add(b.name);
           }
         }
       }
@@ -182,7 +244,7 @@ describe('full-scale study geometry', () => {
         model.setOpen('desk');
         const tray=scene.meshes.filter(m=>m.parent?.name==='Horná zásuvka');
         const edge=Math.min(...tray.map(m=>bounds(m).y0));
-        expect(edge-s.staging!.y0).toBeCloseTo(814,0);
+        expect(edge-s.staging!.y0).toBeCloseTo(994,0);
         for(const m of tray) expect(swingHits(CORE_DOORS.kitchen,bounds(m))).toBe(false);
         model.setOpen(null);
         expect(Math.min(...tray.map(m=>bounds(m).y0))-edge).toBeCloseTo(400,0);

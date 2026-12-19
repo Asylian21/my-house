@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Box, Door, Label } from '@/app/koncept-2d/plan-svg';
 import { CORE_DOORS, CORE_FACADE, CORE_FIXED_WALLS, SHOWER_WINDOW, type CoreStudy } from '@/lib/archive/technical-room-study';
-import { SERVICE_CORE_REVISION } from '@/lib/technical-design';
+import { pelletFeedPath, SERVICE_CORE_REVISION } from '@/lib/technical-design';
 import type { RectMm } from '@/lib/twin-interior';
 import { cm, m2, sizeCm } from './units';
 
@@ -52,12 +52,13 @@ function Sanitary({ study }: { study: CoreStudy }) {
 }
 
 function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boolean }) {
-  const { heating, bench, staging, gap, tankRect } = study;
+  const { heating, bench, staging, gap, tankRect, sideCheck } = study;
   const { boiler, flue, accumulator: tank } = heating;
   const { x, y } = tank.centerMm, radius = tank.outerDiameterMm / 2;
   const b = boiler.body.footprintMm, h = boiler.hopper.footprintMm, burner = boiler.burner.footprintMm;
   const stack = flue.stack.centerMm;
-  const feederX = boiler.originMm.x + boiler.feeder.outletAcrossMm, feederY = boiler.assemblyFootprintMm.y1 - 77.5;
+  const { inlet, outlet, motorSize, hoseStart, hoseControl, hoseEnd } = pelletFeedPath(boiler);
+  const feedOrigin = `translate(${boiler.originMm.x} ${-boiler.originMm.y})`;
   return <>
     {dimensions && <>
       {staging && <Box r={staging} stroke="#699382" strokeWidth="8" fill="#d9ede2" strokeDasharray="36 25" rx="24"/>}
@@ -71,6 +72,7 @@ function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boole
       <Label x={center(bench)} y={middle(bench)-113} fontSize="100">{(bench.x1-bench.x0)/10} × 50 cm</Label>
     </g>}
     <g transform={`translate(${x} ${-y}) rotate(${-tank.connectionAzimuthDegrees})`}>
+      <title>{gap === null ? 'Akumulačná nádrž' : 'Vývody nádrže smerujú ku kotlu'}</title>
       {[-245,245].map(offset => <path key={offset} d={`M${radius-82} ${offset}H${radius+tank.connectionProjectionMm}`} stroke="#b17443" strokeWidth="55"/>)}
       <circle r={radius} fill="#395966" stroke="#213f49" strokeWidth="11"/>
       <circle r={radius-70} fill="#506e78" stroke="#799499" strokeWidth="11"/>
@@ -84,14 +86,16 @@ function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boole
     <circle cx={stack.x} cy={-stack.y} r={flue.stack.diameterMm/2} fill="#fff" stroke="#26353e" strokeWidth="48"/>
     <Label x={stack.x} y={stack.y-316} fontSize="100">Komín</Label>
     <g stroke="#344956" strokeWidth="12">
+      <path transform={feedOrigin} d={`M${inlet.x} ${-inlet.y}L${outlet.x} ${-outlet.y}`} stroke="#5d727c" strokeWidth="110" />
       <Box r={h} rx="20" fill="#a5b7bc"/>
       <Box r={{x0:h.x0+38,x1:h.x1-38,y0:h.y0+38,y1:h.y1-38}} rx="14" fill="#e0e7e8" />
       <path d={`M${center(h)-98} ${-h.y1+95}h196`} strokeWidth="30" strokeLinecap="round" />
       <Box r={b} rx="13" fill="#913c30"/>
       <Box r={burner} fill="#2f414d" rx="17"/>
-      <path d={`M${center(h)} ${-h.y1}L${feederX} ${-feederY}`} stroke="#5d727c" strokeWidth="134" />
-      <path d={`M${feederX} ${-feederY}Q${center(b)+108} ${-feederY} ${center(b)} ${-burner.y1+130}`} stroke="#bd894c" strokeWidth="77" fill="none"/>
-      <circle cx={feederX} cy={-feederY} r="72" fill="#35414b" />
+      <g transform={feedOrigin}>
+        <path d={`M${hoseStart.x} ${-hoseStart.y}Q${hoseControl.x} ${-hoseControl.y} ${hoseEnd.x} ${-hoseEnd.y}`} stroke="#bd894c" strokeWidth="76" strokeLinecap="round" fill="none"/>
+        <rect x={outlet.x-motorSize/2} y={-outlet.y-motorSize/2} width={motorSize} height={motorSize} rx="22" fill="#35414b"/>
+      </g>
       <Box r={heating.storage.footprintMm} fill="#b9c9cd" rx="14"/>
     </g>
     <Label x={center(h)} y={middle(h)-42} fontSize="95" fontWeight="650">Pelety</Label>
@@ -102,13 +106,13 @@ function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boole
       <Label x={center(staging)} y={middle(staging)+26} fontSize="110" fontWeight="600" fill="#246858">Voľná plocha</Label>
       <Label x={center(staging)} y={middle(staging)-119} fontSize="101" fill="#246858">{sizeCm(staging.x1-staging.x0,staging.y1-staging.y0)}</Label>
     </>}
-    {dimensions && gap!==null && (gap>=400
-      ? <Measure x0={tankRect.x1} x1={h.x0} y={y-65} color="#196658"/>
-      : <g fill="#8a481c">
-        <path d={`M${tankRect.x1+gap/2} ${-y}v295l115 120`} fill="none" stroke="#8a481c" strokeWidth="10"/>
-        <circle cx={tankRect.x1+gap/2} cy={-y} r="23"/>
-        <Label x={h.x0+205} y={y-559} fontSize="118" fontWeight="680">{cm(gap)}</Label>
-      </g>)}
+    {dimensions && gap!==null && !sideCheck && <Measure x0={tankRect.x1} x1={b.x0} y={y-65} color="#196658"/>}
+    {dimensions && sideCheck && <g fill="#a13223">
+      <title>Pri bočnom odstupe 50 cm by vývody zasahovali do kotla o {cm(sideCheck.overlap)}</title>
+      <path d={`M${sideCheck.bodyX} ${-b.y0}V${-b.y1}`} stroke="#a13223" strokeWidth="15" strokeDasharray="36 22"/>
+      {[-245,245].map(offset => <path key={offset} d={`M${sideCheck.bodyX} ${-y+offset}h${sideCheck.overlap}`} stroke="#a13223" strokeWidth="60"/>)}
+      <Label x={(sideCheck.bodyX+b.x0)/2} y={y-35} fontSize="92" fontWeight="680">−{cm(sideCheck.overlap)}</Label>
+    </g>}
   </>;
 }
 

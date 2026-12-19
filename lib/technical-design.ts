@@ -108,50 +108,75 @@ function heatingFitout(layout:HeatingLayoutId){
 export const HEATING_LAYOUTS={A:heatingFitout('A'),B:heatingFitout('B')};
 export const TECHNICAL_HEATING_FITOUT=HEATING_LAYOUTS[DEFAULT_HEATING_LAYOUT_ID];
 
+/** Project the same catalogue-frame feeder into the 3D assembly and the study plan. */
+export function pelletFeedPath(boiler: TechnicalHeatingFitout['boiler']) {
+  const { model, feeder } = boiler;
+  const { hopper, body, burner, assemblyFootprintMm } = model;
+  const { accessoryDirection: direction, outletAcrossMm } = feeder;
+  const motorSize = 155;
+  const outlet = { x:outletAcrossMm, y:assemblyFootprintMm.y1-motorSize/2, elevationM:1.09 };
+  const hoseStart = { ...outlet, x:outlet.x+direction*75 };
+  const hoseEnd = { x:(burner.x0+burner.x1)/2, y:burner.y0+195,
+    elevationM:(boiler.burner.bottomMm+boiler.burner.heightMm)/1000 };
+  // The study has a direct drop to the burner. Preserve the existing bend
+  // in the approved design and historical models.
+  const hoseControl = boiler.hopper.side==='EAST'
+    ? { x:(hoseStart.x+hoseEnd.x)/2, y:(hoseStart.y+hoseEnd.y)/2, elevationM:(hoseStart.elevationM+hoseEnd.elevationM)/2 }
+    : { x:direction>0?body.x1+86:body.x0-86, y:body.y1+84, elevationM:1.03 };
+  return {
+    motorSize, outlet, hoseStart, hoseControl, hoseEnd,
+    inlet: { x:(hopper.x0+hopper.x1)/2+direction*22, y:(hopper.y0+hopper.y1)/2+10 },
+  };
+}
+
 // Keep the catalogue and both archived arrangements intact. Unreal C/B/B R4
 // has its rear spigot at (1205.5, 266.9) cm in the common 15200/10800 mm frame.
 export function wallHeatingFitout({
   westFaceMm = SERVICE_CORE_REVISION.technicalWestMm + 10,
   eastGapMm = 1,
   rearGapMm = 380,
-  tankByShower = false,
+  inRow = false,
 } = {}) {
   const original=HEATING_LAYOUTS.B, b=original.boiler;
   const id=original.id+'-WALL';
   const bodyWidth=b.model.body.x1;
-  const originMm={x:27500-eastGapMm-bodyWidth,y:7751+rearGapMm};
-  const placed=(r:RectMm)=>rect(originMm.x+r.x0,originMm.y+r.y0,originMm.x+r.x1,originMm.y+r.y1);
   const oppositeSide=(r:RectMm)=>rect(bodyWidth-r.x1,r.y0,bodyWidth-r.x0,r.y1);
-  // Only the pellet accessories change sides. The boiler, hinges and door
-  // controls retain their original handedness.
-  const model={...b.model,hopper:oppositeSide(b.model.hopper),assemblyFootprintMm:oppositeSide(b.model.assemblyFootprintMm)};
+  // Anchor the entire assembly at the facade. The study puts the short hopper
+  // by the door, using the original catalogue hand for the auger and hose.
+  const model=inRow?b.model:{...b.model,hopper:oppositeSide(b.model.hopper),assemblyFootprintMm:oppositeSide(b.model.assemblyFootprintMm)};
+  const originMm={x:27500-eastGapMm-model.assemblyFootprintMm.x1,y:7751+rearGapMm};
+  const placed=(r:RectMm)=>rect(originMm.x+r.x0,originMm.y+r.y0,originMm.x+r.x1,originMm.y+r.y1);
   const body=placed(model.body), hopper=placed(model.hopper), assembly=placed(model.assemblyFootprintMm);
   const storageRect=rect(27239,9961,27500,10681);
   const storageId='TECHNICAL-WALL-STORAGE-COMPACT-RESERVE';
   const serviceRectMm=rect(body.x0,body.y1,body.x1,body.x1>storageRect.x0?storageRect.y0:10702);
   const tank=original.accumulator, radius=tank.outerDiameterMm/2;
   const tankX=westFaceMm+tank.wallClearanceMm+radius, tankY=7751+tank.wallClearanceMm+radius;
-  const tipY=tankY+radius+tank.connectionProjectionMm;
-  // The straight bank faces the clear approach, away from the adjacent hopper.
-  const accumulator=tankByShower?{
-    ...tank,centerMm:{x:tankX,y:tankY},connectionAzimuthDegrees:90,
-    placementZoneMm:rect(westFaceMm,7751,tankX+radius+tank.wallClearanceMm,tankY+radius+tank.wallClearanceMm),
-    serviceRectMm:rect(tankX-300,tipY,tankX+300,tipY+600),
+  const tipX=tankX+radius+tank.connectionProjectionMm;
+  const accumulator=inRow?{
+    ...tank,centerMm:{x:tankX,y:tankY},connectionAzimuthDegrees:0,
+    placementZoneMm:rect(westFaceMm,7751,tipX,tankY+radius+tank.wallClearanceMm),
+    // Available space in front of the fittings ends at the side of the boiler.
+    serviceRectMm:rect(tipX,tankY-300,body.x0,tankY+300),
   }:tank;
   const centerMm={x:originMm.x+bodyWidth/2,y:originMm.y-original.flue.stockRearProjectionMm-original.flue.elbowCenterlineRadiusMm};
   const facadeXmm=28040;
   const stack={centerMm:{x:facadeXmm+275,y:centerMm.y},facadeXmm,diameterMm:230,
     branchElevationMm:1870,baseElevationMm:440,topElevationMm:6160,upperElbowRadiusMm:120};
-  return {...original,id,accumulator,summary:'Kotol pri východnej stene, chrbtom k sprche. Dymovod vedie cez stenu do vonkajšieho komína.',
+  const summary=inRow?'Nádrž má vývody ku kotlu. Zásobník peliet stojí pri vonkajšej stene.'
+    :'Kotol pri východnej stene, chrbtom k sprche. Dymovod vedie cez stenu do vonkajšieho komína.';
+  return {...original,id,accumulator,summary,
     boiler:{...b,model,originMm,rotationDegrees:0,front:'NORTH' as const,
       assemblyFootprintMm:assembly,body:{...b.body,footprintMm:body},
-      hopper:{...b.hopper,footprintMm:hopper,side:'WEST' as const,fillingStandingPointMm:{x:hopper.x0+249,y:hopper.y1+515}},
+      hopper:{...b.hopper,footprintMm:hopper,side:inRow?'EAST' as const:'WEST' as const,
+        fillingStandingPointMm:{x:inRow?(hopper.x0+hopper.x1)/2:hopper.x0+249,y:hopper.y1+515}},
       burner:{...b.burner,footprintMm:placed(model.burner)},
-      feeder:{...b.feeder,outletAcrossMm:bodyWidth-b.feeder.outletAcrossMm,accessoryDirection:1},
+      feeder:inRow?b.feeder:{...b.feeder,outletAcrossMm:bodyWidth-b.feeder.outletAcrossMm,accessoryDirection:1},
       serviceRectMm,frontServiceClearanceMm:serviceRectMm.y1-body.y1,
       clearFloorBeyondBurnerMm:serviceRectMm.y1-placed(model.burner).y1,
       clearFloorBeyondFeederMm:serviceRectMm.y1-assembly.y1,
-      doorOpeningReserveMm:rect(body.x0-b.doorSideExtensionMm,body.y1,body.x1,body.y1+bodyWidth),
+      doorOpeningReserveMm:inRow?rect(body.x0,body.y1,body.x1+b.doorSideExtensionMm,body.y1+bodyWidth)
+        :rect(body.x0-b.doorSideExtensionMm,body.y1,body.x1,body.y1+bodyWidth),
       modeledSideClearanceMm:27500-body.x1,sideServiceMeasuredFrom:'EAST_BODY_TO_WALL' as const,
       modeledRearClearanceMm:body.y0-7751,modeledRearConnectionClearanceMm:assembly.y0-7751,
       sideClearancesMm:{west:assembly.x0-westFaceMm,east:27500-assembly.x1}},
