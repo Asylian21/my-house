@@ -178,12 +178,27 @@ export function assertRecipeReadback(runtime, recipe, { softwareLumen = false } 
   }
 }
 
-export function assertFullSceneReadback(runtime) {
+// R13 removes only EAST-01 (DOM_00353). Select this inventory from the
+// verified package lineage and fittings delta, never from the observed count.
+export function assertGlassInventory(runtime, receipt) {
+  if (receipt?.baselinePackageReceiptSha256 !== '4a4515b34ea657d71349c905e3c87ba969bfa20341e32e778ef211c5a862aa39') {
+    assert.equal(runtime.doubleGlass?.length, 19, 'Expected every source double-glass panel');
+    return;
+  }
+  const fittings = receipt.changes.find(change=>change.file==='Data/dom-fittings.json');
+  assert.equal(fittings?.afterSha256,'f758c47775d647ff14c660a6ab473574540f556bbca93408379f7ee0f680904d',
+    'Expected the office controls without EAST-01');
+  const expected = [178,190,200,221,239,258,265,281,291,307,312,328,335,371,398,416,434,439];
+  assert.deepEqual(runtime.doubleGlass.map(panel=>panel.sourceId).sort(),expected.map(id=>'DOM_00'+id),
+    'Only the EAST-01 panel may be removed');
+}
+
+export function assertFullSceneReadback(runtime, receipt) {
   assert.equal(runtime.renderSettings['foliage.DensityScale'], 1, 'Full must retain every vegetation instance');
   assert.equal(runtime.renderSettings['sg.FoliageQuality'], 3, 'Full must retain highest foliage quality');
   assert.equal(runtime.renderSettings['r.Brezi.DoubleGlass'], 1, 'Full must retain double-glass rendering');
   assert.equal(runtime.renderSettings['r.Brezi.LocalLightShadows'], 1, 'Full must retain authored local-light shadows');
-  assert.equal(runtime.doubleGlass?.length, 19, 'Expected every source double-glass panel');
+  assertGlassInventory(runtime, receipt);
   assert(runtime.doubleGlass.every(panel => panel.configured && panel.enabled && panel.ior === 1.52), 'Full double-glass panel readback differs');
   const details = runtime.detailLightingState;
   assert(Array.isArray(details) && details.length > 0, 'Missing native vegetation lighting readback');

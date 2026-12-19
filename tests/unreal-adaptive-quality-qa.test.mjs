@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assertAutomaticReadback } from '../scripts/unreal/adaptive-quality-qa.mjs';
+import { assertFullSceneReadback, assertGlassInventory } from '../scripts/unreal/dom-performance-qa.mjs';
 
 function runtime() {
   return { gameplayUI: { automaticQuality: { active: true, screenPercentage: 68, renderLines: 916,
@@ -73,6 +74,35 @@ test('modern sampling requires renderer observations and distinct performance an
       const bad = structuredClone(r);
       mutate(bad);
       assert.throws(() => assertAutomaticReadback(bad, mode));
+    }
+  }
+});
+
+test('only the office revision removes EAST-01, with the other 18 pane identities preserved', () => {
+  const receipt = {
+    baselinePackageReceiptSha256:'4a4515b34ea657d71349c905e3c87ba969bfa20341e32e778ef211c5a862aa39',
+    changes:[{file:'Data/dom-fittings.json',afterSha256:'f758c47775d647ff14c660a6ab473574540f556bbca93408379f7ee0f680904d'}],
+  };
+  const ids = [178,190,200,221,239,258,265,281,291,307,312,328,335,353,371,398,416,434,439];
+  for (const profile of ['automatic','performance','full','balanced']) {
+    const r = profile==='full' ? runtime() : modern(profile==='performance');
+    const check = (sample,source) => {
+      if (profile==='full') return assertFullSceneReadback(sample,source);
+      if (profile==='balanced') return assertGlassInventory(sample,source);
+      return assertAutomaticReadback(sample,profile,source);
+    };
+    r.doubleGlass.forEach((pane,i)=>{ pane.sourceId='DOM_00'+ids[i]; });
+    check(r);
+    assert.throws(()=>check(r,receipt));
+    r.doubleGlass = r.doubleGlass.filter(pane=>pane.sourceId!=='DOM_00353').reverse();
+    check(r,receipt);
+    assert.throws(()=>check(r));
+    assert.throws(()=>check(r,{...receipt,changes:[]}));
+    assert.throws(()=>check(r,{...receipt,baselinePackageReceiptSha256:'other'}));
+    for (const id of ['DOM_00353',r.doubleGlass[1].sourceId,'unexpected']) {
+      const bad = structuredClone(r);
+      bad.doubleGlass[0].sourceId = id;
+      assert.throws(()=>check(bad,receipt));
     }
   }
 });

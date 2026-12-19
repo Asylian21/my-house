@@ -183,6 +183,19 @@ const verify=async (id,extra,view,layout)=>{
     const file=resolve(path,'Saved/HomeQA.json');
     info.home=await verifyHomeFiles(file);
     const report=await read(file);
+    // R12 had 215 entries, including the EAST-01 sash and its tilt, blind and
+    // its tilt, and the curtain. The new reading chair is a static furnishing.
+    assert.equal(info.home.devices,210);
+    const front = {'BLIND-FRONT-07':'blind','BLIND-FRONT-07-TILT':'tilt','CURTAIN-FRONT-07':'curtain'};
+    for (const stage of report.stages) {
+      assert.equal(stage.count,210);
+      assert(stage.items.every(item=>!item.id.includes('EAST-01') && !item.label.includes('EAST-01')));
+      const retained=stage.items.filter(item=>item.id.includes('FRONT-07'));
+      assert.deepEqual(Object.fromEntries(retained.map(item=>[item.id,item.kind])),front);
+      assert(retained.every(item=>item.available && item.remote && !item.blocked));
+    }
+    assert([...report.exercised,...Object.keys(report.curtainTravel)].every(id=>!id.includes('EAST-01')));
+    for (const id of Object.keys(front)) assert(report.exercised.includes(id));
     info.technicalChecks=report.technicalChecks;
     assert.deepEqual(info.technicalChecks.map(c=>c.layout),[1,0,1,0,1,0]);
     assert.deepEqual(info.technicalChecks.map(c=>c.shutter),[1,0,0,0,0,0]);
@@ -217,6 +230,7 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  officeComfort:['office-comfort',0],officeEast:['office-east',0],
   kitchenAir:['kitchen-air',0],hoodDuct:['hood-duct',0],hoodOutlet:['hood-outlet',0],
   service:['core-service',0],air:['core-air',0],originalService:['core-service',1],
   laundry:['core-laundry',0],wc:['core-wc',0],climate:['climate',0],

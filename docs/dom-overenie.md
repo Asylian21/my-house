@@ -2,9 +2,20 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R12 z 19. decembra 2026
+## Nainštalovaný Dom R13 z 19. decembra 2026
 
-[Dom R12](dom-macos-app.md) v `/Applications/Dom.app` vychádza z návrhu C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) aj [kontrola inštalácie](../output/unreal/dom-kitchen-20261219-r12/native-installed-review.json) sa vzťahujú na vydanie `dom-kitchen-20261219-r12`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+[Dom R13](dom-macos-app.md) v `/Applications/Dom.app` vychádza z návrhu C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) aj [kontrola inštalácie](../output/unreal/dom-office-20261219-r13/native-installed-review.json) sa vzťahujú na vydanie `dom-office-20261219-r13`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+
+* [Mapa po uložení a opätovnom otvorení](../output/unreal/dom-office-20261219-r13/visual-import-report.json) má 6 826 objektov. Z bočného okna EAST-01 sa odstránilo 52 objektov vrátane parapetov, závesov, koľajnice, žalúzií, skla a jeho odrazu. Murivo aj izolácia nadväzujú na preklad. Všetkých 41 objektov pevného okna FRONT-07 ostalo zachovaných. Skúšobná obnova editovateľného projektu overila 6 200 súborov.
+* [Pohľad do pracovne](../output/unreal/dom-office-20261219-r13/Nahlady/20-pracovna.png) a [bočná fasáda](../output/unreal/dom-office-20261219-r13/Nahlady/21-pracovna-zvonka.png) zobrazujú novú stenu. [Kontrola modelu](../output/unreal/final-20261219-r13-audit/office-clearance.json) potvrdila 105 mm voľna nad klimatizáciou a 348 mm ku skrini. Sedadlo je vo výške 430 mm, všetky štyri dubové nohy sa dotýkajú podlahy. Postava kreslo obchádza. Na sadnutie jej stále slúži pracovná stolička.
+* [Skúška prechodu do pracovne](../output/unreal/final-20261219-r13-audit/HomeQA-Office-606c612f-6a86-4a90-8226-8c96f9fffe86/test.json) preverila dvere DOOR-102-104 v oboch smeroch. Postava dvakrát otvorila a raz zatvorila dvere. Počas 8 krokov sa uložilo 634 vzoriek.
+* [Kontrola vybavenia](../output/unreal/dom-office-20261219-r13/qa/HomeQA-Boiler-662c6175-3ea2-4b06-9aac-ff7c49950b1f/controls/test.json) zahŕňala 210 prvkov vrátane 132 pohyblivých prvkov, 15 svetiel a 19 dverí. Ovládanie už neobsahuje päť akcií zrušeného okna. Žalúzie, ich náklon a závesy predného okna zostávajú funkčné.
+* Pri [prechode bez prepnutia](../output/unreal/dom-office-20261219-r13/qa/HomeQA-Boiler-662c6175-3ea2-4b06-9aac-ff7c49950b1f/walkDefault/test.json) aj pri [prechode s prepnutím](../output/unreal/dom-office-20261219-r13/qa/HomeQA-Boiler-662c6175-3ea2-4b06-9aac-ff7c49950b1f/walk/test.json) merala trasa z kuchyne von a späť 15,74 m. Každý beh obsahoval 14 krokov a 1 200 vzoriek. Postava sa v oboch smeroch zmestila do pásu širokého 60 cm. Po prepnutí na **Pôvodné** sa vonku panel skryl a pri návrate sa obnovilo rozloženie **V rade**.
+* Pri prvej skúške štartu prešlo okno hry na pozadie. Pri opakovanom štarte v režime Metal zostalo v popredí s aktívnou klávesnicou počas všetkých 240 vzoriek. Panel **Môj dom** prešiel 17 automatizovanými krokmi. V popredí bol počas 138 z 240 vzoriek. Fyzické ovládanie panela ani výkon sa nehodnotili.
+
+## Predchádzajúci Dom R12 z 19. decembra 2026
+
+[Kontrola po inštalácii R12](../output/unreal/dom-kitchen-20261219-r12/native-installed-review.json) zachytáva vydanie s odťahom digestora a klimatizáciou nad dverami do technickej miestnosti.
 
 * [Mapa po uložení a opätovnom otvorení](../output/unreal/dom-kitchen-20261219-r12/visual-import-report.json) má 6 870 objektov. Pribudlo šesť modelov a tri kamery. Desať dielov recirkulačnej mriežky v hornej skrinke je skrytých. Kolízie, 44 doterajších pohľadov aj kód aplikácie zostali nezmenené. Skúšobná obnova editovateľného projektu overila 6 192 súborov.
 * [Vnútorná klimatizácia](../output/unreal/dom-kitchen-20261219-r12/Nahlady/17-klimatizacia.png) je nad dverami v kuchyni vo výške 2 620 až 2 915 mm. Na opačnej strane steny vedie [potrubie s priemerom 150 mm](../output/unreal/dom-kitchen-20261219-r12/Nahlady/18-odtah.png) do [výustky nad vonkajšími jednotkami](../output/unreal/dom-kitchen-20261219-r12/Nahlady/19-vyustka.png). Po opätovnom načítaní mapy [meranie](../output/unreal/final-20261219-r12-audit/door-clearance.json) potvrdilo 561 mm od hornej jednotky po spodok výustky a 130 mm po bočný okraj dverného otvoru.

@@ -10,7 +10,7 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { checkPackage, configuration, hashFile, requireNativeIdle, ROOT } from './visual-upgrade.mjs';
 import { resolveAppLaunch, inspectLauncherExecution } from './app-launch.mjs';
-import { assessTiming, assertFullSceneReadback, validateStudyRecipe, assertRecipeReadback } from './dom-performance-qa.mjs';
+import { assessTiming, assertFullSceneReadback, assertGlassInventory, validateStudyRecipe, assertRecipeReadback } from './dom-performance-qa.mjs';
 import { prepareRealtimeWalk } from './realtime-walk-contract.mjs';
 import { QUALITY_CHANGED_CVARS } from './visual-upgrade-quality.mjs';
 import { executeGuiLaunch, prepareProcessObserver, validateGuiProcessEvidence } from './visual-upgrade-gui-launch.mjs';
@@ -274,13 +274,12 @@ async function executeSuite(options, config, checkTarget) {
       assert.equal(runtime.renderSettings['r.DynamicRes.OperationMode'], 0);
       assert.equal(runtime.renderSettings['r.SecondaryScreenPercentage.GameViewport'], 100);
       if (recipe) assertRecipeReadback(runtime, recipe);
-      if (options.profile === 'automatic') row.automaticQuality = assertAutomaticReadback(runtime);
-      if (options.profile === 'performance' && receipt.recipeRevision >= 9)
-        row.automaticQuality = assertAutomaticReadback(runtime, 'performance');
-      if (options.profile === 'full') {
-        assertFullSceneReadback(runtime);
+      if (options.profile === 'automatic' || (options.profile === 'performance' && receipt.recipeRevision >= 9)) {
+        row.automaticQuality = assertAutomaticReadback(runtime, options.profile, receipt);
+      } else if (options.profile === 'full') {
+        assertFullSceneReadback(runtime, receipt);
         if (receipt.recipeRevision === 6) assertRecipeReadback(runtime, QUALITY_CHANGED_CVARS);
-      }
+      } else if (receipt.recipeRevision >= 9) assertGlassInventory(runtime, receipt);
       Object.assign(row, timing, { status: options.offscreen ? 'native-offscreen-capture-validated-diagnostic-only' : 'native-capture-and-focused-timing-validated', entry, pixels, originalReport,
         rhi: runtime.rhi, shaderPlatform: runtime.shaderPlatform,
         originalCapture: runtime.screenshotPath, runtimeReportSha256: sha(reportBytes), screenshotSha256: sha(png),

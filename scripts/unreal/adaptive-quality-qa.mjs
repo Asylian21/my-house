@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { assertFullSceneReadback } from './dom-performance-qa.mjs';
+import { assertFullSceneReadback, assertGlassInventory } from './dom-performance-qa.mjs';
 
-function assertAdaptiveEffects(runtime, performance, state) {
+function assertAdaptiveEffects(runtime, performance, state, receipt) {
   const values = runtime.renderSettings;
   assert.equal(state.active, !performance, 'Automatic ownership differs from the requested mode');
   assert.equal(state.performanceActive, performance, 'Performance ownership differs from the requested mode');
@@ -19,7 +19,7 @@ function assertAdaptiveEffects(runtime, performance, state) {
     'r.Brezi.Lumen.ReflectionQuality': quality, 'r.Lumen.Reflections.DownsampleFactor': tier === 0 ? 1 : 2,
     'r.Lumen.ScreenProbeGather.RadianceCache.NumProbesToTraceBudget': tier === 3 ? 64 : 100,
   })) assert(Number.isFinite(values[name]) && Math.abs(values[name] - expected) < .0001, 'Unexpected adaptive budget ' + name);
-  assert.equal(runtime.doubleGlass?.length, 19, 'Missing window panel');
+  assertGlassInventory(runtime, receipt);
   assert(runtime.doubleGlass.every(panel => panel.configured && panel.enabled === enhanced && panel.ior === 1.52),
     'Glass readback differs from current tier');
   const render = runtime.finalViewPostProcessSettings?.renderThreadAntiAliasing;
@@ -36,15 +36,15 @@ function assertAdaptiveEffects(runtime, performance, state) {
 }
 
 // Receipt-bound historical builds have the original full-scene, sampling-only controller.
-export function assertAutomaticReadback(runtime, profile = 'automatic') {
+export function assertAutomaticReadback(runtime, profile = 'automatic', receipt) {
   assert(['automatic', 'performance'].includes(profile), 'Expected an adaptive render profile');
   const state = runtime.gameplayUI?.automaticQuality;
   const adaptive = state?.recipeRevision === 9;
   const performance = profile === 'performance';
-  if (adaptive) assertAdaptiveEffects(runtime, performance, state);
+  if (adaptive) assertAdaptiveEffects(runtime, performance, state, receipt);
   else {
     assert(!performance && (state?.recipeRevision ?? 8) <= 8, 'Unsupported adaptive quality revision');
-    assertFullSceneReadback(runtime);
+    assertFullSceneReadback(runtime, receipt);
     assert.equal(state?.active, true, 'Automatic controller is not active');
   }
   assert(Number.isInteger(state.screenPercentage) && state.screenPercentage >= 50 && state.screenPercentage <= (adaptive && !performance ? 100 : 83),

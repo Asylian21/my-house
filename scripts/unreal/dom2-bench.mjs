@@ -12,7 +12,7 @@ import { configuration, hashFile } from './visual-upgrade.mjs';
 import { nativeArguments, validateOptions, withVerifiedCaptureBatch } from './visual-upgrade-qa.mjs';
 import { validateGuiProcessEvidence } from './visual-upgrade-gui-launch.mjs';
 import { assertAutomaticReadback } from './adaptive-quality-qa.mjs';
-import { assessTiming } from './dom-performance-qa.mjs';
+import { assessTiming, assertGlassInventory } from './dom-performance-qa.mjs';
 import { buildRealtimeWalkContract } from './realtime-walk-contract.mjs';
 import { buildWalkthroughContract } from './walkthrough-contract.mjs';
 
@@ -237,7 +237,8 @@ export async function inspectSuite(file, spec, bindings) {
   assert.deepEqual(runtime.frameInterval, row.frame);
   assert.deepEqual(runtime.renderSettings, row.settings);
   const adaptive = spec.profile === 'automatic' || (spec.profile === 'performance' && receipt.recipeRevision >= 9);
-  const controller = adaptive ? assertAutomaticReadback(runtime, spec.profile) : null;
+  const controller = adaptive ? assertAutomaticReadback(runtime, spec.profile, receipt) : null;
+  if (!adaptive && receipt.recipeRevision >= 9) assertGlassInventory(runtime, receipt);
   const metrics = motionMetrics(runtime, expected);
   const screenshot = resolve(evidence, 'capture.png'), png = await readFile(screenshot);
   assert(row.screenshotPath === screenshot && sha(png) === row.screenshotSha256);

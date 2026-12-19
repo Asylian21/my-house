@@ -28,8 +28,10 @@ const dhwImporter = script => script === resolve(import.meta.dirname, 'dom-dhw-i
 const doorImporter = script => script === resolve(import.meta.dirname, 'dom-door-import.py');
 const centeredImporter = script => script === resolve(import.meta.dirname, 'dom-centered-import.py');
 const kitchenImporter = script => script === resolve(import.meta.dirname, 'dom-kitchen-import.py');
+const officeImporter = script => script === resolve(import.meta.dirname, 'dom-office-import.py');
 const dom2Importer = script => weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
-const workshopImporter = script => dom2Importer(script) || centeredImporter(script) || kitchenImporter(script) || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
+const workshopImporter = script => dom2Importer(script) || centeredImporter(script) || kitchenImporter(script) || officeImporter(script)
+  || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
 const isolatedInteriorImporter = script => workshopImporter(script) || script === resolve(import.meta.dirname, 'interior-review-import.py');
 export async function requireNativeIdle({ isolatedEditorProject } = {}) {
   const { stdout } = await exec('/bin/ps', ['-axo', 'pid=,comm='], { maxBuffer: 4 * 1024 * 1024 });
@@ -188,6 +190,8 @@ async function verifyReusedRuntime(config, clone, runtime, script) {
     assert.equal(clone.packageReceiptSha256, '24fe8e90d4161a7169a91ea380c8b08efd5034f3fadc5210466b9394606c14c4', 'Expected the R10 facade donor');
   else if (kitchenImporter(script))
     assert.equal(clone.packageReceiptSha256, 'a60f630416b9f75834cd3e3842adc01be2562be3b463bbaef028f63856747488', 'Expected the R11 centered donor');
+  else if (officeImporter(script))
+    assert.equal(clone.packageReceiptSha256, '4a4515b34ea657d71349c905e3c87ba969bfa20341e32e778ef211c5a862aa39', 'Expected the R12 kitchen donor');
   else return;
   assert(clone.geometry && clone.nativeGame.configuration === 'Shipping', 'Donor geometry and Shipping Game required');
   assert(runtime.unchangedRuntimeSources && runtime.nativeGameReusedWithoutCompilation && !runtime.quality, 'Reuse the donor runtime');
@@ -518,7 +522,10 @@ export async function validateContent(config = configuration()) {
   same(report.finalContentHashes, roomView ? { ...after, [roomView.file]: roomView.beforeSha256 } : after, 'Importer saved content hashes differ');
   const home = script === resolve(import.meta.dirname, 'dom2-import.py');
   await verifyReusedRuntime(config, clone, runtime, script);
-  if (kitchenImporter(script)) {
+  if (officeImporter(script)) {
+    const { verifyOfficeContent } = await import('./dom-office-validation.mjs');
+    await verifyOfficeContent(config, clone, changes, report);
+  } else if (kitchenImporter(script)) {
     const { verifyKitchenContent } = await import('./dom-kitchen-validation.mjs');
     await verifyKitchenContent(config, clone, changes, report);
   } else if (centeredImporter(script)) {
@@ -566,7 +573,8 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: kitchenImporter(script) ? 'The hood duct enters the utility room through the partition, runs above the interior door and exits through the east wall above the condensers. The original return grille and its nine blades are hidden. A living room air conditioner and three camera views are added. All other R11 actors, controls, walking data and runtime are preserved.'
+    scope: officeImporter(script) ? 'A solid wall replaces the EAST-01 office window. Its window, blind and curtain controls are removed. A split air conditioner and armchair are added. FRONT-07 and the R12 runtime stay unchanged.'
+      : kitchenImporter(script) ? 'The hood duct enters the utility room through the partition, runs above the interior door and exits through the east wall above the condensers. The original return grille and its nine blades are hidden. A living room air conditioner and three camera views are added. All other R11 actors, controls, walking data and runtime are preserved.'
       : centeredImporter(script) ? 'The wall-mounted water heater moves 190 mm toward the kitchen to Y 9215 mm. Other equipment, walking data, viewpoints and the R10 runtime are unchanged.'
       : doorImporter(script) ? 'EAST-03 and both condensers move another 100 mm toward the kitchen. The boiler swaps places with the pellet hopper and sits by the facade. West-wall equipment and the accumulator stay in their R9 positions.'
       : dhwImporter(script) ? 'Wall-mounted DHW and its raised walking proxy. Other actors, controls, viewpoints and runtime are preserved.'
