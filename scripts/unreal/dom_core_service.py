@@ -16,27 +16,32 @@ FINISHES = {
 TANK = core.SPEC['dhw']
 VENT = core.SPEC['ventilation']
 RACK = core.SPEC['rack']
-WALL = (10800-TANK['wallYmm'])/10
-CX = (TANK['centerXmm']-15200)/10
+WEST = (TANK['wallXmm']-15200)/10
+CY = (10800-TANK['centerYmm'])/10
 HALF_WIDTH = TANK['widthMm']/20
 BOTTOM = TANK['bottomMm']/10
-LX = (VENT['leftMm']-15200)/10
-FRONT = WALL + VENT['depthMm']/10
+VY = (10800-VENT['startYmm'])/10
 Z0 = VENT['bottomMm']/10
 Z1 = Z0 + VENT['caseHeightMm']/10
-RX = (RACK['leftMm']-15200)/10
-RY = WALL + RACK['wallGapMm']/10
+RX = WEST + RACK['wallGapMm']/10
+RY = (10800-RACK['startYmm'])/10
 BOXES = {
-    TANK['model']: ((CX-HALF_WIDTH,WALL,BOTTOM),
-                    (CX+HALF_WIDTH,WALL+TANK['depthMm']/10,BOTTOM+TANK['heightMm']/10)),
-    'DEFRO Air DRX 300 V': ((LX,WALL,Z0), (LX+VENT['widthMm']/10,FRONT,Z1)),
-    'Otvorený regál': ((RX,RY,0), (RX+RACK['widthMm']/10,RY+RACK['depthMm']/10,RACK['heightMm']/10)),
+    TANK['model']: ((WEST,CY-HALF_WIDTH,BOTTOM),
+                    (WEST+TANK['depthMm']/10,CY+HALF_WIDTH,BOTTOM+TANK['heightMm']/10)),
+    VENT['model']: ((WEST,VY-VENT['widthMm']/10,Z0), (WEST+VENT['depthMm']/10,VY,Z1)),
+    'Otvorený regál': ((RX,RY-RACK['widthMm']/10,0), (RX+RACK['depthMm']/10,RY,RACK['heightMm']/10)),
 }
 
 
+def place(parts, first, to_world):
+    for key,part in parts.items():
+        vertices = part.row['verticesCm']
+        start = first[key]
+        vertices[start:] = [to_world(*v) for v in vertices[start:]]
+
+
 def water_heater(h, p):
-    # Model locally with +X facing the aisle. Turn the whole assembly +90°
-    # about the mount centre, preserving winding and all other service meshes.
+    # The gauge already faces +X. Keep the port order when seen from the aisle.
     first = {k:len(part.row['verticesCm']) for k,part in p.items()}
     white, grey, dark, zinc = (p[k] for k in ('Porcelain','Cloud','Charcoal','Zinc'))
     wall, front = 0., TANK['depthMm']/10
@@ -80,23 +85,22 @@ def water_heater(h, p):
         thread = [(i*.16,1.31 if i%2 else 1.21) for i in range(14)]
         h.turned(zinc,org,h.Z,[(.19,.96),(0,.96),*thread],20,cap=False)
         h.turned(dark,org,h.Z,[(.17,.97),(.28,.97)],20)
-    for key,part in p.items():
-        vertices = part.row['verticesCm']
-        start = first[key]
-        vertices[start:] = [(CX-y,WALL+x,z) for x,y,z in vertices[start:]]
+    place(p,first,lambda x,y,z: (WEST+x,CY+y,z))
 
 
 def ventilation(h,p):
+    # Local X goes right when facing the controls. Local Y is depth from the wall.
+    first = {k:len(part.row['verticesCm']) for k,part in p.items()}
     white, grey, dark, zinc = (p[k] for k in ('Porcelain','Cloud','Charcoal','Zinc'))
-    x, y = LX+((VENT['widthMm']-VENT['caseWidthMm'])/10), FRONT
+    x, y = (VENT['widthMm']-VENT['caseWidthMm'])/10, VENT['depthMm']/10
     end = x + VENT['caseWidthMm']/10
     # Back rail, rolled corners and removable front service panel, facing the aisle.
     for mount in (x+7,end-10):
-        h.box(zinc,(mount,WALL,Z0+4),(mount+3,WALL+1.6,Z1-3),.31,.11)
-    h.box(white,(x,WALL+1.2,Z0),(end,y-1.84,Z1),1.25,.34)
+        h.box(zinc,(mount,0.,Z0+4),(mount+3,1.6,Z1-3),.31,.11)
+    h.box(white,(x,1.2,Z0),(end,y-1.84,Z1),1.25,.34)
     h.box(dark,(x+.6,y-2.1,Z0+.43),(end-.6,y-.9,Z1-.46),.32,.08)
     h.box(white,(x+.13,y-1.49,Z0+.13),(end-.13,y-.3,Z1-.13),.42,.16)
-    h.box(grey,(LX,WALL+4,Z0+4),(x+.01,y-7,Z0+49),.86,.19)
+    h.box(grey,(0.,4,Z0+4),(x+.01,y-7,Z0+49),.86,.19)
     for z in (Z0+1.75,Z1-1.75):
         for xc in (x+2.25,end-2.25):
             h.bolt(zinc,(xc,y-.32,z),h.Y,.46)
@@ -119,7 +123,7 @@ def ventilation(h,p):
     r = VENT['neckDiameterMm']/20
     high = VENT['ceilingMm']/10
     for i,(dx,dy) in enumerate(VENT['portsFromCaseRearLeftMm']):
-        origin = (x+dx/10,WALL+dy/10,Z1)
+        origin = (x+dx/10,dy/10,Z1)
         h.turned(zinc,origin,h.Z,[(-.14,r+.6),(.27,r+.6),(.39,r),(6,r)],44,cap=False)
         h.turned(dark,origin,h.Z,[(1.2,r+.42),(1.9,r+.42),(2.1,r+.1)],40,cap=False)
         h.turned(grey,origin,h.Z,[(2.4,10.1),(2.8,10.55),(high-Z1,10.55)],48,cap=False)
@@ -130,18 +134,21 @@ def ventilation(h,p):
         h.turned(white,origin,h.Z,[(high-Z1-.7,11.3),(high-Z1-.08,11.8)],44,cap=False)
     # Removable trap and drain drop behind the free-standing rack.
     cx = x+45.9
-    for a,b in (((cx,34,Z0),(cx,34,105)),((cx,34,105),(cx,34,96)),
-                ((cx,34,96),(cx,24,96)),((cx,24,96),(cx,24,103)),
-                ((cx,24,103),(cx,13,102)),((cx,13,102),(cx,13,10))):
+    for a,b in (((cx,24.2,Z0),(cx,24.2,105)),((cx,24.2,105),(cx,24.2,96)),
+                ((cx,24.2,96),(cx,14.2,96)),((cx,14.2,96),(cx,14.2,103)),
+                ((cx,14.2,103),(cx,3.2,102)),((cx,3.2,102),(cx,3.2,10))):
         h.rod(grey,a,b,1.58,18)
         h.turned(white,b,h.Z,[(-1.73,1.79),(1.7,1.79)],18)
-    h.rod(grey,(cx,13,10),(cx,WALL,10),1.6,18)
-    h.turned(white,(cx,WALL,10),h.Y,[(0,3.8),(.65,3.8)],26)
+    h.rod(grey,(cx,3.2,10),(cx,0.,10),1.6,18)
+    h.turned(white,(cx,0.,10),h.Y,[(0,3.8),(.65,3.8)],26)
+    place(p,first,lambda x,y,z: (WEST+y,VY-x,z))
 
 
 def rack(h,p):
+    first = {k:len(part.row['verticesCm']) for k,part in p.items()}
     frame, timber, zinc = (p[k] for k in ('Charcoal','Linen','Zinc'))
-    (x,y,_),(end,front,top) = BOXES['Otvorený regál']
+    x, y = 0., 0.
+    end, front, top = (RACK[k]/10 for k in ('widthMm','depthMm','heightMm'))
     for a in (x+.91,end-.91):
         for b in (y+.91,front-.91):
             h.box(frame,(a-.91,b-.91,.52),(a+.91,b+.91,top),.29,.073)
@@ -157,6 +164,7 @@ def rack(h,p):
         for j in range(5):
             b = y+.63+5.44*j
             h.box(timber,(x+1.9,b,z-.65),(end-1.9,b+4.92,z+.6),.21,.067)
+    place(p,first,lambda x,y,z: (RX+y,RY-x,z))
 
 
 def build(h):

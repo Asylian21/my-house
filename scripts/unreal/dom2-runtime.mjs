@@ -25,30 +25,40 @@ const scriptDir = 'Engine/Build/BatchFiles/Mac';
 const ns = 'Brezi/VisualUpgrade/Dom2/';
 
 // Choose the allowed edits from the verified donor, never from the files an
-// import happened to write. R7 already contains the original-only shutter.
+// import happened to write. Only the R8 donor already has the final doorway.
 const doorDonor = '02af5e9abceecedc4afd1989af2f55709b29e5ca00a12de27521e669a7a261e1'; // R6
 const serviceDonor = '9952bd351e45943c5954ccbf70eac8efa44b05bb5bfe6282ad02bbe98852bf95'; // R7
-function serviceUpgrade(clone) {
-  assert([doorDonor,serviceDonor].includes(clone.packageReceiptSha256), 'Unexpected EAST-03 donor');
-  return clone.packageReceiptSha256 === serviceDonor;
+const westDonor = '25f88d98506bbd8da2a81b99b0af67ce5c055820a283e88369ae424d1933406f'; // R8
+function equipmentFolder(clone) {
+  switch (clone.packageReceiptSha256) {
+    case doorDonor: return null;
+    case serviceDonor: return 'Service';
+    case westDonor: return 'West';
+    default: assert.fail('Unexpected technical room donor');
+  }
 }
 
 // A failed commandlet may have written only a subset. The content validator
 // additionally requires the complete result and its saved/reloaded witnesses.
-export function verifyDoorChanges(clone, changes) {
-  const service = serviceUpgrade(clone);
-  const edits = new Set(['Brezi/Maps/Brezi.umap','Data/walking.json','Data/viewpoints.json']);
+export function verifyDoorChanges(clone, changes, {complete = false} = {}) {
+  const folder = equipmentFolder(clone);
+  const edits = new Set(['Brezi/Maps/Brezi.umap','Data/viewpoints.json','Data/walking.json']);
   const additions = new Set();
-  if (service) {
-    additions.add(ns+'Service/ImportSettings.uasset');
-    for (const key of ['Blue','Charcoal','Cloud','Porcelain','Red','Zinc'])
-      additions.add(ns+'Service/Geometry/HeatingBHardware/StaticMeshes/Utility'+key+'_LOD0.uasset');
+  if (folder) {
+    const root = ns+folder+'/';
+    const materials = ['Blue','Charcoal','Cloud','Porcelain','Red','Zinc'];
+    // The rack boards and three shared boiler/accumulator batches also move in R9.
+    if (folder === 'West') materials.push('Linen','Steel','Graphite','Instruments');
+    additions.add(root+'ImportSettings.uasset');
+    for (const key of materials)
+      additions.add(root+'Geometry/HeatingBHardware/StaticMeshes/Utility'+key+'_LOD0.uasset');
   } else {
     edits.add('Data/hidden-collision.json');
     edits.add('Data/dom-fittings.json');
   }
   for (const {file,beforeSha256,afterSha256} of changes)
-    assert(afterSha256 && (beforeSha256 ? edits : additions).has(file), 'Unexpected EAST-03 content: '+file);
+    assert(afterSha256 && (beforeSha256 ? edits : additions).delete(file), 'Unexpected technical room content: '+file);
+  if (complete) assert.deepEqual([...edits,...additions], [], 'Incomplete technical room import');
 }
 
 // Keep even unsuccessful imports intact. Never merge partial packages with a
@@ -180,10 +190,15 @@ export async function verifyEditor(c) {
   assert.equal(result.phase.code,0);
 }
 
-// EAST-03 needs new closed-door poses and an original-layout-only shutter.
-// The commandlet can use the editor while Shipping builds. The saved map
-// cannot be packaged with the donor Game or a different checkout's edits.
+// Door revisions need a new Game for the matching hinge and interaction poses.
+// The west-wall revision only changes authored assets and camera data.
 export function verifyDoorDelta(clone, runtime) {
+  const folder = equipmentFolder(clone);
+  if (folder === 'West') {
+    assert.equal(runtime,null,'West-wall equipment must preserve the R8 runtime');
+    assert.equal(clone.nativeGame.configuration,'Shipping');
+    return;
+  }
   assert(runtime?.compiledGame?.configuration === 'Shipping', 'Complete the EAST-03 Shipping build before validation');
   const {delta, compiledGame} = runtime;
   assert.notEqual(compiledGame.linkedEntry.codeSection.sha256, clone.nativeGame.linkedEntry.codeSection.sha256,
@@ -192,7 +207,7 @@ export function verifyDoorDelta(clone, runtime) {
   assert.deepEqual(delta.expectedConfigHashes, clone.sourceHashes.Config);
   const changes = contentChanges(clone.sourceHashes.Source,delta.sourceHashes);
   assert(changes.every(row=>row.beforeSha256 && row.afterSha256), 'Unexpected source addition or deletion');
-  const files = serviceUpgrade(clone)
+  const files = folder === 'Service'
     ? ['Doors.cpp','HomeQA.cpp','HomeTechnical.cpp','PlayerController.cpp']
     : ['Doors.cpp','Home.cpp','Home.h','HomeQA.cpp','HomeScenes.cpp','HomeTechnical.cpp','PlayerController.cpp'];
   assert.deepEqual(changes.map(row=>row.file), files.map(name=>'BreziTwin/Brezi'+name), 'Unexpected EAST-03 runtime changes');
@@ -200,8 +215,13 @@ export function verifyDoorDelta(clone, runtime) {
 
 export async function verifyDoorRuntime(c, clone, runtime) {
   verifyDoorDelta(clone, runtime);
-  assert.deepEqual(await authored(sourceRoot), runtime.delta.sourceHashes, 'Runtime sources changed after staging');
-  await verifyEditor(c);
+  assert.deepEqual(await authored(sourceRoot), runtime ? runtime.delta.sourceHashes : clone.sourceHashes.Source,
+    'Runtime sources changed after staging');
+  if (runtime) return verifyEditor(c);
+  // verifyRuntimeAuthoring has checked the original Config, Build and Shipping executable.
+  const editorLibrary = 'Mac/libUnrealEditor-BreziTwin.dylib';
+  assert.equal(await hashFile(resolve(c.project,'Binaries',editorLibrary)),clone.sourceHashes.Binaries[editorLibrary],
+    'R8 editor module changed');
 }
 
 async function game(c,clone) {

@@ -1,14 +1,14 @@
 # Obnova hlavnej scény Unreal
 
-Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu. Vo vydaní **dom-service-20261219-r8** sú bočné dvere `EAST-03` o ďalších 50 mm bližšie ku kuchyni. V pôdoryse je otvor medzi Y 9 200 a 10 100 mm. Obe vonkajšie klimatizačné jednotky sa posunuli spolu s dverami.
+Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu. Vo vydaní **dom-west-20261219-r9** sú bojler Dražice OKH 125 NTR/DV, rekuperačná jednotka DEFRO Air DRX 300 V a malý regál na západnej priečke s WC. Čelá zariadení smerujú do technickej miestnosti v smere +X.
 
-V predvolenom rozložení **V rade** visia zariadenia po stranách vnútorných dverí `DOOR-103-107`. Rekuperačná jednotka DEFRO Air DRX 300 V zaberá v pôdoryse úsek X 25 081 až 26 068 mm. Pod ňou je odsúvateľný regál široký 600 mm. Bojler Dražice OKH 125 NTR/DV zaberá úsek X 26 935,5 až 27 455,5 mm a podlaha pod ním je voľná. Kláves **K** prepne miestnosť na rozloženie **Pôvodné** s roletovou skriňou a regálom širokým 550 mm. Obidve možnosti používajú posunutý vstup v jednej mape.
+V predvolenom rozložení **V rade** je os akumulačnej nádrže na Y 8 266 mm, o 64 mm bližšie k sprche ako v R8. Vedľa nádrže visí bojler so spodnou hranou vo výške 1 200 mm. Podlaha pod ním zostáva voľná. Ďalej ku kuchyni je rekuperácia s odsúvateľným regálom širokým 600 mm. Kláves **K** prepne miestnosť na rozloženie **Pôvodné** s pôvodnou polohou nádrže, roletovou skriňou a regálom širokým 550 mm. Dvere, vonkajšie klimatizácie, kotol, priečky aj osvetlenie zostali na miestach z R8.
 
 Git obsahuje výber vydania, kontrolné súčty, nástroj na obnovu a autorské skripty. Na presnú obnovu po čistom klone potrebujete aj **lokálny ZIP s editovateľným projektom**. Editor z neho dostane uloženú mapu, meshe, materiály, textúry, údaje chôdze a kamier, zdrojový kód C++, konfiguráciu aj podklady pre zostavenie. Súčasťou scény je aj licencovaný model duba English Oak. Archív je uložený lokálne podľa rozhodnutia vlastníka projektu.
 
 ## Obnovenie z čistého klonu
 
-Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261219-service-r8-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
+Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261219-west-r9-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
 
 ```sh
 python3 scripts/unreal/editable-source.py restore
@@ -18,11 +18,11 @@ Pri obnove z iného disku alebo do iného umiestnenia zadajte obe cesty podľa p
 
 ```sh
 python3 scripts/unreal/editable-source.py restore \
-  --archive "/Volumes/Zaloha/dom-cbb-20261219-service-r8-editable.zip" \
+  --archive "/Volumes/Zaloha/dom-cbb-20261219-west-r9-editable.zip" \
   --destination "$PWD/output/unreal/obnova/BreziTwin"
 ```
 
-Nástroj skontroluje dĺžku a SHA-256 celého archívu, identitu vydania aj SHA-256 každého zo **6 160 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
+Editovateľný archív R9 má 2 185 507 716 bajtov a SHA-256 `af76f4e2a9dea1576309f9887499acb5b699018ed87615f923404cb7fb36cd0f`. Nástroj skontroluje dĺžku a SHA-256 archívu, identitu vydania aj SHA-256 každého zo **6 171 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
 
 ## Otvorenie v editore na Macu
 
@@ -38,7 +38,7 @@ open -a "$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app" \
   --args "$PROJECT" /Game/Brezi/Maps/Brezi
 ```
 
-Editor UE **5.8.2, build 56702186** pri [opätovnom otvorení mapy R8](../output/unreal/dom-service-20261219-r8/visual-import-report.json) zaznamenal všetkých 6 864 objektov pôvodnej scény. Zostalo aj 44 pohľadov. Polohu zariadení ukazuje pohľad **Rekuperácia, regál a bojler** (`core-service`), bočný vstup pohľad **Priestor pri bočných dverách** (`boiler-cabinet`). Na overenie presnej obnovy použite kontrolný súčet pred prvým uložením mapy.
+Editor UE **5.8.2, build 56702186** po [opätovnom otvorení mapy R9](../output/unreal/dom-west-20261219-r9/visual-import-report.json) zaznamenal všetkých 6 864 objektov pôvodnej scény. Zo 44 pohľadov sa zmenili dva. Polohu zariadení ukazujú **Technológie pri priečke s WC** (`core-service`) a **Bojler a rekuperácia pri WC** (`core-air`). Na overenie presnej obnovy použite kontrolný súčet pred prvým uložením mapy.
 
 ```sh
 sha=$(python3 -c 'import json; print(json.load(open("unreal/current-release.json"))["sourceMapSha256"])')
@@ -47,18 +47,19 @@ echo "$sha  output/unreal/restored-main/Project/BreziTwin/Content/Brezi/Maps/Bre
 
 ## Zdrojové podklady a opätovné zabalenie
 
-Na otvorenie uloženej scény stačí archív. [Importér R8](../scripts/unreal/dom-door-import.py) vychádza z kópie vydania R7. Upravuje otvor, dvere, klimatizácie a vybavenie pri kuchyni vrátane priestoru pre chôdzu. [Zostavenie C++](../scripts/unreal/dom2-runtime.mjs) zahŕňa zmeny v štyroch súboroch. `BreziDoors.cpp` a `BreziPlayerController.cpp` zohľadňujú presun pántov a priestor pri vstupe. `BreziHomeTechnical.cpp` a `BreziHomeQA.cpp` upravujú pôvodný regál a overenie oboch rozložení. Hotová mapa R8 už tieto úpravy obsahuje.
+Na otvorenie uloženej scény stačí archív. [Importér R9](../scripts/unreal/dom-door-import.py) vychádza z kópie vydania R8. Premiestňuje tri zariadenia aj ich kolízne objemy. V priečinku `/Game/Brezi/VisualUpgrade/Dom2/West` je sedem modelov vybavenia a tri modely so zmenami detailov nádrže. Vydanie R9 používa zostavenie Shipping z R8 bez zmien C++.
 
-Pri reprodukcii zo zdrojov potrebujete pôvodný Mac s nainštalovaným Domom R7, jeho lokálnym výberom a projektom. Použite nové výstupné umiestnenie. Skripty, zdrojové súbory C++ a [rozmery vybavenia](../lib/technical-equipment.json) musia zodpovedať R8. V okamihu vytvárania kópie musí `unreal/current-release.json` ešte označovať R7. Zostavenie kontroluje zhodu tohto manifestu s východiskovou inštaláciou. V revízii `ca4fed5ddf85db579f7a9cb27cd54a25859e0793` je manifest R7, vtedajší súbor rozmerov aj všetkých 23 skriptov s [kontrolnými súčtami importu R7](../output/unreal/dom-door-20261219-r7/visual-import-report.json).
+Posun nádrže zahŕňa všetkých 13 objektov označených `BreziTechMove=Buffer`. Zmena Y z 8 330 na 8 266 mm v pôdoryse zodpovedá v Unreale posunu o +6,4 cm. V súbore `Data/walking.json` sa o tú istú vzdialenosť posunuli hranice prekážky `DOM_00826`. V rozložení **Pôvodné** sa obnovia pôvodné polohy objektov.
+
+Pri reprodukcii zo zdrojov potrebujete pôvodný Mac s nainštalovaným Domom R8, jeho lokálnym výberom a projektom. Použite nové výstupné umiestnenie. Skripty a [rozmery vybavenia](../lib/technical-equipment.json) musia zodpovedať R9. Krok `prepare` načíta práve nainštalované vydanie. V revízii `7138978661da7f6a42080e7f0d4a13520b0c5514` je manifest R8, vtedajší súbor rozmerov aj všetkých 24 skriptov s [kontrolnými súčtami importu R8](../output/unreal/dom-service-20261219-r8/visual-import-report.json).
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-service-reproduction
+export DOM_VISUAL_OUTPUT=output/unreal/dom-west-reproduction
 node scripts/unreal/visual-upgrade.mjs prepare
-node scripts/unreal/dom2-runtime.mjs build
 node scripts/unreal/visual-upgrade.mjs audit --script scripts/unreal/dom-door-import.py
 node scripts/unreal/visual-upgrade.mjs import --script scripts/unreal/dom-door-import.py
 node scripts/unreal/visual-upgrade.mjs package
-node scripts/unreal/dom-boiler-qa.mjs walkDefault walk controls cabinet shelf entry originalEntry facade climate service row heatingWall
+node scripts/unreal/dom-boiler-qa.mjs walkDefault walk controls cabinet shelf entry originalEntry facade climate service air originalService row heatingWall
 ```
 
 Skúška `walkDefault` prechádza cez otvor v oboch smeroch v rozložení **V rade**. Skúška `walk` cestou prepne na **Pôvodné** a pri návrate overí obnovenie predvolenej voľby.
@@ -71,7 +72,7 @@ Novú kópiu rovnakého archívu možno vytvoriť z overeného lokálneho adres�
 
 ```sh
 python3 scripts/unreal/editable-source.py pack \
-  output/unreal/dom-service-20261219-r8 \
+  output/unreal/dom-west-20261219-r9 \
   output/unreal/source-backups/overena-kopia.zip
 ```
 
@@ -81,43 +82,43 @@ Príkaz overí obsah oproti údajom o skutočnom zostavení a vypíše SHA-256 a
 
 Zbalený inštalačný balík a editovateľný projekt majú odlišný účel. ZIP v `package` uchováva presnú kópiu vydanej aplikácie. ZIP v `source-backups` slúži na prácu v editore. Pri bežnom spustení cez `npm run unreal:open` stačí nainštalovaný Dom a jeho overovacie súbory.
 
-Pracovnú kópiu balíka R8 po čistení obnovte z lokálneho ZIP a [záznamu o overení](../output/unreal/final-20261219-r8-audit/final-package.json). Ak `package/Mac/BreziTwin.app` ešte existuje, postačí overenie cez `--verify-only`. Nasledujúce príkazy nemenia inštaláciu v `/Applications`.
+Pracovnú kópiu balíka R9 po čistení obnovte z lokálneho ZIP a [záznamu o overení](../output/unreal/final-20261219-r9-audit/final-package.json). Ak `package/Mac/BreziTwin.app` ešte existuje, postačí overenie cez `--verify-only`. Nasledujúce príkazy nemenia inštaláciu v `/Applications`.
 
 ```sh
 (
   set -eu
-  export DOM_VISUAL_OUTPUT=output/unreal/dom-service-20261219-r8
+  export DOM_VISUAL_OUTPUT=output/unreal/dom-west-20261219-r9
   pkg="$DOM_VISUAL_OUTPUT/package"
   test ! -e "$pkg/Mac/BreziTwin.app"
   test ! -L "$pkg/Mac/BreziTwin.app"
-  echo "7aa27366e4fdfeb47bc6958a7900258fb743073248a34dfeb13083118c19eca4  $pkg/dom-service-20261219-r8.zip" | shasum -a 256 -c -
-  ditto -x -k "$pkg/dom-service-20261219-r8.zip" "$pkg/Mac"
+  echo "c3cf729b0900f8baa9d7f88d15f339208a54cd1bc647180808f9fcb1426aa474  $pkg/dom-west-20261219-r9.zip" | shasum -a 256 -c -
+  ditto -x -k "$pkg/dom-west-20261219-r9.zip" "$pkg/Mac"
   codesign --verify --deep --strict "$pkg/Mac/BreziTwin.app"
   node scripts/unreal/visual-upgrade-qa.mjs --verify-only
 )
 ```
 
-## Príprava návratu z R8 na R7
+## Príprava návratu z R9 na R8
 
-Pred návratom musí byť dostupná pracovná kópia balíka R8 z predchádzajúceho kroku. Pôvodný výber zostáva v súbore `installation-rollback/current-selection.json` vydania R8. Ak v rovnakom priečinku ešte existuje `Dom.app`, druhú kópiu nerozbaľujte. Inak použite uložený ZIP vydania R7. Obsahuje balík s názvom `BreziTwin.app`, ktorý sa pre návrat musí volať `Dom.app`.
+Pred návratom musí byť dostupná pracovná kópia balíka R9 z predchádzajúceho kroku. Pôvodný výber zostáva v súbore `installation-rollback/current-selection.json` vydania R9. Ak v rovnakom priečinku ešte existuje `Dom.app`, druhú kópiu nerozbaľujte. Inak použite uložený ZIP vydania R8. Obsahuje balík s názvom `BreziTwin.app`, ktorý sa pre návrat musí volať `Dom.app`.
 
 ```sh
 (
   set -eu
-  rollback=output/unreal/dom-service-20261219-r8/installation-rollback
-  zip=output/unreal/dom-door-20261219-r7/package/dom-door-20261219-r7.zip
+  rollback=output/unreal/dom-west-20261219-r9/installation-rollback
+  zip=output/unreal/dom-service-20261219-r8/package/dom-service-20261219-r8.zip
   test -f "$rollback/current-selection.json"
   test ! -e "$rollback/Dom.app"
   test ! -L "$rollback/Dom.app"
   test ! -e "$rollback/BreziTwin.app"
   test ! -L "$rollback/BreziTwin.app"
-  echo "1a6e86a65c030630f01af7714aa5a56d6ad895dd5f0188db733d2d26402f0440  $zip" | shasum -a 256 -c -
+  echo "7aa27366e4fdfeb47bc6958a7900258fb743073248a34dfeb13083118c19eca4  $zip" | shasum -a 256 -c -
   ditto -x -k "$zip" "$rollback"
   codesign --verify --deep --strict "$rollback/BreziTwin.app"
   mv "$rollback/BreziTwin.app" "$rollback/Dom.app"
 )
 ```
 
-Tým sa pripraví lokálna záloha. Samotný návrat spúšťa `DOM_VISUAL_OUTPUT=output/unreal/dom-service-20261219-r8 node scripts/unreal/visual-upgrade-promotion.mjs rollback` pri zatvorenej aplikácii. Obnoví nainštalovaný balík a lokálny výber. Výber editovateľnej scény v Gite zostáva oddelený.
+Tým sa pripraví lokálna záloha. Samotný návrat spúšťa `DOM_VISUAL_OUTPUT=output/unreal/dom-west-20261219-r9 node scripts/unreal/visual-upgrade-promotion.mjs rollback` pri zatvorenej aplikácii. Obnoví nainštalovaný balík a lokálny výber. Výber editovateľnej scény v Gite zostáva oddelený.
 
-Pre prácu v editore s verziou R7 použite manifest R7 z uvedenej revízie a archív `dom-cbb-20261219-door-r7-editable.zip`. Tá istá revízia obsahuje aj postup obnovy R6 v súbore `docs/unreal-main-recovery.md`. [Starší archív R6](../output/unreal/dom-dhw-20261219-r6/package/dom-dhw-20261219-r6.zip), [archív R5](../output/unreal/dom-core-20261219-r5/package/dom-core-20261219-r5.zip) aj [záloha R4](../output/unreal/dom-core-20261219-r5/installation-rollback/dom-boiler-20261218-r4.zip) zostávajú v pôvodných priečinkoch.
+Pre prácu v editore s verziou R8 použite manifest R8 z uvedenej revízie a archív `dom-cbb-20261219-service-r8-editable.zip`. Tá istá revízia obsahuje aj postup obnovy R7 v súbore `docs/unreal-main-recovery.md`. [Starší archív R7](../output/unreal/dom-door-20261219-r7/package/dom-door-20261219-r7.zip) a predchádzajúce zálohy zostávajú v pôvodných priečinkoch.

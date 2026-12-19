@@ -19,24 +19,34 @@ OLD = BLOCK + 'Dražice OKC 125 NTR/HV'
 MODEL = service.TANK['model']
 
 
-def replace_service_meshes(u, scene, out, expected, source_namespace, target_namespace):
-    """Rebuild the six shared material batches without changing their bindings."""
+def replace_service_meshes(u, scene, out, expected, source_namespace, target_namespace, *, buffer_parts=None):
+    """Rebuild service batches. The west layout also moves the boards and tank trim."""
     parts = service.build(hardware)
-    del parts['Linen']  # Unchanged rack boards.
+    if buffer_parts is None:
+        del parts['Linen']
+    else:
+        parts.update(buffer_parts)
     glb, meta = hardware.export_hardware(out, parts)
     meshes = hardware.geometry.import_geometry(u, target_namespace, glb, meta)
     fixtures = {r['label'].split(' / ')[-1]: path for path, r in expected.items()
                 if core.TAG+'Service' in r['tags']}
     require(set(fixtures) == set(service.FINISHES), 'Unexpected service equipment')
+    for key in buffer_parts or {}:
+        fixtures[key], = [path for path,r in expected.items() if r['label'] == 'Heating B | '+key
+                          and core.TAG+'Wall' in r['tags']]
     components = {k: scene[fixtures[k]].get_component_by_class(u.StaticMeshComponent) for k in parts}
     materials = {k: c.get_material(0) for k, c in components.items()}
     lods = hardware.finish_meshes(u, meshes, materials, meta)
     for key, component in components.items():
         row, = expected[fixtures[key]]['components']
         mesh = meshes[key].get_path_name()
-        require(row['mesh'].startswith(source_namespace+'/') and
-                row['mesh'].replace(source_namespace+'/', target_namespace+'/') == mesh,
+        source = base.NAMESPACE if key == 'Linen' or key in (buffer_parts or {}) else source_namespace
+        require(row['mesh'].startswith(source+'/') and
+                row['mesh'].replace(source+'/', target_namespace+'/') == mesh,
                 'Unexpected mesh replacement '+key)
+        if buffer_parts:
+            require(component.get_editor_property('static_mesh').get_num_triangles(0) == meta[key]['triangles'],
+                    'Topology changed for '+key)
         component.modify()
         require(component.set_static_mesh(meshes[key]), 'Cannot replace '+key)
         row['mesh'] = mesh

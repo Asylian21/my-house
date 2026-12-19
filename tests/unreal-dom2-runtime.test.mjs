@@ -56,6 +56,8 @@ test('both Metal targets are cooked, with the original content and graphics sett
 
 const r6 = {packageReceiptSha256:'02af5e9abceecedc4afd1989af2f55709b29e5ca00a12de27521e669a7a261e1'};
 const r7 = {packageReceiptSha256:'9952bd351e45943c5954ccbf70eac8efa44b05bb5bfe6282ad02bbe98852bf95'};
+const r8 = {packageReceiptSha256:'25f88d98506bbd8da2a81b99b0af67ce5c055820a283e88369ae424d1933406f',
+  nativeGame:{configuration:'Shipping'}};
 
 test('EAST-03 requires the complete door and cabinet update, rebuilt Game and unchanged configuration',()=>{
   const files = ['Doors.cpp','Home.cpp','Home.h','HomeQA.cpp','HomeScenes.cpp','HomeTechnical.cpp','PlayerController.cpp']
@@ -104,6 +106,31 @@ test('EAST-03 retry accepts only service meshes and data appropriate to its dono
   for (const unexpected of [...shutter,add(mesh('Linen')),edit(mesh('Blue')),add('Data/viewpoints.json'),
     {...shared[0],afterSha256:null},add(ns+'Unknown.uasset'),edit('Data/doors.json')])
     assert.throws(()=>verifyDoorChanges(r7,[...shared,unexpected]));
+});
+
+test('west wall equipment reuses the R8 Game and requires all ten meshes and the buffer walking update',()=>{
+  verifyDoorDelta(r8,null);
+  assert.throws(()=>verifyDoorDelta(r8,{compiledGame:r8.nativeGame}));
+  assert.throws(()=>verifyDoorDelta({...r8,nativeGame:{configuration:'Development'}},null));
+  assert.throws(()=>verifyDoorDelta(r7,null));
+  const root='Brezi/VisualUpgrade/Dom2/West/';
+  const finishes=['Blue','Charcoal','Cloud','Porcelain','Red','Zinc','Linen','Steel','Graphite','Instruments'];
+  const assets=['ImportSettings.uasset',...finishes.map(k=>'Geometry/HeatingBHardware/StaticMeshes/Utility'+k+'_LOD0.uasset')];
+  const changes=[
+    ...['Brezi/Maps/Brezi.umap','Data/walking.json','Data/viewpoints.json'].map(file=>({file,beforeSha256:'old',afterSha256:'new'})),
+    ...assets.map(path=>({file:root+path,beforeSha256:null,afterSha256:'new'})),
+  ];
+  verifyDoorChanges(r8,changes,{complete:true});
+  for (const [i,row] of changes.entries()) {
+    const partial=changes.filter((_,index)=>index!==i);
+    verifyDoorChanges(r8,partial);
+    assert.throws(()=>verifyDoorChanges(r8,partial,{complete:true}));
+    assert.throws(()=>verifyDoorChanges(r8,[row,row]));
+  }
+  for (const file of ['Data/doors.json','Data/hidden-collision.json','Data/dom-fittings.json','Data/interior-lighting.json'])
+    assert.throws(()=>verifyDoorChanges(r8,[{file,beforeSha256:'old',afterSha256:'new'}]));
+  assert.throws(()=>verifyDoorChanges(r8,[{...changes.at(-1),beforeSha256:'old'}]));
+  assert.throws(()=>verifyDoorChanges(r7,changes));
 });
 
 test('the immutable front pane, slot uniqueness and actual moving actor count are enforced',()=>{

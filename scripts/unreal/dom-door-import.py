@@ -1,10 +1,11 @@
-"""Adapt the R7 entrance and place the heater and ventilation either side of the kitchen door."""
+"""Mount the service equipment on the west wall and slide the buffer towards the shower."""
 from copy import deepcopy
 from datetime import datetime, timezone
 from importlib import util
 import json
 from math import dist
 import os
+import shutil
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -14,68 +15,100 @@ spec.loader.exec_module(dhw)
 base, core, visual, service = dhw.base, dhw.core, dhw.visual, dhw.service
 import dom_fittings
 require = visual.require
-NAMESPACE = visual.NAMESPACE + '/Dom2/Service'
-DY = -(core.SPEC['exteriorDoorShiftMm']-150)/10
-SHELF_ANCHOR = 10.8
-SHELF_SCALE = (60+DY)/75
+SOURCE = visual.NAMESPACE + '/Dom2/Service'
+NAMESPACE = visual.NAMESPACE + '/Dom2/West'
+R8_MAP = '355a09e5c1d0f5ad5169019de617ced722338351ffe3f83715929a0e0cb0cb3d'
+BUFFER_DY = (10800-core.SPEC['buffer']['centerYmm'])/10 - core.TANK[1]
+
+
+def buffer_trim(out):
+    """Only the suffix of each material batch belongs to the buffer, not the boiler."""
+    h = base.hardware
+    records = h.service.source_records(json.loads((out/'geometry/scene.json').read_bytes()))
+    parts = base.hardware_parts(records)
+    tank = {k:h.geometry.Part(k) for k in ('Steel','Graphite','Instruments','Brass')}
+    h.tank(tank, records, visual.module('interior-textiles-utility-instruments.py').uv_rect)
+    del tank['Brass']  # separate movable actor
+    dx,dy,_,_ = core.PORT_ROTATION
+    for key,trim in tank.items():
+        local = trim.row['verticesCm']
+        verts = parts[key].row['verticesCm']
+        start = len(verts)-len(local)
+        require(start>0 and local and all(dist(v,(dx+.75**.5*x+.5*y,dy-.5*x+.75**.5*y,z))<.00001
+                for v,(x,y,z) in zip(verts[start:],local)), 'Unexpected buffer trim '+key)
+        verts[start:] = [(x,y+BUFFER_DY,z) for x,y,z in verts[start:]]
+    return {k:parts[k] for k in tank}
 
 
 def equipment(u, actors, expected):
     transform = visual.module('performance-optimize.py').transform
-    edits = {'shelf': [], 'cooling': [], 'serviceBoxes': []}
-    models = (service.TANK['model'], service.VENT['model'])
+    moved, buffer = {}, []
     for actor in actors.get_all_level_actors():
         path = actor.get_path_name()
         row = expected[path]
-        label = row['label']
-        pos, rot, scale = row['transform']
-        if core.TAG+'Old' in row['tags'] and ('TECHNICAL-SHELVING-B · ' in label
-                                              or label == 'Dom2 | Interior | Utility'):
-            require(row['hidden'] and dist(pos,(0,2.16,0)) < .001 and dist(scale,(1,.8,1)) < .00001,
-                    'Unexpected R7 shelf pose')
-            key = 'shelf'
-            pos = (0., SHELF_ANCHOR*(1-SHELF_SCALE), 0.)
-            scale = (1., SHELF_SCALE, 1.)
-        elif label.startswith(core.AC) or label == core.AC_BOX:
-            key = 'cooling'
-            pos = (pos[0], pos[1]+DY, pos[2])
-        elif label.startswith(dhw.BLOCK) and label[len(dhw.BLOCK):] in models:
-            key = 'serviceBoxes'
+        if core.TAG+'Buffer' in row['tags']:
             part, = row['components']
-            require(core.TAG+'ServiceBox' in row['tags'] and row['hidden'] and not part['visible']
-                    and 'ECR_BLOCK' in part['pawnResponse'] and part['mesh'] == '/Engine/BasicShapes/Cube.Cube',
-                    'Unexpected walking proxy '+label)
-            low, high = service.BOXES[label[len(dhw.BLOCK):]]
-            pos = [(a+b)/2 for a,b in zip(low, high)]
-            scale = [(b-a)/100 for a,b in zip(low, high)]
-        else:
+            (x,y,z), rot, scale = row['transform']
+            pos = (x,y+BUFFER_DY,z)
+            actor.modify()
+            require(part['transform']==row['transform'] and actor.set_actor_location(u.Vector(*pos),False,True),
+                    'Cannot move buffer '+path)
+            pose = transform(actor.get_actor_transform())
+            require(dist(pose[0],pos)<.001 and pose[1]==rot and pose[2]==scale, 'Unexpected buffer pose '+path)
+            part['transform'] = row['transform'] = pose
+            buffer.append(path)
             continue
+        if core.TAG+'ServiceBox' not in row['tags']:
+            continue
+        model = row['label'].removeprefix(dhw.BLOCK)
         part, = row['components']
-        require(part['transform'] == row['transform'], 'Non-root geometry '+label)
+        require(model in service.BOXES and model not in moved and row['hidden'] and not part['visible']
+                and 'ECR_BLOCK' in part['pawnResponse'] and part['mesh'] == '/Engine/BasicShapes/Cube.Cube'
+                and part['transform'] == row['transform'], 'Unexpected R8 walking proxy '+model)
+        low, high = service.BOXES[model]
+        pos = [(a+b)/2 for a,b in zip(low, high)]
+        scale = [(b-a)/100 for a,b in zip(low, high)]
         actor.modify()
-        require(actor.set_actor_location(u.Vector(*pos), False, True), 'Cannot move '+label)
-        # A translation should not re-encode nearly equal doubles as a new
-        # scale. Retain the exact stored scale of the HRV and condensers.
-        if dist(scale, row['transform'][2]) > 1e-10:
-            actor.set_actor_scale3d(u.Vector(*scale))
+        require(actor.set_actor_location(u.Vector(*pos), False, True), 'Cannot move '+model)
+        actor.set_actor_scale3d(u.Vector(*scale))
         pose = transform(actor.get_actor_transform())
-        require(dist(pose[0], pos) < .001 and pose[1] == rot and dist(pose[2], scale) < .00001,
-                'Unexpected equipment transform '+label)
+        require(dist(pose[0], pos) < .001 and pose[1] == row['transform'][1] and dist(pose[2], scale) < .00001,
+                'Unexpected equipment transform '+model)
         part['transform'] = row['transform'] = pose
-        edits[key].append(path)
-    require({k:len(v) for k,v in edits.items()} == dict(shelf=20, cooling=3, serviceBoxes=2),
-            'Incomplete technical-room equipment')
-    return edits
+        moved[model] = path
+    require(len(buffer)==13 and moved.keys() == service.BOXES.keys(), 'Incomplete technical-room equipment')
+    return sorted(moved.values()), sorted(buffer)
 
 
-def service_view(content):
+def service_views(content):
     path = content / core.VIEWS
     cameras = json.loads(path.read_bytes())
-    view, = [v for v in cameras['views'] if v['id'] == 'core-service']
-    require(view['walking'] is False and view['eyeCm'] == [1193,184,134], 'Unexpected service view')
-    # Both raised appliances and the intervening door should fit the same view.
-    view.update(eyeCm=[1102,190,147], targetCm=[1106,31,135], horizontalFovDegrees=108)
+    for key,old,label,eye,target,fov in (
+        ('core-service',[1102,190,147],'Technológie pri priečke s WC',[1192,137,147],[990,157,133],106),
+        ('core-air',[1077,195,115],'Bojler a rekuperácia pri WC',[1159,105,143],[971,111,135],92),
+    ):
+        view, = [v for v in cameras['views'] if v['id'] == key]
+        require(view['walking'] is False and view['eyeCm'] == old, 'Unexpected service view '+key)
+        view.update(label=label, eyeCm=eye, targetCm=target, horizontalFovDegrees=fov)
     visual.save(path, cameras)
+
+
+def update_walking(out, content):
+    source, final = out/'geometry', out/'final-geometry'
+    path = content/core.FILE
+    require(visual.sha(source/path.name)==visual.sha(path), 'Changed R8 walking input')
+    walking = json.loads(path.read_bytes())
+    jacket, = [v for v in walking['staticBlockers'] if v['objectId']=='DOM_00826']
+    bounds = jacket['nativeBoundsCm']
+    for k,y in (('min',199.1),('max',294.9)):
+        require(abs(bounds[k][1]-y)<.001, 'Unexpected R8 buffer bounds')
+        bounds[k][1] += BUFFER_DY
+    visual.save(path, walking)
+    final.mkdir(exist_ok=False)
+    require(visual.sha(source/'hidden-collision.json')==visual.sha(content/core.HIDDEN), 'Changed R8 input')
+    for p in (source/'scene.json',path,content/core.HIDDEN):
+        shutil.copyfile(p,final/p.name)
+    return bounds
 
 
 def main():
@@ -90,22 +123,23 @@ def main():
             'Expected an isolated C/B/B project')
     baseline = clone['sourceHashes']['Content']
     prefix = NAMESPACE.removeprefix('/Game/') + '/'
-    require(visual.inventory(content) == baseline and not (out/'visual-package.json').exists()
+    require(baseline[visual.MAP_FILE] == R8_MAP and visual.inventory(content) == baseline
+            and not (out/'visual-package.json').exists()
             and not (out/'final-geometry').exists() and not any(p.startswith(prefix) for p in baseline),
-            'Expected an untouched R7 donor')
-    require(DY == -5 and core.SPEC['condensers']['centerYmm'] == 10590, 'Unexpected door or condenser offset')
+            'Expected an untouched R8 donor')
+    require(abs(BUFFER_DY-6.4)<.001 and core.SPEC['exteriorDoorShiftMm'] == 200
+            and core.SPEC['condensers']['centerYmm'] == 10590, 'Unexpected equipment offset')
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
     require(levels.load_level(visual.MAP), 'Could not load Dom')
     original = visual.witness(u, actors)
     require(len(original) == 6864 and sum(core.TAG+'CabinetBox' in r['tags'] for r in original.values()) == 1,
-            'Incomplete R7 scene')
+            'Incomplete R8 scene')
     visual.audit(u, actors, out, original)
     visual.save(out/'door-before.json', base.measure(u, actors))
     if os.environ.get('DOM_VISUAL_AUDIT_ONLY') == '1':
         return
-    import dom_door
-    files = {Path(__file__).name, 'dom_door.py', 'dom-dhw-import.py', 'dom-core-import.py', 'dom_core.py', 'dom_core_service.py',
+    files = {Path(__file__).name, 'dom-dhw-import.py', 'dom-core-import.py', 'dom_core.py', 'dom_core_service.py',
              'dom-boiler-import.py', 'dom_boiler_walking.py', 'dom_boiler_flue.py', 'dom_fittings.py',
              'visual-upgrade-import.py', 'performance-optimize.py', 'interior-textiles-utility.py',
              *base.hardware.PIPELINE_FILES}
@@ -113,12 +147,12 @@ def main():
     product = visual.sha(core.EQUIPMENT)
     previous = dom_fittings.verify(u)
     expected = deepcopy(original)
-    door = dom_door.apply(u, actors, expected, visual)
-    edits = equipment(u, actors, expected)
+    proxies, buffer = equipment(u, actors, expected)
     scene = {a.get_path_name(): a for a in actors.get_all_level_actors()}
-    geometry = dhw.replace_service_meshes(u, scene, out, expected, dhw.NAMESPACE, NAMESPACE)
+    geometry = dhw.replace_service_meshes(u, scene, out, expected, SOURCE, NAMESPACE,
+                                           buffer_parts=buffer_trim(out))
     require(u.EditorAssetLibrary.save_directory(NAMESPACE, only_if_is_dirty=True, recursive=True),
-            'Could not save kitchen wall equipment')
+            'Could not save west wall equipment')
     visual.verify_witness(expected, visual.witness(u, actors), [])
     require(levels.save_current_level(), 'Could not save Dom')
     require(u.EditorLoadingAndSavingUtils.new_blank_map(False) and levels.load_level(visual.MAP),
@@ -131,12 +165,14 @@ def main():
     visual.save(out/'dom2-reloaded-witness.json', after)
     measured = base.measure(u, actors)
     visual.save(out/'door-after.json', measured)
-    for path in edits['serviceBoxes']:
+    for path in proxies:
         box = service.BOXES[after[path]['label'][len(dhw.BLOCK):]]
         require(all(dist(measured[path][s], p) < .002 for s,p in zip(('min','max'),box)),
                 'Incorrect clearance for '+after[path]['label'])
-    bounds = dom_door.update(out, content, visual.save)
-    service_view(content)
+    bounds = update_walking(out, content)
+    jacket, = [p for p in buffer if after[p]['label'].startswith('DOM_00826 · ')]
+    require(all(dist(measured[jacket][s],bounds[s])<.002 for s in ('min','max')), 'Incorrect buffer clearance')
+    service_views(content)
     bindings = dom_fittings.verify(u)
     require(previous == bindings, 'Fitting inventory changed')
     final = visual.inventory(content)
@@ -157,7 +193,7 @@ def main():
         changedActors=sorted(p for p,r in original.items() if after[p] != r),productSha256=product,
         witnesses={name:visual.sha(out/name) for name in ('visual-baseline-witness.json',
                    'dom2-reloaded-witness.json','door-before.json','door-after.json')},
-        passes=[dict(kind='kitchen-service',door=door,edits=edits,nativeBoundsCm=bounds,geometry=geometry)],
+        passes=[dict(kind='west-service',serviceBoxes=proxies,buffer=buffer,geometry=geometry)],
         generatedAt=datetime.now(timezone.utc).isoformat()))
 
 

@@ -507,7 +507,7 @@ export async function validateContent(config = configuration()) {
     const { verifyDoorRuntime, verifyDoorChanges } = await import('./dom2-runtime.mjs');
     const { verifyDoorContent } = await import('./dom-door-validation.mjs');
     await verifyDoorRuntime(config, clone, runtime.quality);
-    verifyDoorChanges(clone, changes);
+    verifyDoorChanges(clone, changes, {complete:true});
     await verifyDoorContent(config, clone, changes, report);
   } else if (dhwImporter(script)) {
     assertAllowedChanges(changes);
@@ -539,7 +539,7 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: doorImporter(script) ? 'EAST-03 and both condensers move another 50 mm toward the kitchen, 200 mm in total. The original layout shelf spans 550 mm. The wall heater and ventilation unit move with their walking clearances.'
+    scope: doorImporter(script) ? 'The water heater, ventilation unit and small rack move to the west wall. The accumulator and its walking collision move 64 mm toward the shower. Updated service views. The door, boiler, condensers, original layout and R8 runtime are unchanged.'
       : dhwImporter(script) ? 'Wall-mounted DHW and its raised walking proxy. Other actors, controls, viewpoints and runtime are preserved.'
       : coreImporter(script) ? 'Straight +150 mm service partition, bathroom vanity and laundry, WC basin, heating row, DHW, ventilation, shelving and exterior AC pair. Includes the affected walking and interaction bindings.'
       : boilerImporter(script) ? 'Room 1.07 boiler, hopper, service cabinet and exterior stack. Five collision boxes, the shutter and related views follow the new layout. No other walking or fitting changes.'
