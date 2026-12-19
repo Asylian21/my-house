@@ -24,9 +24,21 @@ assert.equal(d.heating.storage,null);
 assert.equal(d.heating.hydraulicReserve,null);
 const outerDoor=d.house.facades.east.openings.find(o=>o.id==='EAST-03');
 assert.deepEqual([outerDoor.startYmm,outerDoor.widthMm],[9300,900]);
-const sideLanding=d.surfaces.sideEntryApproach.privatePolygonMm.filter(p=>Math.abs(p.x-d.house.facades.east.faceXmm)<=2);
+const sideApproach=d.surfaces.sideEntryApproach;
+const sideLanding=sideApproach.privatePolygonMm.filter(p=>Math.abs(p.x-d.house.facades.east.faceXmm)<=2);
 assert.equal(sideLanding.length,2);
-assert(Math.abs((sideLanding[0].y+sideLanding[1].y)/2-outerDoor.startYmm-outerDoor.widthMm/2)<=1);
+const sideAxis=outerDoor.startYmm+outerDoor.widthMm/2;
+const {gate,leaf,curb,rack,bracket}=d.sideAccess;
+for(const polygon of [sideApproach.privatePolygonMm,sideApproach.roadReservePolygonMm,sideApproach.polygonMm]){
+  assert.deepEqual([...new Set(polygon.map(p=>p.y))].sort((a,b)=>a-b),[sideAxis-900,sideAxis+900]);
+}
+assert.equal((curb.gateStart.y+curb.gateEnd.y)/2,sideAxis);
+assert.equal((gate.physicalStartMm.y+gate.physicalEndMm.y)/2,sideAxis);
+assert.deepEqual([gate.clearWidthMm,gate.postSizeMm,leaf.widthMm,leaf.openingDeg],[1200,120,1187,96]);
+assert(leaf.openEndMm.x<leaf.openStartMm.x,'The side gate opens towards the house');
+assert.equal(rack.bays,4);
+assert.equal(rack.chimneyGapMm,100);
+assert(Math.abs(bracket.y0-Math.max(...rack.footprintMm.map(p=>p.y))-rack.chimneyGapMm)<.01,'Rack envelope stops before K2');
 assert.equal(d.heating.equipment.condensers.footprintMm.y0-(outerDoor.startYmm+outerDoor.widthMm),46);
 assert.equal(d.heating.boiler.hopper.side,'WEST');
 assert.deepEqual(d.heating.boiler.body.footprintMm,{x0:27011,y0:8131,x1:27499,y1:8787});
@@ -202,6 +214,10 @@ const browser=await chromium.launch({headless:true});
 try{for(const variant of ['color','mono']){
   const page=await browser.newPage();await page.goto(new URL(`file://${resolve(out,`drawing-set-${variant}.html`)}`).href);await page.evaluate(()=>document.fonts.ready);
   const currentBrief=await page.locator('[data-sheet="D1.1.ZA-02"]').innerText();
+  const siteSheet=page.locator('[data-sheet="C.SI-01"]');
+  assert.equal(await siteSheet.locator('[data-side-access="EAST-03"]').count(),1);
+  const siteText=await siteSheet.innerText();
+  for(const name of ['DREVNÍK','BOČNÝ VSTUP','K2','96°'])assert(siteText.includes(name));
   for(const view of ['E','S','NN'])assert.equal(await page.locator('[data-outdoor-ac="'+view+'"]').count(),2);
   assert(currentBrief.includes('1 : 10')&&currentBrief.includes('200 mm = 20 mm'));
   const heavyWallsSheet=await page.locator('[data-sheet="D1.1.ZA-01"]').innerText();

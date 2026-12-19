@@ -445,14 +445,59 @@ function foundationSheet(d){
   out+=paragraph(540,424,'Horný monolit 350 × 600 mm a doska 150–200 mm sú požiadavky stavebníka, nie výsledok výpočtu. Rozmery a väzby: ZA-02; priestorový pohľad: ZA-03.',275,3).svg;
   return sheet(d,'D1.1.ZA-01','Základy · nosné línie a ťažké priečky',out,'NEHOTOVÝ LIST. Hmotnosť SM30 čaká na výber výrobku. Základy, existujúca doska, podložie a konečné zaťaženia vyžadujú nový statický návrh.');
 }
+function sideAccessDrawing(d,u,v){
+  const {gate,leaf,curb,rack,bracket}=d.sideAccess;
+  const approach=d.surfaces.sideEntryApproach, stack=d.heating.flue.stack;
+  const entry=d.openings.find(o=>o.item.id.endsWith(approach.accessOpeningId));
+  const door=entry.item.meshes.find(m=>m.name.includes('krídlo otvárané von')).rect;
+  const axis=(gate.physicalStartMm.y+gate.physicalEndMm.y)/2;
+  const point=p=>[u(p.x),v(p.y)];
+  const segment=(a,b,cls)=>line(...point(a),...point(b),cls);
+  const radius=Math.hypot(leaf.endMm.x-leaf.hingeMm.x,leaf.endMm.y-leaf.hingeMm.y)/50;
+  const angle=Math.atan2(leaf.endMm.x-leaf.startMm.x,leaf.endMm.y-leaf.startMm.y)*180/Math.PI;
+  const post=gate.postSizeMm/50;
+  const x=u(entry.facade.outer),y=v(door.y0),r=(door.y1-door.y0)/50;
+  let out=poly(approach.polygonMm.map(point),'medium','#f4f4f4');
+  out+=segment(curb.transitionStart,curb.gateStart,'heavy')+segment(curb.gateStart,curb.gateEnd,'medium')+segment(curb.gateEnd,curb.transitionEnd,'heavy');
+  out+=line(x-8,v(axis),u(curb.gateStart.x),v(axis),'axis');
+  out+=text(x-11,v(axis)+1,entry.code,3,'bold','end');
+  out+=line(x,v(entry.item.rect.y0),x,v(entry.item.rect.y1),'heavy')+line(x,y,x+r,y,'medium');
+  out+=`<path d="M${x} ${y-r} A${r} ${r} 0 0 1 ${x+r} ${y}" class="thin" fill="none"/>`;
+  out+=segment(leaf.startMm,leaf.endMm,'axis')+segment(leaf.openStartMm,leaf.openEndMm,'heavy');
+  out+=`<path d="M${point(leaf.endMm).join(' ')} A${radius} ${radius} 0 0 0 ${point(leaf.openEndMm).join(' ')}" class="thin" fill="none"/>`;
+  for(const p of gate.supportPostCentersMm)out+=`<g transform="translate(${point(p).join(' ')}) rotate(${angle})">${rect(-post/2,-post/2,post,post,'thin','black')}</g>`;
+  out+=dimV(v(gate.physicalEndMm.y),v(gate.physicalStartMm.y),u(leaf.startMm.x)+12,u(leaf.startMm.x),mm(gate.clearWidthMm));
+  out+=dimV(v(curb.gateEnd.y),v(curb.gateStart.y),u(curb.gateStart.x)-9,u(curb.gateStart.x));
+  out+=text(u(leaf.startMm.x)+19,v(axis)-2,`OS Y ${mm(axis)}`,2.6,'bold halo');
+  out+=text(u(leaf.startMm.x)+19,v(axis)+5,'BOČNÝ VSTUP',2.6,'bold');
+  out+=rect(u(bracket.x0),v(bracket.y1),(bracket.x1-bracket.x0)/50,(bracket.y1-bracket.y0)/50,'medium','#eee');
+  out+=`<circle cx="${u(stack.centerMm.x)}" cy="${v(stack.centerMm.y)}" r="${stack.diameterMm/100}" class="medium" fill="white"/>`;
+  out+=text(x-4,v(stack.centerMm.y)+1,'K2',3,'bold','end');
+  const [a,b,c,e]=rack.footprintMm;
+  out+=poly(rack.footprintMm.map(point),'medium','url(#timber)');
+  const split=(a,b,i)=>({x:a.x+(b.x-a.x)*i/rack.bays,y:a.y+(b.y-a.y)*i/rack.bays});
+  for(let i=1;i<rack.bays;i++)out+=segment(split(a,b,i),split(e,c,i),'medium');
+  const length=rack.widthMm/50,depth=rack.depthMm/50;
+  out+=`<g transform="translate(${point(rack.centerMm).join(' ')}) rotate(${angle-90})">`+
+    line(-length/2,0,length/2,0,'thin')+text(0,1,'DREVNÍK',3,'bold halo','middle')+
+    dimH(-length/2,length/2,-depth/2-7,-depth/2,mm(Math.round(rack.widthMm)))+'</g>';
+  // Show the longitudinal difference, not a physical clearance across the yard.
+  const gapX=u(b.x)+11,gapY=v(b.y);
+  out+=line(u(bracket.x1),v(bracket.y0),gapX+2,v(bracket.y0),'extension')+line(u(b.x),gapY,gapX+2,gapY,'extension');
+  out+=line(gapX,v(bracket.y0)-1,gapX,gapY+1,'dim');
+  for(const yy of [gapY,v(bracket.y0)])out+=line(gapX-.8,yy+.8,gapX+.8,yy-.8,'dim');
+  out+=text(gapX+3,gapY,`ΔY ${mm(rack.chimneyGapMm)}`,2.7,'dim halo');
+  return `<g data-side-access="${approach.accessOpeningId}">${out}</g>`;
+}
 function siteSheets(d){
   const points=d.siteBoundary,minX=Math.min(...points.map(p=>p.x)),maxY=Math.max(...points.map(p=>p.y));
   return [0,1].map(index=>{
     const topY=index===0?21000:maxY+400;
     const u=x=>28+(x-minX)/50,v=y=>48+(topY-y)/50;
-    let drawing=poly(points.map(p=>[u(p.x),v(p.y)]),'boundary');
+    let drawing='';
     drawing+=poly(d.house.footprintMm.map(p=>[u(p.x),v(p.y)]),'heavy','#fafafa');
     if(index===0){const r=d.entryProposal.landingRectMm;
+      drawing+=sideAccessDrawing(d,u,v);
       drawing+=rect(u(r.x0),v(r.y1),(r.x1-r.x0)/50,(r.y1-r.y0)/50,'unknown','white');
       drawing+=line(u(r.x0),v(r.y0),u(r.x1),v(r.y0),'heavy')+text(u((r.x0+r.x1)/2),v((r.y0+r.y1)/2),'VS1',2.8,'bold halo','middle');
       drawing+=dimH(u(r.x0),u(r.x1),v(r.y0)+10,v(r.y0),mm(r.x1-r.x0));
@@ -473,16 +518,22 @@ function siteSheets(d){
     const [a,b]=edges[0],dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
     const nearest=h.slice(0,-1).map(p=>{const t=((p.x-a.x)*dx+(p.y-a.y)*dy)/len,q={x:a.x+t*dx,y:a.y+t*dy};return {p,q,d:Math.hypot(q.x-p.x,q.y-p.y)};}).sort((a,b)=>a.d-b.d)[0];
     if(index===1)drawing+=line(u(nearest.p.x),v(nearest.p.y),u(nearest.q.x),v(nearest.q.y),'dim')+text((u(nearest.p.x)+u(nearest.q.x))/2,v(nearest.p.y)-5,mm(nearest.d),3,'dim halo','middle');
+    drawing+=poly(points.map(p=>[u(p.x),v(p.y)]),'boundary');
     const clipHeight=index===0?428:Math.min(210,(topY-17500)/50);
-    let out=`<defs><clipPath id="site-${index}"><rect x="12" y="48" width="685" height="${clipHeight}"/></clipPath></defs><g clip-path="url(#site-${index})">${drawing}</g>`;
+    const clipRight=index===0?u(d.sideAccess.curb.transitionStart.x)+4:697;
+    let out=`<defs><clipPath id="site-${index}"><rect x="12" y="48" width="${clipRight-12}" height="${clipHeight}"/></clipPath></defs><g clip-path="url(#site-${index})">${drawing}</g>`;
     out+=text(12,45,index===0?'ULIČNÁ ČASŤ · nadväzuje SI-02 · prekrytie Y 17 500–21 000 mm':'ZÁHRADNÁ ČASŤ · nadväzuje SI-01 · prekrytie Y 17 500–21 000 mm',2.7,'bold');
     out+=paragraph(706,58,'PARCELA 6012/26. Uličný aj pravý KOLMÝ odstup 3 000 mm. Jediný súradnicový rámec C/B/B.',119,3.2,'bold').svg;
     out+=paragraph(706,116,'Katastrálna hranica a požadované osadenie nie sú geodetické vytýčenie. Pred stavbou overiť hranice a výškopis.',119,3).svg;
     if(index===0){const r=d.entryProposal.landingRectMm;
       out+=text(706,192,'VS1 · NÁVRH VSTUPU',3.2,'bold');
       out+=paragraph(706,202,`Pri D2: podesta ${mm(r.x1-r.x0)} × ${mm(r.y1-r.y0)} mm v existujúcom prístupe. Čelo Y ${mm(r.y0)}; dvere sa otvárajú dovnútra.`,119,3).svg;
-      out+=paragraph(706,253,'Jeden stupeň h = 150 mm je návrhový cieľ. Výšky podesty a prístupu, spád a prah sú otvorené; výšková väzba ZA-02. Nejde o zameraný ani realizačný stav.',119,3,'bold').svg;
+      out+=paragraph(745,253,'Jeden stupeň h = 150 mm je návrhový cieľ. Výšky podesty a prístupu, spád a prah sú otvorené; výšková väzba ZA-02. Nejde o zameraný ani realizačný stav.',80,3,'bold').svg;
       out+=paragraph(706,323,'Schod je pred podestou. Jeho výška sa meria od miestneho prístupu; neznamená podlahu 150 mm nad ulicou R0.',119,3).svg;
+      const {leaf,rack}=d.sideAccess;
+      out+=text(706,363,'D3 · VSTUP DO TECHNICKEJ MIESTNOSTI',3.2,'bold');
+      out+=paragraph(706,374,`Chodník, bránka a dvere majú spoločnú os. Krídlo bránky ${mm(leaf.widthMm)} mm sa otvára o ${leaf.openingDeg}° k domu. Napojenie pri obrubníku je návrh.`,119,3).svg;
+      out+=paragraph(706,402,`Drevník pri plote má ${rack.bays} polia v dvoch radoch. Hĺbka ${mm(rack.depthMm)} mm, výška ${mm(rack.heightMm)} mm. Strecha aj rám končia v smere Y ${mm(rack.chimneyGapMm)} mm pred okrajom konzoly K2. Požiarny odstup preverí projektant.`,119,3).svg;
     }
     if(index===1){
       out+=table(12,260,450,[['Bod',.14],['X [mm]',.28],['Y [mm]',.28],['Prvok',.30]],h.slice(0,-1).map((p,i)=>[`H${i+1}`,mm(p.x),mm(p.y),'vonkajšie líce'])).svg;

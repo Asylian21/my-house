@@ -26,7 +26,7 @@ modelFiles.push('scripts/construction-documentation/porch-envelope.ts','scripts/
   'scripts/construction-documentation/render.mjs','lib/twin-design-selection.ts');
 modelFiles.push('scripts/construction-documentation/client-brief.ts','scripts/construction-documentation/client-sheets.mjs',...data.clientBrief.foundations.photos);
 modelFiles.push('scripts/construction-documentation/foundation-axon.mjs','scripts/construction-documentation/partition-loads.mjs','lib/babylon-interior.ts');
-modelFiles.push('lib/technical-equipment.json','lib/kitchen-air.json','lib/babylon-kitchen-air.ts',
+modelFiles.push('lib/side-access.json','lib/technical-equipment.json','lib/kitchen-air.json','lib/babylon-kitchen-air.ts',
   'lib/babylon-kitchen.ts','app/koncept-2d/kitchen-air.tsx','scripts/plan-documentation/extract.ts');
 modelFiles.push('lib/office-comfort.json','lib/reading-corner.json','lib/shower-column.json',
   'lib/babylon-office-comfort.ts','lib/babylon-wall-split.ts',
