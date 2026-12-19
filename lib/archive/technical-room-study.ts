@@ -44,7 +44,7 @@ const partitions = INTERIOR_WALLS.filter(w => partitionIds.includes(w.id));
 const base = wallHeatingFitout({westFaceMm:PREVIOUS_SERVICE_CORE.technicalWestMm+FINISH_MM});
 
 export { PASSAGE_WIDTH_MM } from '../technical-design';
-function entrance(door:SideDoor) {
+export function studyEntrance(door:SideDoor) {
   const endY = door.startYmm + door.widthMm;
   return {
     door, ...sidePassage(door),
@@ -110,15 +110,15 @@ export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = fal
     bodyX: sideLimit, overlap: tankRect.x1 + tank.connectionProjectionMm - sideLimit,
   } : null;
   // Unobstructed floor shared by maintenance and daily handling. No built-in furniture here.
-  // Reserve 10 mm for the gauge and controls beyond the nominal housings.
-  const staging = equipment && rect(equipment.dhw.footprintMm.x1+10, tankRect.y1,
+  // Both suspended appliances are on the kitchen wall. Keep 10 mm for the HRV trim.
+  const staging = equipment && rect(clear.x0, tankRect.y1,
     boiler.assemblyFootprintMm.x0, equipment.ventilation.footprintMm.y0-10);
   // The round jacket clears the finished corner although its rectangular bounds overlap the return.
   const cornerGap = bay ? Math.hypot(tank.centerMm.x-clear.x0,bay.y1-FINISH_MM-tank.centerMm.y)-radius : null;
   const areas = { technical: area(bay ? [technical,bay] : [technical]), wc: area([toilet]), bathroom: area(bathroom) };
   const targetDepth = BOILER_GUIDE.rear + boiler.model.body.y1 - boiler.model.body.y0 + BOILER_GUIDE.front;
   const flueOffset = heating.flue.stack.centerMm.x - heating.flue.centerMm.x;
-  const entry = entrance(view==='today' ? PREVIOUS_SERVICE_CORE.exteriorDoor : SERVICE_CORE_REVISION.exteriorDoor);
+  const entry = studyEntrance(view==='today' ? PREVIOUS_SERVICE_CORE.exteriorDoor : SERVICE_CORE_REVISION.exteriorDoor);
   // The outside end is beyond the sweep of the leaf, even with a 300 mm radius.
   // Only the former arrangement and the deeper service setback require a detour.
   const passage = [

@@ -129,9 +129,10 @@ describe('active 3D house matches the approved default C plan',()=>{
     expect(KITCHEN_RUN.rectMm.y1-bay.y1).toBe(63);
     expect(contains(living,rect(KITCHEN_RUN.rectMm.x0,bay.y1,KITCHEN_RUN.rectMm.x1,KITCHEN_RUN.rectMm.y1))).toBe(true);
     expect(baseline.KITCHEN_RUN.rectMm.y0).toBe(10949);
-    // The 900 mm leaf is 150 mm closer to the kitchen wall than in R6.
-    expect(HOUSE.facades.east.openings.find(o=>o.id==='EAST-03')).toEqual({id:'EAST-03',startYmm:9150,widthMm:900,heightMm:2250,sillMm:0});
-    expect(east.rectMm.y0-(9150+900)).toBe(662);
+    // The masonry opening has moved another 50 mm towards the kitchen since R7.
+    const sideDoor=HOUSE.facades.east.openings.find(o=>o.id==='EAST-03')!;
+    expect(sideDoor).toEqual({id:'EAST-03',startYmm:9200,widthMm:900,heightMm:2250,sillMm:0});
+    expect(east.rectMm.y0-(sideDoor.startYmm+sideDoor.widthMm)).toBe(612);
     // Both living layouts document the wall, the door and the corrected aisle.
     for(const layout of Object.values(LIVING_LAYOUTS)){
       expect(layout.notes.some(n=>/nosné murivo hr\. 300 mm \(10 712–11 012 mm\)/.test(n))).toBe(true);

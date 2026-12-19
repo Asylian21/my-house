@@ -831,8 +831,8 @@ test('renders either heating size independently of the living layout and carries
     assert.match(html,new RegExp(`data-item="TECHNICAL-PLUS${kw}-DBOS${litres}-BOILER-FLUE"`));
     assert.match(html,new RegExp(`data-item="TECHNICAL-SHELVING-${id.toUpperCase()}-OPEN-SHELVING"`));
     assert.doesNotMatch(html,new RegExp(`data-item="TECHNICAL-SHELVING-${id==='a'?'B':'A'}-OPEN-SHELVING"`));
-    assert.match(html,/Vonkajšie dvere sa otvárajú von\. Pri kuchyni zostáva 662 mm muriva\./);
-    assert.match(html,/otvorený oceľový regál 600 × 300 × 2 000 mm/);
+    assert.match(html,/Vonkajšie dvere sa otvárajú von\. Pri kuchyni zostáva 612 mm muriva\./);
+    assert.match(html,/otvorený oceľový regál 550 × 300 × 2 000 mm/);
     assert.doesNotMatch(html,/Vonkajšie dvere sú posunuté o 300 mm/);
     assert.match(html,/čelom doprava do miestnosti/);
     assert.match(html,/Čelo kotla →/);
@@ -853,8 +853,24 @@ test('centres the private approach on the repositioned EAST-03 without moving th
   const polygon=overview.match(/data-approach="EAST-03" points="([^"]+)"/);
   assert.ok(polygon, 'The parcel view should draw the approach to the side entrance');
   const points=polygon[1].split(' ').map(pair=>pair.split(',').map(Number));
-  assert.deepEqual(points.filter(([x])=>Math.abs(x-28040)<=2).map(([,y])=>-y).sort((a,b)=>a-b), [8701,10500]);
+  assert.deepEqual(points.filter(([x])=>Math.abs(x-28040)<=2).map(([,y])=>-y).sort((a,b)=>a-b), [8751,10550]);
   assert.deepEqual([...new Set(points.filter(([x])=>x>30000).map(([,y])=>-y))].sort((a,b)=>a-b), [9250,11049]);
+});
+
+test('opens the boiler comparison at the chosen R8 position without adding alternatives to the main plan', async () => {
+  const path='/archiv/podorys/technicka/bojler';
+  const archive=await (await render('/archiv')).text();
+  assert.ok(archive.includes(`href="${path}"`));
+  const response=await render(path);
+  assert.equal(response.status,200);
+  const html=await response.text();
+  assert.match(html,/data-entry-y-mm="9200"/);
+  assert.match(html,/data-bojler="kitchen"/);
+  assert.match(html,/11,5 m/);
+  assert.match(html,/44,5 mm/);
+  assert.match(html,/Príklad regulácie/);
+  const main=await (await render('/podorys?variant=c&heating=b&living=b&room=1.07')).text();
+  assert.doesNotMatch(main,/data-bojler="kitchen"|Bojler v kúte pri kuchyni/);
 });
 
 test('isolates the three-room comparison and keeps its working links, cautions and camera on reload', async () => {
@@ -869,22 +885,22 @@ test('isolates the three-room comparison and keeps its working links, cautions a
   assert.match(html,/57,2 cm/);
   assert.match(html,/Vývody smerujú ku kotlu/);
   assert.match(html,/39,2 cm/);
-  assert.match(html,/108 × 131,4 cm/);
+  assert.match(html,/163 × 131,4 cm/);
   assert.match(html,/DEFRO Air DRX 300 V/);
   assert.match(html,/Dražice OKH 125 NTR\/DV/);
   assert.match(html,/Malý regál pod rekuperáciou/);
   assert.match(html,/2× klíma/);
-  assert.match(html,/data-entry-y-mm="9150"/);
-  assert.match(html,/Vonkajšie dvere sú o 15 cm bližšie ku kuchyni/);
-  assert.match(html,/66,2 cm/);
+  assert.match(html,/data-entry-y-mm="9200"/);
+  assert.match(html,/Vonkajšie dvere sú o 20 cm bližšie ku kuchyni/);
+  assert.match(html,/61,2 cm/);
   assert.doesNotMatch(html,/servisn[aáou]+ skri[ňn]|roletov[aáou]+ skri[ňn]|okrová plocha patrí skrini/i);
   assert.match(html,/66,4 cm/);
-  assert.match(html,/60,3 cm/);
+  assert.match(html,/Od regulácie po stenu WC/);
   assert.match(html,/spodná hrana 120 cm nad podlahou · servisný priestor 60 cm/);
   assert.doesNotMatch(html,/Priamy priechod široký/);
   const passage=await (await render(path+'?passage=1')).text();
   assert.match(passage,/data-focus="tech"/);
-  assert.match(passage,/Priamy priechod široký 60 cm\. Od okraja pásu zostáva 6 cm k motoru podávača a 13,2 cm k horáku/);
+  assert.match(passage,/Priamy priechod široký 60 cm\. Od okraja pásu zostáva 11 cm k motoru podávača a 18,2 cm k horáku/);
   assert.match(passage,/Zvonka sa dá prejsť rovno popri kotle/);
   assert.doesNotMatch(passage,/Červený obrys|zasahuje o 9 cm/);
   assert.doesNotMatch(html,/Pracovná doska|Vysunúť zásuvku/);

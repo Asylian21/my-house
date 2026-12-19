@@ -37,7 +37,7 @@ describe('technical room · passage from the open side door', () => {
       expect(study.entry.clearWidthMm).toBe(648);
       expect(study.entry.clearWidthMm).toBeCloseTo(door.passage!.halfClearWidthM * 2000);
       expect(door.passage!.halfClearWidthM * 1000-radius).toBeCloseTo(24);
-      expect(exitY).toBeCloseTo(9648);
+      expect(exitY).toBeCloseTo(9698);
       expect(radius).toBe(300);
       expect(check.edgeY).toBeCloseTo(exitY-radius);
       expect(study.passage).toHaveLength(3);
@@ -46,8 +46,8 @@ describe('technical room · passage from the open side door', () => {
       expect(turnY).toBeCloseTo(exitY);
       expect(outsideY).toBeCloseTo(exitY);
       for (const [part, name, margin, expected] of [
-        [check.motor,'PELLET-AUGER · motor s prevodovkou',check.motorMarginMm,60],
-        [check.burner,'PELLET-BURNER ·',check.burnerMarginMm,132],
+        [check.motor,'PELLET-AUGER · motor s prevodovkou',check.motorMarginMm,110],
+        [check.burner,'PELLET-BURNER ·',check.burnerMarginMm,182],
       ] as const) {
         const parts = scene.meshes.filter(m=>m.name.includes(name)).map(bounds);
         const mesh = {
@@ -63,11 +63,25 @@ describe('technical room · passage from the open side door', () => {
         expect(margin).toBe(expected);
       }
 
+      // The wall-hung water heater faces the straight approach, just before
+      // the turn. Include its projecting thermometer in the measured depth.
+      const dhw = scene.meshes.filter(m=>m.name.includes('DHW ·') && !m.name.includes('navigačný obrys')).map(bounds);
+      const front = Math.min(...dhw.map(m=>m.y0)), side = Math.min(...dhw.map(m=>m.x0));
+      const openingEnd = study.entry.door.startYmm + study.entry.door.widthMm;
+      expect(front-openingEnd).toBeCloseTo(62,1);
+      expect(front-exitY-radius).toBeCloseTo(164,1);
+      expect(side-kitchenX-radius).toBeCloseTo(165.5,1);
+
       const ac = study.equipment!.condensers.footprintMm;
       const shells = scene.meshes.filter(m=>m.name.includes('OUTDOOR-AC-') && m.name.endsWith('plášť')).map(bounds);
       expect(shells).toHaveLength(2);
       for (const shell of shells) expect(shell.y0).toBeCloseTo(ac.y0+9,1);
       expect(ac.y0-exitY-radius).toBeCloseTo(148);
+      const brackets = scene.meshes.filter(m=>m.name.includes('OUTDOOR-AC-') && m.name.endsWith('nástenná konzola')).map(bounds);
+      expect(brackets).toHaveLength(4);
+      expect(Math.min(...brackets.map(b=>b.y0))-openingEnd).toBeCloseTo(145,1);
+      const sill = scene.meshes.filter(m=>m.name.includes('EAST-04 · bočnica parapetu')).map(bounds);
+      expect(Math.min(...sill.map(b=>b.y0))-ac.y1).toBeCloseTo(734.5,1);
       const moving = scene.meshes.filter(m=>m.metadata?.doorId===door.id);
       expect(moving.length).toBeGreaterThan(1);
       // The starting point outside clears the full swing, including handles.

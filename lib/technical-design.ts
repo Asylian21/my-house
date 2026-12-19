@@ -44,20 +44,21 @@ export function sidePassage(door=exteriorDoor) {
 /** The wall hanger and lower support are part of the installed projection. */
 export function serviceEquipment(westFaceMm:number,withRack=true) {
   const {dhw,ventilation:v,rack,condensers:ac}=equipment;
-  const wallY=10702, r=dhw.widthMm/2, y=dhw.centerYmm;
-  const footprintMm=rect(westFaceMm,y-r,westFaceMm+dhw.depthMm,y+r);
+  const {wallYmm:wallY,centerXmm:x}=dhw, r=dhw.widthMm/2;
+  const footprintMm=rect(x-r,wallY-dhw.depthMm,x+r,wallY);
+  const caseMm={...footprintMm,y1:wallY-dhw.wallGapMm};
   const topMm=dhw.bottomMm+dhw.heightMm;
   const front=wallY-v.depthMm, rackRear=wallY-rack.wallGapMm;
   const caseLeft=v.leftMm+v.widthMm-v.caseWidthMm;
   return {
-    dhw:{...dhw,footprintMm,topMm,centerMm:{x:westFaceMm+(dhw.depthMm+dhw.westGapMm)/2,y},
+    dhw:{...dhw,footprintMm,caseMm,topMm,centerMm:{x,y:(caseMm.y0+caseMm.y1)/2},
       bracketElevationMm:topMm-dhw.bracketFromTopMm,
-      ports:dhw.portOffsetsMm.map(offset=>({x:westFaceMm+dhw.portWallOffsetMm,y:y+offset})),
+      ports:dhw.portOffsetsMm.map(offset=>({x:x+offset,y:wallY-dhw.portWallOffsetMm})),
     },
     ventilation:{...v,caseLeft,footprintMm:rect(v.leftMm,front,v.leftMm+v.widthMm,wallY),
       ports:v.portsFromCaseRearLeftMm.map(([dx,dy])=>({x:caseLeft+dx,y:wallY-dy})),
       headroomMm:v.ceilingMm-v.bottomMm-v.caseHeightMm-v.neckHeightMm,
-      frontClearanceMm:front-y-r},
+      controlSideClearanceMm:v.leftMm-westFaceMm},
     rack:withRack?{...rack,footprintMm:rect(rack.leftMm,rackRear-rack.depthMm,rack.leftMm+rack.widthMm,rackRear)}:null,
     condensers:{...ac,footprintMm:rect(ac.wallXmm,ac.centerYmm-ac.widthMm/2,ac.wallXmm+ac.depthMm,ac.centerYmm+ac.widthMm/2)},
   };
@@ -84,6 +85,7 @@ export const normalizeHeatingLayout=(value:string|null|undefined):HeatingLayoutI
  */
 export const installedBoilerRect=(r:RectMm,bodyWidthMm:number):RectMm=>rect(25251+r.y0,8551+bodyWidthMm-r.x1,25251+r.y1,8551+bodyWidthMm-r.x0);
 function heatingFitout(layout:HeatingLayoutId){
+  const shelfStart=exteriorDoor.startYmm+exteriorDoor.widthMm+42;
   const compact=layout==='B',output=compact?15:19,volume=compact?800:1000;
   const width=compact?488:538,depth=compact?1296:1298,diameter=compact?958:1106;
   // Drawing: K = 1 224, I = 656, J = 429. Rear projection = K − I − J = 139.
@@ -148,8 +150,8 @@ function heatingFitout(layout:HeatingLayoutId){
     hydraulicReserve:{id:`${storageId}-HYDRAULIC`,footprintMm:rect(27239,7751,27500,8471),bottomMm:1850,heightMm:650,
       loadingUnitEnvelopeMm:{width:420,height:500,depth:220},exactLoadingUnitDimensionsVerified:false,
       safetyGroupMm:{width:147,height:140,depth:70}},
-    shelving:{id:`TECHNICAL-SHELVING-${layout}`,footprintMm:rect(27200,10092,27500,10692),heightMm:2000,
-      shelfCount:5,front:'WEST' as const,frontClearanceRectMm:rect(26600,10092,27200,10692)},
+    shelving:{id:`TECHNICAL-SHELVING-${layout}`,footprintMm:rect(27200,shelfStart,27500,10692),heightMm:2000,
+      shelfCount:5,front:'WEST' as const,frontClearanceRectMm:rect(26600,shelfStart,27200,10692)},
     installationStatus:'SPATIAL_DESIGN_REQUIRES_INSTALLER_AND_FIRE_REVIEW' as const,
   };
 }
@@ -276,8 +278,8 @@ function wallHeatingNotes(h:typeof HEATING_MODELS['B-wall']){
     catalogue:'DEFRO Firewood Duo Plus 15 kW a DBO-S 800 l. Zostava s násypkou má 1 188 × 1 296 × 1 391 mm a stojí na 50 mm podstavci.',
     flue:`Dymovod Ø159 mm sa vo výške ${stack.branchElevationMm} mm stáča k východnej fasáde. Vonkajší komín Ø${stack.diameterMm} mm má čistiace dvierka a hornú hranu vo výške ${stack.topElevationMm} mm.`,
     clearances:`Od čela kotla po stenu je ${b.frontServiceClearanceMm} mm, od horáka ${b.clearFloorBeyondBurnerMm} mm. Za telesom je ${b.modeledRearClearanceMm} mm, pri zásobníku peliet len ${b.sideClearancesMm.east} mm. Návod uvádza 2 000 mm pred kotlom a 500 mm vzadu i po bokoch. Tieto odstupy nevychádzajú. Pred montážou treba prepracovať aj napojenie komína a preveriť požiarnu bezpečnosť.`,
-    entry:`Vonkajšie dvere sú o ${equipment.exteriorDoorShiftMm/10} cm bližšie ku kuchyni. Priestor za dverami ostáva voľný. Od okraja priameho pásu širokého ${PASSAGE_WIDTH_MM/10} cm po motor podávača zostáva ${motorMarginMm/10} cm. Na fasáde vedľa otvoru sú dve klimatizačné jednotky nad sebou.`,
-    service:`Pri kuchyni visí DEFRO Air DRX 300 V s malým regálom pod jednotkou. Na priečke s WC je závesný bojler ${equipment.dhw.model} (${equipment.dhw.capacityL} l). Spodná hrana je ${equipment.dhw.bottomMm/10} cm nad podlahou. Spodné prípojky a servisný priestor ${equipment.dhw.serviceBelowMm/10} cm musia ostať prístupné. Projektant preverí únosnosť priečky, kotvenie aj vetranie pri prevádzke kotla.`,
+    entry:`Vonkajšie dvere sú o ${equipment.exteriorDoorShiftMm/10} cm bližšie ku kuchyni. Podlaha pri dverách ostáva voľná. Od okraja priameho pásu širokého ${PASSAGE_WIDTH_MM/10} cm po motor podávača zostáva ${motorMarginMm/10} cm. Na fasáde vedľa otvoru sú dve klimatizačné jednotky nad sebou.`,
+    service:`Pri pohľade z technickej visí vľavo od kuchynských dverí DEFRO Air DRX 300 V s malým regálom pod jednotkou. Vpravo v kúte je závesný bojler ${equipment.dhw.model} (${equipment.dhw.capacityL} l). Spodná hrana je ${equipment.dhw.bottomMm/10} cm nad podlahou. Spodné prípojky a servisný priestor ${equipment.dhw.serviceBelowMm/10} cm musia ostať prístupné. Projektant preverí kotvenie, obložku, vedenie potrubí a vetranie pri prevádzke kotla.`,
   };
 }
 export const WALL_HEATING_NOTES=wallHeatingNotes(HEATING_MODELS['B-wall']);
@@ -302,7 +304,7 @@ export function heatingRoomNotes(layout:HeatingModelId){
     '800 l nádrž je oproti 1 000 l o 148 mm užšia a o 193 mm vyššia; ušetrí približne 0,24 m² kruhového pôdorysu. Samotné teleso 15 kW má 488 × 656 mm, teleso 19 kW má 538 × 656 mm. Obe zostavy používajú rovnakú násypku približne 180 kg so šírkou 614 mm. Nižší výkon preto nemení zostavu na výrazne menší kotol.',
     `Zobrazený je zatvorený kotol: predný presah horáka 429 mm patrí aj k zatvoreným dvierkam. Horák je úzky stredový diel; jeho tvar 220 × 350 × 260 mm a krčok 79 mm sú odvodené z mierky výrobného výkresu, nie samostatne okótované výrobcom. Za telesom je ${b.modeledRearClearanceMm} mm, výrobné hrdlo 139 mm a návrh kolena nahor; zvislý dymovod Ø159 mm je ${h.flue.wallClearanceMm} mm od ľavej steny. Pred telesom je ${b.frontServiceClearanceMm} mm, pred horákom ${b.clearFloorBeyondBurnerMm} mm. Návod uvádza 2 000 mm vpredu a 500 mm po bokoch a vzadu; tieto odstupy nie sú všetky dodržané. Koleno, podávač a servisné otváranie s peletovým príslušenstvom musí vyriešiť dodávateľ.`,
     heatingTransportNote(layout),
-    'Vonkajšie dvere sa otvárajú von. Pri kuchyni zostáva 662 mm muriva. V tejto zostave je v kúte otvorený oceľový regál 600 × 300 × 2 000 mm s piatimi policami a prístupom 600 mm. Plytká servisná skriňa vpravo dole pri východnej stene má 720 × 261 × 1 750 mm a čelo doľava, nad ňou je rezerva pre hydrauliku. Medzi skriňou a regálom ostáva napravo voľná plocha aspoň 1 050 × 1 330 mm. Slúži aj na obsluhu a priechod k vonkajším dverám; trvalé zariadenie tu potrebuje nové preverenie prístupu. Rozvody a expanzná nádoba ešte nemajú montážny návrh. Tri vrecia peliet predstavujú priestorovú rezervu; požiarne oddelenie musí byť vyriešené.',
+    'Vonkajšie dvere sa otvárajú von. Pri kuchyni zostáva 612 mm muriva. V tejto zostave je v kúte otvorený oceľový regál 550 × 300 × 2 000 mm s piatimi policami a prístupom 600 mm. Plytká servisná skriňa vpravo dole pri východnej stene má 720 × 261 × 1 750 mm a čelo doľava, nad ňou je rezerva pre hydrauliku. Medzi skriňou a regálom ostáva napravo voľná plocha aspoň 1 050 × 1 330 mm. Slúži aj na obsluhu a priechod k vonkajším dverám; trvalé zariadenie tu potrebuje nové preverenie prístupu. Rozvody a expanzná nádoba ešte nemajú montážny návrh. Tri vrecia peliet predstavujú priestorovú rezervu; požiarne oddelenie musí byť vyriešené.',
     ...HEATING_OPERATION_NOTES,
   ];
 }

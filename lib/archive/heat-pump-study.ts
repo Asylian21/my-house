@@ -18,14 +18,15 @@ const originalRooms = PLAN_ROOMS.map(room=>{
 
 export const FORMER_BASIN_OFFSET = new Map([[`${WC_FITOUT.id}-COMPACT-BASIN`, previous.toilet.x1-WC_FITOUT.basin.footprintMm.x1]]);
 
-// EAST-03 moved north after these layouts were drawn. Restore both jambs on
-// the shared façade before closing the opening or fitting the high window.
+// The archive transforms the exported meshes. Read both jambs from that same
+// export so the door, tiling and lintel stay together across design revisions.
 const door = PREVIOUS_SERVICE_CORE.exteriorDoor;
-const currentDoor = SERVICE_CORE_REVISION.exteriorDoor;
-const doorOffset = door.startYmm - currentDoor.startYmm;
+const sourceItems = planItemsFor(ACTIVE_DESIGN.livingLayout, ACTIVE_DESIGN.heatingLayout);
+const sourceDoor = sourceItems.find(item=>item.id===`Bočná výplň otvoru ${door.id}`)!;
+const doorOffset = door.startYmm - sourceDoor.rect.y0;
 export const FORMER_DOOR_JAMBS = new Map([
-  [currentDoor.startYmm, door.startYmm],
-  [currentDoor.startYmm + currentDoor.widthMm, door.startYmm + door.widthMm],
+  [sourceDoor.rect.y0, door.startYmm],
+  [sourceDoor.rect.y1, door.startYmm + door.widthMm],
 ]);
 
 export function resizeStrip(mesh: PlanMesh, start: number, end: number) {
@@ -38,9 +39,9 @@ export function resizeStrip(mesh: PlanMesh, start: number, end: number) {
 // Map only the affected meshes back to the dimensions used to draw the pump studies.
 // The basin is placed independently because several layouts move its wall again.
 export const FORMER_CORE_MESHES = new Map<string,{rect:RectMm;transform?:string;path?:string}>();
-for (const item of planItemsFor(ACTIVE_DESIGN.livingLayout, ACTIVE_DESIGN.heatingLayout)) for (const mesh of item.meshes) {
+for (const item of sourceItems) for (const mesh of item.meshes) {
   const {name,rect:r}=mesh;
-  if (item.id === `Bočná výplň otvoru ${door.id}`) {
+  if (item === sourceDoor) {
     FORMER_CORE_MESHES.set(mesh.id, { rect: { ...r, y0: r.y0 + doorOffset, y1: r.y1 + doorOffset },
       transform: `translate(0 ${-doorOffset})` });
     continue;

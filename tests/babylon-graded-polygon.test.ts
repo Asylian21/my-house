@@ -4,6 +4,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 
 import { createGradedPolygon } from "../lib/babylon-scene";
+import { SIDE_ENTRY_APPROACH } from "../lib/twin-active-house";
 import { ROAD_CONTEXT, SITE_SURFACES, type Point2Mm } from "../lib/twin-site";
 import { sceneXM, sceneZM } from "../lib/twin-render-frame";
 
@@ -15,13 +16,13 @@ const reserves = ROAD_CONTEXT.frontReserveSurfacePolygonsMm.map((ring, index) =>
     ((point.y - ROAD_CONTEXT.frontAsphaltEdgeYmm) /
       Math.abs(ROAD_CONTEXT.frontAsphaltEdgeYmm)) * 0.015,
 }));
-const ramps = [SITE_SURFACES.driveway, SITE_SURFACES.entry, SITE_SURFACES.sideEntryApproach]
+const ramps = [SITE_SURFACES.driveway, SITE_SURFACES.entry, SIDE_ENTRY_APPROACH]
   .map((surface) => {
     const minY = Math.min(...surface.polygonMm.map((point) => point.y));
     const maxY = Math.max(...surface.polygonMm.map((point) => point.y));
     const minX = Math.min(...surface.polygonMm.map((point) => point.x));
     const maxX = Math.max(...surface.polygonMm.map((point) => point.x));
-    const side = surface.id === SITE_SURFACES.sideEntryApproach.id;
+    const side = surface.id === SIDE_ENTRY_APPROACH.id;
     return {
       name: surface.accessOpeningId,
       ring: surface.polygonMm,

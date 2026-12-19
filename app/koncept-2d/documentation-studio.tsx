@@ -395,7 +395,21 @@ function LivingLayoutSwitch({value,onChange,allowChanges}:{value:LivingLayoutId;
 function RoomGuidance({roomId,livingLayout,heatingLayout}:{roomId:string;livingLayout:LivingLayoutId;heatingLayout:HeatingModelId}){
   const notes=planRoomNotes(roomId,livingLayout,heatingLayout);
   if(!notes)return null;
-  return <div className="pd-room-guidance"><h3>Prečo je to takto</h3>{notes.map(note=><p key={note}>{note}</p>)}{roomId==='ROOM-1-07'&&<div className="pd-source-links"><a href={HEATING_SOURCES.boiler} target="_blank" rel="noreferrer">Kotol ↗</a><a href={HEATING_SOURCES.accumulator} target="_blank" rel="noreferrer">Nádrž ↗</a><a href={HEATING_SOURCES.manual} target="_blank" rel="noreferrer">Návod PLUS · s. 13, 16 ↗</a></div>}</div>;
+  const heating=HEATING_MODELS[heatingLayout];
+  const equipment='equipment' in heating ? heating.equipment : null;
+  return <div className="pd-room-guidance">
+    <h3>Prečo je to takto</h3>
+    {notes.map(note=><p key={note}>{note}</p>)}
+    {roomId==='ROOM-1-07'&&<div className="pd-source-links">
+      <a href={HEATING_SOURCES.boiler} target="_blank" rel="noreferrer">Kotol ↗</a>
+      <a href={HEATING_SOURCES.accumulator} target="_blank" rel="noreferrer">Nádrž ↗</a>
+      <a href={HEATING_SOURCES.manual} target="_blank" rel="noreferrer">Návod PLUS · s. 13, 16 ↗</a>
+      {equipment&&<>
+        <a href={equipment.ventilation.source} target="_blank" rel="noreferrer">Rekuperácia ↗</a>
+        <a href={equipment.dhw.drawing} target="_blank" rel="noreferrer">Výkres bojlera ↗</a>
+      </>}
+    </div>}
+  </div>;
 }
 
 const DocumentationManual=memo(function DocumentationManual({archive,printParts,setPrintParts,livingLayout,heatingLayout}:{archive:boolean;printParts:boolean;setPrintParts:(value:boolean)=>void;livingLayout:LivingLayoutId;heatingLayout:HeatingLayoutId}) {

@@ -245,7 +245,7 @@ function facadeSheet(d,f,index){
     const stack=d.heating.flue.stack;
     out+=text(592,440,'K2 · KOMÍN TECHNICKEJ MIESTNOSTI',3.3,'bold');
     out+=text(592,476,'KLIMATIZÁCIA · VONKAJŠIE JEDNOTKY',3.3,'bold');
-    out+=paragraph(592,484,'Dve jednotky nad sebou vedľa dverí 1.07. Dvere aj konzoly sú posunuté o 150 mm ku kuchyni. Dodávateľ preverí prúdenie vzduchu, servis, prenos vibrácií, kondenzát a odstup od dverí.',222,3).svg;
+    out+=paragraph(592,484,'Dve jednotky nad sebou vedľa dverí 1.07. Dvere aj konzoly sú posunuté o 200 mm ku kuchyni. Dodávateľ preverí prúdenie vzduchu, servis, prenos vibrácií, kondenzát a odstup od dverí.',222,3).svg;
     out+=paragraph(592,448,`Os komína je ${mm(stack.centerMm.x-stack.facadeXmm)} mm od fasády. Odbočka vo výške ${level(stack.branchElevationMm)}, ukončenie ${level(stack.topElevationMm)}. Prestup, kotvenie a odstupy sú predmetom návrhu R08.`,222,3).svg;
   }
   if(def.id==='L')out+=paragraph(592,448,`Bočná stena lodžie: X ${mm(d.house.porches.gardenLoggia.eastInnerXmm)}, Y ${mm(def.outer)}–${mm(d.footprint.gardenY)}; bez otvorov.`,222,3).svg;

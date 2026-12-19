@@ -1912,15 +1912,16 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
     mesh.position.y=(bottom+top)/2000;
     mesh.scaling.y=(top-bottom)/6000;
   };
-  const tank='DHW · ', {y}=dhw.centerMm, {bottomMm:low,topMm:high,bracketElevationMm:rail}=dhw;
-  const {x0:wall,x1:front,y0,y1}=dhw.footprintMm;
-  const back=wall+dhw.westGapMm, face=front-7.4;
+  // Both appliances face into the utility room (-Y). The thermometer fits within
+  // the specified installed depth, including the hanger against the kitchen wall.
+  const tank='DHW · ', {x}=dhw.centerMm, {bottomMm:low,topMm:high,bracketElevationMm:rail}=dhw;
+  const {y0:front,y1:back}=dhw.caseMm, face=front+7.4;
   for(const sign of [-1,1]){
-    const anchor=y+sign*dhw.bracketSpanMm/2;
-    box(tank+'kotvenie',wall+3,anchor,6,42,rail-50,rail+20,materials.steel);
-    box(tank+'záves',back+12,anchor,56,42,rail-50,rail-20,materials.steel);
+    const anchor=x+sign*dhw.bracketSpanMm/2;
+    box(tank+'kotvenie',anchor,dhw.wallYmm-3,42,6,rail-50,rail+20,materials.steel);
+    box(tank+'záves',anchor,back-12,42,56,rail-50,rail-20,materials.steel);
   }
-  const jacket={x0:back,x1:face,y0,y1};
+  const jacket={...dhw.caseMm,y0:face};
   // The covers follow the same horizontal corner radius as the jacket, even on a thin seam.
   const shell=(name:string,r:RectMm,lo:number,hi:number,radius:number,mat:PBRMaterial)=>{
     const shape:Vector3[]=[];
@@ -1939,17 +1940,17 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
   shell('horný lem',jacket,high-21,high-18,95,grey);
   shell('veko',jacket,high-18,high,95,white);
   shell('spodný lem',jacket,low+35,low+40,95,grey);
-  shell('servisný kryt',{x0:back+170,x1:face-20,y0:y-130,y1:y+130},low+1.4,low+35,62,graphite);
+  shell('servisný kryt',{x0:x-130,x1:x+130,y0:face+20,y1:back-170},low+1.4,low+35,62,graphite);
   const gauge=high-240;
-  box(tank+'rám teplomera',face+1,y,7,76,gauge-16,gauge+63,grey);
-  box(tank+'teplomer',face+5,y,2,68,gauge-10,gauge+59,graphite);
+  box(tank+'rám teplomera',x,face-1,76,7,gauge-16,gauge+63,grey);
+  box(tank+'teplomer',x,face-5,68,2,gauge-10,gauge+59,graphite);
   for(let i=-5;i<=5;i++){
     const angle=i*.212;
     const z=gauge+31*Math.cos(angle);
-    box(tank+'stupnica',face+6.2,y+31*Math.sin(angle),.8,1.4,z-2.5,z+2.5,i>3?red:white).rotation.x=angle;
+    box(tank+'stupnica',x+31*Math.sin(angle),face-6.2,1.4,.8,z-2.5,z+2.5,i>3?red:white).rotation.z=-angle;
   }
-  box(tank+'ručička',face+6.4,y+3,1,2,gauge,gauge+30,white).rotation.x=.22;
-  round(tank+'os teplomera',front-1,y,gauge,6,2,materials.steel,true);
+  box(tank+'ručička',x+3,face-6.4,2,1,gauge,gauge+30,white).rotation.z=-.22;
+  round(tank+'os teplomera',x,front+1,gauge,6,2,materials.steel).rotation.x=Math.PI/2;
   const collars=[red,red,grey,blue,blue];
   for(const [i,p] of dhw.ports.entries()){
     round(tank+'prstenec',p.x,p.y,low+33,46,12,collars[i]);

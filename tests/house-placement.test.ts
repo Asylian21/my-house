@@ -69,8 +69,21 @@ describe('client placement: street and right boundary at 3 m', () => {
     const housewardEdge = rack.footprintMm.slice(2);
     const houseClearance = Math.min(...housewardEdge.map(p => p.x - HOUSE.facades.east.faceXmm));
     expect(houseClearance).toBeGreaterThan(2389);
-    const approach = site.SITE_SURFACES.sideEntryApproach.privatePolygonMm;
+    const approach = SIDE_ENTRY_APPROACH.privatePolygonMm;
     expect(Math.max(...rack.footprintMm.map(p => p.y))).toBeLessThan(Math.min(...approach.map(p => p.y)));
+  });
+
+  it('moves only the house edge of the side paving and preserves the gate and kerb', () => {
+    const door = HOUSE.facades.east.openings.find(o => o.id === SIDE_ENTRY_APPROACH.accessOpeningId)!;
+    const face = HOUSE.facades.east.faceXmm;
+    for (const key of ['polygonMm', 'privatePolygonMm'] as const) {
+      const active = SIDE_ENTRY_APPROACH[key], original = site.SITE_SURFACES.sideEntryApproach[key];
+      const houseYs = active.filter(p => Math.abs(p.x-face)<=2).map(p=>p.y).sort((a,b)=>a-b);
+      expect(houseYs).toEqual([8751,10550]);
+      expect(Math.abs((houseYs[0]+houseYs[1])/2 - door.startYmm - door.widthMm/2)).toBeLessThanOrEqual(1);
+      expect(active.filter(p=>p.x>face+2)).toEqual(original.filter(p=>p.x>face+2));
+    }
+    expect(SIDE_ENTRY_APPROACH.roadReservePolygonMm).toEqual(site.SITE_SURFACES.sideEntryApproach.roadReservePolygonMm);
   });
 
   it('joins the road, side access and lawn cutout while retaining front entry widths', () => {

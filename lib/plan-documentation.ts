@@ -209,7 +209,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   if(opening&&CHILDREN_WINDOW_DESIGN[opening.id])Object.assign(item,CHILDREN_WINDOW_DESIGN[opening.id]);
   if(opening?.id==='EAST-03'){
     item.opening!.clearWidth=HEATING_MODELS.A.accumulator.transport.clearWidthMm;
-    item.note='Otvor široký 900 mm je posunutý o 150 mm ku kuchyni. Krídlo sa otvára von. Po nosnú stenu zostáva 662 mm muriva. Čistý pás súčasného modelu rámu a otvoreného krídla je 648 mm. Pre nádrž s demontovanou izoláciou treba overiť skutočný voľný otvor: Ø897 mm pri 1 000 l, Ø745 mm pri 800 l. Nominálne dvere „90“ nie sú zárukou 900 mm čistého priechodu.';
+    item.note='Otvor široký 900 mm je posunutý o 200 mm ku kuchyni. Krídlo sa otvára von. Po nosnú stenu zostáva 612 mm muriva. Čistý pás súčasného modelu rámu a otvoreného krídla je 648 mm. Pre nádrž s demontovanou izoláciou treba overiť skutočný voľný otvor: Ø897 mm pri 1 000 l, Ø745 mm pri 800 l. Nominálne dvere „90“ nie sú zárukou 900 mm čistého priechodu.';
   }
   if(item.heatingLayout){
     const h=HEATING_MODELS[item.heatingLayout],b=h.boiler,t=h.accumulator;
@@ -238,7 +238,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     }else if(item.id.endsWith('-BOILER-FLUE'))item.note=`Pevné hrdlo kotla 139 mm zostáva. Návrh kolena Ø159 mm s polomerom osi 100 mm a zvislej rúry do výšky 2 600 mm; odstup povrchu rúry od ľavej steny ${numberSk(h.flue.wallClearanceMm)} mm. Konkrétny diel, servis a pokračovanie nad strop nie sú potvrdené.`;
     if(h.shelving&&item.id.endsWith('-OPEN-SHELVING')){
       item.nominal=h.shelving.footprintMm;
-      item.note='Oceľový regál 600 × 300 × 2 000 mm s piatimi policami. Otvorený smerom doľava, prístup 600 mm; stojí v kúte medzi vonkajšími dverami a kuchyňou. Bez výklopných dvierok v priechode.';
+      item.note='Oceľový regál 550 × 300 × 2 000 mm s piatimi policami a prístupom 600 mm zľava stojí v kúte medzi vonkajšími dverami a kuchyňou. Bez výklopných dvierok v priechode.';
     }
     if('equipment' in h && h.equipment) {
       const {dhw,ventilation:v,condensers,rack}=h.equipment;
@@ -246,13 +246,13 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
         item.name='Závesný bojler '+dhw.model;
         item.nominal=dhw.footprintMm;
         item.product={label:'Zásobník teplej vody · '+dhw.code,dimensions:`${dhw.widthMm} × ${dhw.depthMm} × ${numberSk(dhw.heightMm).replaceAll('\u00a0',' ')} mm`,source:dhw.source};
-        item.note=`Nepriamy ohrev vody, ${dhw.capacityL} l. Bojler je na stene pri WC od ${dhw.bottomMm/10} do ${dhw.topMm/10} cm nad podlahou. Na podlahu sa zmestí nízky odsúvateľný kôš. Pod bojlerom treba ponechať aspoň ${dhw.serviceBelowMm/10} cm na servis a prístup k spodným prípojkám. Únosnosť priečky a kotvenie musí potvrdiť statik.`;
+        item.note=`Nepriamy ohrev vody, ${dhw.capacityL} l. Bojler visí vpravo od dverí do kuchyne vo výške od ${dhw.bottomMm/10} do ${dhw.topMm/10} cm nad podlahou. Dve izolované rúry z akumulačnej nádrže majú viesť v skladbe podlahy nad doskou. Trasu ešte musí potvrdiť projektant. Pod bojlerom treba ponechať aspoň ${dhw.serviceBelowMm/10} cm na servis a prístup k spodným prípojkám. Únosnosť steny a kotvenie musí potvrdiť statik.`;
       }
       if(item.id==='TECHNICAL-SERVICE-HRV'){
         item.name='Rekuperácia '+v.model;
         item.nominal=v.footprintMm;
         item.product={label:'Nástenná jednotka vrátane bočného modulu',dimensions:'987 × 569 × 706 mm + hrdlá 60 mm',source:v.source};
-        item.note='Štyri hrdlá Ø198 mm smerujú nahor. Nad hrdlami ostáva '+v.headroomMm+' mm po podhľad. Konkrétne trasy, prietoky a odvod kondenzátu musí potvrdiť projekt VZT.';
+        item.note='Rekuperácia visí vľavo od dverí do kuchyne. Na strane regulácie je 400 mm po stenu. Pri dverách ostáva 13 mm po otvor, preto treba preveriť obložku. Štyri hrdlá Ø198 mm smerujú nahor. Nad hrdlami ostáva '+v.headroomMm+' mm po podhľad. Konkrétne trasy, prietoky a odvod kondenzátu musí potvrdiť projekt VZT.';
       }
       if(item.id==='TECHNICAL-SERVICE-SERVICE-RACK' && rack){
         item.name='Malý otvorený regál pod rekuperáciou';
@@ -262,7 +262,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
       if(item.id.startsWith('TECHNICAL-SERVICE-OUTDOOR-AC-')){
         item.name='Vonkajšia klimatizačná jednotka · '+(item.id.endsWith('-1')?'dolná':'horná');
         item.nominal=condensers.footprintMm;
-        item.note='Obe jednotky sú nad sebou na fasáde pri dverách. Spolu s dverami sa posunuli o 150 mm ku kuchyni. Osadenie, servisné odstupy a konzoly musí potvrdiť dodávateľ.';
+        item.note='Obe jednotky sú nad sebou na fasáde pri dverách. Spolu s dverami sa posunuli o 200 mm ku kuchyni. Osadenie, servisné odstupy a konzoly musí potvrdiť dodávateľ.';
       }
     }
     if(item.id.endsWith('-STORAGE-CABINET'))item.note='Servisná skriňa 720 × 261 × 1 750 mm vpravo dole pri východnej stene, čelom doľava do miestnosti. Priestor pre tri vrecia a vysávač; požiarne oddelenie ešte nie je navrhnuté.';

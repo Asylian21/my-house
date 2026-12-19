@@ -1,0 +1,102 @@
+.hw-page .core-study { max-width:1280px }
+.hw-page .core-board { grid-template-columns:minmax(0,1fr) clamp(350px,31vw,403px); }
+.hw-page .core-stage { height:clamp(435px,58vh,655px); }
+.hw-map,.hw-section,.hw-print-map { width:100%;height:100%; }
+.hw-page .core-flat { padding:2px 6px; }
+.hw-page .core-toolbar { padding-block:8px; }
+.hw-page .core-caption { padding-top:5px; }
+.hw-page .core-toolbar span { font-size:14px; color:var(--subtle); }
+.hw-page .core-tools,.hw-page .core-toolbar { gap:8px; }
+.hw-page .core-tools button { padding:6px 10px; }
+.hw-page small { display:block; font-size:13px; line-height:1.45; color:var(--subtle); margin-top:11px; }
+.hw-page .core-review p { max-width:none; }
+.hw-page .core-facts { font-size:15px; }
+.hw-page .core-facts>p+p { margin-top:14px; }
+.hw-page .core-warning { font-size:14px; }
+.hw-page .core-facts dt { max-width:76%; }
+.hw-page .core-facts dd { font-variant-numeric:tabular-nums; }
+.hw-page .core-tag { letter-spacing:.045em; }
+.hw-compare { margin-top:18px; }
+.hw-compare table { width:100%; margin-top:16px; font-size:15px; }
+.hw-compare :is(td,th) { text-align:right; padding:9px 10px; border-bottom:1px solid var(--line); font-variant-numeric:tabular-nums; }
+.hw-compare th { font-size:14px; font-weight:580; color:var(--subtle); }
+.hw-compare th:first-child { text-align:left; color:var(--primary); }
+.hw-compare [data-selected=true] { background:#e2f1ed; color:var(--primary); font-weight:620; }
+.hw-compare tbody button { text-decoration:underline; text-underline-offset:3px; padding:3px 4px; }
+.hw-hydronics { color:var(--subtle); }
+.hw-hydronics :is(h2,h3,b) { color:var(--text); }
+.hw-hydronics h3 { font-size:18px; line-height:1.3; font-weight:620; }
+.hw-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4%; margin:22px 0; }
+.hw-flow { display:flex; text-align:center; align-items:center; justify-content:space-evenly; gap:15px; padding:20px; margin:18px 0; border-radius:12px; background:#f2f6f7; }
+.hw-flow strong { line-height:1.25; color:var(--text); font-weight:650; font-size:18px; }
+.hw-flow small { font-weight:480; margin-top:4px; }
+.hw-flow div { display:grid; gap:7px; color:#aa431d; font-weight:580; font-size:14px; }
+.hw-flow span+span,.hw-blue { color:#23689c; }
+.hw-red { color:#aa431d; }
+.hw-hydronics ul { list-style:disc; padding-left:19px; margin-block:13px; }
+.hw-hydronics li { margin-block:7px; }
+.hw-mount { display:grid; grid-template-columns:30% 1fr; gap:3%; align-items:center; }
+.hw-mount .hw-section { height:auto; max-height:430px; }
+.hw-references { font-size:14px; display:flex; gap:8px 18px; flex-wrap:wrap; padding-top:14px; margin-top:17px; border-top:1px solid var(--line); }
+.hw-references a { color:var(--primary); text-decoration:underline; text-underline-offset:3px; }
+@media screen and (max-width:1020px) {
+  .hw-page .core-board { grid-template-columns:1fr; }
+  .hw-page .core-stage { height:min(64vh,84vw); }
+  .hw-page .core-aside { padding:16px; }
+  .hw-page .core-tools,.hw-page .core-toolbar { justify-content:center; }
+  .hw-page .core-heading h1 { font-size:clamp(24px,5vw,36px); }
+  .hw-flow { gap:8px; padding:15px; }
+  .hw-compare :is(td,th) { padding:8px 5px; }
+}
+@media screen and (max-width:740px) {
+  .hw-page .core-tools { flex-direction:column; }
+  .hw-page .core-modes { display:flex; gap:2px; }
+  .hw-page .core-tools button { font-size:13px; padding-inline:8px; }
+  .hw-page .core-heading { align-items:start; }
+  .hw-page .core-print { font-size:0; gap:0; }
+  .hw-page .core-toolbar span { display:none; }
+  .hw-page .core-toolbar .core-switch { width:auto; }
+  .hw-page .core-toolbar button { font-size:13px; }
+  .hw-page .core-stage:has(.hw-section) { height:98vw; }
+  .hw-compare { margin-top:12px; }
+  .hw-compare table { display:block; }
+  .hw-compare thead { display:none; }
+  .hw-compare tbody { display:grid; gap:9px; }
+  .hw-compare tbody tr { display:grid; border:1px solid var(--line); border-radius:8px; padding:6px 12px; }
+  .hw-compare :is(td,th) { display:flex; justify-content:space-between; align-items:center; border:0; padding:3px 0; }
+  .hw-compare td::before { content:attr(data-label); color:var(--subtle); font-size:13px; }
+  .hw-columns,.hw-mount { grid-template-columns:1fr; gap:15px; }
+  .hw-mount .hw-section { display:none; }
+  .hw-flow { flex-direction:column; gap:12px; }
+  .hw-flow div { font-size:13px; }
+  .hw-page .core-review { padding:16px; }
+  .hw-page .core-review p,.hw-page .core-details p,.hw-hydronics li { font-size:15px; }
+}
+@media screen and (max-width:380px) {
+  .hw-page .core-tools button { padding:6px 4px; font-size:12px; }
+}
+@media print {
+  .hw-page .core-board { grid-template-columns:103mm 1fr; }
+  .hw-page .core-stage { height:92mm; }
+  .hw-page :is(.hw-map,.core-flat>.hw-section,.project-nav) { display:none; }
+  .hw-page .core-heading p { padding:0; font-size:9pt; }
+  .hw-page :is(.core-facts,.core-review p,.core-details p,.core-warning,.core-warning h3,.core-facts dl,.core-tag,.core-review li) { font-size:8.5pt; line-height:1.32; }
+  .hw-page .core-facts dt { max-width:77%; }
+  .hw-page .core-details { padding:2mm 0; }
+  .hw-page .core-details h3 { font-size:10pt; }
+  .hw-page .hw-compare { margin-top:3mm; }
+  .hw-page .hw-compare :is(td,th) { font-size:8pt; padding:1mm; }
+  .hw-page .hw-compare table { margin-top:2mm; }
+  .hw-page small { font-size:7.8pt; margin-top:1.5mm; }
+  .hw-page .hw-hydronics { break-before:page; border:none; padding:0; }
+  .hw-page .hw-hydronics h2 { font-size:18pt; }
+  .hw-page .hw-hydronics h3 { font-size:12pt; }
+  .hw-page .hw-hydronics :is(p,li) { font-size:10pt; line-height:1.4; margin-block:2mm; }
+  .hw-page .hw-flow { padding:4mm; margin:4mm 0; }
+  .hw-flow strong { font-size:10pt; }
+  .hw-flow div,.hw-references { font-size:9pt; }
+  .hw-columns { margin:5mm 0; }
+  .hw-mount { grid-template-columns:38% 1fr; }
+  .hw-mount .hw-section { display:block; }
+  .hw-page .hw-mount li { font-size:9pt; }
+}

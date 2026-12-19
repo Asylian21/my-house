@@ -52,18 +52,18 @@ function Sanitary({ study }: { study: CoreStudy }) {
   </>;
 }
 
-function ServiceEquipment({ equipment }: { equipment: NonNullable<CoreStudy['equipment']> }) {
+function ServiceEquipment({ equipment, heater }: { equipment: NonNullable<CoreStudy['equipment']>; heater?: React.ReactNode }) {
   const {dhw,ventilation,rack,condensers}=equipment;
   const v=ventilation.footprintMm,a=condensers.footprintMm,c=dhw.centerMm;
   return <g>
-    <g>
+    {heater ?? <g>
       <title>{`${dhw.model} · spodná hrana ${cm(dhw.bottomMm)} nad podlahou · servisný priestor ${cm(dhw.serviceBelowMm)}`}</title>
-      {[-1,1].map(sign=><rect key={sign} x={dhw.footprintMm.x0} y={-c.y+sign*dhw.bracketSpanMm/2-21} width="72" height="42" fill="#607f93"/>)}
-      <Box r={{...dhw.footprintMm,x0:dhw.footprintMm.x0+dhw.westGapMm}} rx="78" fill="#f3f8fa" stroke="#607f93" strokeWidth="12" strokeDasharray="42 18"/>
+      {[-1,1].map(sign=><rect key={sign} x={c.x+sign*dhw.bracketSpanMm/2-21} y={-dhw.wallYmm} width="42" height="72" fill="#607f93"/>)}
+      <Box r={dhw.caseMm} rx="78" fill="#f3f8fa" stroke="#607f93" strokeWidth="12" strokeDasharray="42 18"/>
       <Label x={c.x} y={c.y+79} fontSize="93" fontWeight="650">Bojler</Label>
       <Label x={c.x} y={c.y-31} fontSize="87">{dhw.capacityL} l</Label>
       <Label x={c.x} y={c.y-137} fontSize="80" fill="#366587">+{cm(dhw.bottomMm)}</Label>
-    </g>
+    </g>}
     <g>
       <title>{`${ventilation.model} · 4 horné hrdlá Ø198 mm`}</title>
       <Box r={v} rx="24" fill="#dbe9ee" stroke="#416576" strokeWidth="12"/>
@@ -87,7 +87,7 @@ function ServiceEquipment({ equipment }: { equipment: NonNullable<CoreStudy['equ
   </g>;
 }
 
-function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boolean }) {
+function Technology({ study, dimensions, heater }: { study: CoreStudy; dimensions: boolean; heater?: React.ReactNode }) {
   const { heating, equipment, staging, gap, tankRect, sideCheck } = study;
   const { boiler, flue, accumulator: tank, storage } = heating;
   const { x, y } = tank.centerMm, radius = tank.outerDiameterMm / 2;
@@ -101,7 +101,7 @@ function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boole
       <Box r={boiler.serviceRectMm} stroke="#718aaf" strokeWidth="8" fill="#dfe9f5" strokeDasharray="36 25"/>
       {storage && <Box r={storage.frontClearanceRectMm} stroke="#a57d45" strokeWidth="8" fill="#d9ba8333" strokeDasharray="36 25"/>}
     </>}
-    {equipment && <ServiceEquipment equipment={equipment}/>}
+    {equipment && <ServiceEquipment equipment={equipment} heater={heater}/>}
     <g transform={`translate(${x} ${-y}) rotate(${-tank.connectionAzimuthDegrees})`}>
       <title>{gap === null ? 'Akumulačná nádrž' : 'Vývody nádrže smerujú ku kotlu'}</title>
       {[-245,245].map(offset => <path key={offset} d={`M${radius-82} ${offset}H${radius+tank.connectionProjectionMm}`} stroke="#b17443" strokeWidth="55"/>)}
@@ -157,8 +157,9 @@ const bounds = {
   bath: '22350 -11400 2670 5420',
 };
 
-export function CorePlan({ study, focus, dimensions, path = false }: {
+export function CorePlan({ study, focus, dimensions, path = false, heater, children }: {
   study: CoreStudy; focus: PlanFocus; dimensions: boolean; path?: boolean;
+  heater?: React.ReactNode; children?: React.ReactNode;
 }) {
   const pattern = useId().replace(/[^a-zA-Z0-9]/g, '');
   const { bathroom, toilet, technical, walls, shift, areas, bay, entry } = study;
@@ -209,13 +210,13 @@ export function CorePlan({ study, focus, dimensions, path = false }: {
       </g>}
     </g>
     {showSanitary && <Sanitary study={study} />}
-    {showTech && <Technology study={study} dimensions={dimensions}/>}
+    {showTech && <Technology study={study} dimensions={dimensions} heater={heater}/>}
     {showTech && path && <g fill="none" stroke="#007558" strokeLinejoin="round">
       <title>{`Priechod so šírkou ${cm(PASSAGE_WIDTH_MM)} pri otvorených dverách`}</title>
       <polyline points={route} strokeWidth={PASSAGE_WIDTH_MM} opacity=".19"/>
       <polyline points={route} strokeWidth="16" strokeDasharray="64 36"/>
     </g>}
-    {showTech && path && <PassageClearance study={study}/>}
+    {showTech && path && (children ?? <PassageClearance study={study}/>)}
     <g fill="#405866" fontWeight="550" fontSize="118">
       {showSanitary && <>
         <Label x={center(toilet)-65} y={focus==='bath' && dimensions ? 9510 : 9705}>WC · {m2(areas.wc)}</Label>
