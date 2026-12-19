@@ -117,15 +117,29 @@ export function ItemMiniature({item,componentId}:{item:PlanItem;componentId?:str
 
 export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heatingLayout?:HeatingModelId}){
   const h=HEATING_MODELS[heatingLayout],b=h.boiler,t=h.accumulator,door=SERVICE_CORE_REVISION.exteriorDoor;
+  const service='equipment' in h ? h.equipment : null;
   const zones=[{rect:b.serviceRectMm,color:'#256eaa',label:`Pred kotlom ${numberSk(b.frontServiceClearanceMm)} mm`},
-    {rect:t.serviceRectMm,color:'#187c75',label:'Prípojky · 600'},
+    {rect:t.serviceRectMm,color:'#187c75',label:service?`${numberSk(t.serviceRectMm.x1-t.serviceRectMm.x0)} mm`:'Prípojky · 600'},
     {rect:h.storage.frontClearanceRectMm,color:'#93602a',label:'Skriňa · 600'},
     ...(h.shelving?[{rect:h.shelving.frontClearanceRectMm,color:'#7b664c',label:'Police · 600'}]:[])];
   return <g pointerEvents="none" aria-label={`Obslužné priestory · technická ${h.layout}`} className="pd-clearances">
+    {service && <g textAnchor="middle" fill="#254860" fontSize="76" fontWeight="600" stroke="white" strokeWidth="23" paintOrder="stroke">
+      <text x={service.dhw.centerMm.x} y={-service.dhw.centerMm.y-20}>
+        Bojler<tspan x={service.dhw.centerMm.x} dy="98">{service.dhw.capacityL} l</tspan>
+      </text>
+      {service.rack && <Box r={service.rack.footprintMm} rx="15" stroke="#996b38" fill="#cfa464" fillOpacity=".13" strokeWidth="1.25" strokeDasharray="5 3" vectorEffect="non-scaling-stroke" />}
+      <text x={service.ventilation.caseLeft+service.ventilation.caseWidthMm/2} y={-service.ventilation.footprintMm.y1+228}>
+        DRX 300 V
+      </text>
+      {service.rack && <text x={service.rack.leftMm+service.rack.widthMm/2} y={-service.rack.footprintMm.y0+95} fill="#775224" fontSize="68">Regál pod VZT</text>}
+      <g transform={`translate(${service.condensers.wallXmm+352} ${-service.condensers.centerYmm}) rotate(-90)`}>
+        <text y="25">2× klíma</text>
+      </g>
+    </g>}
     {zones.map(({rect:r,color,label})=><g key={color}>
       <Box r={r} fill={color} fillOpacity=".08" stroke={color} strokeWidth="1.25" strokeDasharray="6 4" vectorEffect="non-scaling-stroke"/>
       {!h.shelving&&r===b.serviceRectMm?
-        <text x={(r.x0+r.x1)/2} y={-r.y1+230} fontSize="70" fill={color} stroke="white" strokeWidth="21" paintOrder="stroke" textAnchor="middle">
+        <text x={(r.x0+r.x1)/2} y={-r.y1+589} fontSize="70" fill={color} stroke="white" strokeWidth="21" paintOrder="stroke" textAnchor="middle">
           Pred kotlom<tspan x={(r.x0+r.x1)/2} dy="94">{numberSk(b.frontServiceClearanceMm)} mm</tspan>
         </text>:
         <text x={(r.x0+r.x1)/2} y={-(r.y0+r.y1)/2} fontSize="75" fill={color} stroke="white" strokeWidth="24" paintOrder="stroke" textAnchor="middle">{label}</text>}
@@ -150,8 +164,8 @@ export function TechnicalLegend({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heati
   const h=HEATING_MODELS[heatingLayout],b=h.boiler;
   if('stack' in h.flue)return <p className="pd-clearance-legend">
     <span>Modrá · obsluha kotla</span><span>Zelená · prípojky nádrže</span><span>Hnedá · skriňa</span>
-    <strong style={{color:'#aa6021',flexBasis:'100%'}}>Od prednej steny kotla po skriňu je {numberSk(b.frontServiceClearanceMm)} mm. Pred horákom zostáva {numberSk(b.clearFloorBeyondBurnerMm)} mm.</strong>
-    <small>Bočný dymovod vo výške {numberSk(h.flue.stack.branchElevationMm)} mm ústi do komína na fasáde. Medzera pri východnej stene je len {b.modeledSideClearanceMm} mm. Servisné a požiarne odstupy vyžadujú odborné overenie.</small>
+    <strong style={{color:'#aa6021',flexBasis:'100%'}}>Od čela kotla po protiľahlú stenu je {numberSk(b.frontServiceClearanceMm)} mm. Pred horákom zostáva {numberSk(b.clearFloorBeyondBurnerMm)} mm.</strong>
+    <small>Bočný dymovod vo výške {numberSk(h.flue.stack.branchElevationMm)} mm ústi do komína na fasáde. Pri zásobníku peliet zostáva len {b.sideClearancesMm.east} mm. Odstupy a pripojenie komína treba pred montážou prepracovať.</small>
   </p>;
   return <p className="pd-clearance-legend"><span>Modrá: obsluha kotla</span><span>Zelená: prípojky nádrže</span><span>Hnedá: skriňa a police</span><strong style={{color:'#aa6021',flexBasis:'100%'}}>Nádrž vľavo hore, kotol pod ňou, zásobník dole. Dvierka zatvorené, čelo doprava. Pred telesom {numberSk(b.frontServiceClearanceMm)} mm, pred horákom {numberSk(b.clearFloorBeyondBurnerMm)} mm. Návod uvádza vpredu 2 000 mm; odstupy musí vyriešiť dodávateľ.</strong><small>Za telesom je {b.modeledRearClearanceMm} mm k ľavej stene, zvislý dymovod je {numberSk(h.flue.wallClearanceMm)} mm od nej. Rozmerový obal zahŕňa kotol, násypku a podávač so zatvorenými dvierkami. Koleno, podávač a servisné otváranie treba potvrdiť. Napravo zostáva voľná plocha aspoň 1 050 × 1 330 mm, spoločná pre obsluhu a priechod k vonkajším dverám. Servisné plochy ponechať voľné.</small></p>;
 }

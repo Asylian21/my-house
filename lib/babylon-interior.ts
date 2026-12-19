@@ -56,7 +56,7 @@ import {
   type LivingLayout,
   type LivingLayoutId,
 } from "./twin-living-layouts";
-import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, pelletFeedPath, type HeatingModelId, type TechnicalHeatingFitout } from "./technical-design";
+import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, pelletFeedPath, type HeatingModelId, type ServiceEquipment, type TechnicalHeatingFitout } from "./technical-design";
 import { type LayerId, type Point2Mm } from "./twin-site";
 import { HOUSE } from "./twin-active-house";
 import { MM_TO_M, sceneXM as xM, sceneZM as zM } from "./twin-render-frame";
@@ -1886,7 +1886,101 @@ export function buildTechnicalHeatingFitout(
   connectionRoot.rotation.y = tank.connectionAzimuthDegrees * Math.PI / 180;
   buildTechnicalStorageReserve(context,materials,fitout);
   if (fitout.shelving) buildTechnicalShelving(context,materials,fitout.shelving);
+  if ("equipment" in fitout && fitout.equipment) buildServiceEquipment(context,materials,fitout.equipment);
 }
+
+/** Same model as the R5 editor import. Equipment remains independent of the heating catalogue. */
+function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorMaterials, equipment:ServiceEquipment) {
+  const {scene}=context;
+  const {dhw,ventilation:v,condensers:ac,rack}=equipment;
+  const white=pbr(scene,'service-enamel','#eff2f2',.34);
+  const grey=pbr(scene,'service-cap','#b7c1c6',.4,.15);
+  const graphite=pbr(scene,'service-frame','#323f48',.42,.12);
+  const blue=pbr(scene,'service-blue','#376f9d',.38),red=pbr(scene,'service-red','#c25237',.36);
+  const prefix='TECHNICAL-SERVICE · ';
+  const show=(mesh:Mesh,mat:PBRMaterial)=>finish(context,mesh,mat,{shadow:true,pickable:true});
+  const box=(name:string,x:number,y:number,width:number,depth:number,lo:number,hi:number,mat:PBRMaterial)=>
+    show(texturedBox(scene,prefix+name,{x,y},width,depth,(hi-lo)/1000,lo/1000,1),mat);
+  const round=(name:string,x:number,y:number,z:number,diameter:number,h:number,mat:PBRMaterial,alongX=false)=>{
+    const mesh=CreateCylinder(prefix+name,{diameter:diameter/1000,height:h/1000,tessellation:diameter>180?48:20},scene);
+    mesh.position.set(xM(x),z/1000,zM(y));
+    if(alongX)mesh.rotation.z=-Math.PI/2;
+    return show(mesh,mat);
+  };
+  const guard=(name:string,footprint:RectMm,bottom:number,top:number)=>{
+    const mesh=navigationGuard(context,materials,prefix+name+' · navigačný obrys',footprint);
+    mesh.position.y=(bottom+top)/2000;
+    mesh.scaling.y=(top-bottom)/6000;
+  };
+  const tank='DHW · ',{x,y}=dhw.centerMm,d=dhw.diameterMm,h=dhw.heightMm;
+  round(tank+'spodný lem',x,y,14,d,24,grey);
+  round(tank+'biely smaltovaný plášť',x,y,(h-50)/2,d,h-100,white);
+  round(tank+'horný kryt',x,y,h-41,d,68,grey);
+  round(tank+'veko',x,y,h-4,d-76,8,white);
+  box(tank+'rám teplomera',x+d/2-2,y,13,75,701,780,grey);
+  box(tank+'teplomer',x+d/2+5,y,4,66,706,775,graphite);
+  box(tank+'ručička',x+d/2+8,y,2,2,721,748,white).rotation.x=.26;
+  for(const [i,[ox,oy]] of [[0,-180],[0,180],[-160,80],[-160,-80],[-178,0]].entries()) {
+    round(tank+'horná prípojka '+(i+1),x+ox,y+oy,h-6,50,12,i===4?grey:i%2?red:blue);
+    round(tank+'vnútorný závit',x+ox,y+oy,h-1,26,2,graphite);
+  }
+  guard('DHW',dhw.footprintMm,0,h);
+
+  const air='HRV · ', vr=v.footprintMm, mid=rectCenter(vr), base=v.bottomMm, top=base+v.caseHeightMm;
+  const cx=v.caseLeft+v.caseWidthMm/2;
+  box(air+'teleso jednotky',cx,mid.y+7,v.caseWidthMm,v.depthMm-14,base,top,white);
+  box(air+'elektronika',v.leftMm+35,mid.y,70,v.depthMm-106,base+40,base+490,grey);
+  box(air+'tesnenie',cx,vr.y0+13,v.caseWidthMm-8,6,base+6,top-6,graphite);
+  box(air+'servisný panel',cx,vr.y0+5,v.caseWidthMm-4,10,base+4,top-4,white);
+  box(air+'štítok',vr.x1-138,vr.y0-2,182,5,top-65,top-31,graphite);
+  box(air+'modrá lišta',vr.x1-138,vr.y0-4,182,4,top-72,top-63,blue);
+  for(const [i,port] of v.ports.entries()){
+    const {x:px,y:py}=port;
+    round(air+'hrdlo '+(i+1),px,py,top+v.neckHeightMm/2,v.neckDiameterMm,v.neckHeightMm,materials.steel);
+    round(air+'izolácia potrubia',px,py,(v.ceilingMm+top+42)/2,211,v.ceilingMm-top-42,grey);
+    round(air+'označenie vetvy',px,py,top+70,214,11,i===0||i===3?blue:red);
+    for(const z of [top+37,top+132,v.ceilingMm-26])
+      round(air+'objímka',px,py,z,217,14,materials.steel);
+  }
+  const drain=[ [10380,base],[10380,960],[10480,960],[10480,1030],[10670,1020],[10670,100],[10702,100] ];
+  show(CreateTube(prefix+air+'odvod kondenzátu',{path:drain.map(([y,z])=>new Vector3(xM(cx),z/1000,zM(y))),radius:.016,tessellation:16},scene),grey);
+  guard('HRV',vr,base,top);
+
+  if(rack) {
+    const id='SERVICE-RACK · ',r=rack.footprintMm, c=rectCenter(r);
+    for(const x of [r.x0+9,r.x1-9])for(const y of [r.y0+9,r.y1-9])
+      box(id+'stojka',x,y,18,18,0,rack.heightMm,graphite);
+    for(const [i,z] of rack.shelfHeightsMm.entries()){
+      for(const y of [r.y0+15,r.y1-15]) box(id+'priečnik',c.x,y,rack.widthMm-20,12,z-20,z-4,graphite);
+      for(let j=0;j<5;j++) box(id+'otvorená polica '+(i+1),c.x,r.y0+31+54.4*j,rack.widthMm-38,49,z-6,z+6,materials.kitchenFront);
+    }
+    guard('SERVICE-RACK',r,0,rack.heightMm);
+  }
+
+  // The two condensers share a wall position. In plan the upper one masks the lower one.
+  for(const [i,z] of ac.centerHeightsMm.entries()) {
+    const tag='OUTDOOR-AC-'+(i+1)+' · ', x=ac.wallXmm+ac.depthMm, y=ac.centerYmm;
+    box(tag+'plášť',x-214,y,364,870,z-300,z+300,white);
+    for(const side of [-1,1]){
+      box(tag+'nástenná konzola',ac.wallXmm+13,y+side*321,26,48,z-500,z+115,materials.steel);
+      box(tag+'nosník',x-290,y+side*321,505,42,z-352,z-311,materials.steel);
+      box(tag+'tlmič',x-220,y+side*321,320,46,z-311,z-299,graphite);
+    }
+    round(tag+'ventilátor',x-30,y-105,z,517,22,graphite,true);
+    for(const diameter of [140,244,354,455,517]){
+      const ring=CreateTorus(prefix+tag+'ochranná mriežka',{diameter:diameter/1000,thickness:.008,tessellation:32},scene);
+      ring.position.set(xM(x-8),z/1000,zM(y-105));
+      ring.rotation.z=Math.PI/2;
+      show(ring,grey);
+    }
+    round(tag+'náboj',x-11,y-105,z,95,22,grey,true);
+    for(let n=0;n<6;n++)box(tag+'výstuž',x-12,y-105,9,510,z-3,z+3,grey).rotation.x=n*Math.PI/6;
+    box(tag+'kryt prípojok',x-26,y+290,16,226,z-282,z+282,grey);
+    box(tag+'označenie',x-15,y+290,8,170,z+168,z+206,blue);
+  }
+  guard('OUTDOOR-AC',ac.footprintMm,50,ac.centerHeightsMm[1]+ac.heightMm/2);
+}
+
 
 function buildWallChimney(context: InteriorBuildContext, materials: InteriorMaterials, id: string,
   flue: typeof HEATING_MODELS['B-wall']['flue']) {

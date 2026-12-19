@@ -48,7 +48,7 @@ const equipment = [
 ];
 
 const previousShowerId = `${BATHROOM_FITOUT.id}-WALK-IN-1250`;
-const meshOffsetsX = new Map([[`${WC_FITOUT.id}-COMPACT-BASIN`, wcWallShift]]);
+const meshOffsetsX = new Map([[`${WC_FITOUT.id}-COMPACT-BASIN`, wcFloor.x1-WC_FITOUT.basin.footprintMm.x1]]);
 const meshOffsetsY = new Map(STUDY_MESH_OFFSETS_Y_MM);
 meshOffsetsY.delete(previousShowerId);
 meshOffsetsY.set(`${WC_FITOUT.id}-WALL-HUNG-WC`, bathWallShift);

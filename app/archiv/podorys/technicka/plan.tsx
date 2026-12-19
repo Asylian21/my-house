@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Box, Door, Label } from '@/app/koncept-2d/plan-svg';
 import { CORE_DOORS, CORE_FACADE, CORE_FIXED_WALLS, SHOWER_WINDOW, type CoreStudy } from '@/lib/archive/technical-room-study';
-import { pelletFeedPath, SERVICE_CORE_REVISION } from '@/lib/technical-design';
+import { pelletFeedPath, PREVIOUS_SERVICE_CORE } from '@/lib/technical-design';
 import type { RectMm } from '@/lib/twin-interior';
 import { cm, m2, sizeCm } from './units';
 
@@ -51,8 +51,44 @@ function Sanitary({ study }: { study: CoreStudy }) {
   </>;
 }
 
+function ServiceEquipment({ equipment }: { equipment: NonNullable<CoreStudy['equipment']> }) {
+  const {dhw,ventilation,rack,condensers}=equipment;
+  const v=ventilation.footprintMm,a=condensers.footprintMm,c=dhw.centerMm;
+  return <g>
+    <g>
+      <title>{`${dhw.model} · ${dhw.capacityL} l · horné vývody`}</title>
+      <circle cx={c.x} cy={-c.y} r={dhw.diameterMm/2} fill="#fbfcfd" stroke="#607f93" strokeWidth="13"/>
+      <circle cx={c.x} cy={-c.y} r={dhw.diameterMm/2-36} fill="#ecf1f5" stroke="#adbfca" strokeWidth="7"/>
+      <circle cx={c.x} cy={-c.y-175} r="25" fill="#ad5146"/>
+      <circle cx={c.x} cy={-c.y+175} r="25" fill="#4479ae"/>
+      <Label x={c.x} y={c.y+12} fontSize="98" fontWeight="650">Bojler</Label>
+      <Label x={c.x} y={c.y-99} fontSize="88">{dhw.capacityL} l</Label>
+    </g>
+    <g>
+      <title>{`${ventilation.model} · 4 horné hrdlá Ø198 mm`}</title>
+      <Box r={v} rx="24" fill="#dbe9ee" stroke="#416576" strokeWidth="12"/>
+      <path d={`M${v.x0+70} ${-v.y0}V${-v.y1}`} stroke="#8ba8b5" strokeWidth="8"/>
+      {ventilation.ports.map(({x,y},i) => <circle key={i} cx={x} cy={-y} r={ventilation.neckDiameterMm/2} fill="#f3f8fa" stroke="#94afb9" strokeWidth="8"/>)}
+      {rack && <>
+        <title>Otvorený regál pod rekuperáciou · 60 × 28 × 75 cm</title>
+        <Box r={rack.footprintMm} rx="14" fill="#e4c691" fillOpacity=".2" stroke="#977344" strokeDasharray="26 15" strokeWidth="9"/>
+      </>}
+      <Label x={center(v)+35} y={v.y1-231} fontSize="112" fontWeight="700" fill="#204b5a" stroke="#dbe9ee" strokeWidth="36" paintOrder="stroke">DRX 300 V</Label>
+      <Label x={center(v)+35} y={v.y0+74} fontSize="92" stroke="#dbe9ee" strokeWidth="27" paintOrder="stroke">{rack?'Regál 60 × 28':'Rekuperácia'}</Label>
+    </g>
+    <g>
+      <title>Dve vonkajšie klimatizačné jednotky nad sebou za servisnou skriňou</title>
+      <Box r={{...a,x0:a.x0+104}} rx="18" fill="#dfe7ed" stroke="#617787" strokeWidth="11"/>
+      {[a.y0+111,a.y1-111].map(y=><path key={y} d={`M${a.x0} ${-y}h104`} stroke="#617787" strokeWidth="29"/>)}
+      {Array.from({length:10},(_,i)=><path key={i} d={`M${a.x1-69} ${-a.y0-104-75*i}h60`} stroke="#8193a1" strokeWidth="14"/>)}
+      <Label x={center(a)+43} y={middle(a)-25} fontSize="99" fontWeight="650"
+        transform={`rotate(-90 ${center(a)+43} ${-middle(a)})`}>2× klíma</Label>
+    </g>
+  </g>;
+}
+
 function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boolean }) {
-  const { heating, bench, staging, gap, tankRect, sideCheck } = study;
+  const { heating, equipment, staging, gap, tankRect, sideCheck } = study;
   const { boiler, flue, accumulator: tank } = heating;
   const { x, y } = tank.centerMm, radius = tank.outerDiameterMm / 2;
   const b = boiler.body.footprintMm, h = boiler.hopper.footprintMm, burner = boiler.burner.footprintMm;
@@ -65,12 +101,7 @@ function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boole
       <Box r={boiler.serviceRectMm} stroke="#718aaf" strokeWidth="8" fill="#dfe9f5" strokeDasharray="36 25"/>
       <Box r={heating.storage.frontClearanceRectMm} stroke="#a57d45" strokeWidth="8" fill="#d9ba8333" strokeDasharray="36 25"/>
     </>}
-    {bench && <g>
-      <Box r={bench} rx="20" fill="#d3b88f" stroke="#876c49" strokeWidth="9" />
-      <path d={`M${bench.x0+20} ${-bench.y0-42}H${bench.x1-20} M${center(bench)} ${-bench.y0-42}v42`} fill="none" stroke="#856a48" strokeWidth="9"/>
-      <Label x={center(bench)} y={middle(bench)+21} fontSize="106" fontWeight="650">Pracovná doska</Label>
-      <Label x={center(bench)} y={middle(bench)-113} fontSize="100">{(bench.x1-bench.x0)/10} × 50 cm</Label>
-    </g>}
+    {equipment && <ServiceEquipment equipment={equipment}/>}
     <g transform={`translate(${x} ${-y}) rotate(${-tank.connectionAzimuthDegrees})`}>
       <title>{gap === null ? 'Akumulačná nádrž' : 'Vývody nádrže smerujú ku kotlu'}</title>
       {[-245,245].map(offset => <path key={offset} d={`M${radius-82} ${offset}H${radius+tank.connectionProjectionMm}`} stroke="#b17443" strokeWidth="55"/>)}
@@ -96,19 +127,22 @@ function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boole
         <path d={`M${hoseStart.x} ${-hoseStart.y}Q${hoseControl.x} ${-hoseControl.y} ${hoseEnd.x} ${-hoseEnd.y}`} stroke="#bd894c" strokeWidth="76" strokeLinecap="round" fill="none"/>
         <rect x={outlet.x-motorSize/2} y={-outlet.y-motorSize/2} width={motorSize} height={motorSize} rx="22" fill="#35414b"/>
       </g>
-      <Box r={heating.storage.footprintMm} fill="#b9c9cd" rx="14"/>
+      <g>
+        <title>Roletová servisná skriňa na odkladanie vecí · 72 × 26,1 × 175 cm</title>
+        <Box r={heating.storage.footprintMm} fill="#b9c9cd" rx="14"/>
+      </g>
     </g>
     <Label x={center(h)} y={middle(h)-42} fontSize="95" fontWeight="650">Pelety</Label>
     <Label x={center(b)} y={middle(b)-38} fontSize="105" fill="white" fontWeight="650">Kotol</Label>
-    <Label x={center(heating.storage.footprintMm)} y={middle(heating.storage.footprintMm)-34} fontSize="95"
-      transform={`rotate(-90 ${center(heating.storage.footprintMm)} ${-middle(heating.storage.footprintMm)})`}>Skriňa</Label>
+    <Label x={center(heating.storage.footprintMm)} y={middle(heating.storage.footprintMm)-29} fontSize="82"
+      transform={`rotate(-90 ${center(heating.storage.footprintMm)} ${-middle(heating.storage.footprintMm)})`}>Servisná skriňa</Label>
     {dimensions && staging && <>
       <Label x={center(staging)} y={middle(staging)+26} fontSize="110" fontWeight="600" fill="#246858">Voľná plocha</Label>
       <Label x={center(staging)} y={middle(staging)-119} fontSize="101" fill="#246858">{sizeCm(staging.x1-staging.x0,staging.y1-staging.y0)}</Label>
     </>}
     {dimensions && gap!==null && !sideCheck && <Measure x0={tankRect.x1} x1={b.x0} y={y-65} color="#196658"/>}
     {dimensions && sideCheck && <g fill="#a13223">
-      <title>Pri bočnom odstupe 50 cm by vývody zasahovali do kotla o {cm(sideCheck.overlap)}</title>
+      <title>{`Pri bočnom odstupe 50 cm by vývody zasahovali do kotla o ${cm(sideCheck.overlap)}`}</title>
       <path d={`M${sideCheck.bodyX} ${-b.y0}V${-b.y1}`} stroke="#a13223" strokeWidth="15" strokeDasharray="36 22"/>
       {[-245,245].map(offset => <path key={offset} d={`M${sideCheck.bodyX} ${-y+offset}h${sideCheck.overlap}`} stroke="#a13223" strokeWidth="60"/>)}
       <Label x={(sideCheck.bodyX+b.x0)/2} y={y-35} fontSize="92" fontWeight="680">−{cm(sideCheck.overlap)}</Label>
@@ -157,9 +191,9 @@ export function CorePlan({ study, focus, dimensions, path = false }: {
         <Box r={{...r,x0:faceX-200}} fill={`url(#insulation${pattern})`}/>
       </g>)}
       <rect x={faceX-200} y={-SHOWER_WINDOW.startYmm-SHOWER_WINDOW.widthMm} width="120" height={SHOWER_WINDOW.widthMm} fill="#c1dfe9" stroke="#678998" strokeWidth="13" />
-      {walls.map(w => <Box key={w.id} r={w.rectMm} fill={w.id.endsWith('EAST') && w.rectMm.x1!==SERVICE_CORE_REVISION.technicalWestMm ? partition : '#354852'}/>)}
+      {walls.map(w => <Box key={w.id} r={w.rectMm} fill={w.id.endsWith('EAST') && w.rectMm.x1!==PREVIOUS_SERVICE_CORE.technicalWestMm ? partition : '#354852'}/>)}
     </g>
-    {shift>0 && dimensions && <path d={`M${SERVICE_CORE_REVISION.technicalWestMm} ${-(bay??technical).y1}V${-technical.y0}`}
+    {shift>0 && dimensions && <path d={`M${PREVIOUS_SERVICE_CORE.technicalWestMm} ${-(bay??technical).y1}V${-technical.y0}`}
       fill="none" stroke="#268977" strokeWidth="10" strokeDasharray="36 25" />}
     <g className="core-doors">
       {showTech && <Door door={kitchen}/>}

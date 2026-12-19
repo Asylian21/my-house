@@ -1,12 +1,50 @@
 import { area, OFFICE_BATH_WALL_MM, rect } from '../floor-plan-concept';
-import { PLAN_ROOMS, unionBounds, type PlanItem, type PlanMesh } from '../plan-documentation';
+import { PLAN_ITEMS, PLAN_ROOMS, unionBounds, type PlanItem, type PlanMesh } from '../plan-documentation';
 import { SERVICE_CORE_REVISION } from '../technical-design';
-import { BATHROOM_FITOUT, OFFICE_FITOUT } from '../twin-interior';
+import { BATHROOM_FITOUT, OFFICE_FITOUT, WC_FITOUT, type RectMm } from '../twin-interior';
 import { HOUSE } from '../twin-active-house';
+import { technicalRoomStudy } from './technical-room-study';
 
-const office = PLAN_ROOMS.find(room => room.number === '1.04')!;
-const bathroom = PLAN_ROOMS.find(room => room.number === '1.05')!;
-const technical = PLAN_ROOMS.find(room => room.number === '1.07')!;
+// These historical alternatives were dimensioned against the pre-R5 partitions.
+const previous = technicalRoomStudy('today');
+const formerFloors: Record<string, typeof previous.bathroom> = {
+  '1.05': previous.bathroom, '1.06': [previous.toilet], '1.07': [previous.technical],
+};
+const originalRooms = PLAN_ROOMS.map(room=>{
+  const rectsMm=formerFloors[room.number];
+  return rectsMm ? {...room,rectsMm,bounds:unionBounds(rectsMm),area:area(rectsMm)} : room;
+});
+
+export const FORMER_BASIN_OFFSET = new Map([[`${WC_FITOUT.id}-COMPACT-BASIN`, previous.toilet.x1-WC_FITOUT.basin.footprintMm.x1]]);
+
+// Map only the affected meshes back to the dimensions used to draw the pump studies.
+// The basin is placed independently because several layouts move its wall again.
+export const FORMER_CORE_MESHES = new Map<string,{rect:RectMm;transform:string}>();
+for (const item of PLAN_ITEMS) for (const mesh of item.meshes) {
+  const {name,rect:r}=mesh;
+  const delta=SERVICE_CORE_REVISION.shiftMm;
+  const {technicalWestMm,bathroomEastMm}=SERVICE_CORE_REVISION;
+  let left=0,right=0;
+  if (/^Vnútorná stena IW-(WC-EAST|BATH-105-(EAST|NORTH|SOUTH-E))|^1\.0[567].* · (keramický obklad|podlaha|SDK podhľad)/.test(name)) {
+    const moved=(x:number)=>[technicalWestMm, bathroomEastMm].some(face=>Math.abs(x-face)<=10);
+    left=moved(r.x0)?delta:0;
+    right=moved(r.x1)?delta:0;
+  } else if (name.startsWith(BATHROOM_FITOUT.id+' · LAUNDRY-TOWER')) {
+    left=right=delta;
+  } else if (name.startsWith(BATHROOM_FITOUT.id+' · BUILT-IN-')) {
+    if (r.x0>previous.vanity.x1-delta-4) left=right=delta;
+    else if (/umývadlo\b|misa|výpusť|batéri/.test(name)) left=right=delta/2;
+    else right=delta;
+  }
+  if (!left && !right) continue;
+  const rect={...r,x0:r.x0+left,x1:r.x1+right};
+  const scale=(rect.x1-rect.x0)/(r.x1-r.x0);
+  FORMER_CORE_MESHES.set(mesh.id,{rect,transform:`matrix(${scale} 0 0 1 ${rect.x0-scale*r.x0} 0)`});
+}
+
+const office = originalRooms.find(room => room.number === '1.04')!;
+const bathroom = originalRooms.find(room => room.number === '1.05')!;
+const technical = originalRooms.find(room => room.number === '1.07')!;
 const [bathWest] = bathroom.rectsMm;
 const [technicalBase] = technical.rectsMm;
 const facadeInside = technicalBase.x1;
@@ -70,7 +108,7 @@ const proposals = {
   },
 };
 const roomNames = { [office.id]: 'Pracovňa', [bathroom.id]: 'Kúpeľňa', [technical.id]: 'Technická' };
-export const STUDY_BASE_ROOMS = PLAN_ROOMS.map(room => room.id in roomNames ? { ...room, name: roomNames[room.id] } : room);
+export const STUDY_BASE_ROOMS = originalRooms.map(room => room.id in roomNames ? { ...room, name: roomNames[room.id] } : room);
 export const STUDY_ROOMS = STUDY_BASE_ROOMS.map(room => {
   const proposal = proposals[room.id];
   return proposal ? { ...room, ...proposal, area: area(proposal.rectsMm), bounds: unionBounds(proposal.rectsMm) } : room;

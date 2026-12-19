@@ -4,7 +4,6 @@ import { Engine } from '@babylonjs/core/Engines/engine';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { SpotLight } from '@babylonjs/core/Lights/spotLight';
-import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
@@ -72,10 +71,6 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
   const lamp = new SpotLight('Stropné svetlo',point(26030,9640,2.52),Vector3.Down(),2.69,.55,scene);
   lamp.diffuse=Color3.FromHexString('#fff2db');
   lamp.range=4.2;
-  const task = new PointLight('Svetlo nad pracovnou plochou',point(25400,10385,1.406),scene);
-  task.diffuse=Color3.FromHexString('#ffe1ac');
-  task.range=1.35;
-  task.intensity=.23;
   const model = buildCoreScene(scene,study);
   const shadows = [sun,lamp].map((light,i) => {
     light.shadowMinZ = .1;
@@ -100,23 +95,24 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
   const resize = () => {
     const aspect = engine.getRenderWidth()/engine.getRenderHeight();
     orbit.radius=Math.max(16.2,17.4/aspect);
-    eye.fov=Math.max(current==='entry'?1.17:1.28,2*Math.atan(1/aspect));
+    const fov=current==='entry'?1.17:current==='climate'?1.01:current==='service'?1.4:1.28;
+    eye.fov=Math.max(fov,2*Math.atan((current==='climate' ? .8 : 1)/aspect));
     dirty = true;
   };
   const setView=async (view: CameraView, open: boolean)=>{
     current=view;
     const overhead=view==='overview';
     model.setCutaway(overhead);
-    model.setOpen(open && (view==='desk' || view==='bath') ? view : null);
+    model.setExterior(view==='climate');
+    model.setOpen(open && view==='bath' ? view : null);
     scene.activeCamera=overhead?orbit:eye;
     for (const door of model.doors) {
       if (door.id===CORE_DOORS.kitchen.id) door.apply(view==='entry' || view==='passage'?1:0,0);
       if (door.id===CORE_DOORS.outside.id) door.apply(view==='passage'?1:0,0);
       if (door.id===CORE_DOORS.wc.id) door.apply(view==='wc'?1:0,0);
     }
-    sun.setEnabled(overhead);
+    sun.setEnabled(overhead || view==='climate');
     lamp.setEnabled(!overhead);
-    task.setEnabled(view==='desk' && !!study.bench);
     ambient.intensity=overhead ? .67 : .52;
     orbit.detachControl();
     if (overhead) {
@@ -125,7 +121,8 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
       const poses = {
         entry:[point(26481,10640,1.58),point(26030,8240,.82),point(26030,9640,2.52)],
         passage:[point(26170,9950,1.59),point(27420,9260,.75),point(26500,9650,2.52)],
-        desk:[point(26720,9490,1.5),point(25430,10430,1.1),point(25430,9780,2.52)],
+        service:[point(26750,9410,1.42),point(25160,9900,1.08),point(25450,9620,2.52)],
+        climate:[point(30440,9410,1.38),point(28150,9960,1.06),point(29500,10000,2.52)],
         bath:[point(23610,6680,1.49),point(23667,8470,1.14),point(23760,7480,2.52)],
         wc:[point(22760,10201,1.56),point(23940,9660,.95),point(23680,9800,2.52)],
       };
@@ -135,7 +132,7 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
       lamp.position.copyFrom(light);
       lamp.intensity=view==='entry' || view==='passage'?4.2:2.6;
     }
-    const map = shadows[overhead?0:1].getShadowMap()!;
+    const map = shadows[overhead || view==='climate'?0:1].getShadowMap()!;
     map.renderList = scene.meshes.filter(mesh => mesh.isEnabled() && mesh.isVisible && mesh.visibility>0 &&
       !/Strop|Podlaha|navigačný obrys/.test(mesh.name));
     resize();

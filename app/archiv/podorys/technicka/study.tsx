@@ -4,19 +4,19 @@ import { useMemo, useState } from 'react';
 import { Box as Cube, Check, DraftingCompass, Footprints, Printer, Ruler } from 'lucide-react';
 import Link from '@/app/project-link';
 import { ACTIVE_DESIGN, designHref } from '@/lib/twin-design-selection';
-import { CORE_VIEWS, DRAWER_TRAVEL_MM, technicalRoomStudy, type CoreView, type CoreStudy, type CameraView } from '@/lib/archive/technical-room-study';
+import { CORE_VIEWS, technicalRoomStudy, type CoreView, type CoreStudy, type CameraView } from '@/lib/archive/technical-room-study';
 import { HEATING_SOURCES } from '@/lib/technical-design';
 import { CorePlan, type PlanFocus } from './plan';
 import { RoomPreview } from './preview';
 import { cm, m2, sizeCm } from './units';
 
-const labels: Record<CoreView, string> = { today: 'Dnes', row: 'V rade', wider: 'V rade +15 cm', setback: 'Vzadu 50 cm' };
+const labels: Record<CoreView, string> = { today: 'Predtým', row: 'V rade', wider: 'V rade +15 cm', setback: 'Vzadu 50 cm' };
 const original = technicalRoomStudy('today');
 const planLabels = { all: 'Celok', tech: 'Technická', bath: 'WC a umývadlá' } as const;
-const viewLabels = { overview: 'Nadhľad', entry: 'Od dverí', passage: 'Priechod', desk: 'Kút pri kuchyni', bath: 'Kúpeľňa', wc: 'WC' } as const;
+const viewLabels = { overview: 'Nadhľad', entry: 'Od dverí', passage: 'Priechod', service: 'Pri kuchyni', climate: 'Klimatizácie', bath: 'Kúpeľňa', wc: 'WC' } as const;
 
 function StudySummary({ study }: { study: CoreStudy }) {
-  const { gap, portGap, sideCheck, areas, heating, technical, staging, bench, view, bay } = study;
+  const { gap, portGap, sideCheck, areas, heating, technical, staging, equipment, view, bay } = study;
   const b = heating.boiler;
   return <div aria-live="polite" className="core-facts">
     <div className="core-surface">
@@ -35,8 +35,8 @@ function StudySummary({ study }: { study: CoreStudy }) {
       {bay && <div><dt>Šírka pri nádrži</dt><dd>{cm(technical.x1-bay.x0)}</dd></div>}
       {gap !== null && <div><dt>Od plášťa nádrže po kotol</dt><dd>{cm(gap)}</dd></div>}
       {portGap !== null && <div><dt>Od vývodov po kotol</dt><dd>{cm(portGap)}</dd></div>}
-      {bench && <div><dt>Pracovná doska</dt><dd>{(bench.x1-bench.x0)/10} × 50 cm</dd></div>}
-      {staging && <div><dt>Od nádrže po {bench ? 'dosku' : 'stenu'}</dt><dd>{cm(staging.y1-staging.y0)}</dd></div>}
+      {staging && <div><dt>Voľná plocha v strede</dt><dd>{sizeCm(staging.x1-staging.x0,staging.y1-staging.y0)}</dd></div>}
+      {equipment && <div><dt>Medzi bojlerom a rekuperáciou</dt><dd>{cm(equipment.ventilation.frontClearanceMm)}</dd></div>}
       <div><dt>{view === 'today' ? 'Kotol' : 'Zásobník'} od bočnej steny</dt><dd>{b.sideClearancesMm.east === 1 ? '1 mm' : cm(b.sideClearancesMm.east)}</dd></div>
       <div><dt>Za kotlom</dt><dd>{cm(b.modeledRearClearanceMm)}</dd></div>
       <div><dt>Pred čelom po {view === 'today' ? 'skriňu' : 'stenu'}</dt><dd>{cm(b.frontServiceClearanceMm)}</dd></div>
@@ -51,14 +51,14 @@ function StudySummary({ study }: { study: CoreStudy }) {
 }
 
 function Details({ study }: { study: CoreStudy }) {
-  const { areas, wcApproach, vanity, wcShift, bench, view, heating } = study;
+  const { areas, wcApproach, vanity, wcShift, equipment, heating } = study;
   const tank = heating.accumulator;
   return <>
     <section className="core-details" aria-label="Čo sa zmení v miestnostiach">
       <div>
         <span>1.06 · WC</span>
         <h3>{m2(areas.wc)}</h3>
-        <p>{wcShift ? 'Umývadlo so zrkadlom je o 15 cm bližšie k dverám. Pod ním je polica na uteráky. ' : ''}Od vstupnej steny po umývadlo ostáva {cm(wcApproach)}. Misa aj odpad sú na pôvodnom mieste.</p>
+        <p>{wcShift ? 'Umývadlo so zrkadlom je o 15 cm bližšie k dverám. ' : ''}Od vstupnej steny po umývadlo ostáva {cm(wcApproach)}. Misa aj odpad sú na pôvodnom mieste.</p>
       </div>
       <div>
         <span>1.05 · Kúpeľňa</span>
@@ -67,14 +67,18 @@ function Details({ study }: { study: CoreStudy }) {
       </div>
       <div>
         <span>1.07 · Pri kuchyni</span>
-        <h3>{bench ? 'Miesto pre domácnosť' : view === 'today' ? 'Nádrž pri dverách' : 'Voľný roh'}</h3>
-        <p>{bench ? 'Na keramickú dosku položíš kôš alebo náradie. Dole sú zásuvky a miesto na vedro, hore plytké skrinky so svetlom. Kút necháva dvere voľné.'
-          : view === 'today' ? 'Nádrž zaberá miesto, kde by sa dalo pracovať. Pri stene za dverami je plytká servisná skriňa.'
-          : 'Pri stene ostáva miesto na manipuláciu s väčšími vecami. Vývody nádrže doň nezasahujú.'}</p>
+        <h3>{equipment ? 'Rekuperácia a bojler' : 'Nádrž pri dverách'}</h3>
+        <p>{equipment ? <>Na nosnej stene je <a href={equipment.ventilation.source} target="_blank" rel="noreferrer">{equipment.ventilation.model}</a>.
+          {equipment.rack && ' Pod ňou je voľne stojaci regál 60 × 28 × 75 cm.'} Pri WC stojí <a href={equipment.dhw.source} target="_blank" rel="noreferrer">{equipment.dhw.model}</a> s objemom {equipment.dhw.capacityL} l a hornými vývodmi.</>
+          : 'Nádrž je pri kuchyni. Za dverami stojí roletová servisná skriňa.'}</p>
       </div>
     </section>
     <section className="core-review">
-      <h2>Pred rozhodnutím o priečke</h2>
+      <h2>Čo preveriť pred montážou</h2>
+      {equipment && <>
+        <p>Za roletovou skriňou sú na fasáde dve klimatizačné jednotky nad sebou. Skriňa slúži na odkladanie a nad ňou je rezerva pre hydrauliku.</p>
+        <p>DEFRO uvádza prietok {equipment.ventilation.ratedFlowM3h} m³/h. Štyri vývody smerujú nahor, nad nimi ostáva {cm(equipment.ventilation.headroomMm)}. Projektant preverí prietoky pre spálňu, detské izby a pracovňu, odťah, kondenzát a súbeh s kotlom.</p>
+      </>}
       <p>Posun pridáva šírku. Hĺbka medzi povrchmi je stále {cm(study.clear.y1-study.clear.y0)}.
         Na 50 cm vzadu, teleso 65,6 cm a 2 m vpredu by bolo treba {cm(study.targetDepth)}.
         Aj bez skrine chýba {cm(study.depthShortfall)}. Treba preveriť aj otvorenie kotla a prístup k násypke.</p>
@@ -94,36 +98,38 @@ function Details({ study }: { study: CoreStudy }) {
   </>;
 }
 
-function Choice<T extends string>({ choices, value, onChange, label }: {
-  choices: Record<T,string>; value: T; onChange: (choice:T) => void; label: string;
+function Choice<T extends string>({ choices, value, onChange, label, omit }: {
+  choices: Record<T,string>; value: T; onChange: (choice:T) => void; label: string; omit?: T;
 }) {
   return <div className="core-switch" role="group" aria-label={label}>
-    {(Object.keys(choices) as T[]).map(key =>
+    {(Object.keys(choices) as T[]).filter(key => key !== omit).map(key =>
       <button key={key} type="button" aria-pressed={key === value} onClick={() => onChange(key)}>{choices[key]}</button>)}
   </div>;
 }
 
-export function TechnicalStudy({ initialView, initialBench, initial3D, initialCamera, initialKeepWc }: {
-  initialView: CoreView; initialBench: boolean; initial3D: boolean; initialCamera: CameraView; initialKeepWc: boolean;
+export function TechnicalStudy({ initialView, initialRack, initial3D, initialCamera, initialKeepWc }: {
+  initialView: CoreView; initialRack: boolean; initial3D: boolean; initialCamera: CameraView; initialKeepWc: boolean;
 }) {
   const [view, setView] = useState(initialView);
-  const [bench, setBench] = useState(initialBench);
+  const [rack, setRack] = useState(initialRack);
   const [threeD, setThreeD] = useState(initial3D);
   const [dimensions, setDimensions] = useState(true);
   const [path, setPath] = useState(false);
   const [focus, setFocus] = useState<PlanFocus>('all');
-  const [camera, setCamera] = useState<CameraView>(initialCamera);
+  const [camera, setCamera] = useState<CameraView>(initialView==='today' && initialCamera==='climate' ? 'passage' : initialCamera);
   const [open, setOpen] = useState(false);
   const [keepWc, setKeepWc] = useState(initialKeepWc);
-  const study = useMemo(() => technicalRoomStudy(view, bench, keepWc), [view, bench, keepWc]);
-  const canOpen = camera==='bath' || (camera==='desk' && !!study.bench);
+  const study = useMemo(() => technicalRoomStudy(view, rack, keepWc), [view, rack, keepWc]);
+  const canOpen = camera==='bath';
 
-  function select(layout: CoreView, desk: boolean, spatial: boolean, pose: CameraView = camera, full = keepWc) {
-    if (pose!==camera || desk!==bench || layout!==view || full!==keepWc || !spatial) setOpen(false);
-    setView(layout); setBench(desk); setThreeD(spatial); setCamera(pose); setKeepWc(full);
+  function select(layout: CoreView, shelf: boolean, spatial: boolean, pose: CameraView = camera, full = keepWc) {
+    if (layout==='today' && pose==='climate') pose='passage';
+    if (pose!==camera || shelf!==rack || layout!==view || full!==keepWc || !spatial) setOpen(false);
+    setView(layout); setRack(shelf); setThreeD(spatial); setCamera(pose); setKeepWc(full);
     const url = new URL(window.location.href);
     if (layout !== 'wider') url.searchParams.set('layout',layout); else url.searchParams.delete('layout');
-    if (!desk) url.searchParams.set('bench','off'); else url.searchParams.delete('bench');
+    url.searchParams.delete('bench');
+    if (!shelf) url.searchParams.set('rack','off'); else url.searchParams.delete('rack');
     if (spatial) url.searchParams.set('view','3d'); else url.searchParams.delete('view');
     if (spatial && pose !== 'overview') url.searchParams.set('camera',pose); else url.searchParams.delete('camera');
     if (full) url.searchParams.set('wc','full'); else url.searchParams.delete('wc');
@@ -131,22 +137,22 @@ export function TechnicalStudy({ initialView, initialBench, initial3D, initialCa
   }
   return <>
     <header className="core-heading">
-      <div><h1>Nádrž vedľa kotla</h1><p>Štúdia troch miestností · C / B / B</p></div>
+      <div><h1>Nádrž vedľa kotla</h1><p>Technická miestnosť, WC a kúpeľňa · C / B / B</p></div>
       <button className="core-print" type="button" onClick={() => window.print()}><Printer size={16}/> Vytlačiť pôdorys</button>
     </header>
     <div className="core-board">
       <section className="core-drawing" aria-label="Porovnanie dispozície">
         <div className="core-tools">
           <div className="core-modes" role="group" aria-label="Rozloženie technickej miestnosti">
-            {CORE_VIEWS.map(key => <button key={key} aria-pressed={view === key} type="button" onClick={()=>select(key,bench,threeD)}>{labels[key]}</button>)}
+            {CORE_VIEWS.map(key => <button key={key} aria-pressed={view === key} type="button" onClick={()=>select(key,rack,threeD)}>{labels[key]}</button>)}
           </div>
           <div className="core-format" role="group" aria-label="Zobrazenie">
-            <button type="button" aria-pressed={!threeD} onClick={()=>select(view,bench,false)}><DraftingCompass size={17}/>Pôdorys</button>
-            <button type="button" aria-pressed={threeD} onClick={()=>select(view,bench,true)}><Cube size={17}/>3D</button>
+            <button type="button" aria-pressed={!threeD} onClick={()=>select(view,rack,false)}><DraftingCompass size={17}/>Pôdorys</button>
+            <button type="button" aria-pressed={threeD} onClick={()=>select(view,rack,true)}><Cube size={17}/>3D</button>
           </div>
         </div>
         <div className="core-stage">
-          {threeD && <RoomPreview study={study} camera={camera} open={open} showPlan={()=>select(view,bench,false)}/>}
+          {threeD && <RoomPreview study={study} camera={camera} open={open} showPlan={()=>select(view,rack,false)}/>}
           {!threeD && <div className="core-flat core-screen" data-focus={focus}><CorePlan study={study} focus={focus} dimensions={dimensions} path={path}/></div>}
           <div className="core-flat core-print-only"><CorePlan study={study} focus="all" dimensions path={path}/></div>
         </div>
@@ -154,10 +160,10 @@ export function TechnicalStudy({ initialView, initialBench, initial3D, initialCa
           {study.shift > 0 && ' Prerušovaná zelená čiara označuje pôvodné líce priečky.'}
           {path && ' Zelený pás má šírku 60 cm a počíta s otvorenými dverami.'}</p>
         <div className="core-toolbar">
-          {threeD ? <Choice choices={viewLabels} label="Pohľad kamery" value={camera} onChange={pose=>select(view,bench,true,pose)}/>
+          {threeD ? <Choice choices={viewLabels} label="Pohľad kamery" value={camera} omit={study.equipment ? undefined : 'climate'} onChange={pose=>select(view,rack,true,pose)}/>
             : <Choice choices={planLabels} label="Výrez pôdorysu" value={focus} onChange={setFocus}/>}
           {threeD && canOpen && <button className="core-dims" type="button" aria-pressed={open} onClick={()=>setOpen(!open)}>
-            {camera==='bath' ? (open?'Zavrieť dvierka':'Otvoriť dvierka') : (open?'Zasunúť zásuvku':'Vysunúť zásuvku')}
+            {open?'Zavrieť dvierka':'Otvoriť dvierka'}
           </button>}
           {!threeD && <div className="core-switch">
             {focus !== 'bath' && <button className="core-dims" type="button" onClick={()=>setPath(!path)} aria-pressed={path}><Footprints size={16}/>Priechod 60 cm</button>}
@@ -166,20 +172,21 @@ export function TechnicalStudy({ initialView, initialBench, initial3D, initialCa
         </div>
         {!threeD && path && focus!=='bath' && <p className="core-caption">Zelený pás má šírku 60 cm pri otvorených dverách.{dimensions && ' Modrá plocha patrí obsluhe kotla, okrová skrini.'}</p>}
         {threeD && camera==='overview' && <p className="core-caption">Potiahnutím otočíš model. Kolieskom alebo dvoma prstami ho priblížiš.</p>}
-        {threeD && camera==='passage' && <p className="core-caption">Pohľad ku vonkajším dverám. Prepni medzi „Dnes“ a „V rade +15 cm“ a porovnaj miesto pri prahu.</p>}
-        {threeD && open && camera==='desk' && study.staging && <p className="core-caption">Zásuvka sa vysunie o {cm(DRAWER_TRAVEL_MM)}. Medzi jej čelom a plášťom nádrže ostáva približne {cm(study.staging.y1-study.staging.y0-DRAWER_TRAVEL_MM)}.</p>}
+        {threeD && camera==='passage' && <p className="core-caption">Pohľad ku vonkajším dverám. Prepni medzi „Predtým“ a „V rade +15 cm“ a porovnaj miesto pri prahu.</p>}
+        {threeD && camera==='service' && study.equipment && <p className="core-caption">Vľavo je bojler Dražice. Na stene pri kuchyni visí rekuperácia DEFRO Air{study.equipment.rack && ' s malým regálom pod ňou'}.</p>}
+        {threeD && camera==='climate' && study.equipment && <p className="core-caption">Dve vonkajšie jednotky na fasáde za servisnou skriňou pri dverách.</p>}
         {threeD && open && camera==='bath' && <p className="core-caption">Obe dvierka sa otvárajú do priestoru pred vežou. Umývadlo ostáva prístupné zľava.</p>}
         {view !== 'today' && <div className="core-options">
-          {study.shift>0 && <button type="button" className="core-bench" aria-pressed={keepWc} onClick={()=>select(view,bench,threeD,camera,!keepWc)}>
+          {study.shift>0 && <button type="button" className="core-rack" aria-pressed={keepWc} onClick={()=>select(view,rack,threeD,camera,!keepWc)}>
             <span>{keepWc && <Check size={15}/>}</span>Zachovať veľkosť WC
           </button>}
-          <button type="button" className="core-bench" aria-pressed={bench} onClick={()=>select(view,!bench,threeD)}>
-            <span>{bench && <Check size={15}/>}</span>Pracovná doska so skrinkami
+          <button type="button" className="core-rack" aria-pressed={rack} onClick={()=>select(view,!rack,threeD)}>
+            <span>{rack && <Check size={15}/>}</span>Malý regál pod rekuperáciou
           </button>
         </div>}
       </section>
       <aside className="core-aside">
-        <p className="core-tag">{view === 'today' ? 'Hlavný návrh' : study.bay ? 'Výklenok 15 cm · pôvodné WC' : study.shift ? 'Priečka o 15 cm doľava' : 'Bez posunu priečky'}</p>
+        <p className="core-tag">{view === 'today' ? 'Predošlé rozloženie' : view==='wider' && !study.bay ? 'Hlavný návrh · +15 cm' : study.bay ? 'Výklenok 15 cm · pôvodné WC' : study.shift ? 'Priečka o 15 cm doľava' : 'Bez posunu priečky'}</p>
         <h2 className="core-print-only">{labels[view]}</h2>
         <StudySummary study={study} />
       </aside>

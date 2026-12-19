@@ -78,12 +78,12 @@ describe('active 3D house matches the approved default C plan',()=>{
       // Nothing of either room lies north of the wall's south face any more.
       expect(INTERIOR_ROOMS.find(r=>r.id===id)!.rectsMm.every(r=>r.y1<=wall.rectMm.y0)).toBe(true);
     }
-    expect(INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-06')!.rectsMm).toEqual([rect(22783,8912,24682,10712)]);
+    expect(INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-06')!.rectsMm).toEqual([rect(22783,8912,24532,10712)]);
     const technical=INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-07')!;
-    expect(technical.rectsMm).toEqual([rect(24821,7741,27510,10712)]);
-    // The straight laundry/WC wall gives one 2 689 × 2 971 mm rectangle.
-    expect(roomAreaM2(technical)).toBeCloseTo(7.989019,6);
-    expect(roomAreaM2(technical)-7.494857).toBeCloseTo(0.494162,6);
+    expect(technical.rectsMm).toEqual([rect(24671,7741,27510,10712)]);
+    // The straight laundry/WC wall gives one 2 839 × 2 971 mm rectangle.
+    expect(roomAreaM2(technical)).toBeCloseTo(8.434669,6);
+    expect(roomAreaM2(technical)-7.494857).toBeCloseTo(0.939812,6);
     expect(roomAt(technical.standingPointMm)?.id).toBe('ROOM-1-07');
     expect(INTERIOR_DOORS.find(d=>d.id==='DOOR-102-106')).toMatchObject({startMm:9866,widthMm:800});
     // The technical-room door keeps its 800 mm opening, shifted 200 mm east in the

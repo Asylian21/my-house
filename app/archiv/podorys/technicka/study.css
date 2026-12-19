@@ -20,7 +20,7 @@
 .core-heading { margin: 11px 0 20px; }
 .core-heading h1 { font-size:clamp(28px,3vw,40px); line-height:1.13; font-weight:620; letter-spacing:-.043em; }
 .core-heading p { padding-top:5px; font-size:14px; color:var(--subtle); }
-.core-study .core-print, .core-format button, .core-study .core-dims, .core-bench { display:flex; align-items:center; gap:7px; }
+.core-study .core-print, .core-format button, .core-study .core-dims, .core-rack { display:flex; align-items:center; gap:7px; }
 .core-study .core-print { border:1px solid var(--line); background:white; padding:9px 13px; font-size:13px; }
 .core-board { display:grid; grid-template-columns:minmax(0,1fr) clamp(326px,29vw,384px); align-items:start; gap:18px; }
 .core-drawing, .core-aside, .core-details, .core-review { border:1px solid var(--line); border-radius:15px; background:white; min-width:0; }
@@ -60,9 +60,9 @@
 .core-warning { padding:13px 15px; border-left:3px solid #bd7537; border-radius:0 7px 7px 0; background:#fcf4e8; color:#814619; font-size:.875rem; }
 .core-warning h3 { font-weight:660; font-size:14px; margin-bottom:4px; }
 .core-options { display:flex; flex-wrap:wrap; gap:0 12px; padding:5px 13px; border-top:1px solid var(--line); }
-.core-study .core-bench { min-height:42px; font-size:.875rem; font-weight:540; padding:7px 6px; }
-.core-bench span { width:20px; height:20px; border-radius:5px; border:1px solid #aebaba; display:grid; place-items:center; }
-.core-bench[aria-pressed=true] span { background:var(--primary); color:white; border-color:var(--primary); }
+.core-study .core-rack { min-height:42px; font-size:.875rem; font-weight:540; padding:7px 6px; }
+.core-rack span { width:20px; height:20px; border-radius:5px; border:1px solid #aebaba; display:grid; place-items:center; }
+.core-rack[aria-pressed=true] span { background:var(--primary); color:white; border-color:var(--primary); }
 .core-details { display:grid; grid-template-columns:repeat(3,1fr); margin:18px 0; padding:23px 0; }
 .core-details>div { padding:0 clamp(18px,2vw,34px); }
 .core-details>div+div { border-left:1px solid var(--line); }

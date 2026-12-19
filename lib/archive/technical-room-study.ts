@@ -1,5 +1,5 @@
 import { area, rect } from '../floor-plan-concept';
-import { HEATING_MODELS, SERVICE_CORE_REVISION, wallHeatingFitout } from '../technical-design';
+import { HEATING_MODELS, PREVIOUS_SERVICE_CORE, SERVICE_CORE_REVISION, wallHeatingFitout } from '../technical-design';
 import { HOUSE } from '../twin-active-house';
 import {
   BATHROOM_FITOUT, INTERIOR_DOORS, INTERIOR_ROOMS, INTERIOR_WALLS, WC_FITOUT,
@@ -9,12 +9,11 @@ import {
 /** Local C/B/B comparison. These keys never select a main plan or a heating size. */
 export const CORE_VIEWS = ['today', 'row', 'wider', 'setback'] as const;
 export type CoreView = (typeof CORE_VIEWS)[number];
-export const CORE_CAMERAS = ['overview', 'entry', 'passage', 'desk', 'bath', 'wc'] as const;
+export const CORE_CAMERAS = ['overview', 'entry', 'passage', 'service', 'climate', 'bath', 'wc'] as const;
 export type CameraView = (typeof CORE_CAMERAS)[number];
-export const TARGET_SHIFT_MM = 150;
+export const TARGET_SHIFT_MM = SERVICE_CORE_REVISION.shiftMm;
 export const BOILER_GUIDE = { side: 500, rear: 500, front: 2000 } as const;
 export const FINISH_MM = 10;
-export const DRAWER_TRAVEL_MM = 400;
 const room = (id: string) => INTERIOR_ROOMS.find(r => r.id === id)!;
 const [wc] = room('ROOM-1-06').rectsMm;
 const [utility] = room('ROOM-1-07').rectsMm;
@@ -37,49 +36,53 @@ export const CORE_FACADE = [
   rect(utility.x1, outer.startYmm + outer.widthMm, facade, utility.y1),
   rect(bathEast.x1, utility.y1, facade, kitchenDoor.wallSpanMm[1]),
 ];
+const leftEdge = (r:RectMm,dx:number) => ({...r,x0:r.x0-dx});
 const left = (r: RectMm, dx: number) => rect(r.x0 - dx, r.y0, r.x1 - dx, r.y1);
 const shorten = (r: RectMm, dx: number) => ({ ...r, x1: r.x1 - dx });
 const partitionIds = ['IW-BATH-105-EAST', 'IW-WC-EAST', 'IW-BATH-105-NORTH', 'IW-BATH-105-SOUTH-E'];
 const partitions = INTERIOR_WALLS.filter(w => partitionIds.includes(w.id));
-const base = HEATING_MODELS['B-wall'];
+const base = wallHeatingFitout({westFaceMm:PREVIOUS_SERVICE_CORE.technicalWestMm+FINISH_MM});
 
-export function technicalRoomStudy(view: CoreView, withBench = true, keepWc = false) {
+export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = false) {
   const shift = view === 'wider' || view === 'setback' ? TARGET_SHIFT_MM : 0;
   const wcShift = keepWc ? 0 : shift;
-  const technical = { ...utility, x0: utility.x0 - wcShift };
-  const bay = shift > wcShift ? rect(utility.x0-shift,utility.y0,technical.x0,bathWest.y1) : null;
+  // C/B/B already has the straight +150 mm wall. Only historical views move it back.
+  const dx = shift - TARGET_SHIFT_MM, wcDx = wcShift - TARGET_SHIFT_MM;
+  const technical = leftEdge(utility, wcDx);
+  const bay = shift > wcShift ? rect(utility.x0-dx,utility.y0,technical.x0,bathWest.y1) : null;
   const clear = rect(technical.x0 + FINISH_MM, technical.y0 + FINISH_MM,
     technical.x1 - FINISH_MM, technical.y1 - FINISH_MM);
-  const toilet = shorten(wc, wcShift);
+  const toilet = shorten(wc, wcDx);
   // Only the return of the L changes. The shower, its glazing and its approach stay in place.
-  const bathroom = [shorten(bathWest, shift), { ...bathEast, x0: bathEast.x0 - shift }];
+  const bathroom = [shorten(bathWest, dx), leftEdge(bathEast, dx)];
   const walls = partitions.map(w => {
     const r = w.rectMm;
-    if (w.id === 'IW-BATH-105-NORTH') return { ...w, rectMm: shorten(r, wcShift) };
-    if (w.id === 'IW-BATH-105-SOUTH-E') return { ...w, rectMm: { ...r, x0: r.x0 - shift } };
-    return { ...w, rectMm: left(r, w.id==='IW-WC-EAST' ? wcShift : shift) };
+    if (w.id === 'IW-BATH-105-NORTH') return { ...w, rectMm: shorten(r, wcDx) };
+    if (w.id === 'IW-BATH-105-SOUTH-E') return { ...w, rectMm: leftEdge(r, dx) };
+    return { ...w, rectMm: left(r, w.id==='IW-WC-EAST' ? wcDx : dx) };
   });
   const wcFitout = {
     ...WC_FITOUT,
     // Preserve the toilet waste position. Move only the wall-mounted basin and its mirror.
-    basin: { ...WC_FITOUT.basin, footprintMm: left(WC_FITOUT.basin.footprintMm, wcShift) },
-    clearFloorRectMm: shorten(WC_FITOUT.clearFloorRectMm, wcShift),
+    basin: { ...WC_FITOUT.basin, footprintMm: left(WC_FITOUT.basin.footprintMm, wcDx) },
+    clearFloorRectMm: shorten(WC_FITOUT.clearFloorRectMm, wcDx),
   };
   const run = BATHROOM_FITOUT.builtIn;
   const bathFitout = {
     ...BATHROOM_FITOUT,
     builtIn: {
-      ...run, footprintMm: shorten(run.footprintMm, shift),
-      basin: { ...run.basin, footprintMm: left(run.basin.footprintMm, shift / 2) },
-      appliances: run.appliances.map(a => ({ ...a, footprintMm: left(a.footprintMm, shift) })),
+      ...run, footprintMm: shorten(run.footprintMm, dx),
+      basin: { ...run.basin, footprintMm: left(run.basin.footprintMm, dx / 2) },
+      appliances: run.appliances.map(a => ({ ...a, footprintMm: left(a.footprintMm, dx) })),
     },
-    clearFloorRectMm: shorten(BATHROOM_FITOUT.clearFloorRectMm, shift),
-    applianceServiceRectMm: left(BATHROOM_FITOUT.applianceServiceRectMm, shift),
+    clearFloorRectMm: shorten(BATHROOM_FITOUT.clearFloorRectMm, dx),
+    applianceServiceRectMm: left(BATHROOM_FITOUT.applianceServiceRectMm, dx),
   };
   const vanityEnd = bathFitout.builtIn.appliances[0].footprintMm.x0 - 36;
   const vanity = { ...bathFitout.builtIn.footprintMm, x1: vanityEnd };
   const tower = { ...bathFitout.builtIn.footprintMm, x0: vanityEnd };
-  const heating = view === 'today' ? base : wallHeatingFitout({
+  const heating = view === 'today' ? base : view==='wider' && !keepWc && withRack ? HEATING_MODELS['B-wall'] : wallHeatingFitout({
+    serviceWestMm:clear.x0, withRack,
     inRow: true, westFaceMm: (bay ?? technical).x0+FINISH_MM,
     rearGapMm: view === 'setback' ? BOILER_GUIDE.rear : base.boiler.modeledRearClearanceMm,
   });
@@ -87,9 +90,7 @@ export function technicalRoomStudy(view: CoreView, withBench = true, keepWc = fa
   const radius = tank.outerDiameterMm / 2;
   const tankRect = rect(tank.centerMm.x - radius, tank.centerMm.y - radius,
     tank.centerMm.x + radius, tank.centerMm.y + radius);
-  // Scribe strips at the wall and door jamb. A ceramic top over enclosed metal modules.
-  const niche = rect(clear.x0 + 100, clear.y1 - 500, kitchenDoor.startMm - 100, clear.y1);
-  const bench = view !== 'today' && withBench ? niche : null;
+  const equipment = heating.equipment;
   const gap = view === 'today' ? null : boiler.body.footprintMm.x0 - tankRect.x1;
   const portGap = gap === null ? null : gap - tank.connectionProjectionMm;
   // Show the side setback as a collision check, never build a boiler through
@@ -98,9 +99,10 @@ export function technicalRoomStudy(view: CoreView, withBench = true, keepWc = fa
   const sideCheck = view === 'setback' ? {
     bodyX: sideLimit, overlap: tankRect.x1 + tank.connectionProjectionMm - sideLimit,
   } : null;
-  // The ports face the boiler, leaving the full depth from the jacket to the bench.
-  const staging = view === 'today' ? null : rect(niche.x0, tankRect.y1,
-    Math.min(niche.x1,boiler.assemblyFootprintMm.x0), bench?.y0 ?? clear.y1);
+  // Unobstructed floor shared by maintenance and daily handling. No built-in furniture here.
+  // Reserve 10 mm for the gauge and controls beyond the nominal housings.
+  const staging = equipment && rect(equipment.dhw.footprintMm.x1+10, tankRect.y1,
+    boiler.assemblyFootprintMm.x0, equipment.ventilation.footprintMm.y0-10);
   // The round jacket clears the finished corner although its rectangular bounds overlap the return.
   const cornerGap = bay ? Math.hypot(tank.centerMm.x-clear.x0,bay.y1-FINISH_MM-tank.centerMm.y)-radius : null;
   const areas = { technical: area(bay ? [technical,bay] : [technical]), wc: area([toilet]), bathroom: area(bathroom) };
@@ -115,7 +117,7 @@ export function technicalRoomStudy(view: CoreView, withBench = true, keepWc = fa
   ];
   return {
     view, shift, wcShift, technical, bay, cornerGap, clear, toilet, bathroom, walls, areas, heating, tankRect, vanity, tower,
-    wcFitout, bathFitout, bench, staging, gap, portGap, sideCheck, targetDepth,
+    wcFitout, bathFitout, equipment, staging, gap, portGap, sideCheck, targetDepth,
     flueOffset, passage, depthShortfall: targetDepth - (clear.y1 - clear.y0),
     wcApproach: wcFitout.basin.footprintMm.x0 - toilet.x0,
     // Preserve the actual leaf swing including the hinge offset beyond the lining.

@@ -8,7 +8,11 @@ import { HEATING_SOURCES, HEATING_MODELS, WALL_HEATING_NOTES, DEFAULT_HEATING_LA
 
 export type PlanCategory = 'furniture'|'equipment'|'lighting'|'walls'|'openings'|'finishes';
 export const PLAN_CATEGORIES:Record<PlanCategory,string>={furniture:'Nábytok',equipment:'Vybavenie',lighting:'Svetlá',walls:'Steny',openings:'Okná a dvere',finishes:'Povrchy a detaily'};
-export type PlanMesh=typeof generated.meshes[number];
+// Large generated JSON arrays can exceed TypeScript's union inference limit.
+export interface PlanMesh {
+  id:string; name:string; source:string; rect:RectMm; z0:number; z1:number;
+  polygon:string; color:string; silhouettePath?:string; layout?:string; heatingLayout?:string;
+}
 /** Layer suffix of an exterior wall mesh: 300 mm masonry, 200 mm contact insulation or a solid uninsulated pier. */
 const WALL_LAYER_SUFFIX=/ · (murivo|izolácia|plné murivo)$/;
 export type ExteriorWallLayer='masonry'|'insulation'|'solid';
@@ -30,8 +34,8 @@ export const PLAN_ROOM_NOTES:Record<string,string[]>={
   'ROOM-1-09':['Jedno dvojkrídlové okno 1 800 × 1 500 mm s parapetom 900 mm, presne v osi dverí a v strede izby. Zhodný antracitový rám 45 mm aj dve otváravé krídla ako v dievčenskej izbe. Pôvodný pevný pás aj samostatné okno sú odstránené. Nástenka zostáva na bočnej stene.','Izba má 5 298 × 2 908 mm (15,41 m²), presne ako dievčenská: západná murovaná stena AK-01 / SM30 (jedna 300 mm obvodová tehla, účel odhlučnenia zostáva) je o 100 mm bližšie v prospech spálne a kúpeľne a stena k chodbe leží na 7 791 mm, v jednej rovine so stenou spálne a šatníka. Okno začína 209 mm za bočnou hranou postele a končí 449 mm pred stolom.','Dvere 900 mm sú vystredené (17 442–18 342 mm) presne oproti dverám dievčenskej izby. Kľučka je na ľavej strane otvoru v pôdoryse, pánty vpravo; krídlo sa naďalej otvára dovnútra izby. Skriňa 2 150 × 600 mm stojí pri stene chodby v rohu pri zádverí, 49 mm za hranou dverného otvoru, tesne vedľa krídla otvoreného na 90°; regál na hračky je zrušený.'],
   'ROOM-1-10':['Murovaná stena AK-01 / SM30 k chlapčenskej izbe má jednu vrstvu klasickej obvodovej tehly 300 mm s ponechaným dôvodom odhlučnenia; jej poloha je o 100 mm ďalej a južná stena spálne leží na rovine chodby 7 651–7 791 mm: spálňa má 3 800 × 2 908 mm (11,05 m²), po bokoch postele zostáva 554 mm a pred nohami 1 600 mm. Šatník za posuvnými dverami má 2 200 × 1 907 mm (4,20 m²).'],
   'ROOM-1-11':['Kúpeľňa má po posune priečky ku garáži o 50 cm tvar L: 1 961 × 2 100 mm pri ulici a rozšírenie 1 460 × 808 mm pri chodbe, spolu 5,30 m². Garáž získala 1,05 m² a jej bočný výklenok má 2 000 × 2 100 mm. Dvere 800 mm oproti spálni zostávajú na mieste. Vysoké okno je vystredené na šírku kúpeľne nad vaňou; garážové okno zostáva na mieste. Úprava je spoločná pre varianty obývačky A aj B.','Podľa dodaného obrázka leží vaňa 1 961 × 750 mm pod vysokým oknom cez celú šírku kúpeľne, od steny pri garáži po protiľahlú murovanú stenu AK-02 / SM30, bez bočnej medzery. Závesné WC je vpravo pri murovanej stene AK-02 a smeruje doľava. Kotvenie rámu a rozvody vyžadujú detail pre vybranú 300 mm obvodovú tehlu; požiadavka odhlučnenia zostáva. Umývadlová skrinka 900 × 500 mm je vľavo pri priečke ku garáži, so zrkadlom na tejto stene. Medzi čelom umývadlovej skrinky a obrysom WC je 761 mm; pred umývadlom je vyhradený priestor 750 × 900 mm. Namiesto vysokej skrine je pri dverách na stene šatníka matný čierny rebríkový radiátor 600 × 1 500 mm s hĺbkou 100 mm, spodnou hranou 200 mm nad podlahou a 15 priečkami na uteráky.'],
-  'ROOM-1-06':['WC získalo ďalších 370 mm oproti predchádzajúcej verzii. Medzi priečkami má 1 899 × 1 800 mm a plochu 3,42 m² (predtým 2,75 m²). Po 10 mm obklade je šírka približne 1 879 mm.','Misa je vystredená na novej osi miestnosti. Umývadlo má 550 × 350 mm. Klasické dvere s krídlom 700 mm sa otvárajú dovnútra k severnej stene; vstupný otvor zostáva na mieste. Celý oblúk vrátane kľučiek je bez kolízie so sanitou.','Severná stena k obývačke je od 12. 9. 2026 nosné murivo 300 mm (10 712–11 012 mm) namiesto priečky 140 mm: stojí nad priečnym základovým pásom a nesie veniec s oceľovými rámami krovu katedrálového stropu obývačky. Zhrubla smerom do kuchyne, takže južné líce na 10 712 mm, plocha WC aj dvere zostávajú.'],
-  'ROOM-1-05':['Priečka pri práčovni pokračuje v rovine steny WC bez zuba: líce technickej sa posunulo o 422 mm, kúpeľňové líce o 417 mm. Kúpeľňa a práčovňa má po zarovnaní H200 s chodbou 7,21 m². Zostava má 1 899 mm: umývadlová skrinka 1 213 mm s umývadlom 800 mm a vetraná veža pre práčku a sušičku, obe 600 × 600 mm. Pred spotrebičmi je vyhradený pás 900 mm. Sprcha zostáva na pôvodnom mieste.'],
+  'ROOM-1-06':['WC má po posune priečky 1 749 × 1 800 mm a plochu 3,15 m². Po obložení po 10 mm zostane šírka 1 729 mm.','Umývadlo 550 × 350 mm a zrkadlo sú o 150 mm bližšie ku vstupu. Misa a odpad zostávajú v pôvodnej polohe. Krídlo široké 700 mm sa otvára dovnútra k severnej stene.','Severná stena k obývačke je nosné murivo hrúbky 300 mm na pôvodnom základovom páse.'],
+  'ROOM-1-05':['Rovná priečka pri práčovni a WC uvoľnila 150 mm pre technickú miestnosť. Kúpeľňa a práčovňa má 7,04 m². Zostava je široká 1 749 mm. Skrinka s 800 mm umývadlom má šírku 1 063 mm, vedľa nej stojí vetraná veža s práčkou a sušičkou 600 × 600 mm. Pred spotrebičmi je 900 mm na obsluhu. Sprcha aj okno ostávajú na pôvodnom mieste.'],
   'ROOM-1-07':heatingRoomNotes(DEFAULT_HEATING_LAYOUT_ID),
 };
 export const unionBounds=(rects:readonly RectMm[]):RectMm=>({x0:Math.min(...rects.map(r=>r.x0)),y0:Math.min(...rects.map(r=>r.y0)),x1:Math.max(...rects.map(r=>r.x1)),y1:Math.max(...rects.map(r=>r.y1))});
@@ -129,12 +133,13 @@ function layoutItemId(base:string,layout:LivingLayoutId|undefined) {
   return base===spec.stove.id||base===spec.stove.flue.id?base:`${base}${layoutSuffix(layout)}`;
 }
 const grouped=new Map<string,PlanItem>();
-for(const mesh of generated.meshes) {
+const planMeshes:PlanMesh[] = generated.meshes;
+for(const mesh of planMeshes) {
   const [base,name,category]=semantic(mesh);
   const layout=mesh.layout as LivingLayoutId|undefined;
   const heatingLayout=mesh.heatingLayout as HeatingModelId|undefined;
   const id=layoutItemId(base,layout);
-  const item=grouped.get(id)??{id,name,category,roomId:'',meshes:[],rect:mesh.rect,z0:mesh.z0,z1:mesh.z1,...(layout?{layout}:{}),...(heatingLayout?{heatingLayout}:{})};
+  const item:PlanItem=grouped.get(id)??{id,name,category,roomId:'',meshes:[],rect:mesh.rect,z0:mesh.z0,z1:mesh.z1,...(layout?{layout}:{}),...(heatingLayout?{heatingLayout}:{})};
   item.meshes.push(mesh);grouped.set(id,item);
 }
 const openingSpecs=[...HOUSE.facades.front.openings,...HOUSE.facades.east.openings,...HOUSE.facades.garden.openings,HOUSE.facades.west.garageWindow];
@@ -214,14 +219,14 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
       item.name=`DEFRO Firewood Duo Plus ${b.referenceOutputKw} kW`;
       item.nominal=b.body.footprintMm;
       item.product={label:'Celá zostava kotla a násypky · š × h × v',dimensions:`${numberSk(b.catalogueSizeMm.width)} × ${numberSk(b.catalogueSizeMm.depth)} × 1 391 mm`,source:HEATING_SOURCES.boiler};
-      item.note=wall?`${h.summary} ${WALL_HEATING_NOTES.clearances}`:`Čelo smeruje doprava, dvierka sú zatvorené a násypka je pod kotlom v pôdoryse. Modulácia na pelety ${b.pelletOutputRangeKw.join('–')} kW. Podstavec +50 mm. ${WALL_HEATING_NOTES.clearances}`;
+      item.note=wall?`${h.summary} ${WALL_HEATING_NOTES.clearances}`:`Čelo smeruje doprava, dvierka sú zatvorené a násypka je pod kotlom v pôdoryse. Modulácia na pelety ${b.pelletOutputRangeKw.join('–')} kW. Podstavec +50 mm. Odstupy treba preveriť podľa montážneho návodu.`;
     }
     if(item.id===`${h.id}-BUFFER-TANK-${t.nominalVolumeL}L`){
       item.name=`DEFRO DBO-S ${numberSk(t.nominalVolumeL)} l`;
       item.product={label:'Nádrž s izoláciou · priemer × výška',dimensions:`Ø${numberSk(t.outerDiameterMm)} × ${numberSk(t.heightMm)} mm`,source:HEATING_SOURCES.accumulator};
-      item.note=`${wall?'V ľavom hornom rohu':'Vľavo hore nad kotlom'}, 100 mm od hotových stien. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ${heatingTransportNote(h.layout)}`;
+      item.note=(wall?'Nádrž stojí vľavo pri priečke so sprchou. Štyri vývody smerujú priamo ku kotlu. ':'Vľavo hore nad kotlom, 250 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
     }
-    if(item.id.endsWith('-PELLET-HOPPER'))item.note=wall?'Zásobník peliet na 180 kg je pri priečke so sprchou, vľavo od kotla v pôdoryse. Podávač vedie šikmo k horáku. Rozmery a prevádzkové odstupy treba preveriť.':'Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
+    if(item.id.endsWith('-PELLET-HOPPER'))item.note=wall?'Zásobník peliet na 180 kg stojí vpravo od kotla pri fasáde. Kratšou stranou uvoľňuje priestor pri vonkajších dverách. Podávač vedie šikmo k horáku. Rozmery a prevádzkové odstupy treba preveriť.':'Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
     if(item.id.endsWith('-PELLET-BURNER'))item.note='Úzky horák na zatvorených dvierkach. Celkový predný presah J = 429 mm je z výrobného výkresu. Šírka 220 mm, výška 260 mm a delenie na teleso 350 mm + krčok 79 mm sú zaokrúhlené proporcie odvodené z výkresu; detailné montážne rozmery treba potvrdiť.';
     if(wall&&item.id.endsWith('-WALL-CHIMNEY')){
       item.name='Vonkajší komín na fasáde';
@@ -234,6 +239,31 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     if(h.shelving&&item.id.endsWith('-OPEN-SHELVING')){
       item.nominal=h.shelving.footprintMm;
       item.note='Oceľový regál 750 × 300 × 2 000 mm s piatimi policami. Otvorený smerom doľava, prístup 600 mm; stojí na stene uvoľnenej posunom vonkajších dverí. Bez výklopných dvierok v priechode.';
+    }
+    if('equipment' in h && h.equipment) {
+      const {dhw,ventilation:v,condensers,rack}=h.equipment;
+      if(item.id==='TECHNICAL-SERVICE-DHW'){
+        item.name='Bojler '+dhw.model;
+        item.nominal=dhw.footprintMm;
+        item.product={label:'Zásobník teplej vody · '+dhw.code,dimensions:'Ø524 × 1 067 mm',source:dhw.source};
+        item.note='Stacionárny nepriamovýhrevný bojler s objemom 113 l a hornými vývodmi. Pri priečke s WC ostáva prístupný spredu aj zhora.';
+      }
+      if(item.id==='TECHNICAL-SERVICE-HRV'){
+        item.name='Rekuperácia '+v.model;
+        item.nominal=v.footprintMm;
+        item.product={label:'Nástenná jednotka vrátane bočného modulu',dimensions:'987 × 569 × 706 mm + hrdlá 60 mm',source:v.source};
+        item.note='Štyri hrdlá Ø198 mm smerujú nahor. Nad hrdlami ostáva '+v.headroomMm+' mm po podhľad. Konkrétne trasy, prietoky a odvod kondenzátu musí potvrdiť projekt VZT.';
+      }
+      if(item.id==='TECHNICAL-SERVICE-SERVICE-RACK' && rack){
+        item.name='Malý otvorený regál pod rekuperáciou';
+        item.nominal=rack.footprintMm;
+        item.note='Tri police na ľahké zásoby. Regál 600 × 280 × 750 mm možno pred servisom odsunúť.';
+      }
+      if(item.id.startsWith('TECHNICAL-SERVICE-OUTDOOR-AC-')){
+        item.name='Vonkajšia klimatizačná jednotka · '+(item.id.endsWith('-1')?'dolná':'horná');
+        item.nominal=condensers.footprintMm;
+        item.note='Obe jednotky sú na fasáde nad sebou, za roletovou servisnou skriňou pri dverách. Umiestnenie a konzoly sú orientačné.';
+      }
     }
     if(wall&&item.id.endsWith('-STORAGE-CABINET')){
       item.name='Servisná skriňa za dverami';

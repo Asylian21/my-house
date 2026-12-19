@@ -12,7 +12,7 @@ import { SCENE_CENTER_MM } from '../lib/twin-render-frame';
 import { INTERIOR_DOORS, INTERIOR_ROOMS, INTERIOR_WALLS, roomAreaM2 } from '../lib/twin-interior';
 import { BATHROOM_FITOUT, HEATING_LAYOUT_IDS, HEATING_LAYOUTS, HEATING_MODELS, heatingModelFor, SERVICE_CORE_REVISION, TECHNICAL_HEATING_FITOUT as heating, WC_FITOUT } from '../lib/technical-design';
 import { ACTIVE_DESIGN } from '../lib/twin-design-selection';
-import { planItemsFor, searchPlanItems } from '../lib/plan-documentation';
+import { planItemsFor, searchPlanItems, type PlanMesh } from '../lib/plan-documentation';
 import { codedItems, drawnItems } from '../lib/plan-export';
 import generated from '../lib/plan-geometry.generated.json';
 import { contains, floorBoundary, inside, intersects } from './floor-plan-geometry';
@@ -32,7 +32,7 @@ function discHits(p:Point,r:number,poly:Point[]){
   }
   return inside;
 }
-const polygon=(mesh:typeof generated.meshes[number]):Point[]=>mesh.polygon.split(' ').map(pair=>{const [x,y]=pair.split(',').map(Number);return [x,-y];});
+const polygon=(mesh:PlanMesh):Point[]=>mesh.polygon.split(' ').map(pair=>{const [x,y]=pair.split(',').map(Number);return [x,-y];});
 function polygonDistance(p:Point,poly:Point[]){
   if(discHits(p,0,poly))return 0;
   return Math.min(...poly.map((v,i)=>distance(p,v,poly[(i+1)%poly.length])));
@@ -86,18 +86,18 @@ describe('Service core dimensional and access contracts',()=>{
       }
     }
   });
-  it('enlarges the WC without overlapping room floors or reducing full-size laundry appliances',()=>{
+  it('widens the service room without overlapping room floors or reducing full-size laundry appliances',()=>{
     const wc=INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-06')!;
-    expect(roomAreaM2(wc)).toBeCloseTo(3.4182,6);
+    expect(roomAreaM2(wc)).toBeCloseTo(3.1482,6);
     const tech=INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-07')!;
-    expect(tech.rectsMm).toEqual([{x0:24821,y0:7741,x1:27510,y1:10712}]);
-    expect(roomAreaM2(tech)).toBeCloseTo(7.989019,6);
+    expect(tech.rectsMm).toEqual([{x0:24671,y0:7741,x1:27510,y1:10712}]);
+    expect(roomAreaM2(tech)).toBeCloseTo(8.434669,6);
     const bath=INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-05')!;
-    expect(roomAreaM2(bath)).toBeCloseTo(7.214871,6);
+    expect(roomAreaM2(bath)).toBeCloseTo(7.039221,6);
     const partition=INTERIOR_WALLS.find(w=>w.rectMm.y0===7741&&w.rectMm.x0===SERVICE_CORE_REVISION.bathroomEastMm)!;
     const wcWall=INTERIOR_WALLS.find(w=>w.id==='IW-WC-EAST')!;
     expect([partition.rectMm.x0,partition.rectMm.x1]).toEqual([wcWall.rectMm.x0,wcWall.rectMm.x1]);
-    expect(BATHROOM_FITOUT.builtIn.footprintMm.x1-BATHROOM_FITOUT.builtIn.footprintMm.x0).toBe(1899);
+    expect(BATHROOM_FITOUT.builtIn.footprintMm.x1-BATHROOM_FITOUT.builtIn.footprintMm.x0).toBe(1749);
     expect(BATHROOM_FITOUT.applianceServiceRectMm.y1-BATHROOM_FITOUT.applianceServiceRectMm.y0).toBe(900);
     const floors=INTERIOR_ROOMS.flatMap(r=>r.rectsMm.map(rect=>({id:r.id,rect})));
     floors.forEach((a,i)=>floors.slice(i+1).forEach(b=>expect(intersects(a.rect,b.rect),`${a.id}/${b.id}`).toBe(false)));
@@ -115,24 +115,30 @@ describe('Service core dimensional and access contracts',()=>{
     for(const id of HEATING_LAYOUT_IDS)expect(heatingModelFor(id,true)).toBe(id);
     const h=HEATING_MODELS['B-wall'],b=h.boiler;
     expect(h.layout).toBe('B');
-    expect(h.accumulator).toEqual(HEATING_LAYOUTS.B.accumulator);
+    expect(h.accumulator.centerMm).toEqual({x:25260,y:8330});
+    expect(h.accumulator.connectionAzimuthDegrees).toBe(0);
+    expect(h.equipment?.dhw.code).toBe('1103706101');
+    expect(h.equipment?.ventilation.model).toBe('DEFRO Air DRX 300 V');
     expect(h.shelving).toBeNull();
     expect(b.front).toBe('NORTH');
-    expect(b.hopper.side).toBe('WEST');
-    expect(b.modeledSideClearanceMm).toBe(1);
-    expect(b.frontServiceClearanceMm).toBe(1174);
-    expect(b.clearFloorBeyondBurnerMm).toBe(745);
+    expect(b.hopper.side).toBe('EAST');
+    expect(b.modeledSideClearanceMm).toBe(701);
+    expect(b.frontServiceClearanceMm).toBe(1915);
+    expect(b.clearFloorBeyondBurnerMm).toBe(1486);
     expect(b.professionalInstallationReviewRequired).toBe(true);
-    // Recorded R4 native bounds in cm, in the same scene frame as the web model.
+    // Recorded R5 native bounds in cm, in the same scene frame as the web model.
     const fromUnreal=(x0:number,y0:number,x1:number,y1:number)=>({
       x0:15200+x0*10,y0:10800-y1*10,x1:15200+x1*10,y1:10800-y0*10,
     });
     const meshes=generated.meshes.filter(m=>m.heatingLayout==='B-wall');
     const part=(name:string)=>meshes.find(m=>m.name.endsWith(name))!;
     const body=part('kombinované teleso drevo alebo pelety'),hopper=part('zásobník peliet približne 180 kg');
-    expect(body.rect).toEqual(fromUnreal(1181.1,201.3,1229.9,266.9));
-    expect(hopper.rect).toEqual(fromUnreal(1111.1,212.5,1172.5,273.9));
+    expect(body.rect).toEqual(fromUnreal(1111.1,201.3,1159.9,266.9));
+    expect(hopper.rect).toEqual(fromUnreal(1168.5,212.5,1229.9,273.9));
     expect(h.storage.footprintMm).toEqual(fromUnreal(1203.9,11.9,1230,83.9));
+    expect(h.equipment!.dhw.footprintMm).toEqual(fromUnreal(958.1,126.8,1010.5,179.2));
+    expect(h.equipment!.ventilation.footprintMm).toEqual(fromUnreal(974,9.8,1072.7,66.7));
+    expect(h.equipment!.rack!.footprintMm).toEqual(fromUnreal(1008,16.3,1068,44.3));
     expect(part('posuvné roletové čelo').rect.x0).toBe(h.storage.footprintMm.x0);
     expect(h.storage.footprintMm.y0).toBeGreaterThan(SERVICE_CORE_REVISION.exteriorDoor.startYmm+SERVICE_CORE_REVISION.exteriorDoor.widthMm);
     expect(part('stredné spaľovacie dvierka').rect.y0).toBeGreaterThan(body.rect.y1);
@@ -155,6 +161,9 @@ describe('Service core dimensional and access contracts',()=>{
     const inventory=planItemsFor(living,active).filter(item=>item.roomId===room);
     expect(inventory.some(i=>i.id.endsWith('-OPEN-SHELVING'))).toBe(false);
     expect(inventory.filter(i=>i.id.endsWith('-STORAGE-CABINET'))).toHaveLength(1);
+    expect(searchPlanItems('Dražice',room,'all',living,active)[0].product?.dimensions).toBe('Ø524 × 1 067 mm');
+    expect(searchPlanItems('DRX 300 V',room,'all',living,active)[0].product?.dimensions).toContain('987');
+    expect(searchPlanItems('klimatizačná',room,'all',living,active)).toHaveLength(2);
     expect(searchPlanItems('komin',room,'all',living,active).map(i=>i.id)).toContain(chimney);
     for(const items of [inventory,drawnItems(4,living,active),codedItems(4,living,active).map(row=>row.item)]){
       expect(items.some(i=>i.id===chimney)).toBe(true);
@@ -174,7 +183,9 @@ describe('Service core dimensional and access contracts',()=>{
     }
     const body=boiler.find(m=>m.name.endsWith('kombinované teleso drevo alebo pelety'))!;
     expect(body.rect).toEqual(heating.boiler.body.footprintMm);
-    expect(body.rect.x0-24831).toBe(420);
+    expect(body.rect.x0).toBe(25251);
+    expect(heating.boiler.modeledRearClearanceMm).toBe(570);
+    expect(body.rect.x0-SERVICE_CORE_REVISION.technicalWestMm-10).toBe(heating.boiler.modeledRearClearanceMm);
     expect(heating.boiler.front).toBe('EAST');
     expect(heating.boiler.clearanceStatus).toBe('BELOW_MANUFACTURER_RECOMMENDATION');
     expect(heating.boiler.professionalInstallationReviewRequired).toBe(true);
@@ -275,7 +286,7 @@ describe('Service core dimensional and access contracts',()=>{
     expect(outlet.rect.x1).toBe(h.boiler.body.footprintMm.x0);
     expect(rise.z1).toBe(2600);
     expect(rise.rect.y1-rise.rect.y0).toBe(159);
-    expect(rise.rect.x0-24831).toBe(h.flue.wallClearanceMm);
+    expect(rise.rect.x0-SERVICE_CORE_REVISION.technicalWestMm-10).toBe(h.flue.wallClearanceMm);
     expect(h.flue.wallClearanceMm).toBeGreaterThanOrEqual(100);
     expect(rise.rect.x1).toBeGreaterThanOrEqual(outlet.rect.x0);
     expect(rise.rect.x0).toBeLessThan(outlet.rect.x0);

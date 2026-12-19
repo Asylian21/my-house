@@ -19,7 +19,7 @@ import { GalleryFixtures, GalleryUse } from './gallery-details';
 import { CourtyardFixtures, CourtyardUse } from './courtyard-fixtures';
 import { GardenRoute, gardenWalkM, previousGardenWalkM } from './garden-route';
 import {
-  hideHeatPumpStudyMesh, STUDY_BASE_ROOMS, STUDY_BASIN, STUDY_BATH_ENTRY_CLEARANCE_MM, STUDY_BATH_PASSAGE_MM, STUDY_EQUIPMENT,
+  FORMER_BASIN_OFFSET, FORMER_CORE_MESHES, hideHeatPumpStudyMesh, STUDY_BASE_ROOMS, STUDY_BASIN, STUDY_BATH_ENTRY_CLEARANCE_MM, STUDY_BATH_PASSAGE_MM, STUDY_EQUIPMENT,
   STUDY_FACADE_INFILL, STUDY_INSULATION_FACE_MM, STUDY_LAUNDRY, STUDY_MESH_OFFSETS_Y_MM, STUDY_NOOK_AREA,
   STUDY_OFFICE_NOOK, STUDY_OFFICE_PARTITIONS, STUDY_ROOM_AREAS, STUDY_ROOMS, STUDY_SHOWER,
   STUDY_TECH_PARTITION, STUDY_TOWEL_RAIL,
@@ -67,7 +67,7 @@ const layouts = {
     rooms: STUDY_ROOMS, areas: STUDY_ROOM_AREAS, partitions: [STUDY_TECH_PARTITION],
     basin: STUDY_BASIN, laundry: STUDY_LAUNDRY, towelRail: STUDY_TOWEL_RAIL,
     equipment: STUDY_EQUIPMENT, dhw: null, hideMesh: hideHeatPumpStudyMesh,
-    meshOffsetsX: undefined, meshOffsetsY: STUDY_MESH_OFFSETS_Y_MM,
+    meshOffsetsX: FORMER_BASIN_OFFSET, meshOffsetsY: STUDY_MESH_OFFSETS_Y_MM,
   },
 };
 
@@ -514,10 +514,10 @@ export function HeatPumpStudy() {
                 livingLayout={ACTIVE_DESIGN.livingLayout} heatingLayout={ACTIVE_DESIGN.heatingLayout}
                 drawing={layout && proposed
                   ? { rooms: layout.rooms, roomFills, hideMesh: layout.hideMesh, meshOffsetsXMm: layout.meshOffsetsX,
-                    meshOverrides: variant === 'crossShower' ? CROSS_SHOWER_WINDOW_MESH_OVERRIDES : hasStorageBed(variant) ? OFFICE_WINDOW_MESH_OVERRIDES : undefined,
+                    meshOverrides: variant === 'crossShower' ? CROSS_SHOWER_WINDOW_MESH_OVERRIDES : hasStorageBed(variant) ? OFFICE_WINDOW_MESH_OVERRIDES : FORMER_CORE_MESHES,
                     doors: sliding ? swingDoors[variant] : undefined,
                     meshOffsetsYMm: layout.meshOffsetsY, overlay: <ProposedGeometry detail={detail} dimensioned={dimensioned} layout={variant} furnitureOpen={!dimensioned && (hasStorageBed(variant) ? storageOpen : sofaOpen)} /> }
-                  : { rooms: STUDY_BASE_ROOMS }} />
+                  : { rooms: STUDY_BASE_ROOMS, meshOffsetsXMm: FORMER_BASIN_OFFSET, meshOverrides: FORMER_CORE_MESHES }} />
               {showGardenRoute && <GardenRoute />}
               {coreDetail && sliding && useVisible && (courtyard ? <CourtyardUse variant={variant} loadingActive={variant !== 'crossShower' || crossShowerUse === 'loading'} /> : <GalleryUse />)}
               {coreDetail && (variant === 'rectangle' || variant === 'tankBay') && <>

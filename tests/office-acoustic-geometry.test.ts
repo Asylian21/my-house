@@ -73,7 +73,7 @@ describe('office / shower acoustic wall and centred corridor doorway',()=>{
       expect(swingHits(physicalSwing(bathroomDoor),fixture.footprintMm)).toBe(false);
     }
     expect(roomAreaM2(INTERIOR_ROOMS.find(r=>r.number==='1.04')!)).toBeCloseTo(12.1352895,6);
-    expect(roomAreaM2(INTERIOR_ROOMS.find(r=>r.number==='1.05')!)).toBeCloseTo(7.214871,6);
+    expect(roomAreaM2(INTERIOR_ROOMS.find(r=>r.number==='1.05')!)).toBeCloseTo(7.039221,6);
   });
 
   it('keeps the furnished entry, office and bathroom connected through the centred door',()=>{

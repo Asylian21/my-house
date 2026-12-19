@@ -12,12 +12,12 @@ export const metadata = { title: 'Dom · Nádrž vedľa kotla' };
 export default async function TechnicalStudyPage({ searchParams }: DesignPageProps) {
   const params = await searchParams;
   const initialView = CORE_VIEWS.find(key => key === params.layout) ?? 'wider';
-  const initialCamera = CORE_CAMERAS.find(key => key === params.camera) ?? 'overview';
+  const initialCamera = CORE_CAMERAS.find(key => key === params.camera) ?? (params.camera==='desk'?'service':'overview');
   return <div className="project-app core-page">
     <ProjectNav active="archive" archived/>
     <main className="core-study">
       <Link className="core-back" href="/archiv"><Archive size={15}/> Dispozičné štúdie</Link>
-      <TechnicalStudy initialView={initialView} initialBench={params.bench !== 'off'}
+      <TechnicalStudy initialView={initialView} initialRack={params.rack !== 'off'}
         initial3D={params.view === '3d'} initialCamera={initialCamera} initialKeepWc={params.wc==='full'}/>
     </main>
   </div>;

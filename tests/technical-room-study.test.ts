@@ -19,16 +19,16 @@ const wider = technicalRoomStudy('wider');
 const setback = technicalRoomStudy('setback');
 
 describe('archive study · 1.05 / 1.06 / 1.07', () => {
-  it('leaves the approved main model, archive and existing partitions untouched', () => {
-    expect(today.heating).toBe(HEATING_MODELS['B-wall']);
-    expect(wallHeatingFitout()).toEqual(today.heating);
-    expect(today.bathFitout).toEqual(BATHROOM_FITOUT);
-    expect(today.wcFitout).toEqual(WC_FITOUT);
-    expect(today.walls).toEqual(INTERIOR_WALLS.filter(w=>today.walls.some(p=>w.id===p.id)));
+  it('makes the wider row the exact main model and preserves the earlier arrangement', () => {
+    expect(wider.heating).toBe(HEATING_MODELS['B-wall']);
+    expect(wallHeatingFitout({westFaceMm:24831})).toEqual(today.heating);
+    expect(wider.bathFitout).toEqual(BATHROOM_FITOUT);
+    expect(wider.wcFitout).toEqual(WC_FITOUT);
+    expect(wider.walls).toEqual(INTERIOR_WALLS.filter(w=>today.walls.some(p=>w.id===p.id)));
     expect(today.heating.accumulator.centerMm).toEqual({ x:25410, y:10123 });
     expect(HEATING_MODELS.B.boiler.rotationDegrees).toBe(-90);
     expect(today.heating.boiler.hopper.fillingStandingPointMm).toEqual({x:26560,y:9190});
-    expect(today.bench).toBeNull();
+    expect(today.equipment).toBeNull();
     expect(row.walls).toEqual(today.walls);
     expect(row.technical).toEqual(today.technical);
     expect(today.heating.boiler.hopper.side).toBe('WEST');
@@ -96,7 +96,7 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(s.cornerGap).toBeCloseTo(129.82,2);
     expect(s.cornerGap!).toBeGreaterThan(s.heating.accumulator.wallClearanceMm);
     expect(s.gap).toBe(technicalRoomStudy(view).gap);
-    expect(width(s.bench!)).toBe(1050);
+    expect(width(s.equipment!.rack!.footprintMm)).toBe(600);
     expect(s.heating.accumulator).toEqual(technicalRoomStudy(view).heating.accumulator);
     const parts=[s.technical,s.bay!,s.toilet,...s.bathroom,...s.walls.map(w=>w.rectMm)];
     expect(area(parts)).toBeCloseTo(area([today.technical,today.toilet,...today.bathroom,...today.walls.map(w=>w.rectMm)]),8);
@@ -112,10 +112,9 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(setback.heating.boiler).toMatchObject({modeledSideClearanceMm:701,modeledRearClearanceMm:500});
     expect(setback.targetDepth).toBe(3156);
     expect(setback.depthShortfall).toBe(205);
-    expect(width(row.bench!)).toBe(1050);
-    expect(width(wider.bench!)).toBe(1200);
-    expect(width(wider.staging!)).toBe(1200);
-    expect(width(setback.staging!)).toBe(1200);
+    expect(width(row.staging!)).toBe(846);
+    expect(width(wider.staging!)).toBe(996);
+    expect(width(setback.staging!)).toBe(996);
     for(const s of [row,wider,setback]) {
       const {boiler:b,accumulator:tank,flue}=s.heating;
       const body=b.body.footprintMm, hopper=b.hopper.footprintMm;
@@ -139,20 +138,31 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
       expect(flue.centerMm.x).toBe((body.x0+body.x1)/2);
       expect(flue.stack.centerMm.y+flue.diameterMm/2).toBeLessThan(hopper.y0);
       expect(contains(s.clear,s.tankRect)).toBe(true);
-      expect(depth(s.bench!)).toBe(500);
-      expect(depth(s.staging!)).toBe(1393);
+      const {rack,ventilation:v,dhw,condensers}=s.equipment!;
+      expect([width(rack!.footprintMm),depth(rack!.footprintMm),rack!.heightMm]).toEqual([600,280,750]);
+      expect(rack!.heightMm).toBeLessThan(v.bottomMm);
+      expect([width(v.footprintMm),depth(v.footprintMm),v.ports.length,v.headroomMm]).toEqual([987,569,4,664]);
+      expect([width(dhw.footprintMm),depth(dhw.footprintMm),dhw.heightMm,dhw.capacityL]).toEqual([524,524,1067,113]);
+      expect(v.frontClearanceMm).toBe(601);
+      expect(dhw.footprintMm.y0-s.tankRect.y1).toBeGreaterThan(0);
+      expect(condensers.centerHeightsMm).toHaveLength(2);
+      expect(condensers.footprintMm.y0).toBeGreaterThan(CORE_DOORS.outside.startYmm+CORE_DOORS.outside.widthMm);
+      expect(depth(s.staging!)).toBe(1314);
       expect(s.staging!.y0).toBe(s.tankRect.y1);
-      expect(swingHits(CORE_DOORS.kitchen,s.bench!)).toBe(false);
+      for(const fixture of [rack!,dhw,v]) {
+        expect(contains(s.clear,fixture.footprintMm)).toBe(true);
+        expect(swingHits(CORE_DOORS.kitchen,fixture.footprintMm)).toBe(false);
+      }
       for(const r of [s.heating.boiler.assemblyFootprintMm,s.heating.boiler.doorOpeningReserveMm,
         s.heating.storage.frontClearanceRectMm,s.heating.boiler.serviceRectMm]) {
-        expect(intersects(r,s.bench!)).toBe(false);
+        for(const fixture of [rack!,dhw,v]) expect(intersects(r,fixture.footprintMm)).toBe(false);
         expect(intersects(r,s.staging!)).toBe(false);
         expect(intersects(r,s.tankRect)).toBe(false);
       }
       const clear=technicalRoomStudy(s.view,false);
-      expect(clear.bench).toBeNull();
-      expect(depth(clear.staging!)).toBe(1893);
-      expect(clear.heating).toEqual(s.heating);
+      expect(clear.equipment!.rack).toBeNull();
+      expect(clear.staging).toEqual(s.staging);
+      expect(clear.heating).toEqual({...s.heating,equipment:{...s.equipment,rack:null}});
     }
   });
 });
@@ -186,12 +196,12 @@ function augerClearance(mesh:AbstractMesh, study:typeof wider) {
 describe('full-scale study geometry', () => {
   const layouts = CORE_VIEWS.flatMap(view=>
     (view==='wider' || view==='setback'?[false,true]:[false]).flatMap(keepWc=>
-      (view==='today'?[false]:[true,false]).map(bench=>({view,keepWc,bench}))));
-  it.each(layouts)('$view · full WC $keepWc · bench $bench · verifies a 600 mm path between open doors against the meshes', ({view,keepWc,bench}) => {
+      (view==='today'?[false]:[true,false]).map(rack=>({view,keepWc,rack}))));
+  it.each(layouts)('$view · full WC $keepWc · rack $rack · verifies a 600 mm path between open doors against the meshes', ({view,keepWc,rack}) => {
     const engine = new NullEngine(), scene=new Scene(engine);
     scene.useRightHandedSystem=true;
     try {
-      const s=technicalRoomStudy(view,bench,keepWc);
+      const s=technicalRoomStudy(view,rack,keepWc);
       const model=buildCoreScene(scene,s);
       model.setCutaway(false);
       for(const d of model.doors) if(d.passage) d.apply(1,0);
@@ -240,15 +250,12 @@ describe('full-scale study geometry', () => {
         }
       }
       expect([...conflicts]).toEqual([]);
-      if(s.bench) {
-        model.setOpen('desk');
-        const tray=scene.meshes.filter(m=>m.parent?.name==='Horná zásuvka');
-        const edge=Math.min(...tray.map(m=>bounds(m).y0));
-        expect(edge-s.staging!.y0).toBeCloseTo(994,0);
-        for(const m of tray) expect(swingHits(CORE_DOORS.kitchen,bounds(m))).toBe(false);
-        model.setOpen(null);
-        expect(Math.min(...tray.map(m=>bounds(m).y0))-edge).toBeCloseTo(400,0);
-      }
+      const names=scene.meshes.map(m=>m.name);
+      expect(names.some(n=>/Keramická doska|Horná zásuvka/.test(n))).toBe(false);
+      expect(names.some(n=>n.includes('SERVICE-RACK'))).toBe(Boolean(s.equipment?.rack));
+      expect(names.filter(n=>n.includes('HRV · hrdlo'))).toHaveLength(s.equipment?4:0);
+      expect(names.filter(n=>n.includes('DHW · biely'))).toHaveLength(s.equipment?1:0);
+      expect(names.filter(n=>n.includes('OUTDOOR-AC-') && n.endsWith('ventilátor'))).toHaveLength(s.equipment?2:0);
       model.setOpen('bath');
       const appliances=scene.meshes.filter(m=>m.name.includes('otváravé dvierka · rám')).map(bounds);
       expect(appliances).toHaveLength(2);

@@ -1,6 +1,5 @@
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
@@ -14,8 +13,9 @@ import type { AnimatedDoorRegistration } from '../babylon-doors';
 import { rect } from '../floor-plan-concept';
 import type { RectMm } from '../twin-interior';
 import { SERVICE_CORE_REVISION } from '../technical-design';
+import { HOUSE } from '../twin-active-house';
 import { sceneXM, sceneZM } from '../twin-render-frame';
-import { CORE_DOORS, CORE_FACADE, CORE_FIXED_WALLS, DRAWER_TRAVEL_MM, SHOWER_WINDOW, type CoreStudy } from './technical-room-study';
+import { CORE_DOORS, CORE_FACADE, CORE_FIXED_WALLS, SHOWER_WINDOW, type CoreStudy } from './technical-room-study';
 
 /** The study uses the same fixtures, door pivots and coordinates as the house. */
 export function buildCoreScene(scene: Scene, study: CoreStudy) {
@@ -30,15 +30,12 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
   };
   const lime = finish('vápenná biela', '#f4f1ea');
   const charcoal = finish('antracit', '#32424b', .46);
-  const celadon = finish('lakovaná oceľ', '#87a8a0', .52);
-  const ceramic = finish('svetlá keramika', '#f0e2cc', .38);
   const keep = (mesh: AbstractMesh) => mesh;
   const context: InteriorBuildContext = {
     scene, anisotropy: 2, wall: lime, soffit: lime, glassFrame: charcoal, chimneyMetal: charcoal, timber: lime,
     register: keep, castShadow: keep, realisticOnly: keep, registerAnimatedDoor: door => doors.push(door),
   };
   const m = createInteriorMaterials(context);
-  const drawer = new TransformNode('Horná zásuvka',scene);
   const box = (name: string, r: RectMm, lo: number, hi: number, material: PBRMaterial) => {
     const mesh = texturedBox(scene, name, { x:(r.x0+r.x1)/2, y:(r.y0+r.y1)/2 }, r.x1-r.x0, r.y1-r.y0,
       (hi-lo)/1000, lo/1000, 1.2);
@@ -46,7 +43,7 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
     mesh.receiveShadows = true;
     return mesh;
   };
-  const { technical: t, bathroom, toilet, heating, bench } = study;
+  const { technical: t, bathroom, toilet, heating } = study;
   for (const [i, floor] of [t, ...bathroom, toilet].entries()) {
     box('Podlaha '+i, floor, -80, 0, i === 0 ? m.epoxy : m.tile);
     fullHeight.push(box('Strop '+i, floor, 2600, 2650, m.ceiling));
@@ -90,6 +87,25 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
     });
   }
   fullHeight.push(...scene.meshes.slice(before));
+  // Continue the eastern wall past the study cut for the outdoor view only.
+  const exteriorStart=scene.meshes.length;
+  const window=HOUSE.facades.east.openings.find(item=>item.id==='EAST-04')!;
+  const end=window.startYmm+window.widthMm;
+  const wall=(from:number,to:number,bottom=-80,top=2600)=>
+    box('Fasáda kuchyne',rect(t.x1,from,facade,to),bottom,top,lime);
+  wall(k.wallSpanMm[1],window.startYmm);
+  wall(window.startYmm,end,-80,window.sillMm);
+  wall(window.startYmm,end,window.sillMm+window.heightMm);
+  wall(end,end+2000);
+  buildOpening(openings,{
+    name:window.id, axis:'X', faceMm:facade, centerMm:window.startYmm+window.widthMm/2,
+    widthMm:window.widthMm, heightMm:window.heightMm, sillMm:window.sillMm, outward:1,
+    wallThicknessMm:facade-t.x1, kind:'window', frameMaterial:charcoal, curtains:false,
+  });
+  box('Podlaha pri fasáde',rect(facade,4000,facade+3200,end+2000),-140,-80,finish('Dlažba pri dome','#b8b7b0'));
+  const exterior=scene.meshes.slice(exteriorStart);
+  const setExterior=(enabled:boolean)=>exterior.forEach(mesh=>mesh.setEnabled(enabled));
+  setExterior(false);
   buildTechnicalHeatingFitout(context, m, heating);
   buildWcFitout(context, m, study.wcFitout);
   buildBathroomFitout(context, m, study.bathFitout);
@@ -143,43 +159,10 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
   cutStack.position.y = (stack.baseElevationMm+height/2)/1000;
   cutEdges.push(cutStack);
 
-  if (bench) {
-    const {x0,x1,y0,y1} = bench, mid=(x0+x1)/2;
-    box('Sokel', rect(x0+32,y0+64,x1-32,y1), 0, 86, charcoal);
-    box('Spodná skrinka', rect(x0+6,y0+32,x1-6,y1), 86, 610, charcoal);
-    box('Spodná skrinka', rect(mid,y0+32,x1-6,y1), 610, 870, charcoal);
-    box('Chrbát zásuvky',rect(x0+6,y1-26,mid,y1),610,870,charcoal);
-    box('Bok skrinky',rect(x0+6,y0+32,x0+24,y1),610,870,charcoal);
-    box('Keramická doska', bench, 870, 900, ceramic);
-    for (const [a,b] of [[x0,mid],[mid,x1]]) {
-      const fronts = a===x0 ? [[88,344],[350,606],[612,866]] : [[88,866]];
-      for (const [lo,hi] of fronts) {
-        const face=box('Lakované čelo', rect(a+8,y0+10,b-8,y0+32), lo, hi, celadon);
-        const grip=box('Úchytka', rect(a+92,y0+1,b-92,y0+12), hi-35, hi-22, charcoal);
-        if (lo === 612) {
-          face.parent = grip.parent = drawer;
-          const back=y0+32+DRAWER_TRAVEL_MM;
-          box('Dno zásuvky',rect(a+35,y0+32,b-30,back),635,651,m.kitchenUpper).parent=drawer;
-          for (const x of [a+35,mid-42,(a+b)/2])
-            box('Priehradka zásuvky',rect(x,y0+32,x+12,back),651,792,celadon).parent=drawer;
-          box('Zadná hrana zásuvky',rect(a+35,back-12,b-30,back),651,792,celadon).parent=drawer;
-        }
-      }
-      fullHeight.push(box('Horná skrinka', rect(a+3,y1-305,b-3,y1), 1470, 2220, celadon));
-      fullHeight.push(box('Svetlo nad doskou', rect(a+42,y1-274,b-42,y1-245), 1458, 1470, m.warmLight));
-    }
-    fullHeight.push(box('Keramický obklad', rect(x0,y1-12,x1,y1),900,1470,ceramic));
-    // A removable steel tray for keys and small tools illustrates the depth of the top.
-    const l=x0+66,r=l+295,front=y1-196,rear=y1-44;
-    box('Plechová tácka',rect(l,front,r,rear),900,905,charcoal);
-    for (const y of [front,rear-5]) box('Okraj tácky',rect(l,y,r,y+5),905,936,charcoal);
-    for (const x of [l,r-5]) box('Okraj tácky',rect(x,front,x+5,rear),905,936,charcoal);
-  }
-
   return {
     doors,
-    setOpen(part: 'desk' | 'bath' | null) {
-      drawer.position.z = part==='desk' ? DRAWER_TRAVEL_MM/1000 : 0;
+    setExterior,
+    setOpen(part: 'bath' | null) {
       for (const d of doors) if (d.subject==='APPLIANCE_DOOR') d.apply(part==='bath'?1:0,0);
     },
     setCutaway(cutaway:boolean) {

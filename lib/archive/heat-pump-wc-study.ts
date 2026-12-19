@@ -68,6 +68,7 @@ export const WC_STUDY_DHW_ACCESS = {
 const wcCenter = (lowerWc.x0 + lowerWc.x1) / 2;
 const existingWcCenter = (WC_FITOUT.toilet.footprintMm.x0 + WC_FITOUT.toilet.footprintMm.x1) / 2;
 export const WC_STUDY_MESH_OFFSETS_X_MM = new Map([
+  [`${WC_FITOUT.id}-COMPACT-BASIN`, wcBase.x1 - WC_FITOUT.basin.footprintMm.x1],
   [`${WC_FITOUT.id}-WALL-HUNG-WC`, wcCenter - existingWcCenter],
 ]);
 

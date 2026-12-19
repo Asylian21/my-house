@@ -7979,7 +7979,7 @@ export class TwinSceneController {
     // flue elbow. The old standing point is beside the relocated burner.
     const arrival = room.id === 'ROOM-1-03' ? livingWalkArrival(this.livingLayout)
       : room.id === 'ROOM-1-07' && this.heatingLayout === 'B-wall'
-        ? {standing:{x:26270,y:10400},look:{x:26900,y:8520}} : null;
+        ? {standing:{x:26270,y:10400},look:{x:26110,y:8450}} : null;
     // The revised bath is viewed from its clear central aisle. The old arrival
     // framed only the window above the newly moved tub.
     const standing = arrival?.standing ?? (room.id === 'ROOM-1-11' ? {x:13900,y:5250} : room.standingPointMm);

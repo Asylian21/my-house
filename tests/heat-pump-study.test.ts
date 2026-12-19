@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  hideHeatPumpStudyMesh, STUDY_BASIN, STUDY_BATH_ENTRY_CLEARANCE_MM, STUDY_BATH_PASSAGE_MM, STUDY_EQUIPMENT, STUDY_FACADE_INFILL,
+  FORMER_BASIN_OFFSET, FORMER_CORE_MESHES, hideHeatPumpStudyMesh, STUDY_BASE_ROOMS, STUDY_BASIN, STUDY_BATH_ENTRY_CLEARANCE_MM, STUDY_BATH_PASSAGE_MM, STUDY_EQUIPMENT, STUDY_FACADE_INFILL,
   STUDY_LAUNDRY, STUDY_MESH_OFFSETS_Y_MM, STUDY_OFFICE_NOOK, STUDY_OFFICE_PARTITIONS,
   STUDY_ROOMS, STUDY_SHOWER, STUDY_SHOWER_SHIFT_MM, STUDY_TECH_PARTITION, STUDY_TOWEL_RAIL,
 } from '../lib/archive/heat-pump-study';
-import { PLAN_ROOMS, planItemsFor } from '../lib/plan-documentation';
+import { PLAN_ITEMS, PLAN_ROOMS, planItemsFor } from '../lib/plan-documentation';
 import { ACTIVE_DESIGN } from '../lib/twin-design-selection';
 import { INTERIOR_DOORS, type RectMm } from '../lib/twin-interior';
 
@@ -12,6 +12,16 @@ const overlap = (a: RectMm, b: RectMm) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b
 const contains = (a: RectMm, b: RectMm) => a.x0 <= b.x0 && a.x1 >= b.x1 && a.y0 <= b.y0 && a.y1 >= b.y1;
 
 describe('archived heat-pump study', () => {
+  it('keeps the previous walls and vanity in the base comparison after the 150 mm shift', () => {
+    const meshes=PLAN_ITEMS.flatMap(item=>item.meshes);
+    const previous=(label:string)=>FORMER_CORE_MESHES.get(meshes.find(m=>m.name.endsWith(label))!.id)!.rect;
+    expect(STUDY_BASE_ROOMS.find(room=>room.number==='1.07')?.area).toBeCloseTo(7.989019,6);
+    expect(previous('súvislá tmavá doska pod umývadlom')).toMatchObject({x0:22783,x1:23996});
+    expect(previous('1.07 Technická miestnosť · podlaha 1')).toMatchObject({x0:24821,x1:27510});
+    expect([...FORMER_BASIN_OFFSET.values()]).toEqual([150]);
+    expect([...FORMER_CORE_MESHES.values()].every(m=>!m.transform.match(/NaN|Infinity/))).toBe(true);
+  });
+
   it('runs the office extension to the facade and keeps the route to the shower open', () => {
     const [office, bathroom, technical] = ['1.04', '1.05', '1.07'].map(number => STUDY_ROOMS.find(room => room.number === number)!);
     expect(STUDY_OFFICE_NOOK.x1).toBe(STUDY_SHOWER.x1);
@@ -58,6 +68,6 @@ describe('archived heat-pump study', () => {
     expect(showerWindow.rect.y1 + STUDY_SHOWER_SHIFT_MM).toBeLessThan(STUDY_SHOWER.y1);
     expect(visibility('Dvere obytný priestor → technická miestnosť')).toBe(true);
     expect(visibility('WOOD-PELLET-BOILER')).toBe(false);
-    expect(PLAN_ROOMS.find(room => room.number === '1.07')?.area.toFixed(2)).toBe('7.99');
+    expect(PLAN_ROOMS.find(room => room.number === '1.07')?.area.toFixed(2)).toBe('8.43');
   });
 });
