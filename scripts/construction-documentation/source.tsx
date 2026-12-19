@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ExportSheet } from '../../app/koncept-2d/export-sheet';
-import { HOUSE } from '../../lib/twin-active-house';
+import { HOUSE, SIDE_ENTRY_APPROACH } from '../../lib/twin-active-house';
 import { ACTIVE_DESIGN } from '../../lib/twin-design-selection';
 import { SITE_SURFACES, SITE_AXIS, ACTIVE_HOUSE_PLACEMENT, ACTIVE_LOCAL_ORIGIN_SJTSK_MM } from '../../lib/twin-active-site';
 import { INTERIOR_ROOMS, INTERIOR_DOORS, INTERIOR_WALLS, BATHROOM_FITOUT, ceilingElevationMm, WING_RIDGE_XMM } from '../../lib/twin-interior';
@@ -52,7 +52,7 @@ export function drawingSource() {
     h200Joints,exteriorSteps:generated.meshes.filter(m=>/betónový stupeň/.test(m.name)),porchEnvelope:derivePorchEnvelope(),
     porchExteriorProfiles,upperMeshes:generated.meshes.filter(m=>/štít podhľadu|štít nad vencom|pás venca/.test(m.name)),
     facades:FACADES,openings:CODED_OPENINGS,gridX:GRID_X,gridY:GRID_Y,footprint:FOOTPRINT,siteBoundary:SITE_BOUNDARY,
-    siteAxis:SITE_AXIS,placement:ACTIVE_HOUSE_PLACEMENT,originSjtsk:ACTIVE_LOCAL_ORIGIN_SJTSK_MM,surfaces:SITE_SURFACES,
+    siteAxis:SITE_AXIS,placement:ACTIVE_HOUSE_PLACEMENT,originSjtsk:ACTIVE_LOCAL_ORIGIN_SJTSK_MM,surfaces:{...SITE_SURFACES,sideEntryApproach:SIDE_ENTRY_APPROACH},
     shellMeshes:SHELL_WALL_MESHES,interiorMeshes:INTERIOR_WALL_MESHES,materials:MATERIAL_LEGEND,planExtent:PLAN_EXTENT,
     terraces:TERRACES,acousticAssemblies:ACOUSTIC_ASSEMBLIES,acousticWalls:ACOUSTIC_WALL_SPECS,h200Junction,
     roof:deriveJoinedRoofGeometry(),roofParameters:ACTIVE_JOINED_ROOF_PARAMETERS,

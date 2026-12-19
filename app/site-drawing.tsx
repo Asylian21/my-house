@@ -1,8 +1,8 @@
 import { SITE_BOUNDARY } from '@/lib/plan-export';
 import { HOUSE_SETBACKS, PARCEL_PATH, PARCEL_BOUNDS } from '@/lib/plan-site';
-import { HOUSE } from '@/lib/twin-active-house';
+import { HOUSE, SIDE_ENTRY_APPROACH } from '@/lib/twin-active-house';
 import { PLAN_ROOMS } from '@/lib/plan-documentation';
-import { FIREWOOD_RACK, SITE_FENCE, SITE_SURFACES, type Point2Mm } from '@/lib/twin-active-site';
+import { FIREWOOD_RACK, SITE_FENCE, type Point2Mm } from '@/lib/twin-active-site';
 
 const svgPoints = (points: readonly Point2Mm[]) => points.map(p => `${p.x},${-p.y}`).join(' ');
 
@@ -15,7 +15,7 @@ function FirewoodStorage() {
   const logCount = Math.round(bayWidth / 140);
   const pitch = bayWidth / logCount;
   return <g>
-    <polygon points={svgPoints(SITE_SURFACES.sideEntryApproach.privatePolygonMm)} fill="#d8d7cd" stroke="#aaa99d" strokeWidth="14"/>
+    <polygon data-approach={SIDE_ENTRY_APPROACH.accessOpeningId} points={svgPoints(SIDE_ENTRY_APPROACH.privatePolygonMm)} fill="#d8d7cd" stroke="#aaa99d" strokeWidth="14"/>
     {SITE_FENCE.physicalFixedRuns.filter(run => run.id.startsWith('FENCE-PHYSICAL-EAST-')).map(run => <g key={run.id} fill="none">
       <polyline points={svgPoints(run.pointsMm)} stroke="#b7beb8" strokeWidth={SITE_FENCE.visualProposal.curbDepthMm}/>
       <polyline points={svgPoints(run.pointsMm)} stroke="#596664" strokeWidth="48"/>

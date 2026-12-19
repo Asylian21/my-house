@@ -846,6 +846,15 @@ test('renders either heating size independently of the living layout and carries
   }
 });
 
+test('centres the private approach on the repositioned EAST-03 without moving the boundary gate', async () => {
+  const overview=await (await render('/')).text();
+  const polygon=overview.match(/data-approach="EAST-03" points="([^"]+)"/);
+  assert.ok(polygon, 'The parcel view should draw the approach to the side entrance');
+  const points=polygon[1].split(' ').map(pair=>pair.split(',').map(Number));
+  assert.deepEqual(points.filter(([x])=>Math.abs(x-28040)<=2).map(([,y])=>-y).sort((a,b)=>a-b), [8701,10500]);
+  assert.deepEqual([...new Set(points.filter(([x])=>x>30000).map(([,y])=>-y))].sort((a,b)=>a-b), [9250,11049]);
+});
+
 test('isolates the three-room comparison and keeps its working links, cautions and camera on reload', async () => {
   const path='/archiv/podorys/technicka';
   const archive=await (await render('/archiv')).text();
