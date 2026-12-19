@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { renderConfig, verifyBindings, verifyDoorChanges, verifyDoorDelta } from '../scripts/unreal/dom2-runtime.mjs';
 import { verifyReadingDelta } from '../scripts/unreal/dom-reading-validation.mjs';
+import { checkTerrain, verifyAccessChanges, verifyAccessDelta, verifyAccessGrass } from '../scripts/unreal/dom-access-validation.mjs';
 import { inventory, authoredFiles, contentChanges } from '../scripts/unreal/visual-upgrade.mjs';
 import { nativeArguments } from '../scripts/unreal/visual-upgrade-qa.mjs';
 
@@ -192,6 +193,70 @@ test('the relocated shower requires both control and QA coordinates with a rebui
     {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziOther.cpp':'new'}},
     {sourceHashes:{...delta.sourceHashes,[files[1]]:null}}])
     assert.throws(()=>verifyReadingDelta(clone,{...valid,delta:{...delta,...patch}}));
+});
+
+test('R15 requires the complete gate traversal and seated avatar revision on the R14 Game',()=>{
+  const game = sha256=>({configuration:'Shipping',linkedEntry:{codeSection:{sha256}}});
+  const files = ['HomeInventory.cpp','HomeQA.cpp','PawnAvatar.cpp','PawnPose.cpp','PoseMesh.cpp','PoseMesh.h',
+    'WalkingTraversal.cpp'].map(n=>'BreziTwin/Brezi'+n);
+  const sources = hash=>Object.fromEntries(files.map(n=>[n,hash]));
+  const clone = {
+    packageReceiptSha256:'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4',
+    nativeGame:game('old'),nativeQualityRecipeRevision:9,sourceHashes:{Source:sources('old'),Config:{}},
+  };
+  const delta = {sourceHashes:sources('new'),recipeRevision:9,expectedConfigHashes:{}};
+  const valid = {compiledGame:game('new'),delta};
+  verifyAccessDelta(clone,valid);
+  verifyAccessDelta(clone,{delta},{editorImport:true});
+  assert.throws(()=>verifyAccessDelta(clone,{delta}));
+  assert.throws(()=>verifyAccessDelta({...clone,packageReceiptSha256:'other'},valid));
+  assert.throws(()=>verifyAccessDelta(clone,{...valid,compiledGame:clone.nativeGame}));
+  for (const patch of [{recipeRevision:10},{expectedConfigHashes:{'DefaultEngine.ini':'new'}},
+    ...files.map(file=>({sourceHashes:{...delta.sourceHashes,[file]:'old'}})),
+    {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziDoors.cpp':'new'}}])
+    assert.throws(()=>verifyAccessDelta(clone,{...valid,delta:{...delta,...patch}}));
+});
+
+test('the R15 approach updates only the map, walkable geometry, fence blockers, rack and views',()=>{
+  const map='Brezi/Maps/Brezi.umap', dir='Brezi/VisualUpgrade/Dom2/Access/';
+  const Content={[map]:'79ceadf89de540c5c5ec6a3d130b9d3c4fdd4685f8d76e8ddf9f7d06fc031c22',
+    'Data/walking.json':'old','Data/hidden-collision.json':'old','Data/viewpoints.json':'old'};
+  const clone={sourceHashes:{Content}};
+  const add=file=>({file,beforeSha256:null,afterSha256:'new'});
+  const labels=['COLL_1ae127e9f1fef0c1bf17','COLL_d35d193ddb56c700979f',
+    'parcel_outer_raw_soil',...[1,7,8,51,52,53,58,59,1830,1832,1834,1845].map(i=>'DOM_'+String(i).padStart(5,'0')),
+    ...[51,52,1830,1834,1845].map(i=>'VU_Clipped_DOM_'+String(i).padStart(5,'0')),
+    'verge_DOM_00007','verge_DOM_00008','VU_SurfaceRoundtripR1_DOM_00059'];
+  const changes=[...Object.keys(Content).map(file=>({...add(file),beforeSha256:Content[file]})),
+    add(dir+'SM_ShortRack.uasset'),...labels.map(n=>add(dir+'Side/SM_'+n+'.uasset'))];
+  verifyAccessChanges(clone,changes);
+  for (const item of changes) assert.throws(()=>verifyAccessChanges(clone,changes.filter(row=>row!==item)));
+  for (const file of ['Data/doors.json','Data/dom-fittings.json',dir+'Side/SM_DOM_00384.uasset'])
+    assert.throws(()=>verifyAccessChanges(clone,[...changes,add(file)]));
+});
+
+test('a triangular gap on either side of the paving fails the saved lawn check',()=>{
+  const mesh={points:[[1320,0,-6.5],[1588,0,-6.5],[1588,15,-6.5],[1320,15,-6.5],
+    [1320,195,-6.5],[1588,195,-6.5],[1588,250,-6.5],[1320,250,-6.5]],
+    faces:[[0,1,2],[0,2,3],[4,5,6],[4,6,7]]};
+  checkTerrain(mesh,mesh);
+  for (const [i,y] of [[3,5],[5,215]]) {
+    const gap=structuredClone(mesh);
+    gap.points[i][1]=y;
+    assert.throws(()=>checkTerrain(mesh,gap),/Gap beside the path/);
+  }
+});
+
+test('only roots over the approach can be removed, with stable surviving plant transforms',()=>{
+  const scene = n=>({turf:{components:[{collision:'NO_COLLISION',navigation:false,instanceCount:n,
+    orderedInstanceTransformsSha256:String(n).repeat(64)}]}});
+  const old = {turf:[[0,1283,15,-5],[1,1500,3,-4],[2,1588,207,-6],[4,1720,208,-5]]};
+  const retained = {turf:[[0,1283,15,-5],[2,1720,208,-5]]};
+  assert.deepEqual(verifyAccessGrass(scene(5),scene(3),old,retained),['turf']);
+  assert.throws(()=>verifyAccessGrass(scene(5),scene(2),old,retained));
+  for (const turf of [old.turf,retained.turf.slice(0,1),[[0,1283,15,-5],[2,1750,208,-5]],
+    [[0,1283,15,-5],[4,1720,208,-5]]])
+    assert.throws(()=>verifyAccessGrass(scene(5),scene(3),old,{turf}));
 });
 
 test('the immutable front pane, slot uniqueness and actual moving actor count are enforced',()=>{

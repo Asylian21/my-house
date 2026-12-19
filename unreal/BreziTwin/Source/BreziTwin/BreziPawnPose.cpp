@@ -21,6 +21,7 @@ TArray<FBreziPoseTarget> ABreziPawn::GetHomePoseTargets() const
     };
     Add(TEXT("seat-entry"), TEXT("sit"), TEXT("Zádverie"), TEXT("Lavica"), {588,682,47}, 0);
     Add(TEXT("seat-office"), TEXT("sit"), TEXT("Pracovňa"), TEXT("Pracovné kreslo"), {962,640,51}, 180);
+    Add(TEXT("seat-reading"), TEXT("sit"), TEXT("Pracovňa"), TEXT("Ušiak s podnožkou"), {1156,515,45}, 168);
     Add(TEXT("seat-108"), TEXT("sit"), TEXT("Izba 1.08"), TEXT("Stolička"), {469,640,33.5}, 90);
     Add(TEXT("seat-109"), TEXT("sit"), TEXT("Izba 1.09"), TEXT("Stolička"), {469,100,33.5}, -90);
     Add(TEXT("seat-sofa-1"), TEXT("sit"), TEXT("Obývačka"), TEXT("Sedačka vľavo"), {980,-462,45}, -90);
@@ -86,6 +87,9 @@ bool ABreziPawn::BeginHomePose(const FString& Kind, FVector SurfaceCm, double Fa
     Pose.CushionBackCm = bBed ? H * .091 : Kind == TEXT("lie") ? H * .058 :
         Anchor->Id.StartsWith(TEXT("seat-lounge-")) ? 11. : Anchor->Id.StartsWith(TEXT("seat-sofa-")) ? 7. : 0.;
     Pose.CushionLiftCm = H * (bBed ? .049 : Kind == TEXT("lie") ? .06 : .094);
+    // Shorter legs reach the padded top by sitting further forward.
+    if (Anchor->Id == TEXT("seat-reading"))
+        Pose.CushionBackCm = -FMath::Clamp(77. - H * .48, 3., 30.);
     Pose.StandEye = Pose.Eye = Camera->GetComponentLocation();
     Pose.Face = Pose.StandYaw = GetActorRotation().Yaw;
     Pose.StandPitch = Camera->GetComponentRotation().Pitch;
@@ -156,8 +160,9 @@ void ABreziPawn::UpdatePose(float DeltaSeconds, FVector Desired)
     const bool bSwim = Pose.Target.Kind == TEXT("swim");
     const bool bClimb = Pose.Target.Kind == TEXT("ladder");
     const bool bLie = Pose.Target.Kind == TEXT("lie");
+    const bool bReading = Pose.Target.Id == TEXT("seat-reading");
     const bool bPullChair = !Pose.Chair.IsEmpty();
-    const double Duration = bSwim ? 3.6 : bClimb ? 3.7 : bLie ? 1.75 : bPullChair ? 1.55 : 1.15;
+    const double Duration = bSwim ? 3.6 : bClimb ? 3.7 : (bLie || bReading) ? 1.75 : bPullChair ? 1.55 : 1.15;
     if (Pose.SwimReturn < Pose.SwimDuration) Pose.SwimReturn += Dt;
     else Pose.Progress = FMath::Clamp(Pose.Progress + (Pose.bReturning ? -Dt : Dt) / Duration, 0., 1.);
     if (Pose.bReturning && Pose.Progress <= 0.) { ResetHomePose(); return; }
@@ -249,6 +254,7 @@ void ABreziPawn::UpdatePose(float DeltaSeconds, FVector Desired)
         Pose.Pelvis = FMath::Lerp(Stand, Contact, Initial);
         Pose.Pelvis.Z = FMath::Lerp(Stand.Z, Contact.Z, Settle);
         const FVector Look = bLie ? -Facing * (.225 * H) + Up * (.101 * H)
+                                  : bReading ? -Facing * (.064 * H) + Up * (.273 * H)
                                   : -Facing * 3. + Up * (.28 * H);
         Pose.Eye = Pose.Pelvis + FMath::Lerp(Up * (GetAvatarEyeHeightCm() - .613 * H), Look, Settle);
         Pitch = bLie ? 25 : -9;
@@ -286,7 +292,8 @@ void ABreziPawn::ApplySkeletalTargets(const FVector& Floor, float DeltaSeconds)
     if (HasHomePose())
     {
         F.Mode = Pose.Target.Kind == TEXT("swim") ? EMode::Swim : Pose.Target.Kind == TEXT("ladder") ? EMode::Ladder
-            : Pose.Target.Kind == TEXT("lie") ? EMode::Bed : EMode::Seat;
+            : Pose.Target.Kind == TEXT("lie") ? EMode::Bed
+            : Pose.Target.Id == TEXT("seat-reading") ? EMode::Reading : EMode::Seat;
         F.BackrestDegrees = Pose.Target.Id == TEXT("lie-lounge") ? 31. : Pose.Target.Id == TEXT("lie-chaise") ? 13. : 4.;
         F.Weight = Pose.Blend;
         F.Hips = Pose.Pelvis;
@@ -333,6 +340,7 @@ bool ABreziPawn::PlaceForHomeQA(const FString& PoseId, FString& Error)
     const auto* Anchor = Targets.FindByPredicate([&](const FBreziPoseTarget& Target) { return Target.Id == PoseId; });
     if (!Anchor) { Error = TEXT("Missing pose anchor ") + PoseId; return false; }
     TArray<FVector> Probes;
+    if (PoseId == TEXT("seat-reading")) Probes.Emplace(1108,597,0);
     if (PoseId == TEXT("seat-entry")) Probes.Emplace(680, 682, 0);
     if (PoseId == TEXT("pool-swim")) Probes.Emplace(-412,-395, 2);
     if (PoseId == TEXT("shaft-ladder")) Probes.Emplace(-246,-665, 2);
@@ -346,6 +354,7 @@ bool ABreziPawn::PlaceForHomeQA(const FString& PoseId, FString& Error)
     InterruptTransition();
     Camera->SetRelativeLocationAndRotation(FVector::ZeroVector, FRotator::ZeroRotator);
     FVector Aim = Anchor->SurfaceCm;
+    if (PoseId == TEXT("seat-reading")) Aim.Z += 25.;
     if (PoseId.StartsWith(TEXT("dining-"))) Aim.Z += 50.;
     for (FVector Candidate : Probes)
     {
@@ -394,6 +403,22 @@ bool ABreziPawn::ValidateHomePose(FString& Error) const
     {
         if (Head.Z <= Hip.Z + H * .12 || Foot.Z >= Hip.Z || FVector::Dist2D(Knee, Hip) < H * .11)
             return Fail(TEXT("sitting limbs did not bend"));
+        if (Pose.Target.Id == TEXT("seat-reading"))
+        {
+            const FRotator Facing(0, Pose.Target.FacingYaw, 0);
+            const double Scale = Rig->GetComponentScale().Z;
+            for (const TCHAR* Side : {TEXT("Left"),TEXT("Right")})
+            {
+                const FString Prefix = FString(TEXT("mixamorig_")) + Side;
+                const FVector Ankle = Rig->GetSocketLocation(FName(*(Prefix + TEXT("Foot"))));
+                const FVector Toe = Rig->GetSocketLocation(FName(*(Prefix + TEXT("ToeBase"))));
+                const FVector OnPad = Facing.UnrotateVector(Ankle - FBreziPoseFrame::Ottoman());
+                if (Ankle.ContainsNaN() || Toe.ContainsNaN() || FMath::Abs(OnPad.X) > 18. ||
+                    FMath::Abs(OnPad.Y) > 21. || FMath::Abs(OnPad.Z - FBreziPoseFrame::HeelOffsetCm * Scale) > 1. ||
+                    Toe.Z < Ankle.Z + 5. * Scale || FVector::DotProduct(Toe - Ankle, Facing.Vector()) <= 0.)
+                    return Fail(TEXT("reading chair heel or toe outside ottoman pose"));
+            }
+        }
         if (Pose.ChairTravelCm > 0)
         {
             const bool bStudy = Pose.Target.Id.StartsWith(TEXT("seat-"));

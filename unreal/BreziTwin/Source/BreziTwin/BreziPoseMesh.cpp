@@ -137,6 +137,18 @@ void UBreziPoseMesh::ApplyTargets(TArray<FTransform>& Bones)
         Tilt(Rig.Spine, (5 + Breath - 24 * (1 - W)) * W);
         Tilt(Rig.Neck, -5 * W);
     }
+    else if (F.Mode == EMode::Reading)
+    {
+        // The idle clip stands with one hip forward. Square the pelvis to the
+        // footstool and unwind the clip's opposite twist through the torso.
+        const FVector Across = Pos(Rig.Legs[0].Upper) - Pos(Rig.Legs[1].Upper);
+        const FQuat Square = FQuat::FindBetweenVectors(Across, FVector::ForwardVector);
+        Turn(Rig.Hips, FQuat::Slerp(FQuat::Identity, Square, W).GetNormalized());
+        Turn(Rig.Spine, FQuat::Slerp(FQuat::Identity, Square.Inverse(), .55 * W).GetNormalized());
+        Turn(Rig.Neck, FQuat::Slerp(FQuat::Identity, Square.Inverse(), .45 * W).GetNormalized());
+        Tilt(Rig.Spine, (16 + .6 * Breath - 35 * (1 - W)) * W);
+        Tilt(Rig.Neck, -13 * W);
+    }
     else if (F.Mode == EMode::Swim)
     {
         const double Lean = 64 + 14 * F.Effort;
@@ -171,6 +183,31 @@ void UBreziPoseMesh::ApplyTargets(TArray<FTransform>& Bones)
             Rest.Z += 12.;
             const FVector Palm(-.14 * Side, 1., FMath::Clamp(Thigh.Z / 36. - .15, -.4, .45));
             IK(Arm, Rest, FVector(.84 * Side, -.4, -1), W, Palm);
+        }
+        else if (F.Mode == EMode::Reading)
+        {
+            // The heel, not the ankle joint, contacts the pad. Use the evaluated
+            // chain lengths so shorter avatars reach the near half of the stool
+            // and tall avatars bend their knees instead of overshooting it.
+            const FVector Pad = MeshToWorld.InverseTransformPosition(FBreziPoseFrame::Ottoman());
+            const FVector Root = Pos(Leg.Upper);
+            const double Reach = .978 * (FVector::Dist(Root, Pos(Leg.Joint))
+                                        + FVector::Dist(Pos(Leg.Joint), Pos(Leg.End)));
+            const double AnkleX = Hip.X + Side * FMath::Min(11., 13. / Scale);
+            // Idle boot roll changes the right heel's vertical projection by 6 mm.
+            const double AnkleZ = Pad.Z + FBreziPoseFrame::HeelOffsetCm - (I ? .6 : 0.);
+            const double Forward = FMath::Sqrt(FMath::Max(0., FMath::Square(Reach)
+                - FMath::Square(AnkleX - Root.X) - FMath::Square(AnkleZ - Root.Z)));
+            const double AnkleY = FMath::Min(Pad.Y + 9. / Scale, Root.Y + Forward);
+            const double Lift = 36. * FMath::Sin(PI * W);
+            IK(Leg, FVector(AnkleX, AnkleY, AnkleZ + Lift), FVector(.1 * Side, .08, 1.), W,
+               FVector(.08 * Side, 1., .86));
+            const FVector Thigh = Pos(Leg.Joint) - Root;
+            FVector Wrist = Root + Thigh * .53;
+            Wrist.X = Hip.X + Side * 13.5;
+            Wrist.Z += 11.;
+            IK(Arm, Wrist, FVector(.18 * Side, -.52, -1.), W,
+               FVector(-.15 * Side, 1., FMath::Clamp(Thigh.Z / 38. - .18, -.35, .37)));
         }
         else if (F.Mode == EMode::Bed)
         {

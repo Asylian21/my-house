@@ -264,7 +264,7 @@ void UBreziHome::AddGates(const FBindings& Bindings)
     };
     Gate(TEXT("GARDEN-GATE"),TEXT("Teleskopická brána"),{-1086,769,102},{},0.,
          {{TEXT("DomGateTrack0"),-174.16667},{TEXT("DomGateTrack1"),-311.},{TEXT("DomGateTrack2"),-447.83333}});
-    Gate(TEXT("SIDE-GATE"),TEXT("Bočná bránka"),{1572.7,27,102},{1575.5,124.4,80},-96.,{{TEXT("DomGatePedestrian"),0.}});
+    Gate(TEXT("SIDE-GATE"),TEXT("Bočná bránka"),{1572.8394,66.9654,102},{1575.66813,164.36453,80},-96.,{{TEXT("DomGatePedestrian"),0.}});
     Gate(TEXT("GREENHOUSE"),TEXT("Dvere skleníka"),{-1362,-855.4,50.8},{-1320.0348,-857.1245,50.8},84.,{{TEXT("DomGreenhouseDoor"),0.}},true);
     Add({TEXT("GARAGE-DOOR"),TEXT("Garáž"),TEXT("Garážová brána"),TEXT("garage"),true},{-661,783.6,122});
 }
@@ -275,9 +275,11 @@ void UBreziHome::AddPoses()
     for (const FBreziPoseTarget& Pose : Player->GetHomePoseTargets())
     {
         FVector Point = Pose.SurfaceCm;
+        const bool bReading = Pose.Id == TEXT("seat-reading");
+        if (bReading) Point.Z += 25.; // include both the cushion and the high back
         if (Pose.Id.Contains(TEXT("DINING"))) Point.Z += 50.;
         const int32 I = Add({Pose.Id, Pose.Room, Pose.Label, Pose.Kind, false}, Point,
-                            Pose.Kind == TEXT("swim") ? 62 : Pose.Kind == TEXT("lie") ? 52 : 26);
+                            Pose.Kind == TEXT("swim") ? 62 : Pose.Kind == TEXT("lie") ? 52 : bReading ? 47 : 26);
         if (I == INDEX_NONE) continue;
         State[I].Contact = Pose.SurfaceCm;
         State[I].Yaw = Pose.FacingYaw;

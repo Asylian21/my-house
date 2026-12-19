@@ -8,7 +8,7 @@ import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 import { resolveAppLaunch } from './app-launch.mjs';
-import { verifyHomeBindings, verifyHomeFiles } from './dom-home-qa.mjs';
+import { expectedPoseCount, verifyHomeBindings, verifyHomeFiles } from './dom-home-qa.mjs';
 import { checkPackage, configuration, hashFile, requireNativeIdle } from './visual-upgrade.mjs';
 
 const {values} = parseArgs({options:{installed:{type:'boolean'},all:{type:'boolean'},devices:{type:'boolean'}}});
@@ -43,8 +43,8 @@ try {
   await cp(saved,resolve(evidence,'Saved'),{recursive:true,errorOnExist:true,force:false});
   const path=resolve(evidence,'Saved/HomeQA.json');
   record.reportSha256=await hashFile(path);
-  const qa=await verifyHomeFiles(path);
-  assert.equal(qa.poses,values.all?26:4);
+  const qa=await verifyHomeFiles(path,target);
+  assert.equal(qa.poses,values.all ? expectedPoseCount(target) : 4);
   if(values.devices) assert.equal((await read(path)).deviceShots.length,21);
   record.summary=qa;
   console.log(qa);

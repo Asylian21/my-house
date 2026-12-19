@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { verifyHomeFiles } from './dom-home-qa.mjs';
+import { expectedPoseCount, verifyHomeFiles } from './dom-home-qa.mjs';
 import { configuration, hashFile } from './visual-upgrade.mjs';
 
 const read = async file => JSON.parse(await readFile(file));
@@ -104,6 +104,7 @@ const sections = [
     ['terrace-night','Terasa','Nočné osvetlenie terasy a bazéna so zapnutými tryskami.']]],
   ['Sedenie', [
     ['seat-office','Pracovňa','Pohľad na pracovný stôl z priestoru za stoličkou.'],
+    ...(expectedPoseCount(release)===27 ? [['seat-reading','Ušiak v pracovni','Oddych s nohami na podnožke.']] : []),
     ['dining-0','Jedáleň','Sedenie pri jedálenskom stole.'],
     ['seat-sofa-1','Pohovka','Sedenie na pohovke pri kuchynskom ostrovčeku.']]],
   ['Oddych', [
@@ -124,9 +125,9 @@ async function homeGallery(path) {
   assert.equal(run.sourceMapSha256,release.sourceMapSha256,'HomeQA map mismatch');
   assert.equal(run.launch.executableSha256,release.bundle.launch.executableSha256,'HomeQA executable mismatch');
   assert.equal(run.reportSha256,await hashFile(path),'HomeQA report changed');
-  const summary=await verifyHomeFiles(path);
+  const summary=await verifyHomeFiles(path,release);
   assert.deepEqual(run.summary,summary,'HomeQA run summary mismatch');
-  assert(summary.poses===26 && summary.screenshots===26 && summary.devicePhotos===21,
+  assert(summary.poses===expectedPoseCount(release) && summary.screenshots===summary.poses && summary.devicePhotos===21,
     'Gallery needs a complete HomeQA run with --devices --all');
   const report=await read(path);
   const deviceShots=new Map(report.deviceShots.map(s=>[s.id,s]));

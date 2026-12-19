@@ -1,11 +1,11 @@
 # Dom pre macOS
 
-Aktuálna verzia **R14 z 19. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+Aktuálna verzia **R15 z 19. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Kláves **T** rozbalí čas a počasie priamo v scéne. Pre pohľad na Mliečnu cestu vyberte **Jasno** a **23:00**.
 
 * [Prechádzka, počasie, Môj dom, scény a kvalita obrazu](dom-prechadzka.md)
-* [Kontrola vydania R14 a staršie merania výkonu](dom-overenie.md)
+* [Kontrola vydania R15 a staršie merania výkonu](dom-overenie.md)
 * [Obnova editovateľnej scény C/B/B](unreal-main-recovery.md)
 
 ## Pracovňa 1.04
@@ -14,11 +14,17 @@ Jediné okno pracovne smeruje do ulice. Veľká pevná tabuľa **FRONT-07** má 
 
 Na bočnej stene je druhá vnútorná klimatizačná jednotka **Daikin Stylish FTXA20CW**. Má rozmery 798 × 295 × 189 mm. Jej spodná hrana je vo výške 2 200 mm, nad jednotkou ostáva 105 mm po strop. Pred realizáciou treba overiť montážne odstupy, odvod kondenzátu a trasu rozvodov.
 
-Pod klimatizáciou stojí [svetlosivý ušiak s podnožkou](../output/unreal/dom-reading-20261219-r14/Otvorit-pracovnu.command). Má vysoké operadlo s bočnými krídlami, kosoštvorcové prešitie, oblé podrúčky a nízke drevené nohy. Sedadlo je vo výške 450 mm a podnožka vo výške 410 mm. Obe časti sú pootočené o 12° smerom k ulici. Postava ich obchádza. Sadnúť si môžete na pracovnú stoličku pri stole.
+Pod klimatizáciou stojí [svetlosivý ušiak s podnožkou](../output/unreal/dom-access-20261219-r15/Otvorit-pracovnu.command). Má vysoké operadlo s bočnými krídlami, kosoštvorcové prešitie, oblé podrúčky a nízke drevené nohy. Sedadlo je vo výške 450 mm a podnožka vo výške 410 mm. Obe časti sú pootočené o 12° smerom k ulici. Pri prechádzke sa postavte vedľa podnožky, namierte na ušiak a stlačte **E**. Postava si sadne a vyloží obe nohy na podnožku. Opätovným **E** sa postaví na pôvodné miesto. Pracovné kreslo pri stole funguje samostatne.
+
+## Bočný vstup do technickej miestnosti
+
+Bočné dvere, [bránka a chodník](../output/unreal/dom-access-20261219-r15/Otvorit-branku.command) majú spoločnú os Y 9 750 mm. Chodník má šírku 1 800 mm a medzi stĺpikmi bránky je 1 200 mm. Bránku môžete otvoriť pri kľučke alebo z panela **Môj dom → Záhrada**.
+
+[Štvordielny drevník](../output/unreal/dom-access-20261219-r15/Otvorit-drevnik.command) si zachoval začiatok pri ulici. Po skrátení zo strany bránky meria približne 4 123 × 970 × 1 600 mm. Jeho krajný roh je v pôdoryse 100 mm pred úrovňou najbližšieho okraja konzoly komína. Tento údaj opisuje polohu v modeli.
 
 ## Sprcha v kúpeľni 1.05
 
-[Termostatická batéria a hlavová sprcha](../output/unreal/dom-reading-20261219-r14/Otvorit-sprchu.command) sú na stene spoločnej s technickou miestnosťou. Na čiernu batériu nadväzuje tyč spojená s horným ramenom. Vodu spustíte aj zastavíte klávesom **E** pri batérii. Sklenená zástena, podlaha a odtok zostali na mieste.
+[Termostatická batéria a hlavová sprcha](../output/unreal/dom-access-20261219-r15/Otvorit-sprchu.command) sú na stene spoločnej s technickou miestnosťou. Na čiernu batériu nadväzuje tyč spojená s horným ramenom. Vodu spustíte aj zastavíte klávesom **E** pri batérii. Sklenená zástena, podlaha a odtok zostali na mieste.
 
 ## Klimatizácia a odťah digestora
 
@@ -30,14 +36,14 @@ Model ukazuje trasu a manžety prestupov. Pred realizáciou treba preveriť výr
 
 ## Technická miestnosť 1.07 s prepínačom rozloženia
 
-[Pozrieť bojler medzi nádržou a rekuperáciou](../output/unreal/dom-reading-20261219-r14/Otvorit-bojler-a-rekuperaciu.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-reading-20261219-r14/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-reading-20261219-r14/Project/BreziTwin/BreziTwin.uproject)
+[Pozrieť bojler medzi nádržou a rekuperáciou](../output/unreal/dom-access-20261219-r15/Otvorit-bojler-a-rekuperaciu.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-access-20261219-r15/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-access-20261219-r15/Project/BreziTwin/BreziTwin.uproject)
 
 Pri vstupe do miestnosti sa vpravo hore zobrazí panel **Technická miestnosť · varianty**. Dom začne s voľbou **V rade**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť.
 
 | Voľba | Rozloženie |
 | --- | --- |
-| [V rade](../output/unreal/dom-reading-20261219-r14/Nahlady/10-od-dveri.png) | Pri fasáde stojí kotol. Zásobník peliet je medzi kotlom a akumulačnou nádržou s objemom 800 l. Bojler visí na priečke s WC presne v strede medzi nádržou a rekuperáciou. Kút medzi oboma dverami je voľný. |
-| [Pôvodné](../output/unreal/dom-reading-20261219-r14/Nahlady/14-od-dveri-povodne.png) | Kúrenie z 12. decembra pred prvým otočením kotla. Vráti sa pôvodný dymovod a skriňa pri sprche. Regál pri kuchyni má teraz šírku 45 cm. |
+| [V rade](../output/unreal/dom-access-20261219-r15/Nahlady/10-od-dveri.png) | Pri fasáde stojí kotol. Zásobník peliet je medzi kotlom a akumulačnou nádržou s objemom 800 l. Bojler visí na priečke s WC presne v strede medzi nádržou a rekuperáciou. Kút medzi oboma dverami je voľný. |
+| [Pôvodné](../output/unreal/dom-access-20261219-r15/Nahlady/14-od-dveri-povodne.png) | Kúrenie z 12. decembra pred prvým otočením kotla. Vráti sa pôvodný dymovod a skriňa pri sprche. Regál pri kuchyni má teraz šírku 45 cm. |
 
 V oboch rozloženiach je priečka posunutá o 15 cm smerom k WC a kúpeľni. Bočné dvere a obe klimatizácie sú o 10 cm bližšie ku kuchyni ako v R9, spolu o 30 cm oproti R6. Dvere z kuchyne ostali na pôvodnom mieste. Pri odchode panel zmizne a rozloženie ostane viditeľné zvonka až do ďalšieho vstupu. Ak by nové umiestnenie zariadenia zasiahlo postavu, ustúpte ku dverám a prepnite znova. Výber v Dome nemení hlavný návrh na webe.
 
@@ -51,12 +57,17 @@ Podávač je zrkadlovo otočený a zachováva pôvodnú dĺžku. Vývody nádrž
 
 [Pôdorys priechodu](http://localhost:5173/archiv/podorys/technicka?passage=1) ukazuje priamy pás široký 60 cm s rezervou 21 cm pri motore a 28,2 cm pri horáku. V Dome prejdete týmto otvorom rovno po osi bočných dverí. Tu je pás o 4,8 cm bližšie ku kúreniu a pri motore zostáva 16,2 cm.
 
-**Pohľady z nainštalovanej aplikácie R14**
+**Pohľady z nainštalovanej aplikácie R15**
 
-* [Ušiak a podnožka v pracovni](../output/unreal/dom-reading-20261219-r14/Nahlady/20-pracovna.png) · [Bočná fasáda pracovne](../output/unreal/dom-reading-20261219-r14/Nahlady/21-pracovna-zvonka.png)
-* [Sprchová súprava](../output/unreal/dom-reading-20261219-r14/Nahlady/22-sprcha.png) · [Zapnutá sprcha](../output/unreal/dom-reading-20261219-r14/Nahlady/23-sprcha-voda.png) · [Kúpeľňa s práčkou a sušičkou](../output/unreal/dom-reading-20261219-r14/Nahlady/12-kupelna.png)
+* [Ušiak a podnožka v pracovni](../output/unreal/dom-access-20261219-r15/Nahlady/20-pracovna.png) · [Sedenie pri výške 161 cm](../output/unreal/dom-access-20261219-r15/Nahlady/23-usiak-161.png) · [Sedenie pri výške 198 cm](../output/unreal/dom-access-20261219-r15/Nahlady/24-usiak-198.png)
+* [Bránka a bočný vstup](../output/unreal/dom-access-20261219-r15/Nahlady/25-branka.png) · [Otvorená bránka](../output/unreal/dom-access-20261219-r15/Nahlady/27-otvorena-branka.png) · [Skrátený drevník](../output/unreal/dom-access-20261219-r15/Nahlady/26-drevnik.png)
+* [Sprchová súprava](../output/unreal/dom-access-20261219-r15/Nahlady/22-sprcha.png)
+* [Od dverí](../output/unreal/dom-access-20261219-r15/Nahlady/10-od-dveri.png) · [Pôvodný pohľad](../output/unreal/dom-access-20261219-r15/Nahlady/14-od-dveri-povodne.png)
+
+**Ďalšie pohľady z R14**
+
+* [Bočná fasáda pracovne](../output/unreal/dom-reading-20261219-r14/Nahlady/21-pracovna-zvonka.png) · [Zapnutá sprcha](../output/unreal/dom-reading-20261219-r14/Nahlady/23-sprcha-voda.png) · [Kúpeľňa s práčkou a sušičkou](../output/unreal/dom-reading-20261219-r14/Nahlady/12-kupelna.png)
 * [Klimatizácia nad dverami](../output/unreal/dom-reading-20261219-r14/Nahlady/17-klimatizacia.png)
-* [Od dverí](../output/unreal/dom-reading-20261219-r14/Nahlady/10-od-dveri.png) · [Pôvodný pohľad](../output/unreal/dom-reading-20261219-r14/Nahlady/14-od-dveri-povodne.png)
 
 **Detaily nezmeneného vybavenia z R13**
 
@@ -80,23 +91,25 @@ Ide o priestorovú štúdiu. [Odstupy, komín, preprava nádrže a vzduchotechni
 
 Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. Všetky odkazy otvárajú tú istú aplikáciu. Z koreňa projektu funguje aj `npm run unreal:open -- room-1-07`.
 
-| Pohľad | Otvoriť v R14 |
+| Pohľad | Otvoriť v R15 |
 | --- | --- |
-| Ušiak a podnožka v pracovni | [Pracovňa](../output/unreal/dom-reading-20261219-r14/Otvorit-pracovnu.command) |
-| Hlavová sprcha a batéria | [Sprcha](../output/unreal/dom-reading-20261219-r14/Otvorit-sprchu.command) |
-| Bočná stena bez okna | [Pracovňa zvonka](../output/unreal/dom-reading-20261219-r14/Otvorit-pracovnu-zvonka.command) |
-| Pohľad z kuchyne | [Klimatizácia nad dverami](../output/unreal/dom-reading-20261219-r14/Otvorit-klimu.command) |
-| Potrubie nad dverami zvnútra technickej | [Odťah digestora](../output/unreal/dom-reading-20261219-r14/Otvorit-odtah.command) |
-| Ukončenie potrubia nad vonkajšími jednotkami | [Výustka](../output/unreal/dom-reading-20261219-r14/Otvorit-vyustku.command) |
-| Kotol so zásobníkom a bočné koleno | [Kotol](../output/unreal/dom-reading-20261219-r14/Otvorit-technicku.command) |
-| Priestor pri bočných dverách | [Bočné dvere](../output/unreal/dom-reading-20261219-r14/Otvorit-priestor.command) |
-| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-reading-20261219-r14/Otvorit-komin.command) |
-| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-reading-20261219-r14/Otvorit-dom-zboku.command) |
-| Stena pri WC s akumulačnou nádržou | [Bojler a rekuperácia](../output/unreal/dom-reading-20261219-r14/Otvorit-bojler-a-rekuperaciu.command) |
-| Detail bojlera a rekuperácie | [Zavesené zariadenia](../output/unreal/dom-reading-20261219-r14/Otvorit-rekuperaciu.command) |
-| Vonkajšie jednotky | [Klimatizácie](../output/unreal/dom-reading-20261219-r14/Otvorit-klimatizacie.command) |
-| Posunuté umývadlo | [WC](../output/unreal/dom-reading-20261219-r14/Otvorit-wc.command) |
-| Užšia skrinka a veža | [Kúpeľňa](../output/unreal/dom-reading-20261219-r14/Otvorit-kupelnu.command) |
+| Ušiak a podnožka v pracovni | [Pracovňa](../output/unreal/dom-access-20261219-r15/Otvorit-pracovnu.command) |
+| Bočná bránka a chodník | [Bočný vstup](../output/unreal/dom-access-20261219-r15/Otvorit-branku.command) |
+| Štyri polia pri plote | [Drevník](../output/unreal/dom-access-20261219-r15/Otvorit-drevnik.command) |
+| Hlavová sprcha a batéria | [Sprcha](../output/unreal/dom-access-20261219-r15/Otvorit-sprchu.command) |
+| Bočná stena bez okna | [Pracovňa zvonka](../output/unreal/dom-access-20261219-r15/Otvorit-pracovnu-zvonka.command) |
+| Pohľad z kuchyne | [Klimatizácia nad dverami](../output/unreal/dom-access-20261219-r15/Otvorit-klimu.command) |
+| Potrubie nad dverami zvnútra technickej | [Odťah digestora](../output/unreal/dom-access-20261219-r15/Otvorit-odtah.command) |
+| Ukončenie potrubia nad vonkajšími jednotkami | [Výustka](../output/unreal/dom-access-20261219-r15/Otvorit-vyustku.command) |
+| Kotol so zásobníkom a bočné koleno | [Kotol](../output/unreal/dom-access-20261219-r15/Otvorit-technicku.command) |
+| Priestor pri bočných dverách | [Bočné dvere](../output/unreal/dom-access-20261219-r15/Otvorit-priestor.command) |
+| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-access-20261219-r15/Otvorit-komin.command) |
+| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-access-20261219-r15/Otvorit-dom-zboku.command) |
+| Stena pri WC s akumulačnou nádržou | [Bojler a rekuperácia](../output/unreal/dom-access-20261219-r15/Otvorit-bojler-a-rekuperaciu.command) |
+| Detail bojlera a rekuperácie | [Zavesené zariadenia](../output/unreal/dom-access-20261219-r15/Otvorit-rekuperaciu.command) |
+| Vonkajšie jednotky | [Klimatizácie](../output/unreal/dom-access-20261219-r15/Otvorit-klimatizacie.command) |
+| Posunuté umývadlo | [WC](../output/unreal/dom-access-20261219-r15/Otvorit-wc.command) |
+| Užšia skrinka a veža | [Kúpeľňa](../output/unreal/dom-access-20261219-r15/Otvorit-kupelnu.command) |
 
 ## Predchádzajúce návrhy R1 a R2
 
@@ -116,15 +129,16 @@ Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unr
 
 [Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **V rade**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
 
-[Obnova editovateľnej mapy a zdrojov R14](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
+[Obnova editovateľnej mapy a zdrojov R15](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-reading-20261219-r14
+export DOM_VISUAL_OUTPUT=output/unreal/dom-access-20261219-r15
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
-node scripts/unreal/dom-boiler-qa.mjs --installed officeComfort showerFixture officeEast laundry kitchenAir entry originalEntry walkDefault walk controlsWithPhotos
+node scripts/unreal/dom-boiler-qa.mjs --installed reading161 reading198 officeComfort showerFixture sideEntry shortenedRack entry originalEntry walkDefault walk controlsWithPhotos
+node output/unreal/final-20261219-r15-audit/office-walk.mjs --installed --side
 ```
 
-[Záznam overenia inštalácie](../output/unreal/dom-reading-20261219-r14/native-installed-review.json) spája kontroly štartu, panela Môj dom a oboch rozložení s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
+[Záznam overenia inštalácie](../output/unreal/dom-access-20261219-r15/native-installed-review.json) spája kontroly štartu, panela Môj dom a oboch rozložení s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
 
 ## Pôvodná verzia r46a z októbra 2026
 

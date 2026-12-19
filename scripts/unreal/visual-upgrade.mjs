@@ -30,8 +30,9 @@ const centeredImporter = script => script === resolve(import.meta.dirname, 'dom-
 const kitchenImporter = script => script === resolve(import.meta.dirname, 'dom-kitchen-import.py');
 const officeImporter = script => script === resolve(import.meta.dirname, 'dom-office-import.py');
 const readingImporter = script => script === resolve(import.meta.dirname, 'dom-reading-import.py');
+const accessImporter = script => script === resolve(import.meta.dirname, 'dom-access-import.py');
 const dom2Importer = script => weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script)
-  || readingImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
+  || readingImporter(script) || accessImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
 const workshopImporter = script => dom2Importer(script) || centeredImporter(script) || kitchenImporter(script) || officeImporter(script)
   || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
 const isolatedInteriorImporter = script => workshopImporter(script) || script === resolve(import.meta.dirname, 'interior-review-import.py');
@@ -524,7 +525,15 @@ export async function validateContent(config = configuration()) {
   same(report.finalContentHashes, roomView ? { ...after, [roomView.file]: roomView.beforeSha256 } : after, 'Importer saved content hashes differ');
   const home = script === resolve(import.meta.dirname, 'dom2-import.py');
   await verifyReusedRuntime(config, clone, runtime, script);
-  if (readingImporter(script)) {
+  if (accessImporter(script)) {
+    const { verifyEditor } = await import('./dom2-runtime.mjs');
+    const { verifyAccessDelta, verifyAccessContent } = await import('./dom-access-validation.mjs');
+    verifyAccessDelta(clone, runtime.quality);
+    await verifyEditor(config);
+    same(await inventory(resolve(ROOT, 'unreal/BreziTwin/Source'), {authoring:true}), runtime.quality.delta.sourceHashes,
+      'Gate and chair sources changed after staging');
+    await verifyAccessContent(config, clone, changes, report);
+  } else if (readingImporter(script)) {
     const { verifyEditor } = await import('./dom2-runtime.mjs');
     const { verifyReadingDelta, verifyReadingContent } = await import('./dom-reading-validation.mjs');
     verifyReadingDelta(clone, runtime.quality);
@@ -583,7 +592,8 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: readingImporter(script) ? 'A wingback chair and footstool replace the office armchair. The shower fittings, control and water outlet move to the opposite wall. The office air conditioner, windows and doors stay unchanged.'
+    scope: accessImporter(script) ? 'The side entrance and path align with the existing EAST-03 door. The wood store ends before the chimney bracket. The office chair gains a seated pose with the footstool.'
+      : readingImporter(script) ? 'A wingback chair and footstool replace the office armchair. The shower fittings, control and water outlet move to the opposite wall. The office air conditioner, windows and doors stay unchanged.'
       : officeImporter(script) ? 'A solid wall replaces the EAST-01 office window. Its window, blind and curtain controls are removed. A split air conditioner and armchair are added. FRONT-07 and the R12 runtime stay unchanged.'
       : kitchenImporter(script) ? 'The hood duct enters the utility room through the partition, runs above the interior door and exits through the east wall above the condensers. The original return grille and its nine blades are hidden. A living room air conditioner and three camera views are added. All other R11 actors, controls, walking data and runtime are preserved.'
       : centeredImporter(script) ? 'The wall-mounted water heater moves 190 mm toward the kitchen to Y 9215 mm. Other equipment, walking data, viewpoints and the R10 runtime are unchanged.'
@@ -674,7 +684,13 @@ export async function importVisuals(config, scriptName, { auditOnly = false } = 
   await verifyDonor(config, clone);
   const runtime = await verifyRuntimeAuthoring(config, clone, {editorImport: dom2Importer(script)});
   await verifyReusedRuntime(config, clone, runtime, script);
-  if (readingImporter(script)) {
+  if (accessImporter(script)) {
+    assert.equal(clone.packageReceiptSha256,'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4','Expected the R14 reading corner donor');
+    if (!auditOnly) {
+      const { verifyAccessDelta } = await import('./dom-access-validation.mjs');
+      verifyAccessDelta(clone, runtime.quality, {editorImport:true});
+    }
+  } else if (readingImporter(script)) {
     const { readingDonor, verifyReadingDelta } = await import('./dom-reading-validation.mjs');
     assert.equal(clone.packageReceiptSha256,readingDonor,'Expected the R13 office donor');
     if (!auditOnly) verifyReadingDelta(clone, runtime.quality, {editorImport:true});

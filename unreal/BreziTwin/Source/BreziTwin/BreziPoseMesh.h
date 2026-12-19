@@ -8,7 +8,7 @@
 // on the game thread after Michelle's ordinary blend-space evaluation.
 struct FBreziPoseFrame
 {
-    enum class EMode : uint8 { Stand, Seat, Bed, Swim, Ladder };
+    enum class EMode : uint8 { Stand, Seat, Bed, Swim, Ladder, Reading };
     EMode Mode = EMode::Stand;
     FVector Hips = FVector::ZeroVector;
     FVector Hand = FVector::ZeroVector;
@@ -16,6 +16,9 @@ struct FBreziPoseFrame
     double Floor = 0, SurfaceZ = 0, Step = -1, Climb = 0;
     double FootOffset[2] = {};
     double BackrestDegrees = 0;
+    // R14 ottoman centre at the top of the cushion in Unreal centimetres.
+    static FVector Ottoman() { return FVector(1071., 533.1, 41.); }
+    static constexpr double HeelOffsetCm = 9.;
 };
 
 UCLASS()

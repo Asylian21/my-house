@@ -177,14 +177,16 @@ void ABreziPawn::ChooseFurnitureView()
     // three-quarter view with room for the legs, away from the backrest,
     // monitor or headboard. The regular swept boom still guards every frame.
     const bool bLie = Pose.Target.Kind == TEXT("lie");
+    const bool bReading = Pose.Target.Id == TEXT("seat-reading");
     const bool bDesk = Pose.Target.Id == TEXT("seat-office") || Pose.Target.Id == TEXT("seat-108")
         || Pose.Target.Id == TEXT("seat-109");
     const double H = GetAvatarHeightCm();
     const FVector Facing = FRotator(0, Pose.Target.FacingYaw, 0).Vector();
-    const FVector Eye = Pose.Target.SurfaceCm - Facing * (Pose.ChairTravelCm + Pose.CushionBackCm + (bLie ? .225 * H : 3.))
-        + FVector::UpVector * (Pose.CushionLiftCm + (bLie ? .101 : .28) * H);
-    const double Preferred = bDesk ? 90. : bLie ? 56. : !Pose.Chair.IsEmpty() ? 75. : 48.;
-    const double Elevation = bLie ? 35. : bDesk || !Pose.Chair.IsEmpty() ? 25. : 15.;
+    const FVector Eye = Pose.Target.SurfaceCm - Facing * (Pose.ChairTravelCm + Pose.CushionBackCm
+        + (bLie ? .225 * H : bReading ? .064 * H : 3.))
+        + FVector::UpVector * (Pose.CushionLiftCm + (bLie ? .101 : bReading ? .273 : .28) * H);
+    const double Preferred = bReading ? 39. : bDesk ? 90. : bLie ? 56. : !Pose.Chair.IsEmpty() ? 75. : 48.;
+    const double Elevation = bReading ? 1. : bLie ? 35. : bDesk || !Pose.Chair.IsEmpty() ? 25. : 15.;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(BreziFurnitureView), true, this);
     Params.AddIgnoredComponents(CameraNavigationProxies);
     double Best = -1.e6;
@@ -300,7 +302,9 @@ void ABreziPawn::UpdateAvatarCamera(float DeltaSeconds)
             + FMath::FindDeltaAngleDegrees(AutoYaw, Look.Yaw);
         const double Pitch = FMath::Clamp(FMath::Lerp(-Pose.StandPitch, Pose.ViewElevation, Frame)
             + AutoPitch - Look.Pitch, -55., 75.);
-        const double Length = ZoomBoomCm * FMath::Lerp(1., bLie ? 1. : .84, Frame);
+        // Keep the taller avatar's head and both feet in frame at the ottoman.
+        const double SeatDistance = Pose.Target.Id == TEXT("seat-reading") ? 1. : .84;
+        const double Length = ZoomBoomCm * FMath::Lerp(1., bLie ? 1. : SeatDistance, Frame);
         Offset = FRotator(Pitch, Yaw, 0).Vector() * Length
             + FRotationMatrix(Look).GetUnitAxis(EAxis::Y) * (ShoulderOffset * ShoulderBlend * (1.-Frame))
             - FVector::UpVector * (20. * ShoulderBlend * (1.-Frame));
@@ -343,7 +347,9 @@ void ABreziPawn::UpdateAvatarCamera(float DeltaSeconds)
         if (Frame > 0.)
         {
             const FVector Front = FRotator(0, Pose.Face, 0).Vector();
-            const FVector Center = Pose.Pelvis + Front * (bLie ? 17. : 12.) + FVector::UpVector * (bLie ? 4. : 9.);
+            const bool bReading = Pose.Target.Id == TEXT("seat-reading");
+            const FVector Center = Pose.Pelvis + Front * (bReading ? 33. : bLie ? 17. : 12.)
+                + FVector::UpVector * (bLie ? 4. : 9.);
             LensLook = FQuat::Slerp(LensLook.Quaternion(), (Center-Lens).Rotation().Quaternion(),
                 Frame * BreziPose::Window(EffectiveBoomCm, 45., 98.)).Rotator();
         }

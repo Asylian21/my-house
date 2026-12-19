@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { verifyDevicePhotos, verifyHomeQA } from '../scripts/unreal/dom-home-qa.mjs';
+import { verifyDevicePhotos, verifyHomeQA, verifyPoseInventory, verifyReadingPose } from '../scripts/unreal/dom-home-qa.mjs';
 
 const root = resolve(import.meta.dirname,'..');
 const source = resolve(root,'unreal/BreziTwin/Source/BreziTwin');
@@ -87,6 +87,48 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
   assert.equal(ids.size,21);
   const old = read(resolve(release,'Project/BreziTwin/Content/Data/doors.json'));
   assert(old.doors.every(d=>!ids.has(d.id)));
+});
+
+test('reading chair requires both evaluated feet on the ottoman and a return to the same standing position',()=>{
+  const poses=['seat-reading','seat-office'].map(homePoseId=>({
+    homePoseId,homePose:'sit',homePoseProgress:1,homePoseAdjustedFrames:75,homePoseReturning:false,
+  }));
+  const reading={
+    heightCm:161,beforeCm:[1108,597,82.65],afterCm:[1108,597,82.65],Hips:[1153,516,60],
+    LeftLeg:[1122,531,59],RightLeg:[1118,514,59],LeftFoot:[1079,542,49.7],RightFoot:[1075,521,49.1],
+    LeftToeBase:[1068,545,60],RightToeBase:[1063,523,60],
+  };
+  const report={reading,poses,passed:true,failures:[],gameTicks:331,
+    poseScreenshots:Object.fromEntries(poses.map(p=>[p.homePoseId,'pose-'+p.homePoseId+'.png']))};
+  assert.equal(verifyReadingPose(report,161),reading);
+  assert.throws(()=>verifyReadingPose(report,198));
+  for (const change of [{LeftFoot:[1130,542,49.7]},{RightFoot:[1075,521,33]},
+    {LeftToeBase:[1068,545,49]},{RightToeBase:[1100,523,60]},{afterCm:[1112,597,82.65]}])
+    assert.throws(()=>verifyReadingPose({...report,reading:{...reading,...change}},161));
+  assert.throws(()=>verifyReadingPose({...report,poses:poses.slice(0,1)},161));
+});
+
+test('the reading chair is additional to the 26 prior poses and has a dedicated target',()=>{
+  const old = {baselinePackageReceiptSha256:'65b8fc988b33f6791ca54b023bd9b5b7e97a0347e7bfd81590ee38ae61587799'};
+  const access = {baselinePackageReceiptSha256:'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4'};
+  const names = ['seat-entry','seat-office','seat-108','seat-109','seat-sofa-1','seat-sofa-2','lie-chaise',
+    'dining-0','dining-1','dining-2','dining-3','dining-4','dining-5','lie-110-a','lie-110-b',
+    'lie-108-a','lie-108-b','lie-109-a','lie-109-b','seat-terrace-1','seat-terrace-2','seat-lounge-1',
+    'seat-lounge-2','lie-lounge','pool-swim','shaft-ladder'];
+  const items = new Map(names.map(id=>[id,{id,kind:'sit'}]));
+  items.set('SIDE-GATE',{id:'SIDE-GATE',kind:'gate',pointCm:[1572.7,27,102]});
+  assert.equal(verifyPoseInventory(items,old).length,26);
+  assert.throws(()=>verifyPoseInventory(items,access));
+  items.get('SIDE-GATE').pointCm=[1572.8394,66.9654,102];
+  assert.throws(()=>verifyPoseInventory(items));
+  items.set('seat-reading',{id:'seat-reading',kind:'sit',pointCm:[1156,515,70]});
+  assert.equal(verifyPoseInventory(items,access).length,27);
+  assert.throws(()=>verifyPoseInventory(items,old));
+  items.get('seat-reading').pointCm[2]=45;
+  assert.throws(()=>verifyPoseInventory(items,access));
+  items.get('seat-reading').pointCm[2]=70;
+  items.delete('seat-office');
+  assert.throws(()=>verifyPoseInventory(items,access));
 });
 
 test('QA verifier rejects partial, failed and synthetic empty runs',()=>{

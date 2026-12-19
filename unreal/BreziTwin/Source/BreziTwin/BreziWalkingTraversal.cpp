@@ -862,6 +862,8 @@ void UBreziWalkingTraversal::TickWalkthrough(float DeltaTime)
         const auto Region = WalkthroughRegions.FindByPredicate([&](const auto& Candidate) { return Candidate->GetStringField(TEXT("id")) == Id; });
         if (!Region || !RegionContains(*Region, Pawn()->GetActorLocation()) || FVector::Dist2D(Pawn()->GetActorLocation(), WalkthroughTarget) > 8)
         { FinishWalkthrough(TEXT("failed-room-visit"), Id); return; }
+        const bool bSideGateQA = FParse::Param(FCommandLine::Get(), TEXT("BreziSideGateQA"));
+        const bool bGateApproach = bSideGateQA && Id == TEXT("SITE-SIDE-ENTRY-APPROACH");
         if (WalkthroughPhase == TEXT("step"))
         {
             TSharedRef<FJsonObject> Event = MakeShared<FJsonObject>(); Event->SetStringField(TEXT("kind"), TEXT("region-visited"));
@@ -872,6 +874,23 @@ void UBreziWalkingTraversal::TickWalkthrough(float DeltaTime)
                 { FinishWalkthrough(TEXT("failed-technical-entry"), Id); return; }
                 Key(EKeys::K, true); Key(EKeys::K, false);
             }
+            // The pedestrian gate uses the home's remote control. Walk to
+            // the other side through its normal animated collision geometry.
+            if (bGateApproach || (bSideGateQA && Id == TEXT("SITE-GATE-OUTSIDE")))
+            {
+                UBreziHome* Home = PC->GetHomeSystem();
+                if (!Home) { FinishWalkthrough(TEXT("failed-side-gate-home"), Id); return; }
+                const FString GateId = TEXT("SIDE-GATE");
+                if (bGateApproach)
+                {
+                    if (Home->GetLevel(GateId) != 0.f || !Home->SetLevel(GateId, 1.f))
+                    { FinishWalkthrough(TEXT("failed-side-gate-command"), Id); return; }
+                    Event->SetBoolField(TEXT("sideGateOpened"), true);
+                }
+                const float GateLevel = Home->GetLevel(GateId);
+                if (GateLevel != 1.f) { FinishWalkthrough(TEXT("failed-side-gate-level"), Id); return; }
+                Event->SetNumberField(TEXT("sideGateLevel"), GateLevel);
+            }
             Event->SetArrayField(TEXT("capsuleCenterCm"), VectorJson(Pawn()->GetActorLocation())); WalkthroughEvents.Add(MakeShared<FJsonValueObject>(Event));
             if (!bWalkthroughScreenshots || WalkthroughCapturedRegions.Contains(Id)) { NextWalkthroughStep(); return; }
             Key(EKeys::W, false); Key(EKeys::Q, false);
@@ -879,7 +898,8 @@ void UBreziWalkingTraversal::TickWalkthrough(float DeltaTime)
         }
         if (WalkthroughPhase == TEXT("visit-capture-settle"))
         {
-            if (WalkthroughPhaseSeconds < 0.3 || Pawn()->GetVelocity().Size2D() >= 1) return;
+            // Allow the 1.1 second gate swing to finish before its photo.
+            if (WalkthroughPhaseSeconds < (bGateApproach ? 1.4 : 0.3) || Pawn()->GetVelocity().Size2D() >= 1) return;
             if (!GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
             { FinishWalkthrough(TEXT("failed-capture-viewport"), Id); return; }
             WalkthroughRequestedPixels = GEngine->GameViewport->Viewport->GetSizeXY();

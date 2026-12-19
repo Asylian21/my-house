@@ -7,6 +7,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
@@ -62,7 +63,7 @@ namespace BreziDeviceQA
                 {{TEXT("CURTAIN-EAST-04"),1}},2.3f},
             {TEXT("gate-closed"), {-1110,1192,157},{-1110,768,86}, 80, 16., {{TEXT("GARDEN-GATE"),0}}},
             {TEXT("gate-open"), {-1110,1192,157},{-1110,768,86}, 80, 16., {{TEXT("GARDEN-GATE"),1}},4.9f},
-            {TEXT("side-gate"), {1840,53,156},{1566,63,92}, 72, 16., {{TEXT("SIDE-GATE"),1}}},
+            {TEXT("side-gate"), {1840.147,92.8865,156},{1566.15,102.9673,92}, 72, 16., {{TEXT("SIDE-GATE"),1}}},
             {TEXT("greenhouse"), {-1282,-600,153},{-1362,-860,68}, 73, 16., {{TEXT("GREENHOUSE"),1}}},
             {TEXT("living-dawn"), {849,-340,165},{919,-734,105}, 79, 6.25, {{TEXT("TV"),1},{TEXT("STOVE"),1}},2.4f},
             {TEXT("living-dusk"), {849,-340,165},{919,-734,105}, 79, 19.5, {{TEXT("TV"),1},{TEXT("STOVE"),1}},2.4f},
@@ -92,6 +93,8 @@ struct FBreziHomeQA
     bool bAllPoses = false;
     bool bDevicePhotos = false;
     bool bTechnicalQA = false;
+    bool bReadingQA = false;
+    TSharedRef<FJsonObject> Reading = MakeShared<FJsonObject>();
     TArray<TSharedPtr<FJsonValue>> TechnicalChecks;
     int32 ShotIndex = 0;
     TWeakObjectPtr<ACameraActor> Camera;
@@ -140,6 +143,7 @@ void UBreziHome::StartQA()
     QA->bAllPoses = FParse::Param(Args,TEXT("BreziAllPoses"));
     QA->bDevicePhotos = FParse::Param(Args,TEXT("BreziDevicePhotos"));
     QA->bTechnicalQA = FParse::Param(Args,TEXT("BreziTechnicalQA"));
+    QA->bReadingQA = FParse::Param(Args,TEXT("BreziReadingQA"));
     UE_LOG(LogTemp, Display, TEXT("HomeQA output: %s"), *QA->Path);
 }
 
@@ -335,11 +339,18 @@ void UBreziHome::TickQA(float Delta)
     case Phase::Start:
         if (Q.Age < 1.f || !bHavePoses || !Doors() || !Sky()) break;
         Q.Check(Problems.IsEmpty(), TEXT("Binding errors in inventory"));
+        if (Q.bReadingQA)
+        {
+            Q.Check(!Q.bAllPoses && !Q.bTechnicalQA && !Q.bDevicePhotos, TEXT("Reading QA must run separately"));
+            Q.Poses = {TEXT("seat-reading"), TEXT("seat-office")};
+            Q.Enter(Phase::Prepare);
+            break;
+        }
         if (Q.bAllPoses)
         {
             Q.Poses.Reset();
             for (int32 I=0; I<Items.Num(); ++I) if (State[I].bPose) Q.Poses.Add(Items[I].Id);
-            Q.Check(Q.Poses.Num()==26,TEXT("Incomplete pose inventory"));
+            Q.Check(Q.Poses.Num()==27,TEXT("Incomplete pose inventory"));
             if (Q.Poses.IsEmpty()) { Q.Enter(Phase::Finish); break; }
         }
         Q.Check(Doors()->ListDoorIds().Num()==19, TEXT("Missing original door members"));
@@ -625,9 +636,21 @@ void UBreziHome::TickQA(float Delta)
             Q.Check(bValid,Error);
             if (bValid) Q.Changed.Add(Q.Poses[Q.PoseIndex]);
             Q.Results.Add(MakeShared<FJsonValueObject>(Player->GetWalkingDiagnostics()));
+            if (Q.bReadingQA && Q.Poses[Q.PoseIndex] == TEXT("seat-reading"))
+            {
+                const auto* Rig = Player->GetMesh();
+                Q.Reading->SetNumberField(TEXT("heightCm"),Player->GetAvatarHeightCm());
+                Q.Reading->SetArrayField(TEXT("beforeCm"),BreziDeviceQA::Coordinates(Q.Before));
+                for (const TCHAR* Bone : {TEXT("Hips"), TEXT("LeftLeg"), TEXT("RightLeg"),
+                    TEXT("LeftFoot"), TEXT("RightFoot"), TEXT("LeftToeBase"), TEXT("RightToeBase")})
+                {
+                    const FName Socket(*(FString(TEXT("mixamorig_")) + Bone));
+                    Q.Reading->SetArrayField(Bone,BreziDeviceQA::Coordinates(Rig->GetSocketLocation(Socket)));
+                }
+            }
             if (Player->GetHomePose()==TEXT("ladder"))
                 Q.Check(!Doors()->SetOpen(TEXT("POOL-SHAFT-HATCH"),false),TEXT("Hatch interlock missing"));
-            if (Q.bAllPoses)
+            if (Q.bAllPoses || Q.bReadingQA)
             {
                 Q.Shot = FPaths::GetPath(Q.Path) / (TEXT("pose-") + FPaths::MakeValidFileName(Q.Poses[Q.PoseIndex]) + TEXT(".png"));
                 if (!FScreenshotRequest::IsScreenshotRequested() && !IFileManager::Get().FileExists(*Q.Shot))
@@ -647,12 +670,20 @@ void UBreziHome::TickQA(float Delta)
         if (IFileManager::Get().FileSize(*Q.Shot)>128)
             Q.Photos->SetStringField(Q.Poses[Q.PoseIndex],FPaths::GetCleanFilename(Q.Shot));
         else Q.Check(false,TEXT("PNG missing: ")+Q.Shot);
-        Q.Check(Player->EndHomePose(),TEXT("Exit: ")+Q.Poses[Q.PoseIndex]);
+        if (Q.bReadingQA)
+        {
+            FVector Eye; FRotator Rotation;
+            Player->GetInteractionView(Eye,Rotation);
+            Q.Check(InteractAt(Eye,Rotation.Vector(),false),TEXT("Exit through interaction: ")+Q.Poses[Q.PoseIndex]);
+        }
+        else Q.Check(Player->EndHomePose(),TEXT("Exit: ")+Q.Poses[Q.PoseIndex]);
         Q.Enter(Phase::Exit);
         break;
     case Phase::Exit:
         if (Player->HasHomePose()) break;
         Q.Check(FVector::Dist2D(Q.Before,Player->GetActorLocation())<=1.,TEXT("Capsule return: ")+Q.Poses[Q.PoseIndex]);
+        if (Q.bReadingQA && Q.Poses[Q.PoseIndex] == TEXT("seat-reading"))
+            Q.Reading->SetArrayField(TEXT("afterCm"),BreziDeviceQA::Coordinates(Player->GetActorLocation()));
         NextPose();
         break;
     case Phase::Finish:
@@ -670,6 +701,7 @@ void UBreziHome::TickQA(float Delta)
             Report->SetBoolField(TEXT("devicePhotos"),Q.bDevicePhotos);
             Report->SetArrayField(TEXT("deviceShots"),Q.DeviceShots);
             Report->SetObjectField(TEXT("poseScreenshots"),Q.Photos);
+            if (Q.bReadingQA) Report->SetObjectField(TEXT("reading"),Q.Reading);
             Report->SetObjectField(TEXT("weatherRoundTrip"),Q.Weather);
             Report->SetObjectField(TEXT("curtainTravel"),Q.Curtains);
             Report->SetNumberField(TEXT("gameTicks"),Q.Frames);

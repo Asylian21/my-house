@@ -88,6 +88,7 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
     baselinePackageReceiptSha256:'65b8fc988b33f6791ca54b023bd9b5b7e97a0347e7bfd81590ee38ae61587799',
     changes:[{file:'Data/viewpoints.json'}],
   };
+  const access = {...reading,baselinePackageReceiptSha256:'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4'};
   for (const profile of ['automatic','performance','full','balanced']) {
     const r = profile==='full' ? runtime() : modern(profile==='performance');
     const check = (sample,source) => {
@@ -99,10 +100,13 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
     check(r);
     assert.throws(()=>check(r,receipt));
     assert.throws(()=>check(r,reading));
+    assert.throws(()=>check(r,access));
     r.doubleGlass = r.doubleGlass.filter(pane=>pane.sourceId!=='DOM_00353').reverse();
     check(r,receipt);
     check(r,reading);
+    check(r,access);
     assert.throws(()=>check(r,{...reading,changes:receipt.changes}));
+    assert.throws(()=>check(r,{...access,changes:receipt.changes}));
     assert.throws(()=>check(r));
     assert.throws(()=>check(r,{...receipt,changes:[]}));
     assert.throws(()=>check(r,{...receipt,baselinePackageReceiptSha256:'other'}));
@@ -111,6 +115,7 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
       bad.doubleGlass[0].sourceId = id;
       assert.throws(()=>check(bad,receipt));
       assert.throws(()=>check(bad,reading));
+      assert.throws(()=>check(bad,access));
     }
   }
 });

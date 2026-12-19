@@ -14,7 +14,63 @@ const stableMap = (rows, label) => {
   return values;
 };
 
-export function verifyHomeQA(report) {
+const accessDonor = 'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4';
+export const expectedPoseCount = receipt => receipt.baselinePackageReceiptSha256===accessDonor ? 27 : 26;
+const poseKinds = new Set(['sit','lie','swim','ladder']);
+const originalPoses = [
+  'seat-entry','seat-office','seat-108','seat-109','seat-sofa-1','seat-sofa-2','lie-chaise',
+  ...Array.from({length:6},(_,i)=>'dining-'+i),
+  'lie-110-a','lie-110-b','lie-108-a','lie-108-b','lie-109-a','lie-109-b',
+  'seat-terrace-1','seat-terrace-2','seat-lounge-1','seat-lounge-2','lie-lounge','pool-swim','shaft-ladder',
+];
+
+export function verifyPoseInventory(items, receipt) {
+  // Standalone reports predate the package-aware CLI. The relocated side
+  // gate distinguishes them without inferring the contract from a pose count.
+  const gate = items.get('SIDE-GATE')?.pointCm;
+  const aligned = [1572.8394,66.9654,102].every((v,i)=>Math.abs(gate?.[i]-v)<.001);
+  const reading = receipt ? expectedPoseCount(receipt)===27 : aligned;
+  assert.equal(aligned,reading,'Side gate does not match the pose inventory');
+  if (reading) {
+    const chair = items.get('seat-reading');
+    assert.equal(chair?.kind,'sit','Missing reading chair');
+    // The target extends 25 cm above the 45 cm cushion to cover the back.
+    assert.deepEqual(chair.pointCm,[1156,515,70]);
+  }
+  const expected = [...originalPoses,...(reading ? ['seat-reading'] : [])].sort();
+  assert.deepEqual([...items.values()].filter(r=>poseKinds.has(r.kind)).map(r=>r.id).sort(),expected);
+  return expected;
+}
+
+export function verifyReadingPose(report,heightCm) {
+  assert.deepEqual(report.failures,[]);
+  assert(report.passed && report.gameTicks>100);
+  assert.deepEqual(report.poses.map(p=>p.homePoseId),['seat-reading','seat-office']);
+  for (const pose of report.poses) {
+    assert.equal(pose.homePose,'sit');
+    assert(pose.homePoseAdjustedFrames>0 && pose.homePoseProgress===1 && !pose.homePoseReturning);
+    assert.equal(report.poseScreenshots[pose.homePoseId],'pose-'+pose.homePoseId+'.png');
+  }
+  const r=report.reading;
+  assert.equal(r.heightCm,heightCm);
+  for (const key of ['beforeCm','afterCm','Hips','LeftLeg','RightLeg','LeftFoot','RightFoot','LeftToeBase','RightToeBase'])
+    assert(r[key]?.length===3 && r[key].every(Number.isFinite),'Missing or invalid reading pose coordinates '+key);
+  assert(Math.hypot(...r.beforeCm.map((v,i)=>v-r.afterCm[i]))<=1,'Did not stand up where the interaction started');
+  // Measure both ankle joints in the rotated ottoman frame. The heels
+  // rest at Z=41 cm, with a different ankle offset for each shoe.
+  const yaw=168*Math.PI/180;
+  for (const side of ['Left','Right']) {
+    const [x,y,z]=r[side+'Foot'], [tx,ty,tz]=r[side+'ToeBase'];
+    const dx=x-1071,dy=y-533.1;
+    assert(Math.abs(dx*Math.cos(yaw)+dy*Math.sin(yaw))<=18);
+    assert(Math.abs(dy*Math.cos(yaw)-dx*Math.sin(yaw))<=21);
+    assert(Math.abs(z-41-(side==='Left'?9:8.4)*r.heightCm/166.4)<1);
+    assert(tz>z+4 && (tx-x)*Math.cos(yaw)+(ty-y)*Math.sin(yaw)>0);
+  }
+  return r;
+}
+
+export function verifyHomeQA(report, receipt) {
   assert.deepEqual(report.failures, []);
   assert(report.passed && report.gameTicks > 500, 'Not enough real game frames');
   const stages = ['initial','moved','tilted','devices','reloaded'];
@@ -44,7 +100,7 @@ export function verifyHomeQA(report) {
     'washer','dishwasher','oven','hob','hood']) assert(kinds.has(kind), 'Unrepresented equipment ' + kind);
   const exercised = new Set(report.exercised);
   let moving = 0, lights = 0;
-  const poseKinds = new Set(['sit','lie','swim','ladder']);
+  const expected = verifyPoseInventory(initial,receipt);
   for (const [id,row] of initial) {
     if (poseKinds.has(row.kind)) continue;
     if (row.parts > 0) {
@@ -71,8 +127,6 @@ export function verifyHomeQA(report) {
   assert(moving>=20 && lights>=15, 'Incomplete fittings or lights');
   assert(devices.get('TUB').level>0 && devices.get('TUB').level<1, 'Bathtub did not fill over time');
   if (report.allPoses) {
-    const expected = [...initial.values()].filter(item=>poseKinds.has(item.kind)).map(item=>item.id).sort();
-    assert.equal(expected.length,26);
     assert.deepEqual(report.poses.map(pose=>pose.homePoseId).sort(),expected);
     assert.deepEqual(Object.keys(report.poseScreenshots).sort(),expected);
     for (const id of expected) {
@@ -141,9 +195,9 @@ export function verifyHomeBindings(witness, fittings) {
   return {fittings:ids.size, tilt, moving:moving.size, switches:switches.size};
 }
 
-export async function verifyHomeFiles(path) {
+export async function verifyHomeFiles(path, receipt) {
   const report = JSON.parse(await readFile(path,'utf8'));
-  const summary = verifyHomeQA(report);
+  const summary = verifyHomeQA(report,receipt);
   if (report.allPoses) {
     const images = await verifyPngFiles(path,Object.values(report.poseScreenshots));
     summary.screenshots = images.size;

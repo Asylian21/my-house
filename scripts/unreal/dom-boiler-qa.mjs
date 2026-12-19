@@ -1,7 +1,7 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {verifyHomeBindings,verifyHomeFiles} from './dom-home-qa.mjs';
+import {expectedPoseCount,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
 import {resolve} from 'node:path';
@@ -16,6 +16,7 @@ assert(process.env.DOM_VISUAL_OUTPUT, 'Select the isolated technical room build 
 const installed=process.argv[2]==='--installed';
 const modes=process.argv.slice(installed?3:2);
 const target=await checkPackage(conf,{installed});
+const hasReadingChair=expectedPoseCount(target)===27;
 const launch=await resolveAppLaunch(target.appPath);
 assert.equal(launch.executableSha256,target.bundle.launch.executableSha256);
 const expectedApp=installed?'/Applications/Dom.app':resolve(conf.output,'package/Mac/BreziTwin.app');
@@ -32,12 +33,13 @@ const verify=async (id,extra,view,layout)=>{
   // BreziTechnicalQA injects a K press at the room visit. Keep it off for
   // the separate crossing with the as-delivered heating layout throughout.
   const defaultWalk=id==='walkDefault';
-  if(!defaultWalk) extra.push('-BreziTechnicalQA');
+  const reading=extra.includes('-BreziReadingQA');
+  if(!defaultWalk && !reading) extra.push('-BreziTechnicalQA');
   await mkdir(path,{recursive:true});
   await mkdir(sandbox,{recursive:true});
   let fixture;
   const walk = id === 'walk' || defaultWalk;
-  if (walk || id==='controls') {
+  if (walk || reading || id==='controls') {
     // Keep the 50 ms upper bound per door animation update and the avatar's
     // clock aligned on a busy GPU. Only this test process reads this file.
     const config=resolve(sandbox,'Saved/Config/Mac');
@@ -155,6 +157,14 @@ const verify=async (id,extra,view,layout)=>{
       });
     }
     console.log(info.walk);
+  }else if(reading){
+    const report=await read(resolve(path,'Saved/HomeQA.json'));
+    info.reading=verifyReadingPose(report,Number(id.slice('reading'.length)));
+    info.capture=resolve(path,'Saved',report.poseScreenshots['seat-reading']);
+    const png=await readFile(info.capture);
+    assert(png.length>10000 && png.readUInt32BE(16)===1920 && png.readUInt32BE(20)===1080);
+    info.imageSha256=await hashFile(info.capture);
+    console.log(info.reading);
   }else if(id!=='controls'){
     const dir=resolve(path,'Saved/Diagnostics');
     const reports=(await readdir(dir)).filter(n=>n.endsWith('.json'));
@@ -181,20 +191,32 @@ const verify=async (id,extra,view,layout)=>{
     info.imageSha256=await hashFile(r.screenshotPath);
   } else {
     const file=resolve(path,'Saved/HomeQA.json');
-    info.home=await verifyHomeFiles(file);
+    info.home=await verifyHomeFiles(file,target);
     const report=await read(file);
-    // R12 had 215 entries, including the EAST-01 sash and its tilt, blind and
-    // its tilt, and the curtain. The new reading chair is a static furnishing.
-    assert.equal(info.home.devices,210);
+    const deviceCount=hasReadingChair?211:210;
+    assert.equal(info.home.devices,deviceCount);
     const front = {'BLIND-FRONT-07':'blind','BLIND-FRONT-07-TILT':'tilt','CURTAIN-FRONT-07':'curtain'};
     for (const stage of report.stages) {
-      assert.equal(stage.count,210);
+      assert.equal(stage.count,deviceCount);
+      if (hasReadingChair) {
+        const chair=stage.items.find(item=>item.id==='seat-reading');
+        assert(chair?.available && !chair.remote && chair.kind==='sit');
+        const gate=stage.items.find(item=>item.id==='SIDE-GATE');
+        assert(gate?.available && gate.remote && gate.kind==='gate');
+        assert(gate.pointCm.every((v,i)=>Math.abs(v-[1572.8394,66.9654,102][i])<.001));
+      }
       assert(stage.items.every(item=>!item.id.includes('EAST-01') && !item.label.includes('EAST-01')));
       const retained=stage.items.filter(item=>item.id.includes('FRONT-07'));
       assert.deepEqual(Object.fromEntries(retained.map(item=>[item.id,item.kind])),front);
       assert(retained.every(item=>item.available && item.remote && !item.blocked));
     }
     assert([...report.exercised,...Object.keys(report.curtainTravel)].every(id=>!id.includes('EAST-01')));
+    if (hasReadingChair) {
+      assert(report.exercised.includes('SIDE-GATE'));
+      const gate=report.stages.map(stage=>stage.items.find(item=>item.id==='SIDE-GATE'));
+      assert.deepEqual(gate.map(item=>item.level),[0,1,1,0,0]);
+      info.gate=gate;
+    }
     for (const id of Object.keys(front)) assert(report.exercised.includes(id));
     if (modes.includes('showerFixture')) {
       const shower = report.stages.map(stage=>stage.items.find(item=>item.id==='SHOWER'));
@@ -240,6 +262,7 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  sideEntry:['side-entry',0],shortenedRack:['shortened-rack',0],
   showerFixture:['shower-fixture',0],
   officeComfort:['office-comfort',0],officeEast:['office-east',0],
   kitchenAir:['kitchen-air',0],hoodDuct:['hood-duct',0],hoodOutlet:['hood-outlet',0],
@@ -255,6 +278,8 @@ const options={
 };
 for(const id of modes.length?modes:['new','old','walk','walkDefault','controls','cabinet','shelf','facade','originalFacade']){
   if(id==='walk'||id==='walkDefault') await verify(id,['-BreziRenderProfile=performance','-BreziOutput=retina']);
+  else if(id==='reading161'||id==='reading198') await verify(id,
+    ['-BreziGameplay','-BreziRenderProfile=balanced','-BreziHomeQA','-BreziReadingQA','-BreziAvatarHeight='+id.slice('reading'.length)]);
   else if(id==='controls'||id==='controlsWithPhotos') await verify('controls',
     ['-BreziGameplay','-BreziRenderProfile=performance','-BreziHomeQA',...id==='controlsWithPhotos'?['-BreziDevicePhotos']:[]]);
   else {
