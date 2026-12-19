@@ -7982,11 +7982,14 @@ export class TwinSceneController {
       INTERIOR_ROOMS.find((candidate) => candidate.id === roomId) ??
       INTERIOR_ROOMS.find((candidate) => candidate.id === "ROOM-1-03") ??
       INTERIOR_ROOMS[0];
-    // From the kitchen entrance the wall layout fits in view, including the
-    // flue elbow. The old standing point is beside the relocated burner.
+    // On a portrait screen, frame the chair and split together above the
+    // walking controls. The wider view also takes in the street window.
+    const office = room.id === 'ROOM-1-04' && this.heatingLayout === 'B-wall';
+    const portraitOffice = office && this.canvas.clientWidth < this.canvas.clientHeight;
     const arrival = room.id === 'ROOM-1-03' ? livingWalkArrival(this.livingLayout)
-      : room.id === 'ROOM-1-04' && this.heatingLayout === 'B-wall'
-        ? {standing:{x:24010,y:5820},look:{x:26760,y:5070}}
+      : portraitOffice ? {standing:{x:23720,y:5800},look:{x:26760,y:5650}}
+      : office ? {standing:{x:24010,y:5820},look:{x:26760,y:5070}}
+      // Enter the utility room outside the footprint of the relocated burner.
       : room.id === 'ROOM-1-07' && this.heatingLayout === 'B-wall'
         ? {standing:{x:26270,y:10400},look:{x:26110,y:8450}} : null;
     // The revised bath is viewed from its clear central aisle. The old arrival
@@ -8008,7 +8011,7 @@ export class TwinSceneController {
     const yaw = Math.atan2(xM(look.x) - xM(standing.x), zM(look.y) - zM(standing.y));
     avatar.place(xM(standing.x), zM(standing.y), yaw);
     this.flightHeading = { x: Math.sin(yaw), z: Math.cos(yaw) };
-    this.flightCamera.fov = 1.05;
+    this.flightCamera.fov = portraitOffice ? 1.14 : 1.05;
     this.scene.collisionsEnabled = true;
     this.navigationMode = "walk";
     setSelectionHighlightForNavigation(
@@ -8017,7 +8020,7 @@ export class TwinSceneController {
     );
     this.walkRoomId = room.id;
     const downwardSlope = room.id === 'ROOM-1-11' ? -.72 : room.id === 'ROOM-1-07' ? -.38
-      : room.id === 'ROOM-1-04' && arrival ? -.15 : -.20;
+      : portraitOffice ? -.225 : office ? -.15 : -.20;
     this.applyWalkView(new Vector3(Math.sin(yaw), downwardSlope, Math.cos(yaw)));
     // Once the glTF arrives, hand over to the chase camera.
     void avatar.load().then(() => {
