@@ -1,6 +1,6 @@
 import { memo, useId, type ReactNode, type SVGProps } from 'react';
 import { SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
-import { INTERIOR_DOORS } from '@/lib/twin-interior';
+import { BATHROOM_FITOUT, INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
 import { PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
 import { DEFAULT_LIVING_LAYOUT_ID, type LivingLayoutId } from '@/lib/twin-living-layouts';
@@ -10,7 +10,25 @@ import { acousticMeshInfo } from '@/lib/acoustic-walls';
 import { AcousticHatches, AcousticWallMarks, BathroomDoorAxis } from './acoustic-wall-detail';
 
 export const ROOM_COLORS=['#e8eef0','#edf0f2','#eee9df','#e6eaef','#e1ecec','#e1ecec','#e7e9ec','#eee9e5','#e7edf1','#ece9e3','#e1ecec','#e8e9eb','#e8e5df'];
-const SORTED_PARTS=PLAN_ITEMS_ALL.flatMap(item=>item.meshes.map(mesh=>({mesh,item}))).sort((a,b)=>a.mesh.z0-b.mesh.z0 || a.mesh.z1-b.mesh.z1);
+// The curved basin extends into the counter. Paint its rim on the finished
+// surface and keep the narrow tap legible even in a simplified floor plan.
+export function projectPlanPart(item:PlanItem,mesh:PlanMesh) {
+  const vanity=item.id===`${BATHROOM_FITOUT.id}-BUILT-IN-2616`;
+  const basin=vanity&&mesh.name.endsWith(' umývadlo');
+  const tap=vanity&&/batéria$|batérie$/.test(mesh.name);
+  const drain=vanity&&mesh.name.endsWith('výpusť umývadla');
+  const bowl=vanity&&mesh.name.endsWith('vnútorná čierna misa');
+  return {
+    item,mesh,
+    elevation:basin?BATHROOM_FITOUT.builtIn.counterHeightMm:mesh.z0,
+    upperCabinet:vanity&&mesh.z0>=BATHROOM_FITOUT.builtIn.overheadCabinetBottomMm,
+    tiny:!tap&&Math.min(mesh.rect.x1-mesh.rect.x0,mesh.rect.y1-mesh.rect.y0)<35,
+    fill:basin?'#232d35':bowl?'#52616b':drain?'#d8e3e7':mesh.color,
+    stroke:tap||bowl?'#afc0c9':drain?'#202d36':undefined,
+  };
+}
+const SORTED_PARTS=PLAN_ITEMS_ALL.flatMap(item=>item.meshes.map(mesh=>projectPlanPart(item,mesh)))
+  .sort((a,b)=>a.elevation-b.elevation || a.mesh.z1-b.mesh.z1);
 /** A curved tube must keep its concave silhouette, including in thumbnails and exports. */
 export function MeshSilhouette({mesh,d,...props}:{mesh:PlanMesh}&SVGProps<SVGPathElement>){
   return <path {...props} d={d??mesh.silhouettePath??`M${mesh.polygon.replaceAll(' ','L')}Z`} style={mesh.silhouettePath?{...props.style,stroke:'none'}:props.style} fillRule="nonzero"/>;
@@ -59,26 +77,32 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
     <g className="pd-floors">{rooms.map((room,i)=><g key={room.id} data-room={room.id} opacity={roomId&&room.id!==roomId?0.45:1}>
       {room.rectsMm.map((rect,index)=><Box key={index} r={rect} fill={roomId===room.id?'#e0eaff':drawing?.roomFills?.[room.id]??ROOM_COLORS[i]} stroke="#c7cdd4" strokeWidth="8"/>)}
     </g>)}</g>
-    <g className="pd-model-components">{polygons.map(({item,mesh})=>{
+    <g className="pd-model-components">{polygons.map(({item,mesh,tiny,upperCabinet,fill:partFill,stroke})=>{
       if(drawing?.hideMesh?.(item,mesh))return null;
       const selected=item.id===selectedId, component=mesh.id===componentId;
       const physicalCeiling=/podhľad|štít podhľadu|Podkladová|· podlaha/.test(mesh.name);
-      const tiny=Math.min(mesh.rect.x1-mesh.rect.x0,mesh.rect.y1-mesh.rect.y0)<35;
+      // Selecting the whole assembly must not put a solid lid over the basin.
+      if(upperCabinet&&!overhead&&!component)return null;
       // The wall canopy and upper cupboards sit above the kitchen cut plane;
       // do not paint over the relocated hob in the normal working plan.
-      const overheadMesh=mesh.z0>2100||((item.id==='kitchen-upper'||item.id==='kitchen-extractor')&&mesh.z0>=1400);
+      const overheadMesh=upperCabinet||mesh.z0>2100||((item.id==='kitchen-upper'||item.id==='kitchen-extractor')&&mesh.z0>=1400);
       if(!selected&&!component&&(!layers[item.category]||physicalCeiling||(!overhead&&overheadMesh)||(!details&&tiny&&item.category!=='walls'&&item.category!=='openings')))return null;
       if(item.category==='openings'&&INTERIOR_DOORS.some(d=>d.label.split(' · ')[0]===item.id)&&!component)return null;
       if(item.category==='walls'&&mesh.z0>1400&&!component)return null;
       // Exterior walls are drawn in their build-up: dark masonry, light insulation band on the outer face.
       const insulation=item.category==='walls'&&exteriorWallLayer(mesh)==='insulation';
       const acoustic=acousticMeshInfo(mesh.name);
-      const fill=acoustic?`url(#${patternPrefix}-${acoustic.material})`:insulation?`url(#${patternPrefix}-insulation)`:item.category==='walls'?'#414a56':item.category==='openings'?'#adcbdc':item.category==='lighting'?'#edd8a5':mesh.color;
+      const fill=acoustic?`url(#${patternPrefix}-${acoustic.material})`:insulation?`url(#${patternPrefix}-insulation)`:item.category==='walls'?'#414a56':item.category==='openings'?'#adcbdc':item.category==='lighting'?'#edd8a5':partFill;
       const dx=drawing?.meshOffsetsXMm?.get(item.id)??0,dy=drawing?.meshOffsetsYMm?.get(item.id)??0;
       const move=dx||dy?`translate(${dx} ${-dy})`:'';
       const placement=drawing?.meshOverrides?.get(mesh.id);
       const transform=placement?.transform?(move?`${move} ${placement.transform}`:placement.transform):move||undefined;
-      return <MeshSilhouette key={mesh.id} mesh={mesh} d={placement?.path} transform={transform} data-item={item.id} data-component={mesh.id} data-layer={acoustic?.material??(item.category==='walls'?exteriorWallLayer(mesh):undefined)} data-acoustic-wall={acoustic?.mark} className={`pd-part${selected?' is-selected':''}${component?' is-component':''}`} fill={component?'#3974eb':selected&&!acoustic?'#b4cdfb':fill} stroke={component?'#1449bd':selected?'#2a65d4':item.category==='walls'?'#343e49':'#63707b'} strokeWidth={component?1.5:selected?1:.45} vectorEffect="non-scaling-stroke" opacity={roomId&&item.roomId!==roomId&&!acoustic?.rooms.some(id=>id===roomId)&&!selected?0.25:overheadMesh&&!component?0.4:1}>
+      const outline=upperCabinet&&!component;
+      return <MeshSilhouette key={mesh.id} mesh={mesh} d={placement?.path} transform={transform} data-item={item.id} data-component={mesh.id} data-layer={acoustic?.material??(item.category==='walls'?exteriorWallLayer(mesh):undefined)} data-acoustic-wall={acoustic?.mark} className={`pd-part${selected?' is-selected':''}${component?' is-component':''}`}
+        fill={component?'#3974eb':outline?'none':selected&&!acoustic?'#b4cdfb':fill}
+        stroke={component?'#1449bd':selected?'#2a65d4':item.category==='walls'?'#343e49':stroke??'#63707b'}
+        strokeWidth={component?1.5:selected||outline?1:.45} strokeDasharray={outline?'4 3':undefined}
+        vectorEffect="non-scaling-stroke" opacity={roomId&&item.roomId!==roomId&&!acoustic?.rooms.some(id=>id===roomId)&&!selected?0.25:overheadMesh&&!component?0.4:1}>
         <title>{`${item.name} · ${mesh.name.split(' · ').slice(-1)[0]}`}</title>
       </MeshSilhouette>;
     })}</g>
@@ -91,8 +115,12 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       // Position inside the largest room rectangle; the kitchen/living area
       // needs its label away from the dining/sofa cluster.
       const r=[...room.rectsMm].sort((a,b)=>(b.x1-b.x0)*(b.y1-b.y0)-(a.x1-a.x0)*(a.y1-a.y0))[0];
-      const x=room.standingPointMm.x,y=room.number==='1.03'?-12500:-room.standingPointMm.y;
+      const x=room.standingPointMm.x;
       const fs=Math.min(300,unitsPerPixel*12),showName=(r.x1-r.x0)/unitsPerPixel>90;
+      // At house scale the room number needs two lines of clearance below the vanity.
+      const y=room.number==='1.03'?-12500:room.number==='1.05'&&!drawing
+        ?Math.max(-room.standingPointMm.y,-BATHROOM_FITOUT.builtIn.footprintMm.y0+2.25*fs)
+        :-room.standingPointMm.y;
       return <g key={room.id} opacity={roomId&&roomId!==room.id?0.35:1}>
         <text x={x} y={y-fs} fontSize={fs*.85} textAnchor="middle" fill="#657285" stroke="#fafbfc" strokeWidth={fs*.22} paintOrder="stroke">{room.number}</text>
         {showName&&<text x={x} y={y+fs*.35} fontSize={fs} fontWeight="600" textAnchor="middle" fill="#25354a" stroke="#fafbfc" strokeWidth={fs*.25} paintOrder="stroke">{room.name.replace(' · ulica','').replace(' · dvor','').replace(' do dvora','').replace('Spoločná ','')}</text>}
@@ -111,7 +139,9 @@ export function ItemMiniature({item,componentId}:{item:PlanItem;componentId?:str
   const pad=Math.max(r.x1-r.x0,r.y1-r.y0)*.16+50;
   return <svg viewBox={`${r.x0-pad} ${-r.y1-pad} ${r.x1-r.x0+pad*2} ${r.y1-r.y0+pad*2}`} aria-label={`Pohľad zhora: ${item.name}`} role="img">
     <AcousticHatches prefix={patternPrefix}/>
-    {[...item.meshes].sort((a,b)=>a.z0-b.z0).map(m=><MeshSilhouette key={m.id} mesh={m} fill={m.id===componentId?'#3e78e9':acousticMeshInfo(m.name)?`url(#${patternPrefix}-${acousticMeshInfo(m.name)!.material})`:m.color} opacity={componentId&&m.id!==componentId?0.15:1} stroke="#677486" strokeWidth=".5" vectorEffect="non-scaling-stroke"/>)}
+    {item.meshes.map(m=>projectPlanPart(item,m)).sort((a,b)=>a.elevation-b.elevation)
+      .map(({mesh:m,upperCabinet,fill,stroke})=>upperCabinet&&m.id!==componentId?null:
+        <MeshSilhouette key={m.id} mesh={m} fill={m.id===componentId?'#3e78e9':acousticMeshInfo(m.name)?`url(#${patternPrefix}-${acousticMeshInfo(m.name)!.material})`:fill} opacity={componentId&&m.id!==componentId?0.15:1} stroke={stroke??'#677486'} strokeWidth=".5" vectorEffect="non-scaling-stroke"/>)}
   </svg>;
 }
 

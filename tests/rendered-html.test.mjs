@@ -902,6 +902,18 @@ test('isolates the three-room comparison and keeps its working links, cautions a
   assert.doesNotMatch(main,/V rade \+15 cm|Pracovná doska so skrinkami/);
 });
 
+test('keeps the bathroom basin above its counter and below the tap in the default plan', async () => {
+  const html=await (await render('/podorys?variant=c&heating=b&living=b&room=1.05')).text();
+  const drawing=html.match(/<g class="pd-model-components">([\s\S]*?)<\/g>/)?.[1];
+  assert.ok(drawing);
+  const vanity=Array.from(drawing.matchAll(/<title>Kúpeľňová zostava · ([^<]+)<\/title>/g), match=>match[1]);
+  const layers=['súvislá tmavá doska pod umývadlom','veľké matne čierne umývadlo',
+    'vnútorná čierna misa','čierna výpusť umývadla','ústie čiernej batérie','nástenná čierna batéria'];
+  assert.deepEqual(vanity.filter(part=>layers.includes(part)),layers);
+  assert.ok(!vanity.includes('horná skrinka nad zrkadlom'));
+  assert.ok(!vanity.includes('súvislá horná línia'));
+});
+
 test('returns from immersive archived 3D to the same archived floor plan', async () => {
   for (const [living,heating] of [['A','A'],['A','B'],['B','A']]) {
     const query=`?variant=c&heating=${heating.toLowerCase()}&living=${living.toLowerCase()}`;

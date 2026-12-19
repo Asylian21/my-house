@@ -5,7 +5,7 @@ import { INTERIOR_DOORS, type RectMm } from '@/lib/twin-interior';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import { AXIS_OFFSET, AXIS_RADIUS, CODED_OPENINGS, CUT_PLANE_MM, DOOR_CHAINS, DOOR_TEXTS, EXPORT_LEVELS, EXPORT_REVISION, FACADES, FOOTPRINT as F, GRID_X, GRID_Y, INTERIOR_WALL_MESHES, ITEM_CODE_LABEL, MATERIAL_LEGEND, OPENING_BY_DOOR, PLAN_EXTENT, POOL, ROOM_KIND_LABEL, SECTION_CHAINS, SHELL_WALL_MESHES, SITE_BOUNDARY, SITE_LABELS, STRUCTURAL_EXTRAS, TERRACES, TERRACE_AREA_M2, clearHeightLabel, codedItems, drawnItems, facadeChains, finishCeiling, finishFloor, finishWalls, fixedSk, innerDims, roomAxes, roomKind, roomLabelPos, roomRectsByArea, shellWallClass, type ChainSpec, type CodedItem, type ExportLevel, type ItemCode, type PlanRoom, type RoomKind, type WallClass } from '@/lib/plan-export';
 import { Door } from './plan-svg';
-import { MeshSilhouette } from './documentation-plan';
+import { MeshSilhouette, projectPlanPart } from './documentation-plan';
 import { interiorWallClass } from '@/lib/plan-export';
 import { AcousticHatches, AcousticWallMarks, BathroomDoorAxis } from './acoustic-wall-detail';
 
@@ -270,7 +270,8 @@ function RoomLabels({pal,level}:{pal:Palette;level:ExportLevel}) {
 }
 function Items({pal,level,livingLayout,heatingLayout}:{pal:Palette;level:ExportLevel;livingLayout:LivingLayoutId;heatingLayout:HeatingModelId}) {
   const items=drawnItems(level,livingLayout,heatingLayout);
-  const parts=items.flatMap(item=>item.meshes.map(mesh=>({item,mesh}))).filter(({mesh})=>Math.min(mesh.rect.x1-mesh.rect.x0,mesh.rect.y1-mesh.rect.y0)>=35).sort((a,b)=>a.mesh.z0-b.mesh.z0);
+  const parts=items.flatMap(item=>item.meshes.map(mesh=>projectPlanPart(item,mesh)))
+    .filter(part=>!part.tiny).sort((a,b)=>a.elevation-b.elevation);
   const polygon=(_item:PlanItem,mesh:PlanMesh)=>mesh.silhouettePath
     ?<MeshSilhouette key={mesh.id} mesh={mesh} fill={pal.itemStroke} fillOpacity={.55}/>
     :mesh.z0>=CUT_PLANE_MM
