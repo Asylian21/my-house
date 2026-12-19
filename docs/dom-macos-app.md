@@ -1,29 +1,29 @@
 # Dom pre macOS
 
-Aktuálna verzia **R10 z 19. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+Aktuálna verzia **R11 z 19. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Kláves **T** rozbalí čas a počasie priamo v scéne. Pre pohľad na Mliečnu cestu vyberte **Jasno** a **23:00**.
 
 * [Prechádzka, počasie, Môj dom, scény a kvalita obrazu](dom-prechadzka.md)
-* [Kontrola vydania R10 a staršie merania výkonu](dom-overenie.md)
+* [Kontrola vydania R11 a staršie merania výkonu](dom-overenie.md)
 * [Obnova editovateľnej scény C/B/B](unreal-main-recovery.md)
 
 ## Technická miestnosť 1.07 s prepínačom rozloženia
 
-[Otvoriť technickú miestnosť](../output/unreal/dom-facade-20261219-r10/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-facade-20261219-r10/Project/BreziTwin/BreziTwin.uproject)
+[Pozrieť bojler medzi nádržou a rekuperáciou](../output/unreal/dom-centered-20261219-r11/Otvorit-bojler-a-rekuperaciu.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-centered-20261219-r11/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-centered-20261219-r11/Project/BreziTwin/BreziTwin.uproject)
 
 Pri vstupe do miestnosti sa vpravo hore zobrazí panel **Technická miestnosť · varianty**. Dom začne s voľbou **V rade**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť.
 
 | Voľba | Rozloženie |
 | --- | --- |
-| [V rade](../output/unreal/dom-facade-20261219-r10/Nahlady/10-od-dveri.png) | Pri fasáde stojí kotol. Zásobník peliet je medzi kotlom a akumulačnou nádržou s objemom 800 l. Bojler aj rekuperácia visia na priečke s WC. Kút medzi oboma dverami je voľný. |
-| [Pôvodné](../output/unreal/dom-facade-20261219-r10/Nahlady/14-od-dveri-povodne.png) | Kúrenie z 12. decembra pred prvým otočením kotla. Vráti sa pôvodný dymovod a skriňa pri sprche. Regál pri kuchyni má teraz šírku 45 cm. |
+| [V rade](../output/unreal/dom-centered-20261219-r11/Nahlady/10-od-dveri.png) | Pri fasáde stojí kotol. Zásobník peliet je medzi kotlom a akumulačnou nádržou s objemom 800 l. Bojler visí na priečke s WC presne v strede medzi nádržou a rekuperáciou. Kút medzi oboma dverami je voľný. |
+| [Pôvodné](../output/unreal/dom-centered-20261219-r11/Nahlady/14-od-dveri-povodne.png) | Kúrenie z 12. decembra pred prvým otočením kotla. Vráti sa pôvodný dymovod a skriňa pri sprche. Regál pri kuchyni má teraz šírku 45 cm. |
 
 V oboch rozloženiach je priečka posunutá o 15 cm smerom k WC a kúpeľni. Bočné dvere a obe klimatizácie sú o 10 cm bližšie ku kuchyni ako v R9, spolu o 30 cm oproti R6. Dvere z kuchyne ostali na pôvodnom mieste. Pri odchode panel zmizne a rozloženie ostane viditeľné zvonka až do ďalšieho vstupu. Ak by nové umiestnenie zariadenia zasiahlo postavu, ustúpte ku dverám a prepnite znova. Výber v Dome nemení hlavný návrh na webe.
 
-**Od bočných dverí smerom k WC** vidno zľava akumulačnú nádrž, [bojler Dražice OKH 125 NTR/DV](https://www.dzd.cz/images/sortiment/okh-ntr-dv/PL_OKH_NTR-DV.pdf) s objemom 115 l a rekuperáciu DEFRO Air DRX 300 V. Pod rekuperáciou stojí malý odsúvateľný regál. Od bojlera po riadiaci modul rekuperácie ostáva 400 mm. Spodné prípojky bojlera sú vo výške 120 cm. Pod nimi treba zachovať aspoň 60 cm na servis.
+**Od bočných dverí smerom k WC** vidno zľava akumulačnú nádrž, [bojler Dražice OKH 125 NTR/DV](https://www.dzd.cz/images/sortiment/okh-ntr-dv/PL_OKH_NTR-DV.pdf) s objemom 115 l a rekuperáciu DEFRO Air DRX 300 V. Pod rekuperáciou stojí malý odsúvateľný regál. Bojler je o 19 cm bližšie ku kuchyni ako v R10. Po plášť nádrže aj po riadiaci modul rekuperácie ostáva v pôdoryse **210 mm na každej strane**. Spodné prípojky bojlera sú vo výške 120 cm. Pod nimi treba zachovať aspoň 60 cm na servis.
 
-Aby sa zariadenia zmestili vedľa seba, nádrž je o 64 mm bližšie ku sprche. Medzi plášťom nádrže a obkladom zostáva 36 mm, medzi plášťom a bojlerom 20 mm. Oceľové obruče lokálne tieto rezervy zmenšujú. Pred montážou treba preveriť prístup k zariadeniam, únosnosť priečky hrubej 139 mm aj vedenie vody a odvodu kondenzátu.
+**Priestor na servis elektroniky treba ešte vyriešiť.** [Odporúčaný odstup DEFRO](active-design.md) je približne 400 mm. V tejto polohe chýba 190 mm. Medzi plášťom nádrže a obkladom sprchy ostáva 36 mm. Oceľové obruče nádrže miestami mierne zmenšujú medzery. Pred montážou treba preveriť prístup k zariadeniam, únosnosť priečky hrubej 139 mm aj vedenie vody a odvodu kondenzátu.
 
 Podávač je zrkadlovo otočený a zachováva pôvodnú dĺžku. Vývody nádrže zostali otočené ku kotlu. Medzi nimi a zásobníkom peliet je 392 mm. Potrubie bude musieť obísť zásobník.
 
@@ -31,16 +31,17 @@ Podávač je zrkadlovo otočený a zachováva pôvodnú dĺžku. Vývody nádrž
 
 [Pôdorys priechodu](http://localhost:5173/archiv/podorys/technicka?passage=1) ukazuje priamy pás široký 60 cm s rezervou 21 cm pri motore a 28,2 cm pri horáku. V Dome prejdete týmto otvorom rovno po osi bočných dverí. Tu je pás o 4,8 cm bližšie ku kúreniu a pri motore zostáva 16,2 cm.
 
-**Pohľady z nainštalovanej aplikácie R10**
+**Pohľady z nainštalovanej aplikácie R11**
 
-* [Od dverí](../output/unreal/dom-facade-20261219-r10/Nahlady/10-od-dveri.png) · [Pôvodný pohľad](../output/unreal/dom-facade-20261219-r10/Nahlady/14-od-dveri-povodne.png)
-* [Nádrž, bojler a rekuperácia](../output/unreal/dom-facade-20261219-r10/Nahlady/07-stena-pri-wc.png) · [Detail zariadení](../output/unreal/dom-facade-20261219-r10/Nahlady/08-bojler-a-rekuperacia.png) · [Pôvodné rozloženie](../output/unreal/dom-facade-20261219-r10/Nahlady/15-pri-wc-povodne.png)
-* [Kotol a zásobník peliet](../output/unreal/dom-facade-20261219-r10/Nahlady/13-kurenie.png) · [Podávač, hadica a horák pri podlahe](../output/unreal/dom-facade-20261219-r10/Nahlady/16-podavac.png)
-* [Voľný kút pri bočných dverách](../output/unreal/dom-facade-20261219-r10/Nahlady/05-volny-kut.png) · [Regál v pôvodnom rozložení](../output/unreal/dom-facade-20261219-r10/Nahlady/06-povodny-regal.png)
-* [Komín na fasáde](../output/unreal/dom-facade-20261219-r10/Nahlady/03-komin.png) · [Dve klimatizácie vedľa nového vstupu](../output/unreal/dom-facade-20261219-r10/Nahlady/09-klimatizacie.png)
+* [Od dverí](../output/unreal/dom-centered-20261219-r11/Nahlady/10-od-dveri.png) · [Pôvodný pohľad](../output/unreal/dom-centered-20261219-r11/Nahlady/14-od-dveri-povodne.png)
+* [Nádrž, bojler a rekuperácia](../output/unreal/dom-centered-20261219-r11/Nahlady/07-stena-pri-wc.png) · [Detail zariadení](../output/unreal/dom-centered-20261219-r11/Nahlady/08-bojler-a-rekuperacia.png) · [Pôvodné rozloženie](../output/unreal/dom-centered-20261219-r11/Nahlady/15-pri-wc-povodne.png)
+* [Kotol a zásobník peliet](../output/unreal/dom-centered-20261219-r11/Nahlady/13-kurenie.png) · [Podávač, hadica a horák pri podlahe](../output/unreal/dom-centered-20261219-r11/Nahlady/16-podavac.png)
+* [Voľný kút pri bočných dverách](../output/unreal/dom-centered-20261219-r11/Nahlady/05-volny-kut.png) · [Regál v pôvodnom rozložení](../output/unreal/dom-centered-20261219-r11/Nahlady/06-povodny-regal.png)
+* [Komín na fasáde](../output/unreal/dom-centered-20261219-r11/Nahlady/03-komin.png) · [Dve klimatizácie vedľa nového vstupu](../output/unreal/dom-centered-20261219-r11/Nahlady/09-klimatizacie.png)
 
 **Staršie ilustračné zábery**
 
+* R10 · [Bojler pri nádrži so 400 mm pre rekuperáciu](../output/unreal/dom-facade-20261219-r10/Nahlady/07-stena-pri-wc.png)
 * R9 · [Zásobník peliet pri fasáde](../output/unreal/dom-west-20261219-r9/Nahlady/13-kurenie.png)
 * R8 · [Bojler a rekuperácia po stranách kuchynských dverí](../output/unreal/dom-service-20261219-r8/Nahlady/07-pri-kuchyni.png)
 * R6 · [Regál pod rekuperáciou](../output/unreal/dom-dhw-20261219-r6/Nahlady/08-rekuperacia.png) · [Pôvodná nádrž v kúte](../output/unreal/dom-dhw-20261219-r6/Nahlady/15-pri-kuchyni-povodne.png)
@@ -52,17 +53,17 @@ Ide o priestorovú štúdiu. [Odstupy, komín, preprava nádrže a vzduchotechni
 
 Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. Všetky odkazy otvárajú tú istú aplikáciu. Z koreňa projektu funguje aj `npm run unreal:open -- room-1-07`.
 
-| Pohľad | Otvoriť v R10 |
+| Pohľad | Otvoriť v R11 |
 | --- | --- |
-| Kotol so zásobníkom a bočné koleno | [Kotol](../output/unreal/dom-facade-20261219-r10/Otvorit-technicku.command) |
-| Priestor pri bočných dverách | [Bočné dvere](../output/unreal/dom-facade-20261219-r10/Otvorit-priestor.command) |
-| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-facade-20261219-r10/Otvorit-komin.command) |
-| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-facade-20261219-r10/Otvorit-dom-zboku.command) |
-| Stena pri WC s akumulačnou nádržou | [Bojler a rekuperácia](../output/unreal/dom-facade-20261219-r10/Otvorit-bojler-a-rekuperaciu.command) |
-| Detail bojlera a rekuperácie | [Zavesené zariadenia](../output/unreal/dom-facade-20261219-r10/Otvorit-rekuperaciu.command) |
-| Vonkajšie jednotky | [Klimatizácie](../output/unreal/dom-facade-20261219-r10/Otvorit-klimatizacie.command) |
-| Posunuté umývadlo | [WC](../output/unreal/dom-facade-20261219-r10/Otvorit-wc.command) |
-| Užšia skrinka a veža | [Kúpeľňa](../output/unreal/dom-facade-20261219-r10/Otvorit-kupelnu.command) |
+| Kotol so zásobníkom a bočné koleno | [Kotol](../output/unreal/dom-centered-20261219-r11/Otvorit-technicku.command) |
+| Priestor pri bočných dverách | [Bočné dvere](../output/unreal/dom-centered-20261219-r11/Otvorit-priestor.command) |
+| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-centered-20261219-r11/Otvorit-komin.command) |
+| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-centered-20261219-r11/Otvorit-dom-zboku.command) |
+| Stena pri WC s akumulačnou nádržou | [Bojler a rekuperácia](../output/unreal/dom-centered-20261219-r11/Otvorit-bojler-a-rekuperaciu.command) |
+| Detail bojlera a rekuperácie | [Zavesené zariadenia](../output/unreal/dom-centered-20261219-r11/Otvorit-rekuperaciu.command) |
+| Vonkajšie jednotky | [Klimatizácie](../output/unreal/dom-centered-20261219-r11/Otvorit-klimatizacie.command) |
+| Posunuté umývadlo | [WC](../output/unreal/dom-centered-20261219-r11/Otvorit-wc.command) |
+| Užšia skrinka a veža | [Kúpeľňa](../output/unreal/dom-centered-20261219-r11/Otvorit-kupelnu.command) |
 
 ## Predchádzajúce návrhy R1 a R2
 
@@ -82,15 +83,15 @@ Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unr
 
 [Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **V rade**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
 
-[Obnova editovateľnej mapy a zdrojov R10](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
+[Obnova editovateľnej mapy a zdrojov R11](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-facade-20261219-r10
+export DOM_VISUAL_OUTPUT=output/unreal/dom-centered-20261219-r11
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
 node scripts/unreal/dom-boiler-qa.mjs --installed service air cabinet originalService shelf walkDefault walk controls entry originalEntry facade climate row heatingWall
 ```
 
-[Záznam overenia inštalácie](../output/unreal/dom-facade-20261219-r10/native-installed-review.json) spája kontroly štartu, panela Môj dom a oboch rozložení s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
+[Záznam overenia inštalácie](../output/unreal/dom-centered-20261219-r11/native-installed-review.json) spája kontroly štartu, panela Môj dom a oboch rozložení s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
 
 ## Pôvodná verzia r46a z októbra 2026
 

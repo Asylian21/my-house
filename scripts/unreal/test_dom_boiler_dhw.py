@@ -22,7 +22,7 @@ class WallDhw(unittest.TestCase):
     def test_mesh_fits_raised_pawn_blocker(self):
         parts, vertices = mesh(service.water_heater)
         box = service.BOXES['Dražice OKH 125 NTR/DV']
-        self.assertBounds(box, ((948.1,151.5,120), (1002.1,203.5,225)))
+        self.assertBounds(box, ((948.1,132.5,120), (1002.1,184.5,225)))
         self.assertEqual(sum(len(p.row['indices'])//3 for p in parts.values()), 6984)
         for axis, (low, high) in enumerate(zip(*box)):
             self.assertAlmostEqual(min(v[axis] for v in vertices), low)
@@ -30,7 +30,7 @@ class WallDhw(unittest.TestCase):
         # Lower threaded connectors, excluding the two front cover screws.
         tips = [(x,y) for x,y,z in vertices if abs(z-120) < .0001 and x < 970]
         for offset in (-137.25,-75.5,0,75.5,137.25):
-            cy = 177.5-offset/10
+            cy = 158.5-offset/10
             ring = [(x,y) for x,y in tips if abs(y-cy) < 1.5]
             self.assertTrue(ring)
             self.assertAlmostEqual(min(x for x,y in ring)+max(x for x,y in ring), 2*959.8)
@@ -65,8 +65,10 @@ class WallDhw(unittest.TestCase):
         dhw = service.BOXES['Dražice OKH 125 NTR/DV']
         tank = (10800-service.core.SPEC['buffer']['centerYmm'])/10
         self.assertAlmostEqual(hrv[0][1]-9.8, 3.)
-        self.assertAlmostEqual(dhw[0][1]-hrv[1][1],40.)
-        self.assertAlmostEqual(tank-47.9-dhw[1][1],2.)
+        self.assertAlmostEqual(dhw[0][1]-hrv[1][1],21.)
+        self.assertAlmostEqual(tank-47.9-dhw[1][1],21.)
+        # Equal nominal gaps leave a 19 cm deficit on the HRV electronics side.
+        self.assertAlmostEqual(40.-(dhw[0][1]-hrv[1][1]),19.)
         self.assertAlmostEqual(304.9-tank-47.9,3.6)
 
 

@@ -2,9 +2,19 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R10 z 19. decembra 2026
+## Nainštalovaný Dom R11 z 19. decembra 2026
 
-[Dom R10](dom-macos-app.md) v `/Applications/Dom.app` vychádza z návrhu C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) aj [kontrola inštalácie](../output/unreal/dom-facade-20261219-r10/native-installed-review.json) sa vzťahujú na vydanie `dom-facade-20261219-r10`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+[Dom R11](dom-macos-app.md) v `/Applications/Dom.app` vychádza z návrhu C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) aj [kontrola inštalácie](../output/unreal/dom-centered-20261219-r11/native-installed-review.json) sa vzťahujú na vydanie `dom-centered-20261219-r11`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+
+* Po opätovnom otvorení v editore obsahuje [mapa R11](../output/unreal/dom-centered-20261219-r11/visual-import-report.json) všetkých 6 864 objektov z R10. Zmenilo sa šesť modelov s časťami bojlera a jeho kolízna obálka. Prechody, kamery a kód aplikácie zostali rovnaké. Skúšobná obnova editovateľného projektu overila 6 185 súborov.
+* [Bojler medzi nádržou a rekuperáciou](../output/unreal/dom-centered-20261219-r11/Nahlady/07-stena-pri-wc.png) sa spolu s kotvami a piatimi vývodmi posunul o 190 mm ku kuchyni. [Meranie po načítaní](../output/unreal/final-20261219-r11-audit/door-clearance.json) potvrdilo **210 mm po oboch stranách** v pôdoryse. Po obruč nádrže je v priemete približne 209 mm. Pod bojlerom je voľných 540 × 520 × 1 200 mm.
+* Na servis elektroniky rekuperácie chýba 190 mm do [odporúčaných približne 400 mm](active-design.md). Os najbližšej kotvy je 78 mm od konca priečky na strane WC. Pred montážou treba vyriešiť prístup k elektronike a overiť únosnosť priečky.
+* Pri [prechode bez prepnutia](../output/unreal/dom-centered-20261219-r11/qa/HomeQA-Boiler-7f6c98c9-62e8-476c-8587-c6b2a891a8e5/walkDefault/test.json) aj pri [prechode s prepnutím](../output/unreal/dom-centered-20261219-r11/qa/HomeQA-Boiler-7f6c98c9-62e8-476c-8587-c6b2a891a8e5/walk/test.json) merala trasa z kuchyne von a späť 15,74 m. Každý beh obsahoval 14 krokov a 1 200 vzoriek. Postava sa v oboch smeroch zmestila do pásu širokého 60 cm. Po prepnutí na **Pôvodné** sa vonku panel skryl a pri návrate sa obnovilo rozloženie **V rade**.
+* [Kontrola vybavenia](../output/unreal/dom-centered-20261219-r11/qa/HomeQA-Boiler-7f6c98c9-62e8-476c-8587-c6b2a891a8e5/controls/test.json) zahŕňala 215 prvkov, z toho 135 pohyblivých prvkov, 15 svetiel a 19 dverí. Pri šiestich prepnutiach sa overilo vybavenie v oboch rozloženiach. V režime Metal prešiel bežný štart s postavou aj skúška panela **Môj dom**. Výkon sa nemeral.
+
+## Predchádzajúci Dom R10 z 19. decembra 2026
+
+[Kontrola po inštalácii R10](../output/unreal/dom-facade-20261219-r10/native-installed-review.json) zachytáva vydanie s kotlom pri fasáde a bojlerom bližšie k akumulačnej nádrži.
 
 * Po opätovnom otvorení v editore obsahuje [mapa R10](../output/unreal/dom-facade-20261219-r10/visual-import-report.json) všetkých 6 864 objektov z R9. Zmenilo sa 105 objektov vrátane kolízií. Nové zostavenie aplikácie upravuje ovládanie kotla, zdroj jeho svetla a polohy oboch variantov vybavenia. Skúšobná obnova editovateľného projektu overila 6 178 súborov.
 * Na pohľade [od kuchyne](../output/unreal/dom-facade-20261219-r10/Nahlady/13-kurenie.png) stojí kotol pri fasáde a zásobník peliet medzi kotlom a akumulačnou nádržou. [Bojler a rekuperácia](../output/unreal/dom-facade-20261219-r10/Nahlady/07-stena-pri-wc.png) zostali na priečke s WC. [Bočné dvere a klimatizácie](../output/unreal/dom-facade-20261219-r10/Nahlady/09-klimatizacie.png) sú o 100 mm bližšie ku kuchyni. [Voľný kút](../output/unreal/dom-facade-20261219-r10/Nahlady/05-volny-kut.png) pri bočných dverách po prepnutí na **Pôvodné** zaberie [regál široký 450 mm](../output/unreal/dom-facade-20261219-r10/Nahlady/06-povodny-regal.png).

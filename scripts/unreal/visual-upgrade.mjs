@@ -26,8 +26,9 @@ const boilerImporter = script => script === resolve(import.meta.dirname, 'dom-bo
 const coreImporter = script => script === resolve(import.meta.dirname, 'dom-core-import.py');
 const dhwImporter = script => script === resolve(import.meta.dirname, 'dom-dhw-import.py');
 const doorImporter = script => script === resolve(import.meta.dirname, 'dom-door-import.py');
+const centeredImporter = script => script === resolve(import.meta.dirname, 'dom-centered-import.py');
 const dom2Importer = script => weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
-const workshopImporter = script => dom2Importer(script) || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
+const workshopImporter = script => dom2Importer(script) || centeredImporter(script) || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
 const isolatedInteriorImporter = script => workshopImporter(script) || script === resolve(import.meta.dirname, 'interior-review-import.py');
 export async function requireNativeIdle({ isolatedEditorProject } = {}) {
   const { stdout } = await exec('/bin/ps', ['-axo', 'pid=,comm='], { maxBuffer: 4 * 1024 * 1024 });
@@ -180,6 +181,14 @@ export async function verifyRuntimeAuthoring(config, clone, {editorImport = fals
   const native = inspectStartupEntry(await readFile(resolve(config.project, 'Binaries/Mac/BreziTwin.app/Contents/MacOS/BreziTwin')));
   same(native.codeSection, nativeGame.linkedEntry.codeSection, 'Pinned Shipping native code changed');
   return { nativeGame, quality, unchangedRuntimeSources: !quality, nativeGameReusedWithoutCompilation: !quality?.compiledGame };
+}
+async function verifyCenteredRuntime(config, clone, runtime) {
+  assert.equal(clone.packageReceiptSha256, '24fe8e90d4161a7169a91ea380c8b08efd5034f3fadc5210466b9394606c14c4', 'Expected the R10 facade donor');
+  assert(clone.geometry && clone.nativeGame.configuration === 'Shipping', 'R10 geometry and Shipping Game required');
+  assert(runtime.unchangedRuntimeSources && runtime.nativeGameReusedWithoutCompilation && !runtime.quality, 'Reuse the R10 runtime');
+  same(await inventory(resolve(ROOT, 'unreal/BreziTwin/Source'), {authoring:true}), clone.sourceHashes.Source, 'R10 runtime sources changed');
+  const editor = 'Mac/libUnrealEditor-BreziTwin.dylib';
+  assert.equal(await hashFile(resolve(config.project, 'Binaries', editor)), clone.sourceHashes.Binaries[editor], 'R10 editor module changed');
 }
 export function contentChanges(before, after) {
   return [...new Set([...Object.keys(before), ...Object.keys(after)])].sort().filter(file => before[file] !== after[file])
@@ -503,7 +512,17 @@ export async function validateContent(config = configuration()) {
   same([...report.changedAssets].sort(), nativeChanges.map(row => row.file).sort(), 'Importer changed-asset declarations differ from independent file hashes');
   same(report.finalContentHashes, roomView ? { ...after, [roomView.file]: roomView.beforeSha256 } : after, 'Importer saved content hashes differ');
   const home = script === resolve(import.meta.dirname, 'dom2-import.py');
-  if (doorImporter(script)) {
+  if (centeredImporter(script)) {
+    await verifyCenteredRuntime(config, clone, runtime);
+    assertAllowedChanges(changes);
+    for (const {file, beforeSha256} of changes) {
+      if (file === 'Brezi/Maps/Brezi.umap') assert(beforeSha256, 'Expected an existing R10 map');
+      else assert(!beforeSha256 && file.startsWith('Brezi/VisualUpgrade/Dom2/Centered/') && file.endsWith('.uasset'),
+        'Unexpected centered water heater asset: ' + file);
+    }
+    const { verifyCenteredContent } = await import('./dom-centered-validation.mjs');
+    await verifyCenteredContent(config, clone, changes, report);
+  } else if (doorImporter(script)) {
     const { verifyDoorRuntime, verifyDoorChanges } = await import('./dom2-runtime.mjs');
     const { verifyDoorContent } = await import('./dom-door-validation.mjs');
     await verifyDoorRuntime(config, clone, runtime.quality);
@@ -539,7 +558,8 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: doorImporter(script) ? 'EAST-03 and both condensers move another 100 mm toward the kitchen. The boiler swaps places with the pellet hopper and sits by the facade. West-wall equipment and the accumulator stay in their R9 positions.'
+    scope: centeredImporter(script) ? 'The wall-mounted water heater moves 190 mm toward the kitchen to Y 9215 mm. Other equipment, walking data, viewpoints and the R10 runtime are unchanged.'
+      : doorImporter(script) ? 'EAST-03 and both condensers move another 100 mm toward the kitchen. The boiler swaps places with the pellet hopper and sits by the facade. West-wall equipment and the accumulator stay in their R9 positions.'
       : dhwImporter(script) ? 'Wall-mounted DHW and its raised walking proxy. Other actors, controls, viewpoints and runtime are preserved.'
       : coreImporter(script) ? 'Straight +150 mm service partition, bathroom vanity and laundry, WC basin, heating row, DHW, ventilation, shelving and exterior AC pair. Includes the affected walking and interaction bindings.'
       : boilerImporter(script) ? 'Room 1.07 boiler, hopper, service cabinet and exterior stack. Five collision boxes, the shutter and related views follow the new layout. No other walking or fitting changes.'
@@ -624,7 +644,8 @@ export async function importVisuals(config, scriptName, { auditOnly = false } = 
   const script = resolve(ROOT, scriptName); assert(within(resolve(ROOT, 'scripts/unreal'), script) && script.endsWith('.py'), 'Importer must be a maintained scripts/unreal Python file');
   const clone = await read(resolve(config.output, 'source-clone.json'));
   await verifyDonor(config, clone);
-  await verifyRuntimeAuthoring(config, clone, {editorImport: dom2Importer(script)});
+  const runtime = await verifyRuntimeAuthoring(config, clone, {editorImport: dom2Importer(script)});
+  if (centeredImporter(script)) await verifyCenteredRuntime(config, clone, runtime);
   await requireNativeIdle(isolatedInteriorImporter(script)
     ? { isolatedEditorProject: resolve(config.project, 'BreziTwin.uproject') } : {});
   const scriptSha256 = await hashFile(script);
