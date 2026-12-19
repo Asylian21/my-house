@@ -38,13 +38,13 @@ Stlačte **Esc** a vyberte **Môj dom**, prípadne cez **Tab** kliknite na ikonu
 
 ## Čo vyskúšať
 
-* **Pracovňa 1.04** má jediné veľké okno do ulice. Vyskúšajte jeho žalúzie a závesy. Pri plnej bočnej stene stojí čalúnené kreslo pod klimatizáciou. Kreslo môžete obísť, na sedenie postavy slúži pracovná stolička pri stole.
+* **Pracovňa 1.04** má jediné veľké okno do ulice. Vyskúšajte jeho žalúzie a závesy. Pod klimatizáciou stojí svetlosivý ušiak s podnožkou. Obe časti sa dajú obísť. Na sedenie postavy slúži pracovná stolička pri stole.
 * **V kuchyni** sa pozrite nad dvere do technickej miestnosti. Uvidíte tam bielu klimatizáciu. Prejdite dverami, otočte sa a pozrite sa hore. Potrubie digestora vedie pod stropom ponad dvere na bočnú fasádu. Vonku nájdete tmavú výustku nad dvoma vonkajšími jednotkami.
 * **Technická miestnosť 1.07** sa pri každom vstupe otvorí vo variante **V rade**. Pri pohľade z kuchyne stojí vľavo pri fasáde kotol, uprostred zásobník peliet a vpravo akumulačná nádrž. Zvonka prejdete cez bočné dvere rovno popri motore a za zásobníkom odbočíte do kuchyne. Oproti bočným dverám visí na priečke s WC bojler presne v strede medzi nádržou a rekuperáciou. V pôdoryse je na každej strane 21 cm. Pod rekuperáciou stojí malý regál. Kút medzi dverami je voľný. Klávesom **K** prepnete na **Pôvodné** kúrenie a späť. Po stlačení **Tab** môžete použiť panel vpravo hore. Po odchode panel zmizne a fasáda si zachová zvolenú podobu až do ďalšieho vstupu.
 * **Kuchyňa** – otvorte spodnú zásuvku, pustite vodu na ostrovčeku a vyskúšajte odsávanie. Namierte na dvierka rúry alebo umývačky. Krátkym stlačením E ich otvoríte alebo zatvoríte. Pri zatvorených dvierkach podržte E na spustenie alebo zastavenie programu.
 * **Okná** – na vybraných krídlach podržte E na sklopenie. Pri žalúziách sa takto nastavujú lamely. Pred otvorením dovnútra systém odtiahne príslušný záves. Okno v pracovni smerom do ulice (FRONT-07) má pevné zasklenie.
 * **Obývačka a izby** – sadnite si na pohovku alebo stoličku, prípadne si ľahnite na posteľ. Opätovným E vstanete. Pri televízore podržte E na zmenu programu.
-* **Kúpeľňa** – skúste sprchu a napúšťanie vane. Pri vaňovej batérii podržte E na ovládanie odtoku. Pred spustením práčky alebo sušičky zatvorte dvierka. Pred ich otvorením zastavte program. Výkon spotrebičov a vykurovanie sú vizuálne a zvukové simulácie.
+* **Kúpeľňa** – v sprche sa otočte k stene spoločnej s technickou miestnosťou. Namierte na čiernu batériu a stlačte E. Voda potečie z hlavice nad ňou. Ďalším stlačením E ju zastavíte. V druhej kúpeľni vyskúšajte napúšťanie vane. Pri vaňovej batérii podržte E na ovládanie odtoku. Pred spustením práčky alebo sušičky zatvorte dvierka. Pred ich otvorením zastavte program. Výkon spotrebičov a vykurovanie sú vizuálne a zvukové simulácie.
 * **Záhrada** – pri schodoch do bazéna vyberte **Plávať**. Stlačením E sa postava vráti ku schodom a vyjde na terasu. Pri technickej šachte najprv otvorte poklop a potom zamierte na rebrík. Na výstup zo šachty odvráťte pohľad od ovládačov a stlačte E pri výzve **Vystúpiť zo šachty**. Namierte na rebrík a podržte E na zatvorenie poklopu.
 
 ## Atmosféra, scény a výkon

@@ -30,6 +30,7 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
   const actors = read(witness);
   const cpp = readFileSync(resolve(source,'BreziHomeInventory.cpp'),'utf8');
   const shift = read(resolve(root,'lib/technical-equipment.json')).partitionShiftMm/10;
+  const shower = read(resolve(root,'lib/shower-column.json'));
   assert.equal(shift,15);
   const westOffsets = {'WC-TAP':shift,'BATH-TAP':shift/2,WASHER:shift,DRYER:shift};
   const matches = [...cpp.matchAll(/\{TEXT\("([A-Z-]+)"\), TEXT\("[^"]+"\), TEXT\("[^"]+"\), TEXT\("(\w+)"\), TEXT\("(DOM_\d+)"\), \{([^}]+)\}, \{([^}]+)\}/g)];
@@ -40,9 +41,19 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
     const world = point.split(',').map(Number);
     // Map the facade-side boiler back to the original regulator anchor.
     // Account for the moved partition and the shorter vanity.
-    const toOriginal = ([x,y,z]) => kind==='boiler'
-      ? [1005.1-(y-266.9),200.5+(x-1205.5),z]
-      : [x+(westOffsets[id]??0),y,z];
+    const toOriginal = ([x,y,z], mouth=false) => {
+      if (kind==='boiler') return [1005.1-(y-266.9),200.5+(x-1205.5),z];
+      if (kind==='shower') {
+        // The control and spray nozzle share a half-turn, each around its own centre.
+        const newX = (shower.centerXmm-15200)/10;
+        const newY = (10800-(mouth ? shower.headYmm : shower.mixerYmm))/10;
+        const newZ = (mouth ? shower.headZmm : shower.mixerZmm)/10;
+        assert.equal(tag,'DOM_00923');
+        assert.deepEqual([x,y],[newX,newY]);
+        return [1182+newX-x,(mouth ? 382 : 412.3)+newY-y,(mouth ? 203.5 : 106.75)+z-newZ];
+      }
+      return [x+(westOffsets[id]??0),y,z];
+    };
     const anchor = toOriginal(world);
     if (kind==='boiler') {
       assert.equal(tag,'DOM_00793');
@@ -58,7 +69,7 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
         coord <= m.localBounds.max[k]*scale[k]+translation[k]+8);
     }), 'No scene anchor for '+id+' / '+tag);
     if (kind==='faucet' || kind==='shower') {
-      const [x,y,z] = toOriginal(emitter.split(',').map(Number));
+      const [x,y,z] = toOriginal(emitter.split(',').map(Number),true);
       // The visible rain disk is a separate component above its wall mixer.
       const mouth = kind==='shower' ? 'DOM_00922' : tag;
       const part = meshes.find(m=>actors[m.actor]?.tags?.includes(mouth));

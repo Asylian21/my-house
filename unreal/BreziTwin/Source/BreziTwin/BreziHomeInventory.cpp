@@ -324,7 +324,7 @@ void UBreziHome::AddEquipment(const FBindings& Bindings)
         {TEXT("WC-TAP"), TEXT("WC"), TEXT("Batéria"), TEXT("faucet"), TEXT("DOM_00902"), {920,55,103}, {914,55.5,102.4}, 12},
         {TEXT("WC-FLUSH"), TEXT("WC"), TEXT("WC"), TEXT("flush"), TEXT("DOM_00891"), {853,176,90}, {853,157,46}, 14},
         {TEXT("BATH-TAP"), TEXT("Kúpeľňa a práčovňa"), TEXT("Umývadlo"), TEXT("faucet"), TEXT("DOM_00933"), {811.5,221,115}, {811.45,220.8,111.5}, 14},
-        {TEXT("SHOWER"), TEXT("Kúpeľňa a práčovňa"), TEXT("Sprcha"), TEXT("shower"), TEXT("DOM_00923"), {1182,412,107}, {1182,382,202.3}, 23},
+        {TEXT("SHOWER"), TEXT("Kúpeľňa a práčovňa"), TEXT("Sprcha"), TEXT("shower"), TEXT("DOM_00923"), {1182,327.3,106.75}, {1182,357.6,202.3}, 23},
         {TEXT("WASHER"), TEXT("Kúpeľňa a práčovňa"), TEXT("Prací program"), TEXT("washer"), TEXT("DOM_00939"), {913,272,85}, {912.7,272.3,85.5}, 12},
         {TEXT("DRYER"), TEXT("Kúpeľňa a práčovňa"), TEXT("Sušenie"), TEXT("dryer"), TEXT("DOM_00945"), {913,272,174}, {912.7,272.3,174.5}, 12},
         {TEXT("VANITY-TAP"), TEXT("Kúpeľňa"), TEXT("Umývadlo"), TEXT("faucet"), TEXT("DOM_01001"), {-212,565,108}, {-205,564.6,107}, 16},

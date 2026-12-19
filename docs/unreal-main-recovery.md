@@ -1,8 +1,8 @@
 # Obnova hlavnej scény Unreal
 
-Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu. Vydanie **dom-office-20261219-r13** mení pracovňu **1.04**. V mieste bočného okna EAST-01 je plná stena. Čelné okno FRONT-07 zostáva bez zmeny.
+Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu. Vydanie **dom-reading-20261219-r14** dopĺňa pracovňu **1.04** o ušiak s podnožkou. V kúpeľni **1.05** je [sprchová súprava](../lib/shower-column.json) na stene pri technickej miestnosti. Batéria, hlavica a prúd vody sú na tej istej strane kúta.
 
-Na vnútornej strane východnej steny visí **Daikin Stylish FTXA20CW** so spodnou hranou vo výške 2 200 mm. Pod jednotkou stojí čalúnené kreslo široké 860 mm so sedadlom vo výške 430 mm. [Rozmery a polohu v pracovni](../lib/office-comfort.json) používajú web aj Unreal.
+[Ušiak a podnožka](../lib/reading-corner.json) sú natočené o 12° smerom k čelnému oknu FRONT-07. Kreslo má šírku 880 mm, výšku 1 080 mm a sedadlo vo výške 450 mm. Podnožka má rozmery 540 × 440 mm a výšku 410 mm. Na [plnej východnej stene pracovne](../lib/office-comfort.json) zostáva klimatizácia Daikin Stylish FTXA20CW.
 
 Kuchyňa a obývacia zóna si zachovávajú [vybavenie z R12](../lib/kitchen-air.json). Odťah digestora Miele DA 2698 prechádza cez technickú miestnosť a ústi na východnej fasáde nad klimatizáciami. Na kuchynskej strane nad vnútornými dverami ostáva Daikin Stylish FTXA50CW.
 
@@ -14,7 +14,7 @@ Git obsahuje výber vydania, kontrolné súčty, nástroj na obnovu a autorské 
 
 ## Obnovenie z čistého klonu
 
-Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261219-office-r13-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
+Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261219-reading-r14-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
 
 ```sh
 python3 scripts/unreal/editable-source.py restore
@@ -24,11 +24,11 @@ Pri obnove z iného disku alebo do iného umiestnenia zadajte obe cesty podľa p
 
 ```sh
 python3 scripts/unreal/editable-source.py restore \
-  --archive "/Volumes/Zaloha/dom-cbb-20261219-office-r13-editable.zip" \
+  --archive "/Volumes/Zaloha/dom-cbb-20261219-reading-r14-editable.zip" \
   --destination "$PWD/output/unreal/obnova/BreziTwin"
 ```
 
-Editovateľný archív R13 má 2 187 061 050 bajtov a SHA-256 `c22d86a6b67e0ae5f749857a085af7a463a59512328756943632b90d2f1872b8`. Nástroj skontroluje dĺžku a SHA-256 archívu, identitu vydania aj SHA-256 každého zo **6 200 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
+Editovateľný archív R14 má 2 188 193 672 bajtov a SHA-256 `562d50f62b8bf8bef42aacf2c52ca5a01ea9b09f5620172113871d5b1af24008`. Nástroj skontroluje dĺžku a SHA-256 archívu, identitu vydania aj SHA-256 každého zo **6 206 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
 
 ## Otvorenie v editore na Macu
 
@@ -44,15 +44,17 @@ open -a "$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app" \
   --args "$PROJECT" /Game/Brezi/Maps/Brezi
 ```
 
-Pri [opätovnom otvorení mapy R13](../output/unreal/dom-office-20261219-r13/visual-import-report.json) v editore UE **5.8.2, build 56702186** sa kontroluje 6 826 objektov. Scéna má 49 pohľadov. K pôvodným 47 pribudli dva pohľady na pracovňu.
+Pri [opätovnom otvorení mapy R14](../output/unreal/dom-reading-20261219-r14/visual-import-report.json) v editore UE **5.8.2, build 56702186** sa kontroluje 6 828 objektov. Scéna má 50 pohľadov. Oproti R13 sa zmenil pohľad do pracovne a pribudol detail sprchy.
 
 | Pohľad v Dome | Identifikátor | Skúška | Skratka na pôvodnom Macu |
 | --- | --- | --- | --- |
-| Kreslo a klimatizácia v pracovni | `office-comfort` | `officeComfort` | [Otvorit-pracovnu.command](../output/unreal/dom-office-20261219-r13/Otvorit-pracovnu.command) |
-| Bočná fasáda pracovne | `office-east` | `officeEast` | [Otvorit-pracovnu-zvonka.command](../output/unreal/dom-office-20261219-r13/Otvorit-pracovnu-zvonka.command) |
-| Klimatizácia nad dverami | `kitchen-air` | `kitchenAir` | [Otvorit-klimu.command](../output/unreal/dom-office-20261219-r13/Otvorit-klimu.command) |
-| Odťah v technickej miestnosti | `hood-duct` | `hoodDuct` | [Otvorit-odtah.command](../output/unreal/dom-office-20261219-r13/Otvorit-odtah.command) |
-| Vyústenie digestora na fasáde | `hood-outlet` | `hoodOutlet` | [Otvorit-vyustku.command](../output/unreal/dom-office-20261219-r13/Otvorit-vyustku.command) |
+| Ušiak a podnožka v pracovni | `office-comfort` | `officeComfort` | [Otvorit-pracovnu.command](../output/unreal/dom-reading-20261219-r14/Otvorit-pracovnu.command) |
+| Sprcha pri technickej miestnosti | `shower-fixture` | `showerFixture` | [Otvorit-sprchu.command](../output/unreal/dom-reading-20261219-r14/Otvorit-sprchu.command) |
+| Kúpeľňa a práčovňa po posune priečky | `core-laundry` | `laundry` | [Otvorit-kupelnu.command](../output/unreal/dom-reading-20261219-r14/Otvorit-kupelnu.command) |
+| Bočná fasáda pracovne | `office-east` | `officeEast` | [Otvorit-pracovnu-zvonka.command](../output/unreal/dom-reading-20261219-r14/Otvorit-pracovnu-zvonka.command) |
+| Klimatizácia nad dverami | `kitchen-air` | `kitchenAir` | [Otvorit-klimu.command](../output/unreal/dom-reading-20261219-r14/Otvorit-klimu.command) |
+| Odťah v technickej miestnosti | `hood-duct` | `hoodDuct` | [Otvorit-odtah.command](../output/unreal/dom-reading-20261219-r14/Otvorit-odtah.command) |
+| Vyústenie digestora na fasáde | `hood-outlet` | `hoodOutlet` | [Otvorit-vyustku.command](../output/unreal/dom-reading-20261219-r14/Otvorit-vyustku.command) |
 
 Na overenie presnej obnovy použite kontrolný súčet pred prvým uložením mapy.
 
@@ -63,26 +65,35 @@ echo "$sha  output/unreal/restored-main/Project/BreziTwin/Content/Brezi/Maps/Bre
 
 ## Zdrojové podklady a opätovné zabalenie
 
-Na otvorenie uloženej scény stačí archív. [Importér R13](../scripts/unreal/dom-office-import.py) vychádza z kópie vydania R12. Zostavu bočného okna EAST-01 vrátane parapetov, tienenia, závesov a odrazu tvorilo 52 objektov. Importér ich odstráni a štyri časti steny predĺži až po nadpražie. V priečinku `/Game/Brezi/VisualUpgrade/Dom2/Office` pribudnú tri časti klimatizačnej jednotky, štyri časti kresla a súbor s nastaveniami importu. Kreslo má v mape aj vlastnú kolíznu obálku.
+Na otvorenie uloženej scény stačí archív. [Importér R14](../scripts/unreal/dom-reading-import.py) vychádza z kópie vydania R13. Odstráni štyri viditeľné časti pôvodného kresla, prispôsobí jeho kolíznu obálku rozmerom ušiaka a pridá samostatnú obálku podnožky. Ušiak aj podnožku prevezme zo [spoločného modelu pre web a Unreal](../lib/babylon-office-comfort.ts). [Exportér](../scripts/unreal/dom-reading-export.mjs) uloží geometriu do súboru `reading-corner.json` vo výstupnom priečinku. [Import nábytku](../scripts/unreal/dom_reading_corner.py) zoskupí časti podľa materiálu. [Import sprchy](../scripts/unreal/dom_shower_fixture.py) otočí tyč, rameno, hlavicu aj batériu a pridá uchytenie na stenu. V priečinku `/Game/Brezi/VisualUpgrade/Dom2/Reading` pribudne päť modelov a súbor s nastaveniami importu. Z existujúcich súborov v `Content` sa zmení iba mapa a zoznam pohľadov `Data/viewpoints.json`.
 
-Z existujúcich súborov v `Content` sa mení mapa a tri súbory v priečinku `Data`. V `dom-fittings.json` ubudnú tri ovládacie prvky bočného okna. V `walking.json` sa upravia prekážky pre chôdzu pri plnej stene. V `viewpoints.json` pribudnú dva pohľady. [Kontrola scény](../scripts/unreal/dom-office-validation.mjs) po opätovnom otvorení mapy overí tieto zmeny aj zachovanie všetkých ostatných objektov vrátane 41 prvkov čelného okna FRONT-07. R13 používa zostavenie Shipping z R12 bez zmeny zdrojových súborov C++.
+[Kontrola scény](../scripts/unreal/dom-reading-validation.mjs) po opätovnom otvorení mapy overí tieto zmeny aj zachovanie všetkých ostatných objektov. R14 potrebuje nové zostavenie editora aj hry Shipping. Súbor [BreziHomeInventory.cpp](../unreal/BreziTwin/Source/BreziTwin/BreziHomeInventory.cpp) určuje nový bod ovládania sprchy a začiatok prúdu vody. Súbor [BreziHomeQA.cpp](../unreal/BreziTwin/Source/BreziTwin/BreziHomeQA.cpp) nasmeruje skúšobnú kameru na novú polohu. Ostatné zdrojové súbory C++ ostávajú z R13.
 
-Pri reprodukcii zo zdrojov potrebujete pôvodný Mac s nainštalovaným Domom R12, jeho lokálnym výberom a projektom. Použite nové výstupné umiestnenie. Skripty, zdrojové súbory C++ a rozmery vybavenia [pracovne](../lib/office-comfort.json), [kuchyne](../lib/kitchen-air.json) aj [technickej miestnosti](../lib/technical-equipment.json) musia zodpovedať R13. Pri vytváraní kópie musí `unreal/current-release.json` ešte označovať R12. Zostavenie kontroluje zhodu tohto manifestu s východiskovou inštaláciou. V revízii `8388e3abae1f5a53112ab7d84bcc0e833d0374b9` je manifest R12, vtedajšie súbory rozmerov aj všetkých 24 autorských vstupov s [kontrolnými súčtami importu R12](../output/unreal/dom-kitchen-20261219-r12/visual-import-report.json).
+Pri reprodukcii zo zdrojov potrebujete pôvodný Mac s nainštalovaným Domom R13, jeho lokálnym výberom a projektom. Použite nové výstupné umiestnenie. Skripty, zdrojové súbory C++ a rozmery vybavenia [čitateľského kúta](../lib/reading-corner.json), [pracovne](../lib/office-comfort.json), [kuchyne](../lib/kitchen-air.json), [sprchy](../lib/shower-column.json) aj [technickej miestnosti](../lib/technical-equipment.json) musia zodpovedať R14. Pri vytváraní kópie musí `unreal/current-release.json` ešte označovať R13. Zostavenie kontroluje zhodu tohto manifestu s východiskovou inštaláciou. V revízii `9535a986a79a4e733f71599eb3a710b99084471e` je manifest R13, vtedajšie súbory rozmerov aj všetkých 26 autorských vstupov s [kontrolnými súčtami importu R13](../output/unreal/dom-office-20261219-r13/visual-import-report.json).
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-office-reproduction
+export DOM_VISUAL_OUTPUT=output/unreal/dom-reading-reproduction
 node scripts/unreal/visual-upgrade.mjs prepare
-node scripts/unreal/visual-upgrade.mjs audit --script scripts/unreal/dom-office-import.py
-node scripts/unreal/visual-upgrade.mjs import --script scripts/unreal/dom-office-import.py
+node scripts/unreal/dom2-runtime.mjs build
+node scripts/unreal/visual-upgrade.mjs audit --script scripts/unreal/dom-reading-import.py
+node scripts/unreal/dom-reading-export.mjs "$DOM_VISUAL_OUTPUT/reading-corner.json"
+node scripts/unreal/visual-upgrade.mjs import --script scripts/unreal/dom-reading-import.py
 node scripts/unreal/visual-upgrade.mjs package
-node scripts/unreal/dom-boiler-qa.mjs officeComfort officeEast kitchenAir hoodDuct hoodOutlet service air cabinet originalService shelf walkDefault walk controls entry originalEntry facade climate row heatingWall
+node scripts/unreal/dom-boiler-qa.mjs officeComfort showerFixture officeEast laundry kitchenAir entry originalEntry walkDefault walk controls
 ```
 
 Skúška `walkDefault` prechádza cez technickú miestnosť a bočné dvere EAST-03 v oboch smeroch v rozložení **V rade**. Skúška `walk` cestou prepne na **Pôvodné** a pri návrate overí obnovenie predvolenej voľby.
 
 Zostavenie z uvedených zdrojov vytvorí a preverí samostatný balík. Nainštalovaný Dom zostane nezmenený. Presnú zhodu bajtov pôvodnej mapy a balíka zaručujú iba overené archívy vydania.
 
-Na pôvodnom Macu je k dispozícii aj [samostatná skúška vstupu do pracovne](../output/unreal/final-20261219-r13-audit/office-walk.mjs). Pracuje s vydaním R13 v jeho pôvodnom priečinku. Z koreňa repozitára použite `DOM_VISUAL_OUTPUT=output/unreal/dom-office-20261219-r13 node output/unreal/final-20261219-r13-audit/office-walk.mjs --plan` na zobrazenie trasy bez spustenia hry. Ak je v počítači nainštalované R13, parameter `--installed` namiesto `--plan` spustí samostatnú skúšku. Trasa vedie zo zádveria cez dvere DOOR-102-104 do pracovne a späť. Overuje zastavenie pred zatvoreným krídlom, otvorenie, zatvorenie a opätovné otvorenie cez vstupy Unreal Engine.
+Po inštalácii R14 možno samostatne preveriť vydanie v `/Applications/Dom.app`. Voľba `controlsWithPhotos` pridáva k skúškam ovládania snímky spotrebičov a tečúcej sprchy.
+
+```sh
+DOM_VISUAL_OUTPUT=output/unreal/dom-reading-20261219-r14 \
+  node scripts/unreal/dom-boiler-qa.mjs --installed officeComfort showerFixture officeEast laundry kitchenAir entry originalEntry walkDefault walk controlsWithPhotos
+```
+
+Na pôvodnom Macu je k dispozícii aj [samostatná skúška vstupu do pracovne](../output/unreal/final-20261219-r14-audit/office-walk.mjs). Pracuje s vydaním R14 v jeho pôvodnom priečinku. Z koreňa repozitára použite `DOM_VISUAL_OUTPUT=output/unreal/dom-reading-20261219-r14 node output/unreal/final-20261219-r14-audit/office-walk.mjs --plan` na zobrazenie trasy bez spustenia hry. Ak je v počítači nainštalované R14, parameter `--installed` namiesto `--plan` spustí samostatnú skúšku. Trasa vedie zo zádveria cez dvere DOOR-102-104 do pracovne a späť. Overuje zastavenie pred zatvoreným krídlom, otvorenie, zatvorenie a opätovné otvorenie cez vstupy Unreal Engine.
 
 Snímky ľanu s licenciou CC0 doplní `python3 scripts/unreal/fetch-photoreal-interior.py` z adries a kontrolných súčtov v [manifeste ľanu](../scripts/unreal/photoreal-interior-inputs.json). Autorské a licenčné podklady exteriéru opisuje [dokumentácia exteriéru](unreal-final-exterior.md).
 
@@ -90,7 +101,7 @@ Novú kópiu rovnakého archívu možno vytvoriť z overeného lokálneho adres�
 
 ```sh
 python3 scripts/unreal/editable-source.py pack \
-  output/unreal/dom-office-20261219-r13 \
+  output/unreal/dom-reading-20261219-r14 \
   output/unreal/source-backups/overena-kopia.zip
 ```
 
@@ -100,45 +111,45 @@ Príkaz overí obsah oproti údajom o skutočnom zostavení a vypíše SHA-256 a
 
 Zbalený inštalačný balík a editovateľný projekt majú odlišný účel. ZIP v `package` uchováva presnú kópiu vydanej aplikácie. ZIP v `source-backups` slúži na prácu v editore. Pri bežnom spustení cez `npm run unreal:open` stačí nainštalovaný Dom a jeho overovacie súbory.
 
-Pracovnú kópiu balíka R13 po čistení obnovte z lokálneho ZIP a [záznamu o overení](../output/unreal/final-20261219-r13-audit/final-package.json). ZIP má 2 311 247 704 bajtov. [Záznam o zostavení](../output/unreal/dom-office-20261219-r13/visual-package.json) má SHA-256 `65b8fc988b33f6791ca54b023bd9b5b7e97a0347e7bfd81590ee38ae61587799`.
+Pracovnú kópiu balíka R14 po čistení obnovte z lokálneho ZIP a [záznamu o overení](../output/unreal/final-20261219-r14-audit/final-package.json). ZIP má 2 313 919 100 bajtov. [Záznam o zostavení](../output/unreal/dom-reading-20261219-r14/visual-package.json) má SHA-256 `f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4`.
 
 Ak `package/Mac/BreziTwin.app` ešte existuje, postačí overenie cez `--verify-only`. Nasledujúce príkazy nemenia inštaláciu v `/Applications`.
 
 ```sh
 (
   set -eu
-  export DOM_VISUAL_OUTPUT=output/unreal/dom-office-20261219-r13
+  export DOM_VISUAL_OUTPUT=output/unreal/dom-reading-20261219-r14
   pkg="$DOM_VISUAL_OUTPUT/package"
   test ! -e "$pkg/Mac/BreziTwin.app"
   test ! -L "$pkg/Mac/BreziTwin.app"
-  echo "86c47e406bb77fd0c17099ce3faebc1de31fa1918d30ab8e258f336eea3f6450  $pkg/dom-office-20261219-r13.zip" | shasum -a 256 -c -
-  ditto -x -k "$pkg/dom-office-20261219-r13.zip" "$pkg/Mac"
+  echo "40e8cbbe15439a946c184e16b24ea4817948501991584068a90608785b684960  $pkg/dom-reading-20261219-r14.zip" | shasum -a 256 -c -
+  ditto -x -k "$pkg/dom-reading-20261219-r14.zip" "$pkg/Mac"
   codesign --verify --deep --strict "$pkg/Mac/BreziTwin.app"
   node scripts/unreal/visual-upgrade-qa.mjs --verify-only
 )
 ```
 
-## Príprava návratu z R13 na R12
+## Príprava návratu z R14 na R13
 
-Pred návratom musí byť dostupná pracovná kópia balíka R13 z predchádzajúceho kroku. Pôvodný výber zostáva v súbore `installation-rollback/current-selection.json` vydania R13. Ak v rovnakom priečinku ešte existuje `Dom.app`, druhú kópiu nerozbaľujte. Inak použite uložený ZIP vydania R12. Obsahuje balík s názvom `BreziTwin.app`, ktorý sa pre návrat musí volať `Dom.app`.
+Pred návratom musí byť dostupná pracovná kópia balíka R14 z predchádzajúceho kroku. Pôvodný výber zostáva v súbore `installation-rollback/current-selection.json` vydania R14. Ak v rovnakom priečinku ešte existuje `Dom.app`, druhú kópiu nerozbaľujte. Inak použite uložený ZIP vydania R13. Obsahuje balík s názvom `BreziTwin.app`, ktorý sa pre návrat musí volať `Dom.app`.
 
 ```sh
 (
   set -eu
-  rollback=output/unreal/dom-office-20261219-r13/installation-rollback
-  zip=output/unreal/dom-kitchen-20261219-r12/package/dom-kitchen-20261219-r12.zip
+  rollback=output/unreal/dom-reading-20261219-r14/installation-rollback
+  zip=output/unreal/dom-office-20261219-r13/package/dom-office-20261219-r13.zip
   test -f "$rollback/current-selection.json"
   test ! -e "$rollback/Dom.app"
   test ! -L "$rollback/Dom.app"
   test ! -e "$rollback/BreziTwin.app"
   test ! -L "$rollback/BreziTwin.app"
-  echo "2d394c91a518cac27931863c28da4d27a43c7d29bc5b2dc91583415818cde309  $zip" | shasum -a 256 -c -
+  echo "86c47e406bb77fd0c17099ce3faebc1de31fa1918d30ab8e258f336eea3f6450  $zip" | shasum -a 256 -c -
   ditto -x -k "$zip" "$rollback"
   codesign --verify --deep --strict "$rollback/BreziTwin.app"
   mv "$rollback/BreziTwin.app" "$rollback/Dom.app"
 )
 ```
 
-Tým sa pripraví lokálna záloha. Samotný návrat spúšťa `DOM_VISUAL_OUTPUT=output/unreal/dom-office-20261219-r13 node scripts/unreal/visual-upgrade-promotion.mjs rollback` pri zatvorenej aplikácii. Obnoví nainštalovaný balík a lokálny výber. Výber editovateľnej scény v Gite zostáva oddelený.
+Tým sa pripraví lokálna záloha. Samotný návrat spúšťa `DOM_VISUAL_OUTPUT=output/unreal/dom-reading-20261219-r14 node scripts/unreal/visual-upgrade-promotion.mjs rollback` pri zatvorenej aplikácii. Obnoví nainštalovaný balík a lokálny výber. Výber editovateľnej scény v Gite zostáva oddelený.
 
-Pre prácu v editore s verziou R12 použite manifest R12 z uvedenej revízie a archív `dom-cbb-20261219-kitchen-r12-editable.zip`. Tá istá revízia obsahuje aj postup obnovy R11 v súbore `docs/unreal-main-recovery.md`. [Starší archív R11](../output/unreal/dom-centered-20261219-r11/package/dom-centered-20261219-r11.zip) a predchádzajúce zálohy zostávajú v pôvodných priečinkoch.
+Pre prácu v editore s verziou R13 použite manifest R13 z uvedenej revízie a archív `dom-cbb-20261219-office-r13-editable.zip`. Tá istá revízia obsahuje aj postup obnovy R12 v súbore `docs/unreal-main-recovery.md`. [Starší archív R12](../output/unreal/dom-kitchen-20261219-r12/package/dom-kitchen-20261219-r12.zip) a predchádzajúce zálohy zostávajú v pôvodných priečinkoch.

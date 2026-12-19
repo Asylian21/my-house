@@ -196,6 +196,16 @@ const verify=async (id,extra,view,layout)=>{
     }
     assert([...report.exercised,...Object.keys(report.curtainTravel)].every(id=>!id.includes('EAST-01')));
     for (const id of Object.keys(front)) assert(report.exercised.includes(id));
+    if (modes.includes('showerFixture')) {
+      const shower = report.stages.map(stage=>stage.items.find(item=>item.id==='SHOWER'));
+      assert(report.exercised.includes('SHOWER'));
+      assert.deepEqual(shower.map(item=>item.level),[0,0,0,1,1]);
+      for (const item of shower) {
+        assert(item.available && !item.blocked && !item.remote);
+        assert(item.pointCm.every((value,i)=>Math.abs(value-[1182,327.3,106.75][i])<.001));
+      }
+      info.shower=shower;
+    }
     info.technicalChecks=report.technicalChecks;
     assert.deepEqual(info.technicalChecks.map(c=>c.layout),[1,0,1,0,1,0]);
     assert.deepEqual(info.technicalChecks.map(c=>c.shutter),[1,0,0,0,0,0]);
@@ -230,6 +240,7 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  showerFixture:['shower-fixture',0],
   officeComfort:['office-comfort',0],officeEast:['office-east',0],
   kitchenAir:['kitchen-air',0],hoodDuct:['hood-duct',0],hoodOutlet:['hood-outlet',0],
   service:['core-service',0],air:['core-air',0],originalService:['core-service',1],
@@ -244,7 +255,8 @@ const options={
 };
 for(const id of modes.length?modes:['new','old','walk','walkDefault','controls','cabinet','shelf','facade','originalFacade']){
   if(id==='walk'||id==='walkDefault') await verify(id,['-BreziRenderProfile=performance','-BreziOutput=retina']);
-  else if(id==='controls') await verify('controls',['-BreziGameplay','-BreziRenderProfile=performance','-BreziHomeQA']);
+  else if(id==='controls'||id==='controlsWithPhotos') await verify('controls',
+    ['-BreziGameplay','-BreziRenderProfile=performance','-BreziHomeQA',...id==='controlsWithPhotos'?['-BreziDevicePhotos']:[]]);
   else {
     assert(Object.hasOwn(options,id),'Unknown view: '+id);
     const [view,layout,ui]=options[id];

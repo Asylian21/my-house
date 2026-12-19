@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { renderConfig, verifyBindings, verifyDoorChanges, verifyDoorDelta } from '../scripts/unreal/dom2-runtime.mjs';
+import { verifyReadingDelta } from '../scripts/unreal/dom-reading-validation.mjs';
 import { inventory, authoredFiles, contentChanges } from '../scripts/unreal/visual-upgrade.mjs';
 import { nativeArguments } from '../scripts/unreal/visual-upgrade-qa.mjs';
 
@@ -167,6 +168,30 @@ test('the R10 import must replace collision data and add precisely six facade me
   for (const file of [mesh('Linen'),mesh('Steel').replace('/Facade/','/West/')])
     assert.throws(()=>verifyDoorChanges(r9,[{file,beforeSha256:null,afterSha256:'new'}]));
   assert.throws(()=>verifyDoorChanges(r8,changes));
+});
+
+test('the relocated shower requires both control and QA coordinates with a rebuilt Shipping Game',()=>{
+  const game = sha256=>({configuration:'Shipping',linkedEntry:{codeSection:{sha256}}});
+  const files = ['BreziTwin/BreziHomeInventory.cpp','BreziTwin/BreziHomeQA.cpp'];
+  const sources = hash=>({[files[0]]:hash,[files[1]]:hash,'BreziTwin/BreziDoors.cpp':'old'});
+  const clone = {
+    packageReceiptSha256:'65b8fc988b33f6791ca54b023bd9b5b7e97a0347e7bfd81590ee38ae61587799',
+    nativeGame:game('old'),nativeQualityRecipeRevision:9,sourceHashes:{Source:sources('old'),Config:{}},
+  };
+  const delta = {sourceHashes:sources('new'),recipeRevision:9,expectedConfigHashes:{}};
+  const valid = {compiledGame:game('new'),delta};
+  verifyReadingDelta(clone,valid);
+  verifyReadingDelta(clone,{delta},{editorImport:true});
+  assert.throws(()=>verifyReadingDelta(clone,{delta}));
+  assert.throws(()=>verifyReadingDelta({...clone,packageReceiptSha256:'other'},valid));
+  for (const compiledGame of [clone.nativeGame,game(undefined),{...game('new'),configuration:'Development'}])
+    assert.throws(()=>verifyReadingDelta(clone,{delta,compiledGame}));
+  for (const patch of [{recipeRevision:10},{expectedConfigHashes:{'DefaultEngine.ini':'new'}},
+    ...files.map(file=>({sourceHashes:{...delta.sourceHashes,[file]:'old'}})),
+    {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziDoors.cpp':'new'}},
+    {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziOther.cpp':'new'}},
+    {sourceHashes:{...delta.sourceHashes,[files[1]]:null}}])
+    assert.throws(()=>verifyReadingDelta(clone,{...valid,delta:{...delta,...patch}}));
 });
 
 test('the immutable front pane, slot uniqueness and actual moving actor count are enforced',()=>{

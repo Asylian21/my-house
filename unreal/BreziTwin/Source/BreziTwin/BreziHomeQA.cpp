@@ -50,7 +50,7 @@ namespace BreziDeviceQA
                 {{TEXT("KITCHEN-DISHWASHER"),1},{TEXT("KITCHEN-ISLAND-747-3"),1}}},
             {TEXT("faucet"), {934,-165,148},{919,-242,99}, 55, 14.,
                 {{TEXT("KITCHEN-TAP"),1},{TEXT("KITCHEN-DISHWASHER"),0},{TEXT("KITCHEN-ISLAND-747-3"),0}}},
-            {TEXT("shower"), {998,347,148},{1181,381,116}, 89, 14.,
+            {TEXT("shower"), {998,347,148},{1182,357.6,116}, 89, 14.,
                 {{TEXT("SHOWER"),1},{TEXT("KITCHEN-TAP"),0},{TEXT("ROOM-1-05"),1}}},
             {TEXT("bath"), {-130,590,150},{-150,691,68}, 82, 14.,
                 {{TEXT("SHOWER"),0},{TEXT("TUB-TAP"),1},{TEXT("ROOM-1-11"),1}}},
