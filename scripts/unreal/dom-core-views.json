@@ -1,0 +1,64 @@
+[
+  {
+    "id": "room-1-07",
+    "targetCm": [1091, 237, 114],
+    "horizontalFovDegrees": 102,
+    "source": "C/B/B 1.07 · straight +150 mm service partition",
+    "presentation": {
+      "intent": "Heating row with the tank ports facing the boiler",
+      "roomId": "ROOM-1-07",
+      "eyeElevationMm": 1650,
+      "targetElevationMm": 1140
+    }
+  },
+  {
+    "id": "boiler",
+    "eyeCm": [1097, 23, 137],
+    "targetCm": [1091, 234, 98],
+    "horizontalFovDegrees": 88
+  },
+  {
+    "id": "boiler-cabinet",
+    "eyeCm": [1042, 137, 126],
+    "targetCm": [1206, 62, 107],
+    "horizontalFovDegrees": 94
+  },
+  {
+    "id": "climate",
+    "eyeCm": [1540, 130, 123],
+    "targetCm": [1318, 39, 93],
+    "horizontalFovDegrees": 78
+  },
+  {
+    "id": "core-service",
+    "label": "Rekuperácia, regál a bojler",
+    "eyeCm": [1193, 184, 134],
+    "targetCm": [997, 78, 111],
+    "horizontalFovDegrees": 96,
+    "walking": false
+  },
+  {
+    "id": "core-air",
+    "label": "DEFRO Air pri kuchyni",
+    "eyeCm": [1077, 195, 115],
+    "targetCm": [1021, 36, 132],
+    "horizontalFovDegrees": 110,
+    "walking": false
+  },
+  {
+    "id": "core-laundry",
+    "label": "Kúpeľňa a práčovňa po posune priečky",
+    "eyeCm": [835, 411, 140],
+    "targetCm": [846, 231, 110],
+    "horizontalFovDegrees": 100,
+    "walking": false
+  },
+  {
+    "id": "core-wc",
+    "label": "WC pri kuchyni po posune priečky",
+    "eyeCm": [769, 71, 134],
+    "targetCm": [898, 83, 91],
+    "horizontalFovDegrees": 107,
+    "walking": false
+  }
+]

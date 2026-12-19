@@ -24,6 +24,7 @@ struct FBreziTechnicalLayouts
     };
     TArray<FPart> Parts;
     TArray<FProxy> Proxies;
+    TArray<TWeakObjectPtr<UStaticMeshComponent>> ServiceBoxes;
     TArray<TWeakObjectPtr<AActor>> WallOnly, OriginalOnly;
     FVector WallControl, WallEmitter, WallCabinet, WallCabinetOrigin;
     int32 Current = 0;
@@ -32,17 +33,21 @@ struct FBreziTechnicalLayouts
 void UBreziHome::BindTechnicalLayouts(const FBindings& Bindings)
 {
     using FMeshes = TArray<UStaticMeshComponent*>;
-    FMeshes Units, Cabinets, Proxies, Old, Wall;
+    FMeshes Units, Cabinets, Proxies, Old, Wall, Buffer, Service, ServiceBoxes;
     Bindings.MultiFind(TEXT("BreziTechMove=Unit"), Units);
     Bindings.MultiFind(TEXT("BreziTechMove=Cabinet"), Cabinets);
     Bindings.MultiFind(TEXT("BreziTechMove=Proxy"), Proxies);
     Bindings.MultiFind(TEXT("BreziTechMove=Old"), Old);
     Bindings.MultiFind(TEXT("BreziTechMove=Wall"), Wall);
+    Bindings.MultiFind(TEXT("BreziTechMove=Buffer"), Buffer);
+    Bindings.MultiFind(TEXT("BreziTechMove=Service"), Service);
+    Bindings.MultiFind(TEXT("BreziTechMove=ServiceBox"), ServiceBoxes);
     if (Units.IsEmpty() && Cabinets.IsEmpty() && Proxies.IsEmpty() && Old.IsEmpty() && Wall.IsEmpty()) return;
     const auto* Boiler = Index.Find(TEXT("BOILER"));
     const auto* Store = Index.Find(TEXT("TECH-STORE"));
-    if (!Boiler || !Store || Units.Num()!=50 || Cabinets.Num()!=42 || Proxies.Num()!=5 ||
-        Old.Num()!=26 || Wall.Num()!=9 || State[*Store].Parts.Num()!=18)
+    if (!Boiler || !Store || Units.Num()!=49 || Cabinets.Num()!=42 || Proxies.Num()!=5 ||
+        Old.Num()!=27 || Wall.Num()!=9 || State[*Store].Parts.Num()!=18 ||
+        Buffer.Num()!=13 || Service.IsEmpty() || ServiceBoxes.Num()!=3)
     {
         Problems.Add(TEXT("Incomplete technical room layouts"));
         return;
@@ -64,10 +69,28 @@ void UBreziHome::BindTechnicalLayouts(const FBindings& Bindings)
         }
     }
     for (auto* Mesh : Old) Layouts->OriginalOnly.Add(Mesh->GetOwner());
+    Wall.Append(Service);
     for (auto* Mesh : Wall) Layouts->WallOnly.Add(Mesh->GetOwner());
+    for (auto* Mesh : ServiceBoxes)
+    {
+        if (!Mesh->IsQueryCollisionEnabled() || Mesh->GetCollisionResponseToChannel(ECC_Pawn)!=ECR_Block)
+        {
+            Problems.Add(TEXT("Missing service equipment collision"));
+            return;
+        }
+        Layouts->ServiceBoxes.Add(Mesh);
+    }
+    // The buffer jacket is both the visible tank and its walking collider.
+    const int32 AuxiliaryCount = Proxies.Num();
+    for (auto* Mesh : Buffer) if (Mesh->IsQueryCollisionEnabled()) Proxies.Add(Mesh);
+    if (Proxies.Num()!=AuxiliaryCount+1)
+    {
+        Problems.Add(TEXT("Missing buffer tank collision"));
+        return;
+    }
     for (auto* Mesh : Proxies)
     {
-        if (!Mesh->IsQueryCollisionEnabled() || !Mesh->ComponentHasTag(TEXT("BreziHiddenCollision")))
+        if (!Mesh->IsQueryCollisionEnabled() || (!Buffer.Contains(Mesh) && !Mesh->ComponentHasTag(TEXT("BreziHiddenCollision"))))
         {
             Problems.Add(TEXT("Missing technical room collision"));
             return;
@@ -77,6 +100,7 @@ void UBreziHome::BindTechnicalLayouts(const FBindings& Bindings)
     }
     Units.Append(Cabinets);
     Units.Append(Proxies);
+    for (auto* Mesh : Buffer) Units.AddUnique(Mesh);
     for (auto* Mesh : Units) Layouts->Parts.Add({Mesh, Mesh->GetComponentTransform()});
     Technical = MoveTemp(Layouts);
 }
@@ -112,6 +136,7 @@ bool UBreziHome::SetTechnicalLayout(int32 Layout)
     auto& Boiler = State[Index.FindChecked(TEXT("BOILER"))];
     const auto Missing = [](const auto& Actor) { return !Actor.IsValid(); };
     if (T.WallOnly.ContainsByPredicate(Missing) || T.OriginalOnly.ContainsByPredicate(Missing) ||
+        T.ServiceBoxes.ContainsByPredicate(Missing) ||
         T.Parts.ContainsByPredicate([](const auto& P){return !P.Mesh.IsValid();}) ||
         Cabinet.Parts.ContainsByPredicate([](const auto& P){return !P.Mesh.IsValid();})) return false;
 
@@ -123,6 +148,15 @@ bool UBreziHome::SetTechnicalLayout(int32 Layout)
         const FVector Center = Capsule->GetComponentLocation();
         const double Radius = Capsule->GetScaledCapsuleRadius() + 1.;
         const double Axis = FMath::Max(0.,Capsule->GetScaledCapsuleHalfHeight()-Radius);
+        if (!bOld) for (const auto& Box : T.ServiceBoxes)
+        {
+            const FBox Target = Box->CalcBounds(Box->GetComponentTransform()).GetBox().ExpandBy(FVector(0,0,Axis));
+            if (Target.ComputeSquaredDistanceToPoint(Center) < Radius*Radius)
+            {
+                Note(BlockedMessage);
+                return false;
+            }
+        }
         for (const auto& Proxy : T.Proxies)
         {
             const FBox Target = (bOld ? Proxy.Original : Proxy.Wall).ExpandBy(FVector(0,0,Axis));
@@ -160,6 +194,8 @@ bool UBreziHome::SetTechnicalLayout(int32 Layout)
         }
     }
 
+    for (const auto& Box : T.ServiceBoxes)
+        Box->SetCollisionEnabled(bOld ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
     for (const auto& Actor : T.WallOnly) Actor->SetActorHiddenInGame(bOld);
     for (const auto& Actor : T.OriginalOnly) Actor->SetActorHiddenInGame(!bOld);
     T.Current = Layout;

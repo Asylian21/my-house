@@ -750,7 +750,7 @@ bool ABreziPlayerController::IsInTechnicalRoom() const
     if (!Pawn || !Pawn->HasViewpoints()) return false;
     // ROOM-1-07 in the C/B/B walking contract, in centimetres. The actor is
     // the walking capsule (even in third person) or the eye of a fixed view.
-    static const FBox Room(FVector(962.1, 8.8, 0), FVector(1231, 305.9, 260));
+    static const FBox Room(FVector(947.1, 8.8, 0), FVector(1231, 305.9, 260));
     const FVector Position = Pawn->GetActorLocation();
     if (Room.IsInsideOrOn(Position)) return true;
     // The clear floor stops at the inner wall face. Both door leaves sit
@@ -2302,8 +2302,8 @@ TSharedRef<SWidget> ABreziPlayerController::BuildTechnicalRoomPanel()
                     .ColorAndOpacity_Lambda([Selected] { return FSlateColor(Selected() ? Accent : Ink); })]]];
         TechnicalControls.Add(Choice);
     };
-    AddChoice(0, LOCTEXT("TechnicalWall", "Pri stene"),
-        LOCTEXT("TechnicalWallAX", "Kotol pri stene s vonkajším komínom. Predvolené rozloženie."));
+    AddChoice(0, LOCTEXT("TechnicalWall", "V rade"),
+        LOCTEXT("TechnicalWallAX", "Kotol, nádrž a pelety v rade. Rekuperácia a bojler pri priečke. Predvolené rozloženie."));
     AddChoice(1, LOCTEXT("TechnicalOriginal", "Pôvodné"),
         LOCTEXT("TechnicalOriginalAX", "Pôvodné rozloženie kotla a zásobníka."));
 

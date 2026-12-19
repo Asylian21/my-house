@@ -29,16 +29,21 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
   const meshes = read(audit).meshes;
   const actors = read(witness);
   const cpp = readFileSync(resolve(source,'BreziHomeInventory.cpp'),'utf8');
+  const shift = read(resolve(root,'lib/technical-equipment.json')).partitionShiftMm/10;
+  assert.equal(shift,15);
+  const westOffsets = {'WC-TAP':shift,'BATH-TAP':shift/2,WASHER:shift,DRYER:shift};
   const matches = [...cpp.matchAll(/\{TEXT\("([A-Z-]+)"\), TEXT\("[^"]+"\), TEXT\("[^"]+"\), TEXT\("(\w+)"\), TEXT\("(DOM_\d+)"\), \{([^}]+)\}, \{([^}]+)\}/g)];
   const ids = new Set();
   for (const [,id,kind,tag,point,emitter] of matches) {
     assert(!ids.has(id),'Duplicate '+id);
     ids.add(id);
     const world = point.split(',').map(Number);
-    // This audit predates the 1.07 relocation. Compare in the original mesh
-    // frame, undoing the -90° yaw about the boiler's rear outlet centre.
-    const toOriginal = ([x,y,z]) => [1005.1-(y-266.9),200.5+(x-1205.5),z];
-    const anchor = kind==='boiler' ? toOriginal(world) : world;
+    // The audit predates the straight partition and the side swap. Undo the
+    // 700 mm boiler move and -90° yaw, and centre the tap on the shorter vanity.
+    const toOriginal = ([x,y,z]) => kind==='boiler'
+      ? [1005.1-(y-266.9),200.5+(x-1135.5),z]
+      : [x+(westOffsets[id]??0),y,z];
+    const anchor = toOriginal(world);
     if (kind==='boiler') {
       assert.equal(tag,'DOM_00793');
       const led = toOriginal(emitter.split(',').map(Number));
@@ -53,7 +58,7 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
         coord <= m.localBounds.max[k]*scale[k]+translation[k]+8);
     }), 'No scene anchor for '+id+' / '+tag);
     if (kind==='faucet' || kind==='shower') {
-      const [x,y,z] = emitter.split(',').map(Number);
+      const [x,y,z] = toOriginal(emitter.split(',').map(Number));
       // The visible rain disk is a separate component above its wall mixer.
       const mouth = kind==='shower' ? 'DOM_00922' : tag;
       const part = meshes.find(m=>actors[m.actor]?.tags?.includes(mouth));

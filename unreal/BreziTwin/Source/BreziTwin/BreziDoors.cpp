@@ -164,6 +164,11 @@ bool UBreziDoors::Initialize(UWorld* InWorld)
             || !Vector(*O, TEXT("interactionPointCm"), Door.InteractionPoint)
             || !Number(*O, TEXT("openingSeconds"), Door.OpeningSeconds, .1, 10)
             || !Number(*O, TEXT("closingSeconds"), Door.ClosingSeconds, .1, 10)) return false;
+        // The source poses describe motion about the original world-space hinge.
+        // The laundry stack moved with the new service wall, including its handles.
+        const bool bLaundry = Door.Id == TEXT("BATH-105-WASHER-DOOR") || Door.Id == TEXT("BATH-105-DRYER-DOOR");
+        const FVector StackOffset(-15, 0, 0);
+        if (bLaundry) Door.InteractionPoint += StackOffset;
         Door.SelectionTag = FName(*FString(TEXT("BreziDoorId=") + Door.Id));
         Door.OpenPrompt = FText::FromString(FString(TEXT("E · Otvoriť ")) + Door.Label);
         Door.ClosePrompt = FText::FromString(FString(TEXT("E · Zavrieť ")) + Door.Label);
@@ -198,6 +203,17 @@ bool UBreziDoors::Initialize(UWorld* InWorld)
                 || Component->IsVisible() == bHidden || Component->IsQueryCollisionEnabled() != Member.bCollision
                 || (Member.bCollision && (!Body || Body->GetCollisionTraceFlag() != CTF_UseComplexAsSimple
                     || Component->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Block))) return false;
+            if (bLaundry)
+            {
+                Min += StackOffset;
+                Max += StackOffset;
+                const auto MoveHinge = [&StackOffset](FTransform& Pose)
+                {
+                    Pose.AddToTranslation(StackOffset - Pose.TransformVector(StackOffset));
+                };
+                for (auto& Pose : Member.Poses) MoveHinge(Pose);
+                for (auto& Pose : Member.HandlePoses) MoveHinge(Pose);
+            }
             Member.ClosedBounds = FBox(Min, Max);
             const FBox Actual = Component->Bounds.GetBox();
             if (!Actual.Min.Equals(Min, .05) || !Actual.Max.Equals(Max, .05))

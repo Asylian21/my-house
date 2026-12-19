@@ -275,7 +275,7 @@ bool FBreziWalkingContract::ValidateWorld(UWorld* World, TArray<FString>& Errors
             if (const UBreziHome* Home = UBreziHome::FindForWorld(World))
             {
                 Home->GetClosedBounds(Component, Actual);
-                if (Record.bAuxiliary) Home->GetTechnicalBounds(Component, Expected);
+                Home->GetTechnicalBounds(Component, Expected);
             }
             if (!Actual.Min.Equals(Expected.Min, 0.02) || !Actual.Max.Equals(Expected.Max, 0.02)) continue;
             ++Matching;

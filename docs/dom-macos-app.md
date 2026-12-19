@@ -1,42 +1,51 @@
 # Dom pre macOS
 
-Aktuálna verzia **R4 z 18. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+Aktuálna verzia **R5 z 19. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Kláves **T** rozbalí čas a počasie priamo v scéne. Pre pohľad na Mliečnu cestu vyberte **Jasno** a **23:00**.
 
 * [Prechádzka, počasie, Môj dom, scény a kvalita obrazu](dom-prechadzka.md)
-* [Kontrola vydania R4 a staršie merania výkonu](dom-overenie.md)
+* [Kontrola vydania R5 a staršie merania výkonu](dom-overenie.md)
 * [Obnova editovateľnej scény C/B/B](unreal-main-recovery.md)
 
 ## Technická miestnosť 1.07 s prepínačom rozloženia
 
-[Otvoriť technickú miestnosť](../output/unreal/dom-boiler-20261218-r4/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-boiler-20261218-r4/Project/BreziTwin/BreziTwin.uproject)
+[Otvoriť technickú miestnosť](../output/unreal/dom-core-20261219-r5/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-core-20261219-r5/Project/BreziTwin/BreziTwin.uproject)
 
-Pri každom vstupe do technickej miestnosti sa vpravo hore zobrazí panel **Technická miestnosť · varianty**. Predvolená je voľba **Pri stene**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť myšou.
+Pri vstupe do miestnosti sa vpravo hore zobrazí panel **Technická miestnosť · varianty**. Dom začne s voľbou **V rade**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť.
 
 | Voľba | Rozloženie |
 | --- | --- |
-| [Pri stene](../output/unreal/dom-boiler-20261218-r4/Nahlady/01-nove.png) | Kotol a zásobník pri obvodovej stene, bočný dymovod do čierneho komína na fasáde, roletová skriňa za dverami. |
-| [Pôvodné](../output/unreal/dom-boiler-20261218-r4/Nahlady/02-povodne.png) | Stav z vydania z 12. decembra pred prvým otočením kotla. Vráti sa aj pôvodný dymovod, regál a skriňa na svojom mieste. |
+| [V rade](../output/unreal/dom-core-20261219-r5/Nahlady/01-nove.png) | Pri sprche je nádrž 800 l s vývodmi ku kotlu. Pri vonkajších dverách stojí kratší zásobník peliet. Za dverami je roletová servisná skriňa. |
+| [Pôvodné](../output/unreal/dom-core-20261219-r5/Nahlady/02-povodne.png) | Kúrenie z 12. decembra pred prvým otočením kotla. Vráti sa aj pôvodný dymovod, regál a skriňa. |
 
-Po odchode panel zmizne a vybrané rozloženie zostane viditeľné aj zvonka až do ďalšieho vstupu. Ak by nové umiestnenie zariadenia zasiahlo postavu, ustúpte ku dverám a prepnite znova. Prepínanie v aplikácii nemení hlavný návrh C/B/B na webe.
+Priečka je v oboch rozloženiach posunutá o 15 cm smerom k WC a kúpeľni. Pri odchode panel zmizne a rozloženie ostane viditeľné zvonka až do ďalšieho vstupu. Ak by nové umiestnenie zariadenia zasiahlo postavu, ustúpte ku dverám a prepnite znova. Výber v Dome nemení hlavný návrh na webe.
 
-Z rovnakého miesta sa dá porovnať [fasáda s komínom](../output/unreal/dom-boiler-20261218-r4/Nahlady/03-komin.png) a [pôvodná fasáda](../output/unreal/dom-boiler-20261218-r4/Nahlady/04-povodna-fasada.png), ako aj [skriňa pri vstupe](../output/unreal/dom-boiler-20261218-r4/Nahlady/05-skrina.png) a [pôvodný regál](../output/unreal/dom-boiler-20261218-r4/Nahlady/06-regal.png).
+**Pohľady z nainštalovanej aplikácie**
 
-[Skúška prechodu v nainštalovanej aplikácii](../output/unreal/dom-boiler-20261218-r4/qa/HomeQA-Boiler-e4d9a7db-9668-4919-b57b-75e84663c944/walk/test.json) sledovala postavu v 1 217 vzorkách na trase 16,1 m z kuchyne cez technickú miestnosť von a späť. Pri zatvorených bočných dverách ostal výber zachovaný aj po cúvnutí. Vonku sa panel skryl, pri návrate sa obnovila voľba **Pri stene**. Vstupy počas skúšky spracoval priamo Unreal. [Porovnanie geometrie](../output/unreal/dom-boiler-20261218-r4/qa/layout-match.json) kontroluje obidve zostavy voči vydaniu z 12. decembra a voči R2.
+* [Od dverí](../output/unreal/dom-core-20261219-r5/Nahlady/10-od-dveri.png) · [Pôvodný pohľad](../output/unreal/dom-core-20261219-r5/Nahlady/14-od-dveri-povodne.png)
+* [Bojler a rekuperácia](../output/unreal/dom-core-20261219-r5/Nahlady/07-pri-kuchyni.png) · [Regál pod jednotkou](../output/unreal/dom-core-20261219-r5/Nahlady/08-rekuperacia.png) · [Pôvodná nádrž v kúte](../output/unreal/dom-core-20261219-r5/Nahlady/15-pri-kuchyni-povodne.png)
+* [Roletová skriňa](../output/unreal/dom-core-20261219-r5/Nahlady/05-skrina.png) · [Pôvodný regál](../output/unreal/dom-core-20261219-r5/Nahlady/06-povodny-regal.png)
+* [Komín na fasáde](../output/unreal/dom-core-20261219-r5/Nahlady/03-komin.png) · [Pôvodná fasáda](../output/unreal/dom-core-20261219-r5/Nahlady/04-povodna-fasada.png) · [Dve klimatizácie](../output/unreal/dom-core-20261219-r5/Nahlady/09-klimatizacie.png)
+* [WC](../output/unreal/dom-core-20261219-r5/Nahlady/11-wc.png) · [Kúpeľňa s práčkou a sušičkou](../output/unreal/dom-core-20261219-r5/Nahlady/12-kupelna.png)
 
-[Skúška vybavenia](../output/unreal/dom-boiler-20261218-r4/qa/HomeQA-Boiler-e4d9a7db-9668-4919-b57b-75e84663c944/controls/test.json) dvakrát prepla nové rozloženie na pôvodné a späť. Overila polohu všetkých 18 lamiel otvorenej aj zatvorenej rolety, polohu regulátora a štyroch kontroliek zapnutého kotla aj prekážky pre chôdzu.
+Ide o priestorovú štúdiu. [Odstupy, komín, preprava nádrže a vzduchotechnika](active-design.md) si pred realizáciou vyžadujú samostatné odborné riešenie.
 
 ## Priame pohľady v nainštalovanej aplikácii
 
 Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. Všetky odkazy otvárajú tú istú aplikáciu. Z koreňa projektu funguje aj `npm run unreal:open -- boiler`.
 
-| Pohľad | Otvoriť v R4 |
+| Pohľad | Otvoriť v R5 |
 | --- | --- |
-| Kotol so zásobníkom a bočné koleno | [Kotol](../output/unreal/dom-boiler-20261218-r4/Otvorit-technicku.command) |
-| Skriňa na mieste regála | [Skriňa](../output/unreal/dom-boiler-20261218-r4/Otvorit-skrinu.command) |
-| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-boiler-20261218-r4/Otvorit-komin.command) |
-| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-boiler-20261218-r4/Otvorit-dom-zboku.command) |
+| Kotol so zásobníkom a bočné koleno | [Kotol](../output/unreal/dom-core-20261219-r5/Otvorit-technicku.command) |
+| Skriňa na mieste regála | [Skriňa](../output/unreal/dom-core-20261219-r5/Otvorit-skrinu.command) |
+| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-core-20261219-r5/Otvorit-komin.command) |
+| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-core-20261219-r5/Otvorit-dom-zboku.command) |
+| Bojler a stena pri kuchyni | [Bojler](../output/unreal/dom-core-20261219-r5/Otvorit-bojler.command) |
+| Rekuperácia a malý regál | [Rekuperácia](../output/unreal/dom-core-20261219-r5/Otvorit-rekuperaciu.command) |
+| Vonkajšie jednotky | [Klimatizácie](../output/unreal/dom-core-20261219-r5/Otvorit-klimatizacie.command) |
+| Posunuté umývadlo | [WC](../output/unreal/dom-core-20261219-r5/Otvorit-wc.command) |
+| Užšia skrinka a veža | [Kúpeľňa](../output/unreal/dom-core-20261219-r5/Otvorit-kupelnu.command) |
 
 ## Predchádzajúce návrhy R1 a R2
 
@@ -54,17 +63,17 @@ Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unr
 
 ## Obnova aktuálnej zostavy s oboma rozloženiami
 
-[Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **Pri stene**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
+[Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **V rade**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
 
-[Obnova editovateľnej mapy a zdrojov R4](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
+[Obnova editovateľnej mapy a zdrojov R5](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-boiler-20261218-r4
+export DOM_VISUAL_OUTPUT=output/unreal/dom-core-20261219-r5
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
-node scripts/unreal/dom-boiler-qa.mjs --installed walk controls new old facade originalFacade cabinet shelf
+node scripts/unreal/dom-boiler-qa.mjs --installed walk controls new old facade originalFacade cabinet shelf entry originalEntry service originalService row air laundry wc climate
 ```
 
-[Záznam overenia inštalácie](../output/unreal/dom-boiler-20261218-r4/native-installed-review.json) spája kontroly štartu, panela Môj dom a oboch rozložení s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
+[Záznam overenia inštalácie](../output/unreal/dom-core-20261219-r5/native-installed-review.json) spája kontroly štartu, panela Môj dom a oboch rozložení s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
 
 ## Pôvodná verzia r46a z októbra 2026
 

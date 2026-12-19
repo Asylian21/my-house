@@ -1,0 +1,148 @@
+"""Room 1.07 impression, centimetres. The casing sizes and ports follow the two product sheets."""
+from math import cos, sin, tau
+
+import dom_core as core
+
+# Linear reflectances. A separate powder finish avoids bright metallic highlights on insulation.
+FINISHES = {
+    'Porcelain': ((.82,.83,.82), .32, .03),
+    'Cloud': ((.55,.585,.606), .49, .08),
+    'Zinc': ((.41,.45,.48), .37, .72),
+    'Charcoal': ((.044,.051,.056), .51, .12),
+    'Linen': ((.43,.30,.183), .66, 0.),
+    'Blue': ((.029,.184,.37), .38, .08),
+    'Red': ((.54,.046,.017), .41, .05),
+}
+TANK = core.SPEC['dhw']
+VENT = core.SPEC['ventilation']
+RACK = core.SPEC['rack']
+WALL = 9.8
+CX = core.NEW_WEST + 1 + TANK['westGapMm']/10 + TANK['diameterMm']/20
+CY = (10800-TANK['centerYmm'])/10
+R = TANK['diameterMm']/20
+LX = (VENT['leftMm']-15200)/10
+FRONT = WALL + VENT['depthMm']/10
+Z0 = VENT['bottomMm']/10
+Z1 = Z0 + VENT['caseHeightMm']/10
+RX = (RACK['leftMm']-15200)/10
+RY = WALL + RACK['wallGapMm']/10
+BOXES = {
+    'Dražice OKC 125 NTR/HV': ((CX-R,CY-R,0), (CX+R,CY+R,TANK['heightMm']/10)),
+    'DEFRO Air DRX 300 V': ((LX,WALL,Z0), (LX+VENT['widthMm']/10,FRONT,Z1)),
+    'Otvorený regál': ((RX,RY,0), (RX+RACK['widthMm']/10,RY+RACK['depthMm']/10,RACK['heightMm']/10)),
+}
+
+
+def water_heater(h, p):
+    white, grey, dark, zinc = (p[k] for k in ('Porcelain','Cloud','Charcoal','Zinc'))
+    axis = (CX,CY,0)
+    top = TANK['heightMm']/10
+    for i in range(3):
+        angle = tau*i/3
+        h.turned(dark,(CX+19*cos(angle),CY+19*sin(angle),0),h.Z,[(0,1.9),(.6,1.9),(1,1.3),(2,1.3)],16)
+    h.turned(grey,axis,h.Z,[(.72,R-1.6),(1.,R-.23),(1.2,R),(2.3,R),(2.5,R-.1)],80)
+    h.turned(white,axis,h.Z,[(2.4,R-.35),(2.53,R),(top-7.5,R),(top-7.38,R-.21)],80)
+    h.turned(grey,axis,h.Z,[(top-7.45,R-.1),(top-7.3,R),(top-1.22,R),(top-.82,R-.25),
+                             (top-.6,R-.8),(top-.55,21.5)],80)
+    h.turned(white,axis,h.Z,[(top-.64,21.5),(top-.54,21.34),(top-.42,20.78),(top,10.4)],64)
+    h.fascia(grey,CX+R+.04,2.1,CY-9.2,CY+9.2,top-5.3,top-.69,.86,.12)
+    # Front pointer thermometer, with the coil concealed inside the enamel vessel.
+    x = CX+R
+    h.fascia(grey,x+.43,1.2,CY-3.79,CY+3.79,70.,77.94,.58,.13)
+    h.fascia(dark,x+.54,.31,CY-3.4,CY+3.4,70.59,77.55,.32,.052)
+    for i in range(11):
+        a = (i-5)*.212
+        def tip(radius):
+            return (x+.56,CY+radius*sin(a),71.65+radius*cos(a))
+        h.rod(white if i<9 else p['Red'],tip(2.94),tip(3.43),.068,7)
+    h.rod(white,(x+.66,CY,71.6),(x+.66,CY-.66,74.55),.104,9)
+    h.turned(zinc,(x+.53,CY,71.6),h.X,[(0,.33),(.21,.33)],12)
+    # Top connections sit in shallow coloured sockets. No invented external pipe routing.
+    for j,(ox,oy) in enumerate(((0,-18.),(0,18.),(-16.,-8.),(-16.,8.),(-17.8,0.))):
+        org = (CX+ox,CY+oy,top)
+        h.turned(p['Blue' if j in (0,2) else 'Red'] if j<4 else grey,org,h.Z,
+                 [(-.93,2.57),(-.17,2.56),(-.04,2.27)],24)
+        h.turned(zinc,org,h.Z,[(-.22,1.95),(-.04,1.96),(0,1.84)],6,flat=True)
+        h.turned(dark,org,h.Z,[(-.03,1.23),(.01,1.24)],18)
+    h.turned(dark,(CX,CY-R+.13,16.3),(0,-1,0),[(0,2.74),(.49,2.73),(.62,2.41)],24)
+
+
+def ventilation(h,p):
+    white, grey, dark, zinc = (p[k] for k in ('Porcelain','Cloud','Charcoal','Zinc'))
+    x, y = LX+((VENT['widthMm']-VENT['caseWidthMm'])/10), FRONT
+    end = x + VENT['caseWidthMm']/10
+    # Back rail, rolled corners and removable front service panel, facing the aisle.
+    for mount in (x+7,end-10):
+        h.box(zinc,(mount,WALL,Z0+4),(mount+3,WALL+1.6,Z1-3),.31,.11)
+    h.box(white,(x,WALL+1.2,Z0),(end,y-1.84,Z1),1.25,.34)
+    h.box(dark,(x+.6,y-2.1,Z0+.43),(end-.6,y-.9,Z1-.46),.32,.08)
+    h.box(white,(x+.13,y-1.49,Z0+.13),(end-.13,y-.3,Z1-.13),.42,.16)
+    h.box(grey,(LX,WALL+4,Z0+4),(x+.01,y-7,Z0+49),.86,.19)
+    for z in (Z0+1.75,Z1-1.75):
+        for xc in (x+2.25,end-2.25):
+            h.bolt(zinc,(xc,y-.32,z),h.Y,.46)
+    # Raised letter outlines and a small blue maker's plate.
+    h.box(dark,(end-23,y-.42,Z1-6.7),(end-4,y-.06,Z1-3.3),.11,.036)
+    h.box(p['Blue'],(end-23,y-.14,Z1-7.1),(end-5,y+.02,Z1-6.24),.053,.021)
+    for k in range(5):
+        h.box(white,(end-21+k*3.1,y-.12,Z1-5.86),(end-19+k*3.1,y+.01,Z1-4.03),.05,.013)
+    mid = Z0+31
+    def stroke(points):
+        for (a,b),(c,d) in zip(points,points[1:]):
+            h.rod(grey,(x+a,y-.48,mid+b),(x+c,y-.48,mid+d),.42,8)
+    stroke([(26+9.6*cos(i*tau/32),9.6*sin(i*tau/32)) for i in range(33)])
+    stroke([(35.5,9.5),(35.5,-9.6)])
+    stroke([(48,9.5),(48,-9.6)])
+    stroke([(48,14),(48,16.5)])
+    stroke([(59,-9.6),(59,9.6)])
+    stroke([(59,4.2),(63,8.5),(66,9.54),(70,9.54)])
+    # Four Ø198 top ports. Runs end at the ceiling, with no outside intake assumed.
+    r = VENT['neckDiameterMm']/20
+    high = VENT['ceilingMm']/10
+    for i,(dx,dy) in enumerate(VENT['portsFromCaseRearLeftMm']):
+        origin = (x+dx/10,WALL+dy/10,Z1)
+        h.turned(zinc,origin,h.Z,[(-.14,r+.6),(.27,r+.6),(.39,r),(6,r)],44,cap=False)
+        h.turned(dark,origin,h.Z,[(1.2,r+.42),(1.9,r+.42),(2.1,r+.1)],40,cap=False)
+        h.turned(grey,origin,h.Z,[(2.4,10.1),(2.8,10.55),(high-Z1,10.55)],48,cap=False)
+        for z in (3.4,12.5,high-Z1-3):
+            h.turned(zinc,origin,h.Z,[(z,10.53),(z+.18,10.72),(z+1.16,10.72),(z+1.27,10.52)],44,cap=False)
+        h.turned(p['Blue' if i in (0,3) else 'Red'], origin,h.Z,
+                 [(6.6,10.57),(7.7,10.57)],44,cap=False)
+        h.turned(white,origin,h.Z,[(high-Z1-.7,11.3),(high-Z1-.08,11.8)],44,cap=False)
+    # Removable trap and drain drop behind the free-standing rack.
+    cx = x+45.9
+    for a,b in (((cx,34,Z0),(cx,34,105)),((cx,34,105),(cx,34,96)),
+                ((cx,34,96),(cx,24,96)),((cx,24,96),(cx,24,103)),
+                ((cx,24,103),(cx,13,102)),((cx,13,102),(cx,13,10))):
+        h.rod(grey,a,b,1.58,18)
+        h.turned(white,b,h.Z,[(-1.73,1.79),(1.7,1.79)],18)
+    h.rod(grey,(cx,13,10),(cx,WALL,10),1.6,18)
+    h.turned(white,(cx,WALL,10),h.Y,[(0,3.8),(.65,3.8)],26)
+
+
+def rack(h,p):
+    frame, timber, zinc = (p[k] for k in ('Charcoal','Linen','Zinc'))
+    (x,y,_),(end,front,top) = BOXES['Otvorený regál']
+    for a in (x+.91,end-.91):
+        for b in (y+.91,front-.91):
+            h.box(frame,(a-.91,b-.91,.52),(a+.91,b+.91,top),.29,.073)
+            h.turned(frame,(a,b,0),h.Z,[(0,.89),(1,.89)],12)
+            for z in RACK['shelfHeightsMm']:
+                h.bolt(zinc,(a,b+.89,z/10-.9),h.Y,.31)
+    for a,b in ((x+1.4,end-1.4),(end-1.4,x+1.4)):
+        h.rod(frame,(a,y+1.05,9),(b,y+1.05,68.9),.29)
+    for zmm in RACK['shelfHeightsMm']:
+        z = zmm/10
+        for b in (y+1,front-2.2):
+            h.box(frame,(x+1.,b,z-1.96),(end-1,b+1.2,z-.3),.2,.047)
+        for j in range(5):
+            b = y+.63+5.44*j
+            h.box(timber,(x+1.9,b,z-.65),(end-1.9,b+4.92,z+.6),.21,.067)
+
+
+def build(h):
+    parts = {k:h.geometry.Part(k) for k in FINISHES}
+    water_heater(h,parts)
+    ventilation(h,parts)
+    rack(h,parts)
+    return parts

@@ -1,12 +1,12 @@
 # Obnova hlavnej scény Unreal
 
-Hlavnú scénu **C/B/B** identifikuje [unreal/current-release.json](../unreal/current-release.json). Vydanie **dom-boiler-20261218-r4** z 18. decembra 2026 má 40 pohľadov. Zachováva ovládanie domu, záhrady a počasia. V technickej miestnosti 1.07 sa dá prepínať medzi novým rozložením **Pri stene** a pôvodným stavom pred otočením kotla. Uložená mapa pre Unreal Engine 5.8.2 má SHA-256 `0749fcba40b2661d1d27675d6f5274f580ac3851e58a73470e939879f0fea234`.
+Hlavnú scénu **C/B/B** identifikuje [unreal/current-release.json](../unreal/current-release.json). Vydanie **dom-core-20261219-r5** z 19. decembra 2026 má 44 pohľadov. Zachováva ovládanie domu, záhrady a počasia. V technickej miestnosti 1.07 sa dá prepínať medzi novým rozložením **V rade** a pôvodným stavom pred otočením kotla. Uložená mapa pre Unreal Engine 5.8.2 má SHA-256 `57debabbf528331fc3da4eb906bf153a3f4fae7050e326511a07d52cecc813f7`.
 
 Git obsahuje výber vydania, kontrolné súčty, nástroj na obnovu a autorské skripty. Na presnú obnovu po čistom klone potrebujete aj **lokálny ZIP s editovateľným projektom**. Editor z neho dostane uloženú mapu, meshe, materiály, textúry, údaje chôdze a kamier, zdrojový kód C++, konfiguráciu aj podklady pre zostavenie. Súčasťou scény je aj licencovaný model duba English Oak. Archív je uložený lokálne podľa rozhodnutia vlastníka projektu.
 
 ## Obnovenie z čistého klonu
 
-Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261218-boiler-r4-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
+Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261219-core-r5-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
 
 ```sh
 python3 scripts/unreal/editable-source.py restore
@@ -16,11 +16,11 @@ Pri obnove z iného disku alebo do iného umiestnenia zadajte obe cesty podľa p
 
 ```sh
 python3 scripts/unreal/editable-source.py restore \
-  --archive "/Volumes/Zaloha/dom-cbb-20261218-boiler-r4-editable.zip" \
+  --archive "/Volumes/Zaloha/dom-cbb-20261219-core-r5-editable.zip" \
   --destination "$PWD/output/unreal/obnova/BreziTwin"
 ```
 
-Nástroj skontroluje dĺžku a SHA-256 celého archívu, identitu vydania aj SHA-256 každého zo **6 125 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
+Nástroj skontroluje dĺžku a SHA-256 celého archívu, identitu vydania aj SHA-256 každého zo **6 146 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
 
 ## Otvorenie v editore na Macu
 
@@ -36,7 +36,7 @@ open -a "$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app" \
   --args "$PROJECT" /Game/Brezi/Maps/Brezi
 ```
 
-Editor UE **5.8.2, build 56702186** po zostavení opäť otvoril mapu a zaznamenal 6 854 aktérov vrátane všetkých 6 845 z predchádzajúceho vydania. Samostatná skúška obnovy R4 po inštalácii overila všetkých 6 125 súborov a zhodu SHA-256 mapy s vydaním. Podrobnosti sú v [zázname o overení](dom-overenie.md).
+Editor UE **5.8.2, build 56702186** po zostavení opäť otvoril mapu a zaznamenal 6 864 aktérov vrátane všetkých 6 854 z predchádzajúceho vydania. Samostatná skúška obnovy R5 po inštalácii overila všetkých 6 146 súborov a zhodu SHA-256 mapy s vydaním. Podrobnosti sú v [zázname o overení](dom-overenie.md).
 
 ## Zdrojové podklady a opätovné zabalenie
 
@@ -46,7 +46,7 @@ Novú kópiu rovnakého archívu možno vytvoriť z overeného lokálneho adres�
 
 ```sh
 python3 scripts/unreal/editable-source.py pack \
-  output/unreal/dom-boiler-20261218-r4 \
+  output/unreal/dom-core-20261219-r5 \
   output/unreal/source-backups/overena-kopia.zip
 ```
 
@@ -56,19 +56,19 @@ Príkaz overí obsah oproti údajom o skutočnom zostavení a vypíše SHA-256 a
 
 Zbalený inštalačný balík a editovateľný projekt majú odlišný účel. ZIP v `package` uchováva presnú kópiu vydanej aplikácie. ZIP v `source-backups` slúži na prácu v editore. Pri bežnom spustení cez `npm run unreal:open` stačí nainštalovaný Dom a jeho overovacie súbory.
 
-Na obnovenie pracovnej kópie balíka R4 po čistení použite nasledujúci postup. Cieľová aplikácia v `package/Mac` musí byť pred rozbalením neprítomná. Príkazy nemenia inštaláciu v `/Applications`.
+Na obnovenie pracovnej kópie balíka R5 po čistení použite nasledujúci postup. Cieľová aplikácia v `package/Mac` musí byť pred rozbalením neprítomná. Príkazy nemenia inštaláciu v `/Applications`.
 
 ```sh
 (
   set -eu
-  export DOM_VISUAL_OUTPUT=output/unreal/dom-boiler-20261218-r4
+  export DOM_VISUAL_OUTPUT=output/unreal/dom-core-20261219-r5
   pkg="$DOM_VISUAL_OUTPUT/package"
   test ! -e "$pkg/Mac/BreziTwin.app"
-  echo "bde1fa8a1b540a40f284b296a62fe5e1cfc1d0da316bd3c3dcde592f72f95dd0  $pkg/dom-boiler-20261218-r4.zip" | shasum -a 256 -c -
-  ditto -x -k "$pkg/dom-boiler-20261218-r4.zip" "$pkg/Mac"
+  echo "08c5c74c943fd596c58b18e5a4f0fd99526ad15f019332774d692eb5ba8585a8  $pkg/dom-core-20261219-r5.zip" | shasum -a 256 -c -
+  ditto -x -k "$pkg/dom-core-20261219-r5.zip" "$pkg/Mac"
   codesign --verify --deep --strict "$pkg/Mac/BreziTwin.app"
   node scripts/unreal/visual-upgrade-qa.mjs --verify-only
 )
 ```
 
-Ak je pri obnove potrebný aj predchádzajúci Dom z 12. decembra, jeho archív `dom-weather-20261212-r3.zip` a pôvodný výber `current-selection.json` sú v priečinku `installation-rollback` vydania R4. Pred použitím funkcie `rollback` treba obnoviť pracovnú kópiu R4 vyššie aj rozbaliť tento ZIP pomocou `ditto -x -k` do rovnakého priečinka `installation-rollback`. Výsledným názvom musí byť `Dom.app`. Samotné prepínanie rozloženia pomocou **K** funguje bez obnovy archívov.
+Ak je pri obnove potrebný aj predchádzajúci Dom z 18. decembra, jeho archív `dom-boiler-20261218-r4.zip` a pôvodný výber `current-selection.json` sú v priečinku `installation-rollback` vydania R5. Pred použitím funkcie `rollback` treba obnoviť pracovnú kópiu R5 vyššie aj rozbaliť tento ZIP pomocou `ditto -x -k` do rovnakého priečinka `installation-rollback`. Výsledným názvom musí byť `Dom.app`. Samotné prepínanie rozloženia pomocou **K** funguje bez obnovy archívov.

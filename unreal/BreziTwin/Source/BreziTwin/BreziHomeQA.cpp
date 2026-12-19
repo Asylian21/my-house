@@ -226,7 +226,7 @@ void UBreziHome::TickQA(float Delta)
         const auto& Store = State[*StoreId];
         const auto& Boiler = State[*BoilerId];
         const float Travel = bPowered ? 0.f : 1.f;
-        const FVector NewEmitter(1205.5,196.8,137), OldEmitter(1075.2,200.5,137);
+        const FVector NewEmitter(1135.5,196.8,137), OldEmitter(1075.2,200.5,137);
         const TCHAR* Stage = bPowered ? TEXT("devices") : TEXT("moved");
         // Compare the actual open/closed poses to their initial transforms. The
         // original cabinet moves 221 cm along Y without changing shutter travel.
@@ -241,7 +241,7 @@ void UBreziHome::TickQA(float Delta)
             if (Step > 0) Q.Check(SetTechnicalLayout(Layout),Label+TEXT("switch failed"));
             Q.Check(GetTechnicalLayout()==Layout,Label+TEXT("wrong selection"));
             const FVector StorePoint(1203,Layout ? 269 : 48,87);
-            const FVector BoilerPoint = Layout ? FVector(1075,200,137) : FVector(1205,197,137);
+            const FVector BoilerPoint = Layout ? FVector(1075,200,137) : FVector(1135,197,137);
             const FVector Emit = Layout ? OldEmitter : NewEmitter;
             Q.Check(Store.Point.Equals(StorePoint,.01) && Store.EffectPoint.Equals(StorePoint,.01)
                 && Boiler.Point.Equals(BoilerPoint,.01) && Boiler.EffectPoint.Equals(Emit,.01),Label+TEXT("anchors"));

@@ -2,11 +2,20 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R4 z 18. decembra 2026
+## Nainštalovaný Dom R5 z 19. decembra 2026
 
-Vydanie `dom-boiler-20261218-r4` je v `/Applications/Dom.app`. Bežný spúšťač a priame pohľady v [návode pre macOS](dom-macos-app.md) otvárajú tú istú inštaláciu. Lokálny výber `output/unreal/dom-app-current.json` a [manifest zdrojov](../unreal/current-release.json) označujú rovnakú mapu a vydanie.
+[Dom R5](dom-macos-app.md) v `/Applications/Dom.app` je samostatná verzia Shipping s podkladmi C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) a [kontrola po inštalácii](../output/unreal/dom-core-20261219-r5/native-installed-review.json) označujú rovnaké vydanie `dom-core-20261219-r5`. Obe hranice odstupu modelu ostali na 3 000 mm.
 
-Po kontrole podpisu a obsahu balíka prešli skúšky štartu v režime Shipping na Metal, panela **Môj dom**, chôdze cez technickú miestnosť a prepínania oboch rozložení. Na trase dlhej 16,1 m sa panel po odchode skryl a pri návrate sa obnovila voľba **Pri stene**. Skúška použila vstupy v Unreal Engine. Šesť [záberov z aplikácie](dom-macos-app.md#technická-miestnosť-107-s-prepínačom-rozloženia) umožňuje porovnať kotol, fasádu a miesto pri dverách. [Lokálny záznam skúšky](../output/unreal/dom-boiler-20261218-r4/native-installed-review.json) obsahuje aj väzbu na konkrétne spustenia.
+* Po opätovnom otvorení v editore obsahuje [mapa](../output/unreal/dom-core-20261219-r5/visual-import-report.json) všetkých 6 854 pôvodných objektov a 10 nových. Zo zálohy sa obnovilo a overilo 6 146 súborov.
+* V režime Metal prešiel bežný štart s postavou aj skúška panela **Môj dom**. Snímky z aplikácie zachytávajú obe rozloženia aj novú polohu umývadiel, rekuperáciu, bojler a klimatizácie.
+* [Prechod](../output/unreal/dom-core-20261219-r5/qa/HomeQA-Boiler-0a1c4411-a69d-4e86-8cc0-351ee5678ced/walk/test.json) z kuchyne cez technickú von a späť má 16,19 m, 14 krokov skúšky a 1 220 vzoriek. Vnútri sa pri prvom vstupe aktivovala voľba **V rade**, po prepnutí **Pôvodné**. Vonku sa panel skryl. Pri návrate sa obnovila voľba **V rade**.
+* [Kontrola vybavenia](../output/unreal/dom-core-20261219-r5/qa/HomeQA-Boiler-0a1c4411-a69d-4e86-8cc0-351ee5678ced/controls/test.json) zahŕňa 215 ovládaných prvkov, z toho 135 pohyblivých prvkov, 15 svetiel a 19 dverí. Šesť kontrol rozloženia preverilo aj roletu servisnej skrine, ovládač a kontrolky kotla. Išlo o automatizované vstupy v Unreal Engine. Výkon sa nemeral.
+
+## Predchádzajúci Dom R4 z 18. decembra 2026
+
+Vydanie `dom-boiler-20261218-r4` používalo názov **Pri stene**. [Vtedajšie snímky](../output/unreal/dom-boiler-20261218-r4/Nahlady) zachytávajú miestnosť pred posunom priečky.
+
+Po kontrole podpisu a obsahu balíka prešli skúšky štartu v režime Shipping na Metal, panela **Môj dom**, chôdze cez technickú miestnosť a prepínania oboch rozložení. Na trase dlhej 16,1 m sa panel po odchode skryl a pri návrate sa obnovila voľba **Pri stene**. Skúška použila vstupy v Unreal Engine. Šesť [záberov z aplikácie](../output/unreal/dom-boiler-20261218-r4/Nahlady) umožňuje porovnať kotol, fasádu a miesto pri dverách. [Lokálny záznam skúšky](../output/unreal/dom-boiler-20261218-r4/native-installed-review.json) obsahuje aj väzbu na konkrétne spustenia.
 
 ### Kontrola projektu po čistení
 

@@ -226,13 +226,13 @@ def feed_path(t):
     return plus(at(i/12),scale(minus(at((i+1)/12),at(i/12)),t*12-i))
 
 
-def feed_frame(t):
-    n=unit(minus(feed_path(min(1,t+.0002)),feed_path(max(0,t-.0002))))
+def feed_frame(t, path=feed_path):
+    n=unit(minus(path(min(1,t+.0002)),path(max(0,t-.0002))))
     u=unit(cross(X,n))
     return n,u,cross(n,u)
 
 
-def hopper_and_drive(p,records):
+def hopper_and_drive(p,records,path=feed_path):
     steel,black,coat=p['Steel'],p['Graphite'],p['Enamel']
     a,b=service.source_bounds(records[810])
     box(coat,a,b,.63,.18)
@@ -279,8 +279,8 @@ def hopper_and_drive(p,records):
         for j in range(ns):
             rad=3.63 if i<0 or i>3*coils else (3.87 if i%3==1 else 3.64)
             t=0. if i<0 else 1. if i>3*coils else (i+.90*j/ns+.10)/(3*coils+1.2)
-            c=feed_path(t)
-            _,u,v=feed_frame(t)
+            c=path(t)
+            _,u,v=feed_frame(t,path)
             t0=TAU*j/ns
             ring.append(plus(c,plus(scale(u,rad*math.cos(t0)),scale(v,rad*math.sin(t0)))))
         levels.append(ring)
@@ -288,8 +288,8 @@ def hopper_and_drive(p,records):
     p['Amber'].face(levels[0][::-1])
     p['Amber'].face(levels[-1])
     for t in (.025,.966):
-        n,u,v=feed_frame(t)
-        c=feed_path(t)
+        n,u,v=feed_frame(t,path)
+        c=path(t)
         turned(steel,c,n,[(0,3.83),(.10,3.98),(1.09,3.98),(1.21,3.84)],24,cap=False)
         worm=plus(plus(c,scale(u,3.86)),scale(n,.58))
         rod(steel,plus(worm,scale(v,-.61)),plus(worm,scale(v,.61)),.30,9)

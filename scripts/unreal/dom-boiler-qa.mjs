@@ -132,7 +132,7 @@ const verify=async (id,extra,view,layout)=>{
     assert.equal(r.activeView,view);
     const ui=r.gameplayUI;
     info.ui=ui;
-    const inside=['boiler','boiler-cabinet','room-1-07'].includes(view);
+    const inside=['boiler','boiler-cabinet','room-1-07','core-service','core-air'].includes(view);
     assert.equal(ui.technicalLayoutCount,2);
     assert.equal(ui.technicalInRoom,inside);
     assert.equal(ui.technicalPanelVisible,inside);
@@ -159,7 +159,7 @@ const verify=async (id,extra,view,layout)=>{
     assert.equal(levels[4],levels[3]);
     const cabinet=report.stages.map(s=>s.items.find(i=>i.id==='TECH-STORE'));
     assert.deepEqual(cabinet[0].pointCm,[1203,48,87]);
-    assert.deepEqual(info.boiler[0][1].pointCm,[1205,197,137]);
+    assert.deepEqual(info.boiler[0][1].pointCm,[1135,197,137]);
     assert.equal(cabinet[1].progress,1);
     assert.equal(cabinet[3].progress,0);
     assert(report.exercised.includes('TECH-STORE'));
@@ -171,6 +171,9 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  service:['core-service',0],air:['core-air',0],originalService:['core-service',1],
+  laundry:['core-laundry',0],wc:['core-wc',0],climate:['climate',0],
+  row:['boiler',0],originalRow:['boiler',1],
   new:['boiler',0,true],old:['boiler',1,true],
   entry:['room-1-07',0,true],originalEntry:['room-1-07',1,true],
   cabinet:['boiler-cabinet',0],shelf:['boiler-cabinet',1],

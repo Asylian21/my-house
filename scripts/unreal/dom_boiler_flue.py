@@ -20,29 +20,29 @@ FINISHES = {
 }
 
 
-def elbow_rings():
+def elbow_rings(x=X):
     """Sweep frames (centre, u, v); u cross v follows the tube, including both elbows."""
     for i in range(25):
         a = i*pi/48
-        yield ((X, Y-10+10*sin(a), OUTLET+10*(1-cos(a))), (1,0,0), (0,sin(a),-cos(a)))
+        yield ((x, Y-10+10*sin(a), OUTLET+10*(1-cos(a))), (1,0,0), (0,sin(a),-cos(a)))
     for i in range(25):
         a = i*pi/48
-        yield ((X+12*(1-cos(a)), Y, BRANCH-12+12*sin(a)), (cos(a),0,-sin(a)), (0,1,0))
+        yield ((x+12*(1-cos(a)), Y, BRANCH-12+12*sin(a)), (cos(a),0,-sin(a)), (0,1,0))
     yield ((FACADE+1, Y, BRANCH), (0,0,-1), (0,1,0))
 
 
-def connector(h, p):
+def connector(h, p, x=X):
     levels = []
-    for c,u,v in elbow_rings():
+    for c,u,v in elbow_rings(x):
         levels.append([h.plus(c,h.plus(h.scale(u,R*cos(tau*j/56)),h.scale(v,R*sin(tau*j/56))))
                        for j in range(56)])
     h.rings(p,levels)
     # Couplers before/after the bend and the spun inner wall trim.
     band = [(0,R-.06),(.12,R+.18),(.22,R+.22),(1.72,R+.22),(1.84,R-.06)]
     for z in (113.,168.5):
-        h.turned(p,(X,Y,z),h.Z,band,56,cap=False)
-    h.turned(p,(X,REAR[1]+10.,OUTLET),h.Y,band,56,cap=False)
-    h.turned(p,(X+14.,Y,BRANCH),h.X,band,56,cap=False)
+        h.turned(p,(x,Y,z),h.Z,band,56,cap=False)
+    h.turned(p,(x,REAR[1]+10.,OUTLET),h.Y,band,56,cap=False)
+    h.turned(p,(x+14.,Y,BRANCH),h.X,band,56,cap=False)
     h.turned(p,(TILE-1.6,Y,BRANCH),h.X,
              [(0,R-.1),(.1,8.35),(.68,8.6),(.98,12.05),(1.12,12.35),(1.72,12.35)],64,cap=False)
 
