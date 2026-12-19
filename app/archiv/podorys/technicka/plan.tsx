@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { PassageClearance } from './passage';
+import { HeaterGaps } from '@/app/koncept-2d/heater-gaps';
 import { Box, Door, Label } from '@/app/koncept-2d/plan-svg';
 import { CORE_DOORS, CORE_FIXED_WALLS, PASSAGE_WIDTH_MM, SHOWER_WINDOW, type CoreStudy } from '@/lib/archive/technical-room-study';
 import { pelletFeedPath, PREVIOUS_SERVICE_CORE } from '@/lib/technical-design';
@@ -106,6 +107,7 @@ function Technology({ study, dimensions, heater }: { study: CoreStudy; dimension
       {storage && <Box r={storage.frontClearanceRectMm} stroke="#a57d45" strokeWidth="8" fill="#d9ba8333" strokeDasharray="36 25"/>}
     </>}
     {equipment && <ServiceEquipment equipment={equipment} heater={heater}/>}
+    {dimensions && !heater && study.view==='wider' && <HeaterGaps heating={heating} format={cm}/>}
     <g transform={`translate(${x} ${-y}) rotate(${-tank.connectionAzimuthDegrees})`}>
       <title>{gap === null ? 'Akumulačná nádrž' : boiler.hopper.side==='WEST' ? 'Vývody nádrže smerujú k zásobníku peliet' : 'Vývody nádrže smerujú ku kotlu'}</title>
       {[-245,245].map(offset => <path key={offset} d={`M${radius-82} ${offset}H${radius+tank.connectionProjectionMm}`} stroke="#b17443" strokeWidth="55"/>)}

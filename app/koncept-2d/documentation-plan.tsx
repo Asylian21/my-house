@@ -1,5 +1,5 @@
 import { memo, useId, type ReactNode, type SVGProps } from 'react';
-import { SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
+import { DRX_CONTROL_SERVICE_MM, SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
 import { BATHROOM_FITOUT, INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
 import { PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
@@ -203,7 +203,7 @@ export function TechnicalLegend({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heati
   const entrance=INTERIOR_DOORS.find(door=>door.id==='DOOR-103-107')!;
   if('stack' in h.flue)return <p className="pd-clearance-legend">
     <span>Modrá · obsluha kotla</span><span>Zelená · prípojky nádrže</span>{service?.rack && <span>Hnedá · regál pod rekuperáciou</span>}
-    {service?.dhw.mountWall==='wc'&&service.ventilation.mountWall==='wc'&&<small>Na priečke s WC ostáva medzi bojlerom a rekuperáciou {numberSk(service.ventilation.controlSideClearanceMm)} mm na servis. Stena pri dverách do kuchyne je voľná.</small>}
+    {service?.dhw.mountWall==='wc'&&service.ventilation.mountWall==='wc'&&<small>Od bojlera po nádrž je v pôdoryse {numberSk(service.dhw.footprintMm.y0-h.accumulator.centerMm.y-h.accumulator.outerDiameterMm/2)} mm, po rekuperáciu {numberSk(service.ventilation.controlSideClearanceMm)} mm. Na servis regulácie odporúča DEFRO približne {DRX_CONTROL_SERVICE_MM} mm.</small>}
     {service?.dhw.mountWall==='kitchen'&&service.ventilation.mountWall==='kitchen'&&<small>Od hrán otvoru do kuchyne ostáva vľavo {numberSk(entrance.startMm-service.ventilation.footprintMm.x1)} mm po rekuperáciu a vpravo {numberSk(service.dhw.footprintMm.x0-entrance.startMm-entrance.widthMm,1)} mm po bojler. Pred montážou treba preveriť šírku obložky.</small>}
     <strong style={{color:'#aa6021',flexBasis:'100%'}}>Od čela kotla po protiľahlú stenu je {numberSk(b.frontServiceClearanceMm)} mm. Pred horákom zostáva {numberSk(b.clearFloorBeyondBurnerMm)} mm.</strong>
     <small>Bočný dymovod vo výške {numberSk(h.flue.stack.branchElevationMm)} mm ústi do komína na fasáde. Medzi {b.hopper.side==='WEST'?'kotlom':'zásobníkom peliet'} a obvodovou stenou zostáva len {b.sideClearancesMm.east} mm. Odstupy a pripojenie komína treba pred montážou prepracovať.</small>

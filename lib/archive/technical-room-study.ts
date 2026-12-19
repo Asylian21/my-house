@@ -54,7 +54,7 @@ export function studyEntrance(door:SideDoor) {
 }
 
 // R9 and the earlier row studies share a 200 mm entrance shift and
-// the matching condenser positions, independent of the current facade.
+// the original condenser and heater positions.
 const r9Door={...PREVIOUS_SERVICE_CORE.exteriorDoor,startYmm:9200};
 
 export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = false) {
@@ -97,7 +97,7 @@ export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = fal
   const tower = { ...bathFitout.builtIn.footprintMm, x0: vanityEnd };
   const heating = view === 'today' ? base : view==='wider' && !keepWc && withRack ? HEATING_MODELS['B-wall'] : wallHeatingFitout({
     serviceWestMm:clear.x0, withRack,
-    ...(view==='wider'?{}:{hopperSide:'EAST',condenserYmm:10590}),
+    ...(view==='wider'?{}:{hopperSide:'EAST',condenserYmm:10590,dhwCenterYmm:9025}),
     inRow: true, westFaceMm: (bay ?? technical).x0+FINISH_MM,
     rearGapMm: view === 'setback' ? BOILER_GUIDE.rear : base.boiler.modeledRearClearanceMm,
   });

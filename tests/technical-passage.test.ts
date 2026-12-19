@@ -116,7 +116,16 @@ describe('technical room · passage from the open side door', () => {
     } finally { scene.dispose(); engine.dispose(); }
   });
 
-  it('clears the entire former heater corner and the west service spaces, including invisible walking guards', () => {
+  it('keeps the previous heater and the 400 mm control clearance in the earlier rows', () => {
+    for (const view of ['row','r9','setback'] as const) {
+      const {dhw,ventilation}=technicalRoomStudy(view).equipment!;
+      expect(dhw.centerMm.y).toBe(9025);
+      expect(study.equipment!.dhw.centerMm.y-dhw.centerMm.y).toBe(190);
+      expect(ventilation.controlSideClearanceMm).toBe(400);
+    }
+  });
+
+  it('keeps the R11 heater, floor and approach clear and detects the 190 mm control access shortfall', () => {
     const engine = new NullEngine(), scene = new Scene(engine);
     scene.useRightHandedSystem = true;
     try {
@@ -133,12 +142,26 @@ describe('technical room · passage from the open side door', () => {
       // former appliance at shoulder height and the old reserve up to the ceiling.
       const landing = {...corner, y0:check.edgeY};
       const underHeater = {...dhw.footprintMm, z0:dhw.bottomMm-dhw.serviceBelowMm, z1:dhw.bottomMm};
-      const controls = bounds(scene.meshes.find(m=>m.name.endsWith('HRV · elektronika'))!);
-      const access = {...controls, y0:controls.y0-400, y1:controls.y0};
       const meshes = scene.meshes.filter(m=>m.isEnabled() && (m.isVisible || m.checkCollisions));
       const guards = meshes.filter(m=>m.metadata?.walkCollisionOnly && /DHW ·|HRV ·|SERVICE-RACK ·/.test(m.name));
       expect(guards).toHaveLength(3);
-      for (const zone of [landing,underHeater,access]) {
+      const heater = bounds(guards.find(m=>m.name.includes('DHW ·'))!);
+      const jacket = bounds(meshes.find(m=>m.name.endsWith('DHW · biely smaltovaný plášť'))!);
+      const tank = bounds(meshes.find(m=>m.name.endsWith('akumulačná nádrž 800 l'))!);
+      const controls = bounds(meshes.find(m=>m.name.endsWith('HRV · elektronika'))!);
+      for (const side of ['x0','x1','y0','y1'] as const) expect(heater[side]).toBeCloseTo(dhw.footprintMm[side],1);
+      expect(meshes.filter(m=>!m.name.includes('DHW ·') && overlaps(bounds(m),heater)).map(m=>m.name)).toEqual([]);
+      expect(jacket.y0-tank.y1).toBeCloseTo(210,1);
+      expect(controls.y0-jacket.y1).toBeCloseTo(210,1);
+      expect(ventilation.controlSideClearanceMm).toBe(210);
+      // The heater does not touch the electronics, but it does intrude into
+      // the space recommended for servicing them. Keep these checks separate.
+      const recommended = {...controls,y0:controls.y0-400,y1:controls.y0};
+      expect(overlaps(jacket,recommended)).toBe(true);
+      expect(jacket.y1-recommended.y0).toBeCloseTo(190,1);
+      const access = {...recommended,y0:jacket.y1};
+      const tankGap = {...heater,y0:tank.y1,y1:jacket.y0};
+      for (const zone of [landing,underHeater,access,tankGap]) {
         expect(meshes.filter(m=>overlaps(bounds(m),zone)).map(m=>m.name)).toEqual([]);
       }
 
@@ -148,7 +171,8 @@ describe('technical room · passage from the open side door', () => {
       for (const d of doors) expect(moving.some(m=>m.metadata?.doorId===d.id)).toBe(true);
       for (let degree=0;degree<=90;degree++) {
         for (const d of doors) d.apply(degree/90,0);
-        expect(moving.filter(m=>overlaps(bounds(m),landing)).map(m=>m.name)).toEqual([]);
+        const swing=moving.map(m=>({name:m.name,rect:bounds(m)}));
+        expect(swing.filter(m=>overlaps(m.rect,landing)||overlaps(m.rect,heater)).map(m=>m.name)).toEqual([]);
       }
     } finally { scene.dispose(); engine.dispose(); }
   });

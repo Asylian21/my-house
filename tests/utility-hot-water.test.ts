@@ -60,7 +60,7 @@ describe('Corner study · C/B/B, utility 1.07',()=>{
     expect(chosen.plan.equipment?.dhw.mountWall).toBe('kitchen');
     expect(chosen.plan.equipment!.condensers).toEqual(r9.equipment!.condensers);
     expect(active.entry.door.startYmm).toBe(9300);
-    expect(active.equipment?.dhw.footprintMm).toEqual({x0:24681,x1:25221,y0:8765,y1:9285});
+    expect(active.equipment?.dhw.footprintMm).toEqual({x0:24681,x1:25221,y0:8955,y1:9475});
     expect(active.equipment?.dhw.mountWall).toBe('wc');
     expect(active.equipment?.condensers.centerYmm).toBe(10690);
     expect(technicalRoomStudy('today').entry.door.startYmm).toBe(9000);

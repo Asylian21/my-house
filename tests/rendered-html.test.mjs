@@ -897,7 +897,9 @@ test('isolates the three-room comparison and keeps its working links, cautions a
   assert.match(html,/51,2 cm/);
   assert.doesNotMatch(html,/servisn[aáou]+ skri[ňn]|roletov[aáou]+ skri[ňn]|okrová plocha patrí skrini/i);
   assert.match(html,/66,4 cm/);
-  assert.match(html,/Od regulácie po bojler/);
+  assert.match(html,/Od nádrže po bojler<\/dt><dd>21 cm/);
+  assert.match(html,/Od regulácie po bojler<\/dt><dd>21 cm/);
+  assert.match(html,/Pri regulácii rekuperácie chýba/);
   assert.match(html,/spodná hrana 120 cm nad podlahou · servisný priestor 60 cm/);
   assert.doesNotMatch(html,/Priamy priechod široký/);
   const passage=await (await render(path+'?passage=1')).text();
@@ -912,6 +914,9 @@ test('isolates the three-room comparison and keeps its working links, cautions a
   const r9=await (await render(path+'?layout=r9&passage=1')).text();
   assert.match(r9,/data-hopper-side="EAST"/);
   assert.match(r9,/data-entry-y-mm="9200"/);
+  assert.match(r9,/Od nádrže po bojler<\/dt><dd>2 cm/);
+  assert.match(r9,/Od regulácie po bojler<\/dt><dd>40 cm/);
+  assert.doesNotMatch(r9,/Pri regulácii rekuperácie chýba/);
   assert.match(r9,/176 cm/);
   assert.match(r9,/11 cm k motoru podávača a 18,2 cm k horáku/);
   assert.match(html,/64,8 cm/);

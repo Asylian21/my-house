@@ -126,7 +126,7 @@ describe('Service core dimensional and access contracts',()=>{
     expect(b.frontServiceClearanceMm).toBe(1915);
     expect(b.clearFloorBeyondBurnerMm).toBe(1486);
     expect(b.professionalInstallationReviewRequired).toBe(true);
-    // R10 native bounds in cm, in the same scene frame as the web model.
+    // R11 native bounds in cm, in the same scene frame as the web model.
     const fromUnreal=(x0:number,y0:number,x1:number,y1:number)=>({
       x0:15200+x0*10,y0:10800-y1*10,x1:15200+x1*10,y1:10800-y0*10,
     });
@@ -142,7 +142,7 @@ describe('Service core dimensional and access contracts',()=>{
     expect(h.hydraulicReserve).toBeNull();
     expect(meshes.filter(m=>/STORAGE-CABINET|PELLET-BAG|VACUUM|HYDRAULIC-RESERVE|SAFETY-GROUP/.test(m.name))).toEqual([]);
     const {dhw,ventilation,rack}=h.equipment!;
-    expect(dhw.footprintMm).toEqual(fromUnreal(948.1,151.5,1002.1,203.5));
+    expect(dhw.footprintMm).toEqual(fromUnreal(948.1,132.5,1002.1,184.5));
     expect(ventilation.footprintMm).toEqual(fromUnreal(948.1,12.8,1005,111.5));
     expect(rack!.footprintMm).toEqual(fromUnreal(954.6,28.6,982.6,88.6));
     // Compare the entire export, including the mounting hardware, thermometer
@@ -158,8 +158,8 @@ describe('Service core dimensional and access contracts',()=>{
     expect(ports).toHaveLength(4);
     for (const port of ports) expect(hopper.rect.x0-port.rect.x1).toBe(392);
     expect(tank.y0-7751).toBe(36);
-    expect(dhw.footprintMm.y0-tank.y1).toBe(20);
-    expect(part('HRV · elektronika').rect.y0-dhw.footprintMm.y1).toBe(400);
+    expect(dhw.footprintMm.y0-tank.y1).toBe(210);
+    expect(part('HRV · elektronika').rect.y0-dhw.footprintMm.y1).toBe(210);
     expect(10702-ventilation.footprintMm.y1).toBe(30);
     const ac=h.equipment!.condensers;
     expect(ac.centerYmm).toBe(10690);
@@ -178,6 +178,39 @@ describe('Service core dimensional and access contracts',()=>{
     expect(stack.rect).toEqual(fromUnreal(1300,279.3,1323,302.3));
     expect(part('hlavica').z1).toBe(6160);
     expect(meshes.some(m=>m.name.includes('OPEN-SHELVING'))).toBe(false);
+  });
+  it('centres the R11 heater between the tank and controls, with both anchors on the WC partition',()=>{
+    const active=heatingModelFor(ACTIVE_DESIGN.heatingLayout);
+    const {dhw}=HEATING_MODELS['B-wall'].equipment!;
+    const parts=generated.meshes.filter(m=>(!m.heatingLayout||m.heatingLayout===active)
+      && (!m.layout||m.layout===ACTIVE_DESIGN.livingLayout));
+    const heater=parts.filter(m=>m.name.includes(' · DHW · '));
+    expect(dhw.centerMm.y).toBe(9215);
+    const wcWall=INTERIOR_WALLS.find(w=>w.id==='IW-WC-EAST')!.rectMm;
+    const anchors=heater.filter(m=>m.name.endsWith('kotvenie')).map(m=>m.rect).sort((a,b)=>a.y0-b.y0);
+    expect(anchors.map(r=>(r.y0+r.y1)/2)).toEqual([8990,9440]);
+    expect(anchors[0].y0-wcWall.y0).toBe(57);
+    for (const r of anchors) {
+      expect(r.x0).toBe(wcWall.x1+10);
+      expect(r.y1).toBeLessThan(wcWall.y1);
+    }
+    const ports=heater.filter(m=>m.name.includes('spodná prípojka')).map(m=>m.rect).sort((a,b)=>a.y0-b.y0);
+    expect(ports.map(r=>({x:(r.x0+r.x1)/2,y:(r.y0+r.y1)/2}))).toEqual(dhw.ports);
+    expect(ports).toHaveLength(5);
+
+    // The projected envelopes are equally spaced. Round corners make the
+    // nearest physical gap to the tank slightly wider in the exported model.
+    const jacket=polygon(heater.find(m=>m.name.endsWith('biely smaltovaný plášť'))!);
+    const gapTo=(name:string)=>{
+      const shape=polygon(parts.find(m=>m.name.endsWith(name))!);
+      return Math.min(...jacket.map(p=>polygonDistance(p,shape)),...shape.map(p=>polygonDistance(p,jacket)));
+    };
+    expect(gapTo('akumulačná nádrž 800 l')).toBeCloseTo(223.5,0);
+    expect(gapTo('HRV · elektronika')).toBe(210);
+    // Include the free floor below the wall-mounted heater.
+    const intrusions=parts.filter(m=>!m.name.includes(' · DHW · ') && m.z1>0
+      && m.z0<dhw.topMm && intersects(m.rect,dhw.footprintMm));
+    expect(intrusions.map(m=>m.name)).toEqual([]);
   });
   it('reaches the west hopper from the straight passage and keeps its filling lid clear overhead',()=>{
     const {hopper}=HEATING_MODELS['B-wall'].boiler;

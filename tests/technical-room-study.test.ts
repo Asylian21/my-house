@@ -40,9 +40,11 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(row.heating.boiler.assemblyFootprintMm).toEqual(today.heating.boiler.assemblyFootprintMm);
     expect(r9.heating.boiler.originMm.x).toBe(today.heating.boiler.originMm.x-700);
     expect(wider.heating.boiler.originMm).toEqual(today.heating.boiler.originMm);
-    expect(wider.heating.accumulator).toEqual(r9.heating.accumulator);
-    expect(wider.equipment!.dhw).toEqual(r9.equipment!.dhw);
-    expect(wider.equipment!.ventilation).toEqual(r9.equipment!.ventilation);
+    const {dhw,ventilation}=wider.equipment!, previous=r9.equipment!;
+    expect(wider.heating.accumulator).toEqual({...r9.heating.accumulator,
+      placementZoneMm:{...r9.heating.accumulator.placementZoneMm,y1:dhw.footprintMm.y0}});
+    expect(dhw.centerMm).toEqual({...previous.dhw.centerMm,y:previous.dhw.centerMm.y+190});
+    expect(ventilation).toEqual({...previous.ventilation,controlSideClearanceMm:210});
     expect(wider.heating.flue.stack).toEqual(today.heating.flue.stack);
     expect(wider.heating.flue.centerMm).toEqual(today.heating.flue.centerMm);
   });
@@ -160,10 +162,10 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
       expect([width(dhw.footprintMm),depth(dhw.footprintMm),dhw.heightMm,dhw.capacityL]).toEqual([540,520,1050,115]);
       expect([dhw.bottomMm,dhw.topMm,dhw.bracketElevationMm,dhw.serviceBelowMm]).toEqual([1200,2250,1967,600]);
       expect(v.controlSideClearanceMm).toBe(v.footprintMm.y0-dhw.footprintMm.y1);
-      expect(v.controlSideClearanceMm).toBe(400);
+      expect(v.controlSideClearanceMm).toBe(s===wider?210:400);
       expect(s.clear.y1-v.footprintMm.y1).toBe(30);
       expect([v.footprintMm.x0,dhw.footprintMm.x0]).toEqual([s.clear.x0,s.clear.x0]);
-      expect(dhw.footprintMm.y0-s.tankRect.y1).toBe(20);
+      expect(dhw.footprintMm.y0-s.tankRect.y1).toBe(s===wider?210:20);
       expect(s.tankRect.y0-s.clear.y0).toBe(36);
       expect(condensers.centerHeightsMm).toHaveLength(2);
       expect(condensers.footprintMm.y0-s.entry.door.startYmm-s.entry.door.widthMm).toBe(46);
@@ -344,7 +346,9 @@ describe('full-scale study geometry', () => {
         const air=scene.meshes.filter(m=>m.name.includes('HRV · ') && m.isVisible).map(bounds);
         const airGuard=bounds(scene.meshes.find(m=>m.name.endsWith('HRV · navigačný obrys'))!);
         checkInstallation(air,airGuard,ventilation.footprintMm);
-        expect(air.find(p=>p.name.endsWith('elektronika'))!.y0-guard.y1).toBeCloseTo(400,1);
+        const controlGap=air.find(p=>p.name.endsWith('elektronika'))!.y0-guard.y1;
+        expect(controlGap).toBeCloseTo(ventilation.controlSideClearanceMm,1);
+        if(view==='wider') expect(guard.y0-s.tankRect.y1).toBeCloseTo(controlGap,1);
         expect(air.find(p=>p.name.endsWith('servisný panel'))!.x1).toBeGreaterThan(airGuard.x1-4);
         if(rack){
           const shelves=scene.meshes.filter(m=>m.name.includes('SERVICE-RACK · ') && m.isVisible).map(bounds);

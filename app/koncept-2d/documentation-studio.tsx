@@ -11,6 +11,7 @@ import { DEFAULT_LIVING_LAYOUT_ID, normalizeLivingLayout, LIVING_LAYOUTS, LIVING
 import type { RectMm } from '@/lib/twin-interior';
 import { HEATING_SOURCES, normalizeHeatingLayout, HEATING_LAYOUTS, HEATING_LAYOUT_IDS, HEATING_MODELS, heatingModelFor, type HeatingModelId, type HeatingLayoutId } from '@/lib/technical-design';
 import { Box } from './plan-svg';
+import { HeaterGaps } from './heater-gaps';
 import { ItemMiniature, PlanDimensions, PlanGeometry, ROOM_COLORS, StaticPlan, TechnicalClearances, TechnicalLegend } from './documentation-plan';
 import { ExportSheet, PX_PER_MM, SHEET } from './export-sheet';
 import './documentation.css';
@@ -300,6 +301,8 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
             {siteVisible&&<ParcelGeometry dimensions={dimensions} showFirewood={!archive}/>}
             <PlanGeometry layers={layers} details={details||zoom>250} overhead={overhead} selectedId={selectedId} componentId={componentId} roomId={roomId} labels={zoom<600&&!(roomId==='ROOM-1-07'&&clearances)} dimensions={dimensions} unit={unit} unitsPerPixel={view.width/canvasWidth} livingLayout={livingLayout} heatingLayout={heatingModel}/>
             {roomId==='ROOM-1-07'&&clearances&&<TechnicalClearances heatingLayout={heatingModel}/>}
+            {roomId==='ROOM-1-07'&&clearances&&dimensions&&!selected&&heatingModel==='B-wall'&&
+              <HeaterGaps heating={HEATING_MODELS[heatingModel]} format={mm=>formatMm(mm,unit)}/>}
             {selected&&<g pointerEvents="none"><Box r={component?.rect??selected.nominal??selected.rect} fill="none" stroke="#2763d5" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeDasharray="5 3"/><PlanDimensions rect={component?.rect??selected.nominal??selected.rect} unit={unit} size={view.width/canvasWidth*12}/></g>}
             {measurement[0]&&<g pointerEvents="none" className="pd-measure-line"><circle cx={measurement[0].x} cy={measurement[0].y} r={view.width/canvasWidth*4}/>{measureEnd&&<><path d={`M${measurement[0].x},${measurement[0].y}L${measureEnd.x},${measureEnd.y}`} vectorEffect="non-scaling-stroke"/><circle cx={measureEnd.x} cy={measureEnd.y} r={view.width/canvasWidth*4}/></>}</g>}
           </svg>

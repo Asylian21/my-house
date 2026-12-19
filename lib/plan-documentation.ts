@@ -4,7 +4,7 @@ import { BEDROOM_FITOUT, CHILDRENS_BEDROOM_FITOUTS, HALLWAY_BUILT_IN_WARDROBES, 
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, LIVING_LAYOUT_IDS, diningTableRectMm, type LivingLayoutId } from './twin-living-layouts';
 import { HOUSE } from './twin-active-house';
 import { CHILDREN_WINDOW_DESIGN } from './twin-children-design';
-import { HEATING_SOURCES, HEATING_MODELS, WALL_HEATING_NOTES, DEFAULT_HEATING_LAYOUT_ID, heatingRoomNotes, heatingTransportNote, type HeatingModelId } from './technical-design';
+import { DRX_CONTROL_SERVICE_MM, HEATING_SOURCES, HEATING_MODELS, WALL_HEATING_NOTES, DEFAULT_HEATING_LAYOUT_ID, heatingRoomNotes, heatingTransportNote, type HeatingModelId } from './technical-design';
 
 export type PlanCategory = 'furniture'|'equipment'|'lighting'|'walls'|'openings'|'finishes';
 export const PLAN_CATEGORIES:Record<PlanCategory,string>={furniture:'Nábytok',equipment:'Vybavenie',lighting:'Svetlá',walls:'Steny',openings:'Okná a dvere',finishes:'Povrchy a detaily'};
@@ -224,7 +224,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     if(item.id===`${h.id}-BUFFER-TANK-${t.nominalVolumeL}L`){
       item.name=`DEFRO DBO-S ${numberSk(t.nominalVolumeL)} l`;
       item.product={label:'Nádrž s izoláciou · priemer × výška',dimensions:`Ø${numberSk(t.outerDiameterMm)} × ${numberSk(t.heightMm)} mm`,source:HEATING_SOURCES.accumulator};
-      item.note=(wall?'Nádrž stojí pri priečke so sprchou. Za plášťom zostáva 36 mm a po obálku bojlera 20 mm. Pred montážou preveriť izoláciu aj prístup na servis. Štyri vývody smerujú k zásobníku peliet. Potrubie ku kotlu musí obísť zásobník. ':'Vľavo hore nad kotlom, 250 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
+      item.note=(wall?'Nádrž stojí pri priečke so sprchou. Za plášťom zostáva 36 mm a po obálku bojlera '+(t.placementZoneMm.y1-t.centerMm.y-t.outerDiameterMm/2)+' mm. Pred montážou preveriť izoláciu aj prístup na servis. Štyri vývody smerujú k zásobníku peliet. Potrubie ku kotlu musí obísť zásobník. ':'Vľavo hore nad kotlom, 250 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
     }
     if(item.id.endsWith('-PELLET-HOPPER'))item.note=wall?'Zásobník peliet na 180 kg stojí medzi nádržou a kotlom. Od koncov vývodov nádrže ho delí 392 mm. Podávač vedie šikmo k horáku. Rozmery a prevádzkové odstupy treba preveriť.':'Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
     if(item.id.endsWith('-PELLET-BURNER'))item.note='Úzky horák na zatvorených dvierkach. Celkový predný presah J = 429 mm je z výrobného výkresu. Šírka 220 mm, výška 260 mm a delenie na teleso 350 mm + krčok 79 mm sú zaokrúhlené proporcie odvodené z výkresu; detailné montážne rozmery treba potvrdiť.';
@@ -246,13 +246,13 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
         item.name='Závesný bojler '+dhw.model;
         item.nominal=dhw.footprintMm;
         item.product={label:'Zásobník teplej vody · '+dhw.code,dimensions:`${dhw.widthMm} × ${dhw.depthMm} × ${numberSk(dhw.heightMm).replaceAll('\u00a0',' ')} mm`,source:dhw.source};
-        item.note=`Nepriamy ohrev vody, ${dhw.capacityL} l. Bojler visí na priečke s WC hneď vedľa akumulačnej nádrže vo výške od ${dhw.bottomMm/10} do ${dhw.topMm/10} cm nad podlahou. Projektant navrhne prívod a spiatočku od výmenníka ku susednej nádrži. Pod bojlerom treba ponechať aspoň ${dhw.serviceBelowMm/10} cm na servis a prístup k spodným prípojkám. Únosnosť steny a kotvenie musí potvrdiť statik.`;
+        item.note=`Nepriamy ohrev vody, ${dhw.capacityL} l. Bojler visí na priečke s WC vo výške od ${dhw.bottomMm/10} do ${dhw.topMm/10} cm nad podlahou. V pôdoryse je od nádrže vzdialený ${(dhw.footprintMm.y0-t.centerMm.y-t.outerDiameterMm/2)/10} cm a od rekuperácie ${v.controlSideClearanceMm/10} cm. Projektant navrhne prívod a spiatočku od výmenníka ku susednej nádrži. Pod bojlerom treba ponechať aspoň ${dhw.serviceBelowMm/10} cm na servis a prístup k spodným prípojkám. Únosnosť steny a kotvenie musí potvrdiť statik.`;
       }
       if(item.id==='TECHNICAL-SERVICE-HRV'){
         item.name='Rekuperácia '+v.model;
         item.nominal=v.footprintMm;
         item.product={label:'Nástenná jednotka vrátane bočného modulu',dimensions:'987 × 569 × 706 mm + hrdlá 60 mm',source:v.source};
-        item.note='Rekuperácia visí na priečke s WC medzi bojlerom a stenou kuchyne. Medzi reguláciou a bojlerom je '+v.controlSideClearanceMm+' mm. Štyri hrdlá Ø198 mm smerujú nahor. Nad hrdlami ostáva '+v.headroomMm+' mm po podhľad. Konkrétne trasy, prietoky a odvod kondenzátu musí potvrdiť projekt VZT.';
+        item.note='Rekuperácia visí na priečke s WC medzi bojlerom a stenou kuchyne. Medzi reguláciou a bojlerom je '+v.controlSideClearanceMm+' mm. DEFRO odporúča približne '+DRX_CONTROL_SERVICE_MM+' mm. Pred montážou treba vyriešiť prístup k regulácii. Štyri hrdlá Ø198 mm smerujú nahor. Nad hrdlami ostáva '+v.headroomMm+' mm po podhľad. Konkrétne trasy, prietoky a odvod kondenzátu musí potvrdiť projekt VZT.';
       }
       if(item.id==='TECHNICAL-SERVICE-SERVICE-RACK' && rack){
         item.name='Malý otvorený regál pod rekuperáciou';
