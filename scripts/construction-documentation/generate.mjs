@@ -26,7 +26,8 @@ modelFiles.push('scripts/construction-documentation/porch-envelope.ts','scripts/
   'scripts/construction-documentation/render.mjs','lib/twin-design-selection.ts');
 modelFiles.push('scripts/construction-documentation/client-brief.ts','scripts/construction-documentation/client-sheets.mjs',...data.clientBrief.foundations.photos);
 modelFiles.push('scripts/construction-documentation/foundation-axon.mjs','scripts/construction-documentation/partition-loads.mjs','lib/babylon-interior.ts');
-data.provenance={date:'2026-12-18',gitHead:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),files:{}};
+modelFiles.push('lib/technical-equipment.json');
+data.provenance={date:'2026-12-19',gitHead:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),files:{}};
 for(const f of modelFiles)data.provenance.files[f]=createHash('sha256').update(await readFile(resolve(root,f))).digest('hex');
 await writeFile(resolve(out,'model-snapshot.json'),JSON.stringify(data,null,2));
 const browser=await chromium.launch({headless:true});

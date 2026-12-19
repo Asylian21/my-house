@@ -134,6 +134,31 @@ function technicalStackElevation(d,def,u,v){
   if(!profile)out+=rect(x-1.48,v(856),2.96,5.44,'thin','white');
   return out+spot(x+r,top,stack.topElevationMm,'K2 · technická 1.07');
 }
+// The pair is one footprint in plan. In elevation, keep the separate heights
+// and the gap for the brackets behind the casing. Draw the nearer object last.
+function condenserElevation(d,def,u,v){
+  if(!['E','S','NN'].includes(def.id))return '';
+  const ac=d.heating.equipment.condensers, front=def.id==='E';
+  const x=ac.footprintMm.x1, y=ac.centerYmm;
+  const a=front?u(y-435):u(x-396),b=front?u(y+435):u(x-32);
+  return ac.centerHeightsMm.map(z=>{
+    let panel=rect(Math.min(a,b),v(z+300),Math.abs(b-a),12,'medium','white');
+    if(front){
+      const cx=u(y-105),cy=v(z);
+      panel+=line(u(y+191),v(z+300),u(y+191),v(z-300),'thin');
+      for(const r of [1,3,5.17])panel+='<circle class="thin" fill="none" cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>';
+      for(let i=0;i<6;i++){
+        const dx=5.17*Math.cos(i*Math.PI/6),dy=5.17*Math.sin(i*Math.PI/6);
+        panel+=line(cx-dx,cy-dy,cx+dx,cy+dy,'thin');
+      }
+      for(const side of [-1,1])panel+=rect(u(y+side*321-22),v(z-300),.88,1.04,'thin','#eee');
+    }else{
+      panel+=line(u(ac.wallXmm),v(z-335),u(x-37),v(z-335),'medium');
+      panel+=line(u(ac.wallXmm),v(z-500),u(x-245),v(z-335),'thin');
+    }
+    return '<g data-outdoor-ac="'+def.id+'">'+panel+'</g>';
+  }).join('');
+}
 function facadeSheet(d,f,index){
   const def=f.def,reverse=['N','W','WW','NN','NN2','L'].includes(def.id),length=(def.to-def.from)/50;
   const left=52,base=235,u=a=>left+(reverse?def.to-a:a-def.from)/50,v=z=>base-z/50;
@@ -189,7 +214,8 @@ function facadeSheet(d,f,index){
     const right=left+length+(def.id==='S'?12:2);
     out+=spot(right,v(3125),3125,'hrana strechy')+spot(right,v(5560),5560,'hrebeň rovín');
   }
-  out+=technicalStackElevation(d,def,u,v);
+  const chimney=technicalStackElevation(d,def,u,v), ac=condenserElevation(d,def,u,v);
+  out+=def.id==='S'?ac+chimney:chimney+ac;
   const flue=d.living.stove;
   if(['S','E','N','WW'].includes(def.id)){
     const a=def.axis==='x'?flue.centerMm.x:flue.centerMm.y;
@@ -218,6 +244,8 @@ function facadeSheet(d,f,index){
   if(def.id==='E'){
     const stack=d.heating.flue.stack;
     out+=text(592,440,'K2 · KOMÍN TECHNICKEJ MIESTNOSTI',3.3,'bold');
+    out+=text(592,476,'KLIMATIZÁCIA · VONKAJŠIE JEDNOTKY',3.3,'bold');
+    out+=paragraph(592,484,'Dve jednotky nad sebou za servisnou skriňou miestnosti 1.07. Modelové osadenie na konzolách. Dodávateľ preverí prúdenie vzduchu, servis, prenos vibrácií, kondenzát a odstup od dverí.',222,3).svg;
     out+=paragraph(592,448,`Os komína je ${mm(stack.centerMm.x-stack.facadeXmm)} mm od fasády. Odbočka vo výške ${level(stack.branchElevationMm)}, ukončenie ${level(stack.topElevationMm)}. Prestup, kotvenie a odstupy sú predmetom návrhu R08.`,222,3).svg;
   }
   if(def.id==='L')out+=paragraph(592,448,`Bočná stena lodžie: X ${mm(d.house.porches.gardenLoggia.eastInnerXmm)}, Y ${mm(def.outer)}–${mm(d.footprint.gardenY)}; bez otvorov.`,222,3).svg;

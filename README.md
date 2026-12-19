@@ -10,9 +10,11 @@ aj prepínače A/B sú dostupné cez **Archív**; hlavná navigácia aj z archí
 Staré hlavné odkazy s inými variantovými parametrami sa upravia na C/B/B.
 Otvorenie archívnej zostavy nemení hlavný návrh projektu.
 
-[Technická miestnosť 1.07](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) má kotol pri obvodovej stene, bočný dymovod a komín na fasáde.
-[Pôvodné rozloženie](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zostáva vo webovom archíve.
-V [Dome pre macOS](docs/dom-macos-app.md) možno obe rozloženia porovnať pri prechádzke klávesom **K** priamo v miestnosti.
+[Technická miestnosť 1.07](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) má po posune priečky o 15 cm plochu **8,43 m²**.
+Pri sprche sú v jednom rade akumulačná nádrž, kotol a zásobník peliet. Pri kuchyni pribudla rekuperácia s malým regálom a pri WC bojler.
+[Porovnanie dispozícií](http://localhost:5173/archiv/podorys/technicka) ukazuje aj odstupy, ktoré treba upraviť pred montážou.
+[Pôvodné kúrenie](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zostáva vo webovom archíve.
+V [Dome pre macOS](docs/dom-macos-app.md) prepína kláves **K** priamo v miestnosti medzi voľbami **V rade** a **Pôvodné**.
 
 Pre nainštalovanú aplikáciu **Dom na Macu** je k dispozícii
 [návod na prechádzku, ovládanie vybavenia, vlastné scény a nastavenie grafiky](docs/dom-prechadzka.md)
