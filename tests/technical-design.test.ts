@@ -117,7 +117,7 @@ describe('Service core dimensional and access contracts',()=>{
     expect(h.layout).toBe('B');
     expect(h.accumulator.centerMm).toEqual({x:25260,y:8330});
     expect(h.accumulator.connectionAzimuthDegrees).toBe(0);
-    expect(h.equipment?.dhw.code).toBe('1103706101');
+    expect(h.equipment?.dhw.code).toBe('140370602');
     expect(h.equipment?.ventilation.model).toBe('DEFRO Air DRX 300 V');
     expect(h.shelving).toBeNull();
     expect(b.front).toBe('NORTH');
@@ -126,7 +126,7 @@ describe('Service core dimensional and access contracts',()=>{
     expect(b.frontServiceClearanceMm).toBe(1915);
     expect(b.clearFloorBeyondBurnerMm).toBe(1486);
     expect(b.professionalInstallationReviewRequired).toBe(true);
-    // Recorded R5 native bounds in cm, in the same scene frame as the web model.
+    // R6 native bounds in cm, in the same scene frame as the web model.
     const fromUnreal=(x0:number,y0:number,x1:number,y1:number)=>({
       x0:15200+x0*10,y0:10800-y1*10,x1:15200+x1*10,y1:10800-y0*10,
     });
@@ -136,7 +136,7 @@ describe('Service core dimensional and access contracts',()=>{
     expect(body.rect).toEqual(fromUnreal(1111.1,201.3,1159.9,266.9));
     expect(hopper.rect).toEqual(fromUnreal(1168.5,212.5,1229.9,273.9));
     expect(h.storage.footprintMm).toEqual(fromUnreal(1203.9,11.9,1230,83.9));
-    expect(h.equipment!.dhw.footprintMm).toEqual(fromUnreal(958.1,126.8,1010.5,179.2));
+    expect(h.equipment!.dhw.footprintMm).toEqual(fromUnreal(948.1,127,1002.1,179));
     expect(h.equipment!.ventilation.footprintMm).toEqual(fromUnreal(974,9.8,1072.7,66.7));
     expect(h.equipment!.rack!.footprintMm).toEqual(fromUnreal(1008,16.3,1068,44.3));
     expect(part('posuvné roletové čelo').rect.x0).toBe(h.storage.footprintMm.x0);
@@ -161,7 +161,7 @@ describe('Service core dimensional and access contracts',()=>{
     const inventory=planItemsFor(living,active).filter(item=>item.roomId===room);
     expect(inventory.some(i=>i.id.endsWith('-OPEN-SHELVING'))).toBe(false);
     expect(inventory.filter(i=>i.id.endsWith('-STORAGE-CABINET'))).toHaveLength(1);
-    expect(searchPlanItems('Dražice',room,'all',living,active)[0].product?.dimensions).toBe('Ø524 × 1 067 mm');
+    expect(searchPlanItems('Dražice',room,'all',living,active)[0].product?.dimensions).toBe('520 × 540 × 1 050 mm');
     expect(searchPlanItems('DRX 300 V',room,'all',living,active)[0].product?.dimensions).toContain('987');
     expect(searchPlanItems('klimatizačná',room,'all',living,active)).toHaveLength(2);
     expect(searchPlanItems('komin',room,'all',living,active).map(i=>i.id)).toContain(chimney);

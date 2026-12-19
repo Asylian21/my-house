@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { PassageConflict } from './passage';
 import { Box, Door, Label } from '@/app/koncept-2d/plan-svg';
 import { CORE_DOORS, CORE_FACADE, CORE_FIXED_WALLS, SHOWER_WINDOW, type CoreStudy } from '@/lib/archive/technical-room-study';
 import { pelletFeedPath, PREVIOUS_SERVICE_CORE } from '@/lib/technical-design';
@@ -56,13 +57,12 @@ function ServiceEquipment({ equipment }: { equipment: NonNullable<CoreStudy['equ
   const v=ventilation.footprintMm,a=condensers.footprintMm,c=dhw.centerMm;
   return <g>
     <g>
-      <title>{`${dhw.model} · ${dhw.capacityL} l · horné vývody`}</title>
-      <circle cx={c.x} cy={-c.y} r={dhw.diameterMm/2} fill="#fbfcfd" stroke="#607f93" strokeWidth="13"/>
-      <circle cx={c.x} cy={-c.y} r={dhw.diameterMm/2-36} fill="#ecf1f5" stroke="#adbfca" strokeWidth="7"/>
-      <circle cx={c.x} cy={-c.y-175} r="25" fill="#ad5146"/>
-      <circle cx={c.x} cy={-c.y+175} r="25" fill="#4479ae"/>
-      <Label x={c.x} y={c.y+12} fontSize="98" fontWeight="650">Bojler</Label>
-      <Label x={c.x} y={c.y-99} fontSize="88">{dhw.capacityL} l</Label>
+      <title>{`${dhw.model} · spodná hrana ${cm(dhw.bottomMm)} nad podlahou · servisný priestor ${cm(dhw.serviceBelowMm)}`}</title>
+      {[-1,1].map(sign=><rect key={sign} x={dhw.footprintMm.x0} y={-c.y+sign*dhw.bracketSpanMm/2-21} width="72" height="42" fill="#607f93"/>)}
+      <Box r={{...dhw.footprintMm,x0:dhw.footprintMm.x0+dhw.westGapMm}} rx="78" fill="#f3f8fa" stroke="#607f93" strokeWidth="12" strokeDasharray="42 18"/>
+      <Label x={c.x} y={c.y+79} fontSize="93" fontWeight="650">Bojler</Label>
+      <Label x={c.x} y={c.y-31} fontSize="87">{dhw.capacityL} l</Label>
+      <Label x={c.x} y={c.y-137} fontSize="80" fill="#366587">+{cm(dhw.bottomMm)}</Label>
     </g>
     <g>
       <title>{`${ventilation.model} · 4 horné hrdlá Ø198 mm`}</title>
@@ -208,6 +208,7 @@ export function CorePlan({ study, focus, dimensions, path = false }: {
       <polyline points={route} strokeWidth="600" opacity=".19"/>
       <polyline points={route} strokeWidth="16" strokeDasharray="64 36"/>
     </g>}
+    {showTech && path && <PassageConflict study={study}/>}
     <g fill="#405866" fontWeight="550" fontSize="118">
       {showSanitary && <>
         <Label x={center(toilet)-65} y={focus==='bath' && dimensions ? 9510 : 9705}>WC · {m2(areas.wc)}</Label>

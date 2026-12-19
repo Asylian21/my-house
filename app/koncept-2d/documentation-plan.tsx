@@ -154,8 +154,10 @@ export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{h
     ...(h.shelving?[{rect:h.shelving.frontClearanceRectMm,color:'#7b664c',label:'Police · 600'}]:[])];
   return <g pointerEvents="none" aria-label={`Obslužné priestory · technická ${h.layout}`} className="pd-clearances">
     {service && <g textAnchor="middle" fill="#254860" fontSize="76" fontWeight="600" stroke="white" strokeWidth="23" paintOrder="stroke">
-      <text x={service.dhw.centerMm.x} y={-service.dhw.centerMm.y-20}>
+      <Box r={{...service.dhw.footprintMm,x0:service.dhw.footprintMm.x0+service.dhw.westGapMm}} rx="78" fill="none" stroke="#446681" strokeWidth="1.25" strokeDasharray="5 3" vectorEffect="non-scaling-stroke"/>
+      <text x={service.dhw.centerMm.x} y={-service.dhw.centerMm.y-70}>
         Bojler<tspan x={service.dhw.centerMm.x} dy="98">{service.dhw.capacityL} l</tspan>
+        <tspan x={service.dhw.centerMm.x} dy="98">+{numberSk(service.dhw.bottomMm/10)} cm</tspan>
       </text>
       {service.rack && <Box r={service.rack.footprintMm} rx="15" stroke="#996b38" fill="#cfa464" fillOpacity=".13" strokeWidth="1.25" strokeDasharray="5 3" vectorEffect="non-scaling-stroke" />}
       <text x={service.ventilation.caseLeft+service.ventilation.caseWidthMm/2} y={-service.ventilation.footprintMm.y1+228}>

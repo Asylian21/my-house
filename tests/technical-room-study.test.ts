@@ -112,9 +112,9 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(setback.heating.boiler).toMatchObject({modeledSideClearanceMm:701,modeledRearClearanceMm:500});
     expect(setback.targetDepth).toBe(3156);
     expect(setback.depthShortfall).toBe(205);
-    expect(width(row.staging!)).toBe(846);
-    expect(width(wider.staging!)).toBe(996);
-    expect(width(setback.staging!)).toBe(996);
+    expect(width(row.staging!)).toBe(930);
+    expect(width(wider.staging!)).toBe(1080);
+    expect(width(setback.staging!)).toBe(1080);
     for(const s of [row,wider,setback]) {
       const {boiler:b,accumulator:tank,flue}=s.heating;
       const body=b.body.footprintMm, hopper=b.hopper.footprintMm;
@@ -142,8 +142,9 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
       expect([width(rack!.footprintMm),depth(rack!.footprintMm),rack!.heightMm]).toEqual([600,280,750]);
       expect(rack!.heightMm).toBeLessThan(v.bottomMm);
       expect([width(v.footprintMm),depth(v.footprintMm),v.ports.length,v.headroomMm]).toEqual([987,569,4,664]);
-      expect([width(dhw.footprintMm),depth(dhw.footprintMm),dhw.heightMm,dhw.capacityL]).toEqual([524,524,1067,113]);
-      expect(v.frontClearanceMm).toBe(601);
+      expect([width(dhw.footprintMm),depth(dhw.footprintMm),dhw.heightMm,dhw.capacityL]).toEqual([540,520,1050,115]);
+      expect([dhw.bottomMm,dhw.topMm,dhw.bracketElevationMm,dhw.serviceBelowMm]).toEqual([1200,2250,1967,600]);
+      expect(v.frontClearanceMm).toBe(603);
       expect(dhw.footprintMm.y0-s.tankRect.y1).toBeGreaterThan(0);
       expect(condensers.centerHeightsMm).toHaveLength(2);
       expect(condensers.footprintMm.y0).toBeGreaterThan(CORE_DOORS.outside.startYmm+CORE_DOORS.outside.widthMm);
@@ -255,6 +256,24 @@ describe('full-scale study geometry', () => {
       expect(names.some(n=>n.includes('SERVICE-RACK'))).toBe(Boolean(s.equipment?.rack));
       expect(names.filter(n=>n.includes('HRV · hrdlo'))).toHaveLength(s.equipment?4:0);
       expect(names.filter(n=>n.includes('DHW · biely'))).toHaveLength(s.equipment?1:0);
+      if(s.equipment){
+        const {dhw}=s.equipment;
+        const meshes=scene.meshes.filter(m=>m.name.includes('DHW · '));
+        const guard=meshes.find(m=>m.name.includes('navigačný obrys'))!;
+        const parts=meshes.filter(m=>m!==guard).map(bounds);
+        expect(Math.min(...parts.map(p=>p.z0))).toBeCloseTo(dhw.bottomMm,1);
+        expect(Math.max(...parts.map(p=>p.z1))).toBeCloseTo(dhw.topMm,1);
+        expect(bounds(guard).z0).toBeCloseTo(dhw.bottomMm,1);
+        expect(bounds(guard).z1).toBeCloseTo(dhw.topMm,1);
+        expect(parts.filter(p=>p.name.includes('záves'))).toHaveLength(2);
+        const ports=parts.filter(p=>p.name.includes('spodná prípojka'));
+        expect(ports).toHaveLength(5);
+        ports.forEach((p,i)=>{
+          expect(p.z0).toBeCloseTo(dhw.bottomMm,1);
+          expect((p.x0+p.x1)/2).toBeCloseTo(dhw.ports[i].x,1);
+          expect((p.y0+p.y1)/2).toBeCloseTo(dhw.ports[i].y,1);
+        });
+      }
       expect(names.filter(n=>n.includes('OUTDOOR-AC-') && n.endsWith('ventilátor'))).toHaveLength(s.equipment?2:0);
       model.setOpen('bath');
       const appliances=scene.meshes.filter(m=>m.name.includes('otváravé dvierka · rám')).map(bounds);

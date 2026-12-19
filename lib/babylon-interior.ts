@@ -1889,7 +1889,7 @@ export function buildTechnicalHeatingFitout(
   if ("equipment" in fitout && fitout.equipment) buildServiceEquipment(context,materials,fitout.equipment);
 }
 
-/** Same model as the R5 editor import. Equipment remains independent of the heating catalogue. */
+/** Shared dimensions with the Unreal editor import. Equipment remains independent of the heating catalogue. */
 function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorMaterials, equipment:ServiceEquipment) {
   const {scene}=context;
   const {dhw,ventilation:v,condensers:ac,rack}=equipment;
@@ -1912,19 +1912,52 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
     mesh.position.y=(bottom+top)/2000;
     mesh.scaling.y=(top-bottom)/6000;
   };
-  const tank='DHW · ',{x,y}=dhw.centerMm,d=dhw.diameterMm,h=dhw.heightMm;
-  round(tank+'spodný lem',x,y,14,d,24,grey);
-  round(tank+'biely smaltovaný plášť',x,y,(h-50)/2,d,h-100,white);
-  round(tank+'horný kryt',x,y,h-41,d,68,grey);
-  round(tank+'veko',x,y,h-4,d-76,8,white);
-  box(tank+'rám teplomera',x+d/2-2,y,13,75,701,780,grey);
-  box(tank+'teplomer',x+d/2+5,y,4,66,706,775,graphite);
-  box(tank+'ručička',x+d/2+8,y,2,2,721,748,white).rotation.x=.26;
-  for(const [i,[ox,oy]] of [[0,-180],[0,180],[-160,80],[-160,-80],[-178,0]].entries()) {
-    round(tank+'horná prípojka '+(i+1),x+ox,y+oy,h-6,50,12,i===4?grey:i%2?red:blue);
-    round(tank+'vnútorný závit',x+ox,y+oy,h-1,26,2,graphite);
+  const tank='DHW · ', {y}=dhw.centerMm, {bottomMm:low,topMm:high,bracketElevationMm:rail}=dhw;
+  const {x0:wall,x1:front,y0,y1}=dhw.footprintMm;
+  const back=wall+dhw.westGapMm, face=front-7.4;
+  for(const sign of [-1,1]){
+    const anchor=y+sign*dhw.bracketSpanMm/2;
+    box(tank+'kotvenie',wall+3,anchor,6,42,rail-50,rail+20,materials.steel);
+    box(tank+'záves',back+12,anchor,56,42,rail-50,rail-20,materials.steel);
   }
-  guard('DHW',dhw.footprintMm,0,h);
+  const jacket={x0:back,x1:face,y0,y1};
+  // The covers follow the same horizontal corner radius as the jacket, even on a thin seam.
+  const shell=(name:string,r:RectMm,lo:number,hi:number,radius:number,mat:PBRMaterial)=>{
+    const shape:Vector3[]=[];
+    for(const [i,[cx,cy]] of [[r.x1-radius,r.y1-radius],[r.x0+radius,r.y1-radius],
+                              [r.x0+radius,r.y0+radius],[r.x1-radius,r.y0+radius]].entries()){
+      for(let j=0;j<=8;j++){
+        const a=(i+j/8)*Math.PI/2;
+        shape.push(new Vector3(xM(cx+radius*Math.cos(a)),0,zM(cy+radius*Math.sin(a))));
+      }
+    }
+    const mesh=ExtrudePolygon(prefix+tank+name,{shape,depth:(hi-lo)/1000,sideOrientation:Mesh.DOUBLESIDE},scene,earcut);
+    mesh.position.y=hi/1000;
+    show(mesh,mat);
+  };
+  shell('biely smaltovaný plášť',jacket,low+40,high-21,95,white);
+  shell('horný lem',jacket,high-21,high-18,95,grey);
+  shell('veko',jacket,high-18,high,95,white);
+  shell('spodný lem',jacket,low+35,low+40,95,grey);
+  shell('servisný kryt',{x0:back+170,x1:face-20,y0:y-130,y1:y+130},low+1.4,low+35,62,graphite);
+  const gauge=high-240;
+  box(tank+'rám teplomera',face+1,y,7,76,gauge-16,gauge+63,grey);
+  box(tank+'teplomer',face+5,y,2,68,gauge-10,gauge+59,graphite);
+  for(let i=-5;i<=5;i++){
+    const angle=i*.212;
+    const z=gauge+31*Math.cos(angle);
+    box(tank+'stupnica',face+6.2,y+31*Math.sin(angle),.8,1.4,z-2.5,z+2.5,i>3?red:white).rotation.x=angle;
+  }
+  box(tank+'ručička',face+6.4,y+3,1,2,gauge,gauge+30,white).rotation.x=.22;
+  round(tank+'os teplomera',front-1,y,gauge,6,2,materials.steel,true);
+  const collars=[red,red,grey,blue,blue];
+  for(const [i,p] of dhw.ports.entries()){
+    round(tank+'prstenec',p.x,p.y,low+33,46,12,collars[i]);
+    round(tank+'matica',p.x,p.y,low+24,36,10,materials.steel);
+    round(tank+'spodná prípojka '+(i+1),p.x,p.y,low+10,26,20,materials.steel);
+    round(tank+'otvor',p.x,p.y,low+.5,19,1,graphite);
+  }
+  guard('DHW',dhw.footprintMm,low,high);
 
   const air='HRV · ', vr=v.footprintMm, mid=rectCenter(vr), base=v.bottomMm, top=base+v.caseHeightMm;
   const cx=v.caseLeft+v.caseWidthMm/2;

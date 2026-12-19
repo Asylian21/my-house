@@ -123,7 +123,7 @@
   .core-options { padding:4px 8px; }
 }
 @media print {
-  @page core-sheet { size:A4 portrait; margin:11mm; }
+  @page core-sheet { size:A4 portrait; margin:9mm; }
   html:has(.core-page), body:has(.core-page) { background:white; height:auto; overflow:visible; }
   .project-app.core-page { page:core-sheet; background:white; height:auto; overflow:visible; }
   .core-page, .core-study { height:auto; width:auto; overflow:visible; color:#172f39; background:white; padding:0; print-color-adjust:exact; }
@@ -132,15 +132,15 @@
   .core-heading { margin:0 0 4mm; }
   .core-heading h1 { font-size:21pt; }
   .core-board { grid-template-columns:110mm 1fr; gap:3mm; }
-  .core-stage { height:101mm; }
+  .core-stage { height:96mm; }
   .core-flat { padding:2mm; }
   .core-print-note { font-size:8pt; color:var(--subtle); padding:1mm 3mm 3mm; }
   .core-page .core-study .core-source-note { font-size:8pt; margin-top:3mm; color:var(--subtle); }
   .core-page .core-study .core-source-note a { text-decoration:underline; }
   .core-aside, .core-review { padding:3mm; }
-  .core-study :is(.core-facts,.core-facts dl,.core-surface h2,.core-surface div:last-child,.core-warning,.core-warning h3,.core-details p,.core-review p,.core-tag,.core-details span) { font-size:8.75pt; line-height:1.38; }
-  .core-facts dl div { padding:1mm 0; }
-  .core-facts dl,.core-surface,.core-review p { margin:2mm 0; }
+  .core-study :is(.core-facts,.core-facts dl,.core-surface h2,.core-surface div:last-child,.core-warning,.core-warning h3,.core-details p,.core-review p,.core-tag,.core-details span) { font-size:8.5pt; line-height:1.27; }
+  .core-facts dl div { padding:.75mm 0; }
+  .core-facts dl,.core-surface,.core-review p { margin:1.5mm 0; }
   .core-warning { padding:2mm; }
   .core-surface strong { font-size:16pt; }
   .core-details { margin:3mm 0; padding:3mm 0; grid-template-columns:repeat(3,1fr); }

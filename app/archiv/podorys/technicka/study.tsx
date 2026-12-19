@@ -7,6 +7,7 @@ import { ACTIVE_DESIGN, designHref } from '@/lib/twin-design-selection';
 import { CORE_VIEWS, technicalRoomStudy, type CoreView, type CoreStudy, type CameraView } from '@/lib/archive/technical-room-study';
 import { HEATING_SOURCES } from '@/lib/technical-design';
 import { CorePlan, type PlanFocus } from './plan';
+import { PassageComparison } from './passage';
 import { RoomPreview } from './preview';
 import { cm, m2, sizeCm } from './units';
 
@@ -36,6 +37,7 @@ function StudySummary({ study }: { study: CoreStudy }) {
       {gap !== null && <div><dt>Od plášťa nádrže po kotol</dt><dd>{cm(gap)}</dd></div>}
       {portGap !== null && <div><dt>Od vývodov po kotol</dt><dd>{cm(portGap)}</dd></div>}
       {staging && <div><dt>Voľná plocha v strede</dt><dd>{sizeCm(staging.x1-staging.x0,staging.y1-staging.y0)}</dd></div>}
+      {equipment && <div><dt>Pod závesným bojlerom</dt><dd>{cm(equipment.dhw.bottomMm)}</dd></div>}
       {equipment && <div><dt>Medzi bojlerom a rekuperáciou</dt><dd>{cm(equipment.ventilation.frontClearanceMm)}</dd></div>}
       <div><dt>{view === 'today' ? 'Kotol' : 'Zásobník'} od bočnej steny</dt><dd>{b.sideClearancesMm.east === 1 ? '1 mm' : cm(b.sideClearancesMm.east)}</dd></div>
       <div><dt>Za kotlom</dt><dd>{cm(b.modeledRearClearanceMm)}</dd></div>
@@ -69,16 +71,18 @@ function Details({ study }: { study: CoreStudy }) {
         <span>1.07 · Pri kuchyni</span>
         <h3>{equipment ? 'Rekuperácia a bojler' : 'Nádrž pri dverách'}</h3>
         <p>{equipment ? <>Na nosnej stene je <a href={equipment.ventilation.source} target="_blank" rel="noreferrer">{equipment.ventilation.model}</a>.
-          {equipment.rack && ' Pod ňou je voľne stojaci regál 60 × 28 × 75 cm.'} Pri WC stojí <a href={equipment.dhw.source} target="_blank" rel="noreferrer">{equipment.dhw.model}</a> s objemom {equipment.dhw.capacityL} l a hornými vývodmi.</>
+          {equipment.rack && ' Pod ňou je voľne stojaci regál 60 × 28 × 75 cm.'} Na priečke s WC visí <a href={equipment.dhw.source} target="_blank" rel="noreferrer">{equipment.dhw.model}</a> s objemom {equipment.dhw.capacityL} l a prípojkami dole.</>
           : 'Nádrž je pri kuchyni. Za dverami stojí roletová servisná skriňa.'}</p>
       </div>
     </section>
     <section className="core-review">
       <h2>Čo preveriť pred montážou</h2>
       {equipment && <>
-        <p>Za roletovou skriňou sú na fasáde dve klimatizačné jednotky nad sebou. Skriňa slúži na odkladanie a nad ňou je rezerva pre hydrauliku.</p>
+        <p>Pod bojler sa zmestí nízky odsúvateľný kôš. Na servis treba nechať <a href={equipment.dhw.drawing} target="_blank" rel="noreferrer">aspoň {cm(equipment.dhw.serviceBelowMm)} pod bojlerom</a>. Statik musí preveriť priečku a kotvenie plného bojlera.</p>
+        <p>Za roletovou skriňou sú na fasáde dve klimatizačné jednotky nad sebou. Nad skriňou je miesto pre hydrauliku.</p>
         <p>DEFRO uvádza prietok {equipment.ventilation.ratedFlowM3h} m³/h. Štyri vývody smerujú nahor, nad nimi ostáva {cm(equipment.ventilation.headroomMm)}. Projektant preverí prietoky pre spálňu, detské izby a pracovňu, odťah, kondenzát a súbeh s kotlom.</p>
       </>}
+      {study.passageCheck && <p>Motor podávača presahuje horák o 7,2 cm. <a href={HEATING_SOURCES.manual+'#page=16'} target="_blank" rel="noreferrer">Návod DEFRO</a> uvádza skrátenie pružnej hadice pri montáži. Musí viesť bez zalomenia so sklonom aspoň 45° k podlahe. To polohu motora nezmení. Úpravu pevného podávača musí potvrdiť výrobca.</p>}
       <p>Posun pridáva šírku. Hĺbka medzi povrchmi je stále {cm(study.clear.y1-study.clear.y0)}.
         Na 50 cm vzadu, teleso 65,6 cm a 2 m vpredu by bolo treba {cm(study.targetDepth)}.
         Aj bez skrine chýba {cm(study.depthShortfall)}. Treba preveriť aj otvorenie kotla a prístup k násypke.</p>
@@ -107,20 +111,27 @@ function Choice<T extends string>({ choices, value, onChange, label, omit }: {
   </div>;
 }
 
-export function TechnicalStudy({ initialView, initialRack, initial3D, initialCamera, initialKeepWc }: {
-  initialView: CoreView; initialRack: boolean; initial3D: boolean; initialCamera: CameraView; initialKeepWc: boolean;
+export function TechnicalStudy({ initialView, initialRack, initial3D, initialCamera, initialKeepWc, initialPassage }: {
+  initialView: CoreView; initialRack: boolean; initial3D: boolean; initialCamera: CameraView; initialKeepWc: boolean; initialPassage: boolean;
 }) {
   const [view, setView] = useState(initialView);
   const [rack, setRack] = useState(initialRack);
   const [threeD, setThreeD] = useState(initial3D);
   const [dimensions, setDimensions] = useState(true);
-  const [path, setPath] = useState(false);
-  const [focus, setFocus] = useState<PlanFocus>('all');
+  const [path, setPath] = useState(initialPassage);
+  const [focus, setFocus] = useState<PlanFocus>(initialPassage ? 'tech' : 'all');
   const [camera, setCamera] = useState<CameraView>(initialView==='today' && initialCamera==='climate' ? 'passage' : initialCamera);
   const [open, setOpen] = useState(false);
   const [keepWc, setKeepWc] = useState(initialKeepWc);
   const study = useMemo(() => technicalRoomStudy(view, rack, keepWc), [view, rack, keepWc]);
   const canOpen = camera==='bath';
+
+  function togglePassage() {
+    const url = new URL(window.location.href);
+    if (path) url.searchParams.delete('passage'); else url.searchParams.set('passage','1');
+    window.history.replaceState(window.history.state,'',url);
+    setPath(!path);
+  }
 
   function select(layout: CoreView, shelf: boolean, spatial: boolean, pose: CameraView = camera, full = keepWc) {
     if (layout==='today' && pose==='climate') pose='passage';
@@ -158,7 +169,8 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
         </div>
         <p className="core-print-only core-print-note">Modrá plocha patrí obsluhe kotla, okrová skrini.
           {study.shift > 0 && ' Prerušovaná zelená čiara označuje pôvodné líce priečky.'}
-          {path && ' Zelený pás má šírku 60 cm a počíta s otvorenými dverami.'}</p>
+          {path && ' Zelený pás ukazuje 60 cm pri otvorených dverách.'}
+          {path && study.passageCheck && ' Červená označuje presah do priamej trasy.'}</p>
         <div className="core-toolbar">
           {threeD ? <Choice choices={viewLabels} label="Pohľad kamery" value={camera} omit={study.equipment ? undefined : 'climate'} onChange={pose=>select(view,rack,true,pose)}/>
             : <Choice choices={planLabels} label="Výrez pôdorysu" value={focus} onChange={setFocus}/>}
@@ -166,14 +178,14 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
             {open?'Zavrieť dvierka':'Otvoriť dvierka'}
           </button>}
           {!threeD && <div className="core-switch">
-            {focus !== 'bath' && <button className="core-dims" type="button" onClick={()=>setPath(!path)} aria-pressed={path}><Footprints size={16}/>Priechod 60 cm</button>}
+            {focus !== 'bath' && <button className="core-dims" type="button" onClick={togglePassage} aria-pressed={path}><Footprints size={16}/>Priechod 60 cm</button>}
             <button className="core-dims" type="button" onClick={()=>setDimensions(!dimensions)} aria-pressed={dimensions}><Ruler size={16}/>Kóty</button>
           </div>}
         </div>
-        {!threeD && path && focus!=='bath' && <p className="core-caption">Zelený pás má šírku 60 cm pri otvorených dverách.{dimensions && ' Modrá plocha patrí obsluhe kotla, okrová skrini.'}</p>}
+        {!threeD && path && focus!=='bath' && (study.passageCheck ? <PassageComparison study={study}/> : <p className="core-caption">Zelený pás má šírku 60 cm pri otvorených dverách.{dimensions && ' Modrá plocha patrí obsluhe kotla, okrová skrini.'}</p>)}
         {threeD && camera==='overview' && <p className="core-caption">Potiahnutím otočíš model. Kolieskom alebo dvoma prstami ho priblížiš.</p>}
         {threeD && camera==='passage' && <p className="core-caption">Pohľad ku vonkajším dverám. Prepni medzi „Predtým“ a „V rade +15 cm“ a porovnaj miesto pri prahu.</p>}
-        {threeD && camera==='service' && study.equipment && <p className="core-caption">Vľavo je bojler Dražice. Na stene pri kuchyni visí rekuperácia DEFRO Air{study.equipment.rack && ' s malým regálom pod ňou'}.</p>}
+        {threeD && camera==='service' && study.equipment && <p className="core-caption">Bojler Dražice visí {cm(study.equipment.dhw.bottomMm)} nad podlahou. Na stene pri kuchyni visí rekuperácia DEFRO Air{study.equipment.rack && ' s malým regálom pod ňou'}.</p>}
         {threeD && camera==='climate' && study.equipment && <p className="core-caption">Dve vonkajšie jednotky na fasáde za servisnou skriňou pri dverách.</p>}
         {threeD && open && camera==='bath' && <p className="core-caption">Obe dvierka sa otvárajú do priestoru pred vežou. Umývadlo ostáva prístupné zľava.</p>}
         {view !== 'today' && <div className="core-options">

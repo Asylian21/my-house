@@ -29,14 +29,19 @@ export const SERVICE_CORE_REVISION={
   bathroomReturnShiftMm:PREVIOUS_SERVICE_CORE.bathroomReturnShiftMm+shiftMm,
 } as const;
 
-/** Shared with the native R5 importer. Coordinates refer to finished surfaces. */
+/** The wall hanger and lower support are part of the installed projection. */
 export function serviceEquipment(westFaceMm:number,withRack=true) {
   const {dhw,ventilation:v,rack,condensers:ac}=equipment;
-  const wallY=10702, r=dhw.diameterMm/2, x=westFaceMm+dhw.westGapMm+r, y=dhw.centerYmm;
+  const wallY=10702, r=dhw.widthMm/2, y=dhw.centerYmm;
+  const footprintMm=rect(westFaceMm,y-r,westFaceMm+dhw.depthMm,y+r);
+  const topMm=dhw.bottomMm+dhw.heightMm;
   const front=wallY-v.depthMm, rackRear=wallY-rack.wallGapMm;
   const caseLeft=v.leftMm+v.widthMm-v.caseWidthMm;
   return {
-    dhw:{...dhw,centerMm:{x,y},footprintMm:rect(x-r,y-r,x+r,y+r)},
+    dhw:{...dhw,footprintMm,topMm,centerMm:{x:westFaceMm+(dhw.depthMm+dhw.westGapMm)/2,y},
+      bracketElevationMm:topMm-dhw.bracketFromTopMm,
+      ports:dhw.portOffsetsMm.map(offset=>({x:westFaceMm+dhw.portWallOffsetMm,y:y+offset})),
+    },
     ventilation:{...v,caseLeft,footprintMm:rect(v.leftMm,front,v.leftMm+v.widthMm,wallY),
       ports:v.portsFromCaseRearLeftMm.map(([dx,dy])=>({x:caseLeft+dx,y:wallY-dy})),
       headroomMm:v.ceilingMm-v.bottomMm-v.caseHeightMm-v.neckHeightMm,
@@ -244,7 +249,7 @@ function wallHeatingNotes(h:typeof HEATING_MODELS['B-wall']){
     flue:`Dymovod Ø159 mm sa vo výške ${stack.branchElevationMm} mm stáča k východnej fasáde. Vonkajší komín Ø${stack.diameterMm} mm má čistiace dvierka a hornú hranu vo výške ${stack.topElevationMm} mm.`,
     clearances:`Od čela kotla po stenu je ${b.frontServiceClearanceMm} mm, od horáka ${b.clearFloorBeyondBurnerMm} mm. Za telesom je ${b.modeledRearClearanceMm} mm, pri zásobníku peliet len ${b.sideClearancesMm.east} mm. Návod uvádza 2 000 mm pred kotlom a 500 mm vzadu i po bokoch. Tieto odstupy nevychádzajú. Pred montážou treba prepracovať aj napojenie komína a preveriť požiarnu bezpečnosť.`,
     cabinet:'Roletová servisná skriňa 720 × 261 × 1 750 mm za dverami pri kuchyni slúži na odkladanie vecí. Nad ňou je rezerva pre hydrauliku. Za skriňou sú na fasáde dve klimatizačné jednotky nad sebou.',
-    service:'Pri kuchyni visí DEFRO Air DRX 300 V so štyrmi hornými hrdlami a malým otvoreným regálom pod jednotkou. Pri priečke s WC stojí samostatný bojler Dražice OKC 125 NTR/HV s hornými prípojkami. Prietoky, tlakové straty, odvod kondenzátu a prívod spaľovacieho vzduchu preverí projektant.',
+    service:`Pri kuchyni visí DEFRO Air DRX 300 V s malým regálom pod jednotkou. Na priečke s WC je závesný bojler ${equipment.dhw.model} (${equipment.dhw.capacityL} l). Spodná hrana je ${equipment.dhw.bottomMm/10} cm nad podlahou. Spodné prípojky a servisný priestor ${equipment.dhw.serviceBelowMm/10} cm musia ostať prístupné. Projektant preverí únosnosť priečky, kotvenie aj vetranie pri prevádzke kotla.`,
   };
 }
 export const WALL_HEATING_NOTES=wallHeatingNotes(HEATING_MODELS['B-wall']);

@@ -243,10 +243,10 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     if('equipment' in h && h.equipment) {
       const {dhw,ventilation:v,condensers,rack}=h.equipment;
       if(item.id==='TECHNICAL-SERVICE-DHW'){
-        item.name='Bojler '+dhw.model;
+        item.name='Závesný bojler '+dhw.model;
         item.nominal=dhw.footprintMm;
-        item.product={label:'Zásobník teplej vody · '+dhw.code,dimensions:'Ø524 × 1 067 mm',source:dhw.source};
-        item.note='Stacionárny nepriamovýhrevný bojler s objemom 113 l a hornými vývodmi. Pri priečke s WC ostáva prístupný spredu aj zhora.';
+        item.product={label:'Zásobník teplej vody · '+dhw.code,dimensions:`${dhw.widthMm} × ${dhw.depthMm} × ${numberSk(dhw.heightMm).replaceAll('\u00a0',' ')} mm`,source:dhw.source};
+        item.note=`Nepriamy ohrev vody, ${dhw.capacityL} l. Bojler je na stene pri WC od ${dhw.bottomMm/10} do ${dhw.topMm/10} cm nad podlahou. Na podlahu sa zmestí nízky odsúvateľný kôš. Pod bojlerom treba ponechať aspoň ${dhw.serviceBelowMm/10} cm na servis a prístup k spodným prípojkám. Únosnosť priečky a kotvenie musí potvrdiť statik.`;
       }
       if(item.id==='TECHNICAL-SERVICE-HRV'){
         item.name='Rekuperácia '+v.model;

@@ -121,7 +121,7 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
       const poses = {
         entry:[point(26481,10640,1.58),point(26030,8240,.82),point(26030,9640,2.52)],
         passage:[point(26170,9950,1.59),point(27420,9260,.75),point(26500,9650,2.52)],
-        service:[point(26750,9410,1.42),point(25160,9900,1.08),point(25450,9620,2.52)],
+        service:[point(26960,9300,1.37),point(25160,9940,1.21),point(25750,9620,2.52)],
         climate:[point(30440,9410,1.38),point(28150,9960,1.06),point(29500,10000,2.52)],
         bath:[point(23610,6680,1.49),point(23667,8470,1.14),point(23760,7480,2.52)],
         wc:[point(22760,10201,1.56),point(23940,9660,.95),point(23680,9800,2.52)],
@@ -130,7 +130,7 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
       eye.position.copyFrom(position);
       eye.setTarget(target);
       lamp.position.copyFrom(light);
-      lamp.intensity=view==='entry' || view==='passage'?4.2:2.6;
+      lamp.intensity=view==='entry' || view==='passage'?4.2:view==='service'?3.6:2.6;
     }
     const map = shadows[overhead || view==='climate'?0:1].getShadowMap()!;
     map.renderList = scene.meshes.filter(mesh => mesh.isEnabled() && mesh.isVisible && mesh.visibility>0 &&

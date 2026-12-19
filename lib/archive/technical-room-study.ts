@@ -1,5 +1,5 @@
 import { area, rect } from '../floor-plan-concept';
-import { HEATING_MODELS, PREVIOUS_SERVICE_CORE, SERVICE_CORE_REVISION, wallHeatingFitout } from '../technical-design';
+import { HEATING_MODELS, pelletFeedPath, PREVIOUS_SERVICE_CORE, SERVICE_CORE_REVISION, wallHeatingFitout } from '../technical-design';
 import { HOUSE } from '../twin-active-house';
 import {
   BATHROOM_FITOUT, INTERIOR_DOORS, INTERIOR_ROOMS, INTERIOR_WALLS, WC_FITOUT,
@@ -42,6 +42,44 @@ const shorten = (r: RectMm, dx: number) => ({ ...r, x1: r.x1 - dx });
 const partitionIds = ['IW-BATH-105-EAST', 'IW-WC-EAST', 'IW-BATH-105-NORTH', 'IW-BATH-105-SOUTH-E'];
 const partitions = INTERIOR_WALLS.filter(w => partitionIds.includes(w.id));
 const base = wallHeatingFitout({westFaceMm:PREVIOUS_SERVICE_CORE.technicalWestMm+FINISH_MM});
+
+// The open leaf and handle occupy the south side. Use the clear opening's
+// centre, not the midpoint of the 900 mm masonry opening (see facadePassage).
+const exitAxisY = outer.startYmm + (outer.widthMm + 96) / 2;
+const pathWidth = 600;
+
+function comparePassages(heating:ReturnType<typeof wallHeatingFitout>, passage:number[][]) {
+  const {boiler, storage, accumulator} = heating;
+  const {outlet, motorSize} = pelletFeedPath(boiler);
+  const x = boiler.originMm.x + outlet.x, y = boiler.originMm.y + outlet.y;
+  const motor = rect(x-motorSize/2, y-motorSize/2, x+motorSize/2, y+motorSize/2);
+  const burner = boiler.burner.footprintMm;
+  const straight = rect(boiler.body.footprintMm.x0, exitAxisY-pathWidth/2,
+    heating.flue.stack.facadeXmm-150, exitAxisY+pathWidth/2);
+  const overlap = (part:RectMm) => {
+    const x0 = Math.max(straight.x0, part.x0), y0 = Math.max(straight.y0, part.y0);
+    const x1 = Math.min(straight.x1, part.x1), y1 = Math.min(straight.y1, part.y1);
+    return x1>x0 && y1>y0 ? rect(x0, y0, x1, y1) : rect(x0, y0, x0, y0);
+  };
+  // This south-east approach runs between two opposite corners. Measure the
+  // shortest perpendicular distance to the swept path, including its turns.
+  const margin = (px:number, py:number) => {
+    let distance = Infinity;
+    for (let i=1;i<passage.length;i++) {
+      const [ax,ay]=passage[i-1], [bx,by]=passage[i];
+      const dx=bx-ax, dy=by-ay;
+      const t = Math.max(0, Math.min(1, ((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy)));
+      distance = Math.min(distance, Math.hypot(px-ax-t*dx, py-ay-t*dy));
+    }
+    return distance-pathWidth/2;
+  };
+  return {
+    widthMm:pathWidth, doorWidthMm:accumulator.transport.clearWidthMm, straight,
+    motorOverlap:overlap(motor), burnerOverlap:overlap(burner),
+    motorMarginMm:margin(motor.x1, motor.y1),
+    cabinetMarginMm:margin(storage.footprintMm.x0, storage.footprintMm.y0),
+  };
+}
 
 export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = false) {
   const shift = view === 'wider' || view === 'setback' ? TARGET_SHIFT_MM : 0;
@@ -110,15 +148,18 @@ export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = fal
   const flueOffset = heating.flue.stack.centerMm.x - heating.flue.centerMm.x;
   // Centreline for a 600 mm moving envelope through the two OPEN leaves.
   // The scene test checks the actual frame, handles, auger and hose along this line.
-  const passage = [
+  const passage = view === 'wider' ? [
+    [26470, 11370], [26470, 9960], [27260, exitAxisY], [28610, exitAxisY],
+  ] : [
     [26460, 11370], [26460, 9920],
     ...(view === 'setback' ? [[26780, 9770], [27080, 9680]] : [[26980, 9618]]),
-    [27470, 9595], [27775, 9498], [28610, 9498],
+    [27470, 9595], [27775, exitAxisY], [28610, exitAxisY],
   ];
   return {
     view, shift, wcShift, technical, bay, cornerGap, clear, toilet, bathroom, walls, areas, heating, tankRect, vanity, tower,
     wcFitout, bathFitout, equipment, staging, gap, portGap, sideCheck, targetDepth,
-    flueOffset, passage, depthShortfall: targetDepth - (clear.y1 - clear.y0),
+    flueOffset, passage, passageCheck:view==='wider'?comparePassages(heating,passage):null,
+    depthShortfall: targetDepth - (clear.y1 - clear.y0),
     wcApproach: wcFitout.basin.footprintMm.x0 - toilet.x0,
     // Preserve the actual leaf swing including the hinge offset beyond the lining.
     openWcLeafToBasin: wcFitout.basin.footprintMm.x0 -

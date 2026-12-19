@@ -18,7 +18,7 @@ export default async function TechnicalStudyPage({ searchParams }: DesignPagePro
     <main className="core-study">
       <Link className="core-back" href="/archiv"><Archive size={15}/> Dispozičné štúdie</Link>
       <TechnicalStudy initialView={initialView} initialRack={params.rack !== 'off'}
-        initial3D={params.view === '3d'} initialCamera={initialCamera} initialKeepWc={params.wc==='full'}/>
+        initialPassage={params.passage==='1'} initial3D={params.view === '3d'} initialCamera={initialCamera} initialKeepWc={params.wc==='full'}/>
     </main>
   </div>;
 }
