@@ -6,7 +6,34 @@ export const moves = [0, 50, 100] as const;
 export type DoorMove = typeof moves[number];
 export type Support = 'kitchen' | 'east';
 export type PlanPoint = readonly [number, number];
-const base = technicalRoomStudy('wider');
+// The corner study compares R7 and R8. Keep its original tank, pipe lengths
+// and kitchen-wall fixtures independent of the current WC-wall arrangement.
+function cornerBase():CoreStudy {
+  const study = technicalRoomStudy('wider');
+  const {dhw,ventilation:v,rack,condensers}=study.equipment!;
+  const wallY=study.clear.y1, x=27195.5, r=dhw.widthMm/2;
+  const footprintMm=rect(x-r,wallY-dhw.depthMm,x+r,wallY);
+  const caseMm={...footprintMm,y1:wallY-dhw.wallGapMm};
+  const left=25081, caseLeft=left+v.widthMm-v.caseWidthMm;
+  const mountWall='kitchen' as const;
+  const equipment={
+    dhw:{...dhw,mountWall,footprintMm,caseMm,wallXmm:footprintMm.x0,centerYmm:(caseMm.y0+caseMm.y1)/2,
+      centerMm:{x,y:(caseMm.y0+caseMm.y1)/2},
+      ports:dhw.portOffsetsMm.map(offset=>({x:x+offset,y:wallY-dhw.portWallOffsetMm}))},
+    ventilation:{...v,mountWall,startYmm:wallY-v.depthMm,caseStartYmm:wallY-v.depthMm,
+      footprintMm:rect(left,wallY-v.depthMm,left+v.widthMm,wallY),
+      controlSideClearanceMm:left-study.clear.x0,
+      ports:v.portsFromCaseRearLeftMm.map(([dx,dy])=>({x:caseLeft+dx,y:wallY-dy}))},
+    rack:rack && {...rack,startYmm:10357,footprintMm:rect(25280,10357,25880,10637)},condensers,
+  };
+  const tank=study.heating.accumulator, y=8330, radius=tank.outerDiameterMm/2;
+  const accumulator={...tank,centerMm:{...tank.centerMm,y},
+    placementZoneMm:{...tank.placementZoneMm,y1:y+radius+tank.wallClearanceMm},
+    serviceRectMm:{...tank.serviceRectMm,y0:y-300,y1:y+300}};
+  return {...study,equipment,heating:{...study.heating,equipment,accumulator},
+    tankRect:{...study.tankRect,y0:y-radius,y1:y+radius},staging:null};
+}
+const base = cornerBase();
 const { kitchen } = CORE_DOORS;
 // Freeze the comparison at R7 even when the main entrance moves again.
 const r7StartY=PREVIOUS_SERVICE_CORE.exteriorDoor.startYmm+150;
@@ -76,9 +103,9 @@ export function previousCornerPlan():CoreStudy {
   const {plan}=hotWaterStudy(0,'kitchen');
   const equipment=plan.equipment!;
   const v=equipment.ventilation;
-  const dx=24940-v.leftMm;
+  const dx=24940-v.footprintMm.x0;
   const r=v.footprintMm;
-  const ventilation={...v,leftMm:v.leftMm+dx,caseLeft:v.caseLeft+dx,
+  const ventilation={...v,
     controlSideClearanceMm:v.controlSideClearanceMm+dx,
     footprintMm:rect(r.x0+dx,r.y0,r.x1+dx,r.y1),
     ports:v.ports.map(({x,y})=>({x:x+dx,y}))};

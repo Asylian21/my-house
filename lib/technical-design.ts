@@ -44,22 +44,23 @@ export function sidePassage(door=exteriorDoor) {
 /** The wall hanger and lower support are part of the installed projection. */
 export function serviceEquipment(westFaceMm:number,withRack=true) {
   const {dhw,ventilation:v,rack,condensers:ac}=equipment;
-  const {wallYmm:wallY,centerXmm:x}=dhw, r=dhw.widthMm/2;
-  const footprintMm=rect(x-r,wallY-dhw.depthMm,x+r,wallY);
-  const caseMm={...footprintMm,y1:wallY-dhw.wallGapMm};
+  const wallXmm=westFaceMm, y=dhw.centerYmm, r=dhw.widthMm/2;
+  const mountWall='wc' as 'wc'|'kitchen';
+  const footprintMm=rect(wallXmm,y-r,wallXmm+dhw.depthMm,y+r);
+  const caseMm={...footprintMm,x0:wallXmm+dhw.wallGapMm};
   const topMm=dhw.bottomMm+dhw.heightMm;
-  const front=wallY-v.depthMm, rackRear=wallY-rack.wallGapMm;
-  const caseLeft=v.leftMm+v.widthMm-v.caseWidthMm;
+  const rackRear=wallXmm+rack.wallGapMm;
+  const caseStartYmm=v.startYmm+v.widthMm-v.caseWidthMm;
   return {
-    dhw:{...dhw,footprintMm,caseMm,topMm,centerMm:{x,y:(caseMm.y0+caseMm.y1)/2},
+    dhw:{...dhw,mountWall,wallXmm,footprintMm,caseMm,topMm,centerMm:{x:(caseMm.x0+caseMm.x1)/2,y},
       bracketElevationMm:topMm-dhw.bracketFromTopMm,
-      ports:dhw.portOffsetsMm.map(offset=>({x:x+offset,y:wallY-dhw.portWallOffsetMm})),
+      ports:dhw.portOffsetsMm.map(offset=>({x:wallXmm+dhw.portWallOffsetMm,y:y+offset})),
     },
-    ventilation:{...v,caseLeft,footprintMm:rect(v.leftMm,front,v.leftMm+v.widthMm,wallY),
-      ports:v.portsFromCaseRearLeftMm.map(([dx,dy])=>({x:caseLeft+dx,y:wallY-dy})),
+    ventilation:{...v,mountWall,caseStartYmm,footprintMm:rect(wallXmm,v.startYmm,wallXmm+v.depthMm,v.startYmm+v.widthMm),
+      ports:v.portsFromCaseRearLeftMm.map(([dx,dy])=>({x:wallXmm+dy,y:caseStartYmm+dx})),
       headroomMm:v.ceilingMm-v.bottomMm-v.caseHeightMm-v.neckHeightMm,
-      controlSideClearanceMm:v.leftMm-westFaceMm},
-    rack:withRack?{...rack,footprintMm:rect(rack.leftMm,rackRear-rack.depthMm,rack.leftMm+rack.widthMm,rackRear)}:null,
+      controlSideClearanceMm:v.startYmm-footprintMm.y1},
+    rack:withRack?{...rack,footprintMm:rect(rackRear,rack.startYmm,rackRear+rack.depthMm,rack.startYmm+rack.widthMm)}:null,
     condensers:{...ac,footprintMm:rect(ac.wallXmm,ac.centerYmm-ac.widthMm/2,ac.wallXmm+ac.depthMm,ac.centerYmm+ac.widthMm/2)},
   };
 }
@@ -202,11 +203,11 @@ export function wallHeatingFitout({
   const storageId='TECHNICAL-WALL-STORAGE-COMPACT-RESERVE';
   const serviceRectMm=rect(body.x0,body.y1,body.x1,!inRow && body.x1>storageRect.x0?storageRect.y0:10702);
   const tank=original.accumulator, radius=tank.outerDiameterMm/2;
-  const tankX=westFaceMm+tank.wallClearanceMm+radius, tankY=7751+tank.wallClearanceMm+radius;
+  const tankX=westFaceMm+tank.wallClearanceMm+radius, tankY=inRow?equipment.buffer.centerYmm:7751+tank.wallClearanceMm+radius;
   const tipX=tankX+radius+tank.connectionProjectionMm;
   const accumulator=inRow?{
     ...tank,centerMm:{x:tankX,y:tankY},connectionAzimuthDegrees:0,
-    placementZoneMm:rect(westFaceMm,7751,tipX,tankY+radius+tank.wallClearanceMm),
+    placementZoneMm:rect(westFaceMm,7751,tipX,equipment.dhw.centerYmm-equipment.dhw.widthMm/2),
     // Available space in front of the fittings ends at the side of the boiler.
     serviceRectMm:rect(tipX,tankY-300,body.x0,tankY+300),
   }:tank;
@@ -279,7 +280,7 @@ function wallHeatingNotes(h:typeof HEATING_MODELS['B-wall']){
     flue:`Dymovod Ø159 mm sa vo výške ${stack.branchElevationMm} mm stáča k východnej fasáde. Vonkajší komín Ø${stack.diameterMm} mm má čistiace dvierka a hornú hranu vo výške ${stack.topElevationMm} mm.`,
     clearances:`Od čela kotla po stenu je ${b.frontServiceClearanceMm} mm, od horáka ${b.clearFloorBeyondBurnerMm} mm. Za telesom je ${b.modeledRearClearanceMm} mm, pri zásobníku peliet len ${b.sideClearancesMm.east} mm. Návod uvádza 2 000 mm pred kotlom a 500 mm vzadu i po bokoch. Tieto odstupy nevychádzajú. Pred montážou treba prepracovať aj napojenie komína a preveriť požiarnu bezpečnosť.`,
     entry:`Vonkajšie dvere sú o ${equipment.exteriorDoorShiftMm/10} cm bližšie ku kuchyni. Podlaha pri dverách ostáva voľná. Od okraja priameho pásu širokého ${PASSAGE_WIDTH_MM/10} cm po motor podávača zostáva ${motorMarginMm/10} cm. Na fasáde vedľa otvoru sú dve klimatizačné jednotky nad sebou.`,
-    service:`Pri pohľade z technickej visí vľavo od kuchynských dverí DEFRO Air DRX 300 V s malým regálom pod jednotkou. Vpravo v kúte je závesný bojler ${equipment.dhw.model} (${equipment.dhw.capacityL} l). Spodná hrana je ${equipment.dhw.bottomMm/10} cm nad podlahou. Spodné prípojky a servisný priestor ${equipment.dhw.serviceBelowMm/10} cm musia ostať prístupné. Projektant preverí kotvenie, obložku, vedenie potrubí a vetranie pri prevádzke kotla.`,
+    service:`Na stene za WC visí hneď vedľa akumulačnej nádrže bojler ${equipment.dhw.model} (${equipment.dhw.capacityL} l). Spodná hrana je ${equipment.dhw.bottomMm/10} cm nad podlahou, pod prípojkami treba zachovať ${equipment.dhw.serviceBelowMm/10} cm na servis. Ďalej ku kuchyni je DEFRO Air DRX 300 V s malým regálom pod jednotkou. Pri ovládaní zostáva 40 cm. Kút medzi dverami je prázdny. Preveriť únosnosť priečky WC, potrubia, vetranie pri prevádzke kotla a 36 mm za nádržou.`,
   };
 }
 export const WALL_HEATING_NOTES=wallHeatingNotes(HEATING_MODELS['B-wall']);

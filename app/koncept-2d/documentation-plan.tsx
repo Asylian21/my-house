@@ -148,25 +148,27 @@ export function ItemMiniature({item,componentId}:{item:PlanItem;componentId?:str
 export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heatingLayout?:HeatingModelId}){
   const h=HEATING_MODELS[heatingLayout],b=h.boiler,t=h.accumulator,door=SERVICE_CORE_REVISION.exteriorDoor;
   const service='equipment' in h ? h.equipment : null;
+  const v=service?.ventilation.footprintMm, rack=service?.rack?.footprintMm;
+  const onWc=service?.ventilation.mountWall==='wc';
   const zones=[{rect:b.serviceRectMm,color:'#256eaa',label:`Pred kotlom ${numberSk(b.frontServiceClearanceMm)} mm`},
     {rect:t.serviceRectMm,color:'#187c75',label:service?`${numberSk(t.serviceRectMm.x1-t.serviceRectMm.x0)} mm`:'Prípojky · 600'},
     ...(h.storage?[{rect:h.storage.frontClearanceRectMm,color:'#93602a',label:'Skriňa · 600'}]:[]),
     ...(h.shelving?[{rect:h.shelving.frontClearanceRectMm,color:'#7b664c',label:'Police · 600'}]:[])];
   return <g pointerEvents="none" aria-label={`Obslužné priestory · technická ${h.layout}`} className="pd-clearances">
-    {service && <g textAnchor="middle" fill="#254860" fontSize="76" fontWeight="600" stroke="white" strokeWidth="23" paintOrder="stroke">
-      <g aria-label={`${service.dhw.model} · na stene vpravo od dverí do kuchyne`}>
+    {service && v && <g textAnchor="middle" fill="#254860" fontSize="76" fontWeight="600" stroke="white" strokeWidth="23" paintOrder="stroke">
+      <g aria-label={`${service.dhw.model} · ${service.dhw.mountWall==='wc'?'na priečke s WC':'na stene vpravo od dverí do kuchyne'}`}>
         <Box r={service.dhw.caseMm} rx="78" fill="#ffebbf" fillOpacity=".5" stroke="#996222" strokeWidth="1.25" strokeDasharray="5 3" vectorEffect="non-scaling-stroke"/>
         <text x={service.dhw.centerMm.x} y={-service.dhw.centerMm.y-70} fill="#603a14" stroke="#fff9ee">
           Bojler<tspan x={service.dhw.centerMm.x} dy="98">{service.dhw.capacityL} l</tspan>
           <tspan x={service.dhw.centerMm.x} dy="98">+{numberSk(service.dhw.bottomMm/10)} cm</tspan>
         </text>
       </g>
-      {service.rack && <Box r={service.rack.footprintMm} rx="15" stroke="#996b38" fill="#cfa464" fillOpacity=".13" strokeWidth="1.25" strokeDasharray="5 3" vectorEffect="non-scaling-stroke" />}
-      <text x={service.ventilation.caseLeft+service.ventilation.caseWidthMm/2} y={-service.ventilation.footprintMm.y1+228}
-        aria-label={`${service.ventilation.model} · na stene vľavo od dverí do kuchyne`}>
+      {rack && <Box r={rack} rx="15" stroke="#996b38" fill="#cfa464" fillOpacity=".13" strokeWidth="1.25" strokeDasharray="5 3" vectorEffect="non-scaling-stroke" />}
+      <text x={onWc?(v.x0+v.x1)/2:v.x1-service.ventilation.caseWidthMm/2} y={onWc?-(v.y0+v.y1)/2:-v.y1+228}
+        aria-label={`${service.ventilation.model} · ${onWc?'na priečke s WC':'na stene vľavo od dverí do kuchyne'}`}>
         {service.ventilation.model.replace(/^DEFRO Air /, '')}
       </text>
-      {service.rack && <text x={service.rack.leftMm+service.rack.widthMm/2} y={-service.rack.footprintMm.y0+95} fill="#775224" fontSize="68">Regál pod VZT</text>}
+      {rack && <text x={onWc?(v.x0+v.x1)/2:(rack.x0+rack.x1)/2} y={onWc?-v.y0-80:-rack.y0+95} fill="#775224" fontSize="68">Regál pod VZT</text>}
       <g transform={`translate(${service.condensers.wallXmm+352} ${-service.condensers.centerYmm}) rotate(-90)`}>
         <text y="25">2× klíma</text>
       </g>
@@ -201,7 +203,8 @@ export function TechnicalLegend({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heati
   const entrance=INTERIOR_DOORS.find(door=>door.id==='DOOR-103-107')!;
   if('stack' in h.flue)return <p className="pd-clearance-legend">
     <span>Modrá · obsluha kotla</span><span>Zelená · prípojky nádrže</span>{service?.rack && <span>Hnedá · regál pod rekuperáciou</span>}
-    {service&&<small>Od hrán otvoru do kuchyne ostáva vľavo {numberSk(entrance.startMm-service.ventilation.footprintMm.x1)} mm po rekuperáciu a vpravo {numberSk(service.dhw.footprintMm.x0-entrance.startMm-entrance.widthMm,1)} mm po bojler. Pred montážou treba preveriť šírku obložky.</small>}
+    {service?.dhw.mountWall==='wc'&&service.ventilation.mountWall==='wc'&&<small>Na priečke s WC ostáva medzi bojlerom a rekuperáciou {numberSk(service.ventilation.controlSideClearanceMm)} mm na servis. Stena pri dverách do kuchyne je voľná.</small>}
+    {service?.dhw.mountWall==='kitchen'&&service.ventilation.mountWall==='kitchen'&&<small>Od hrán otvoru do kuchyne ostáva vľavo {numberSk(entrance.startMm-service.ventilation.footprintMm.x1)} mm po rekuperáciu a vpravo {numberSk(service.dhw.footprintMm.x0-entrance.startMm-entrance.widthMm,1)} mm po bojler. Pred montážou treba preveriť šírku obložky.</small>}
     <strong style={{color:'#aa6021',flexBasis:'100%'}}>Od čela kotla po protiľahlú stenu je {numberSk(b.frontServiceClearanceMm)} mm. Pred horákom zostáva {numberSk(b.clearFloorBeyondBurnerMm)} mm.</strong>
     <small>Bočný dymovod vo výške {numberSk(h.flue.stack.branchElevationMm)} mm ústi do komína na fasáde. Pri zásobníku peliet zostáva len {b.sideClearancesMm.east} mm. Odstupy a pripojenie komína treba pred montážou prepracovať.</small>
   </p>;

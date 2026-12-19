@@ -96,10 +96,10 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(s.bathFitout).toEqual(wider.bathFitout);
     expect(s.bay).toEqual({x0:24671,y0:7741,x1:24821,y1:8772});
     expect(s.areas.technical).toBeCloseTo(8.143669,6);
-    expect(s.cornerGap).toBeCloseTo(129.82,2);
+    expect(s.cornerGap).toBeCloseTo(176.79,2);
     expect(s.cornerGap!).toBeGreaterThan(s.heating.accumulator.wallClearanceMm);
     expect(s.gap).toBe(technicalRoomStudy(view).gap);
-    expect(width(s.equipment!.rack!.footprintMm)).toBe(600);
+    expect(depth(s.equipment!.rack!.footprintMm)).toBe(600);
     expect(s.heating.accumulator).toEqual(technicalRoomStudy(view).heating.accumulator);
     const parts=[s.technical,s.bay!,s.toilet,...s.bathroom,...s.walls.map(w=>w.rectMm)];
     expect(area(parts)).toBeCloseTo(area([today.technical,today.toilet,...today.bathroom,...today.walls.map(w=>w.rectMm)]),8);
@@ -115,9 +115,9 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(setback.heating.boiler).toMatchObject({modeledSideClearanceMm:701,modeledRearClearanceMm:500});
     expect(setback.targetDepth).toBe(3156);
     expect(setback.depthShortfall).toBe(205);
-    expect(width(row.staging!)).toBe(1480);
-    expect(width(wider.staging!)).toBe(1630);
-    expect(width(setback.staging!)).toBe(1630);
+    expect(width(row.staging!)).toBe(901);
+    expect(width(wider.staging!)).toBe(1051);
+    expect(width(setback.staging!)).toBe(1051);
     for(const s of [row,wider,setback]) {
       const {boiler:b,accumulator:tank,flue}=s.heating;
       const body=b.body.footprintMm, hopper=b.hopper.footprintMm;
@@ -143,20 +143,20 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
       expect(flue.stack.centerMm.y+flue.diameterMm/2).toBeLessThan(hopper.y0);
       expect(contains(s.clear,s.tankRect)).toBe(true);
       const {rack,ventilation:v,dhw,condensers}=s.equipment!;
-      expect([width(rack!.footprintMm),depth(rack!.footprintMm),rack!.heightMm]).toEqual([600,280,750]);
+      expect([width(rack!.footprintMm),depth(rack!.footprintMm),rack!.heightMm]).toEqual([280,600,750]);
       expect(rack!.heightMm).toBeLessThan(v.bottomMm);
-      expect([width(v.footprintMm),depth(v.footprintMm),v.ports.length,v.headroomMm]).toEqual([987,569,4,664]);
-      expect([width(dhw.footprintMm),depth(dhw.footprintMm),dhw.heightMm,dhw.capacityL]).toEqual([520,540,1050,115]);
+      expect([width(v.footprintMm),depth(v.footprintMm),v.ports.length,v.headroomMm]).toEqual([569,987,4,664]);
+      expect([width(dhw.footprintMm),depth(dhw.footprintMm),dhw.heightMm,dhw.capacityL]).toEqual([540,520,1050,115]);
       expect([dhw.bottomMm,dhw.topMm,dhw.bracketElevationMm,dhw.serviceBelowMm]).toEqual([1200,2250,1967,600]);
-      expect(v.controlSideClearanceMm).toBe(v.leftMm-s.clear.x0);
-      expect(CORE_DOORS.kitchen.startMm-v.footprintMm.x1).toBe(13);
-      expect(dhw.footprintMm.x0-CORE_DOORS.kitchen.startMm-CORE_DOORS.kitchen.widthMm).toBe(54.5);
-      expect(dhw.footprintMm.y0-s.entry.door.startYmm-s.entry.door.widthMm).toBe(62);
-      if (s===wider) expect(v.controlSideClearanceMm).toBe(400);
-      expect(dhw.footprintMm.y0-s.tankRect.y1).toBeGreaterThan(0);
+      expect(v.controlSideClearanceMm).toBe(v.footprintMm.y0-dhw.footprintMm.y1);
+      expect(v.controlSideClearanceMm).toBe(400);
+      expect(s.clear.y1-v.footprintMm.y1).toBe(30);
+      expect([v.footprintMm.x0,dhw.footprintMm.x0]).toEqual([s.clear.x0,s.clear.x0]);
+      expect(dhw.footprintMm.y0-s.tankRect.y1).toBe(20);
+      expect(s.tankRect.y0-s.clear.y0).toBe(36);
       expect(condensers.centerHeightsMm).toHaveLength(2);
       expect(condensers.footprintMm.y0-s.entry.door.startYmm-s.entry.door.widthMm).toBe(46);
-      expect(depth(s.staging!)).toBe(1314);
+      expect(depth(s.staging!)).toBe(1947);
       expect(s.staging!.y0).toBe(s.tankRect.y1);
       for(const fixture of [rack!,dhw,v]) {
         expect(contains(s.clear,fixture.footprintMm)).toBe(true);
@@ -274,7 +274,7 @@ describe('full-scale study geometry', () => {
       expect(names.filter(n=>n.includes('HRV · hrdlo'))).toHaveLength(s.equipment?4:0);
       expect(names.filter(n=>n.includes('DHW · biely'))).toHaveLength(s.equipment?1:0);
       if(s.equipment){
-        const {dhw,ventilation}=s.equipment;
+        const {dhw,ventilation,rack}=s.equipment;
         const meshes=scene.meshes.filter(m=>m.name.includes('DHW · '));
         const guard=bounds(meshes.find(m=>m.name.includes('navigačný obrys'))!);
         const parts=meshes.filter(m=>m.isVisible).map(bounds);
@@ -282,18 +282,22 @@ describe('full-scale study geometry', () => {
         expect(Math.max(...parts.map(p=>p.z1))).toBeCloseTo(dhw.topMm,1);
         expect(guard.z0).toBeCloseTo(dhw.bottomMm,1);
         expect(guard.z1).toBeCloseTo(dhw.topMm,1);
-        for(const axis of ['x0','x1','y0','y1'] as const) {
-          expect(guard[axis]).toBeCloseTo(dhw.footprintMm[axis],1);
-          const edge=axis.endsWith('0')?Math.min:Math.max;
-          expect(edge(...parts.map(p=>p[axis]))).toBeCloseTo(guard[axis],1);
-        }
+        const checkInstallation=(actual:RectMm[],envelope:RectMm,planned:RectMm)=>{
+          for(const axis of ['x0','x1','y0','y1'] as const) {
+            expect(envelope[axis]).toBeCloseTo(planned[axis],1);
+            const edge=axis.endsWith('0')?Math.min:Math.max;
+            expect(edge(...actual.map(p=>p[axis]))).toBeCloseTo(envelope[axis],1);
+          }
+          expect(swingHits(CORE_DOORS.kitchen,envelope)).toBe(false);
+        };
+        checkInstallation(parts,guard,dhw.footprintMm);
         const dial=parts.find(p=>p.name.endsWith('os teplomera'))!;
-        expect(dial.y0).toBeCloseTo(guard.y0,1);
-        expect(dial.y0).toBeGreaterThan(threshold.y1);
+        expect(dial.x1).toBeCloseTo(guard.x1,1);
+        expect(guard.y0).toBeGreaterThan(s.tankRect.y1);
         const anchors=parts.filter(p=>p.name.endsWith('kotvenie'));
         expect(anchors).toHaveLength(2);
-        anchors.forEach(p=>expect(p.y1).toBeCloseTo(dhw.wallYmm,1));
-        expect(anchors[1].x0-anchors[0].x0).toBeCloseTo(dhw.bracketSpanMm,1);
+        anchors.forEach(p=>expect(p.x0).toBeCloseTo(s.clear.x0,1));
+        expect(anchors[1].y0-anchors[0].y0).toBeCloseTo(dhw.bracketSpanMm,1);
         expect(parts.filter(p=>p.name.includes('záves'))).toHaveLength(2);
         const ports=parts.filter(p=>p.name.includes('spodná prípojka'));
         expect(ports).toHaveLength(5);
@@ -302,13 +306,31 @@ describe('full-scale study geometry', () => {
           expect((p.x0+p.x1)/2).toBeCloseTo(dhw.ports[i].x,1);
           expect((p.y0+p.y1)/2).toBeCloseTo(dhw.ports[i].y,1);
         });
-        // Check the actual door lining, including its projection into the room.
-        const jambs=scene.meshes.filter(m=>m.name.startsWith(CORE_DOORS.kitchen.label) && m.name.endsWith('zárubňa'))
-          .map(bounds).sort((a,b)=>a.x0-b.x0);
-        expect(jambs).toHaveLength(2);
+        // Check the control-side service space between the actual housings.
         const air=scene.meshes.filter(m=>m.name.includes('HRV · ') && m.isVisible).map(bounds);
-        expect(jambs[0].x0-Math.max(...air.map(p=>p.x1))).toBeCloseTo(13,1);
-        expect(guard.x0-jambs[1].x1).toBeCloseTo(54.5,1);
+        const airGuard=bounds(scene.meshes.find(m=>m.name.endsWith('HRV · navigačný obrys'))!);
+        checkInstallation(air,airGuard,ventilation.footprintMm);
+        expect(air.find(p=>p.name.endsWith('elektronika'))!.y0-guard.y1).toBeCloseTo(400,1);
+        expect(air.find(p=>p.name.endsWith('servisný panel'))!.x1).toBeGreaterThan(airGuard.x1-4);
+        if(rack){
+          const shelves=scene.meshes.filter(m=>m.name.includes('SERVICE-RACK · ') && m.isVisible).map(bounds);
+          const rackGuard=bounds(scene.meshes.find(m=>m.name.endsWith('SERVICE-RACK · navigačný obrys'))!);
+          checkInstallation(shelves,rackGuard,rack.footprintMm);
+          expect(contains(airGuard,rackGuard)).toBe(true);
+          expect(rackGuard.z1).toBeLessThan(airGuard.z0);
+          // The condensate trap runs above the rack. Below the top shelf only
+          // the downpipe remains, in the gap between the frame and the wall.
+          const drain=scene.meshes.find(m=>m.name.endsWith('HRV · odvod kondenzátu'))!;
+          const positions=drain.getVerticesData('position')!;
+          const matrix=drain.computeWorldMatrix(true);
+          let pipeFront=-Infinity;
+          for(let i=0;i<positions.length;i+=3){
+            const p=Vector3.TransformCoordinates(Vector3.FromArray(positions,i),matrix);
+            if(p.y*1000<=rackGuard.z1) pipeFront=Math.max(pipeFront,SCENE_CENTER_MM.x+p.x*1000);
+          }
+          expect(pipeFront).toBeGreaterThan(airGuard.x0);
+          expect(pipeFront).toBeLessThan(rackGuard.x0);
+        }
         const necks=air.filter(p=>p.name.includes('hrdlo'));
         expect(necks).toHaveLength(4);
         necks.forEach((p,i)=>{

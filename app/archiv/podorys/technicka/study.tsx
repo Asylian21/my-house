@@ -14,7 +14,7 @@ import { cm, m2, sizeCm } from './units';
 const labels: Record<CoreView, string> = { today: 'Predtým', row: 'V rade', wider: 'V rade +15 cm', setback: 'Vzadu 50 cm' };
 const original = technicalRoomStudy('today');
 const planLabels = { all: 'Celok', tech: 'Technická', bath: 'WC a umývadlá' } as const;
-const viewLabels = { overview: 'Nadhľad', entry: 'Od dverí', passage: 'Priechod', service: 'Pri kuchyni', climate: 'Klimatizácie', bath: 'Kúpeľňa', wc: 'WC' } as const;
+const viewLabels = { overview: 'Nadhľad', entry: 'Od dverí', passage: 'Priechod', service: 'Bojler a vetranie', climate: 'Klimatizácie', bath: 'Kúpeľňa', wc: 'WC' } as const;
 
 function StudySummary({ study }: { study: CoreStudy }) {
   const { gap, portGap, sideCheck, areas, heating, technical, staging, equipment, view, bay } = study;
@@ -38,7 +38,7 @@ function StudySummary({ study }: { study: CoreStudy }) {
       {portGap !== null && <div><dt>Od vývodov po kotol</dt><dd>{cm(portGap)}</dd></div>}
       {staging && <div><dt>Voľná plocha v strede</dt><dd>{sizeCm(staging.x1-staging.x0,staging.y1-staging.y0)}</dd></div>}
       {equipment && <div><dt>Pod závesným bojlerom</dt><dd>{cm(equipment.dhw.bottomMm)}</dd></div>}
-      {equipment && <div><dt>Od regulácie po stenu WC</dt><dd>{cm(equipment.ventilation.controlSideClearanceMm)}</dd></div>}
+      {equipment && <div><dt>Od regulácie po bojler</dt><dd>{cm(equipment.ventilation.controlSideClearanceMm)}</dd></div>}
       {study.passageCheck && <div><dt>Od 60 cm pásu po motor</dt><dd>{cm(study.passageCheck.motorMarginMm)}</dd></div>}
       <div><dt>{view === 'today' ? 'Kotol' : 'Zásobník'} od bočnej steny</dt><dd>{b.sideClearancesMm.east === 1 ? '1 mm' : cm(b.sideClearancesMm.east)}</dd></div>
       <div><dt>Za kotlom</dt><dd>{cm(b.modeledRearClearanceMm)}</dd></div>
@@ -69,19 +69,20 @@ function Details({ study }: { study: CoreStudy }) {
         <p>Na skrinke širokej {cm(vanity.x1-vanity.x0)} zostáva 80 cm umývadlo. Práčka a sušička (P + S) majú po 60 × 60 cm. Sprcha aj okno ostávajú bez zmeny.</p>
       </div>
       <div>
-        <span>1.07 · Pri kuchyni</span>
-        <h3>{equipment ? 'Rekuperácia a bojler' : 'Nádrž pri dverách'}</h3>
-        <p>{equipment ? <>Vľavo od dverí do kuchyne je <a href={equipment.ventilation.source} target="_blank" rel="noreferrer">{equipment.ventilation.model}</a>.
-          {equipment.rack && ' Pod ňou je voľne stojaci regál 60 × 28 × 75 cm.'} Vpravo od dverí visí <a href={equipment.dhw.source} target="_blank" rel="noreferrer">{equipment.dhw.model}</a> s objemom {equipment.dhw.capacityL} l a prípojkami dole.</>
+        <span>1.07 · {equipment?'Stena za WC':'Pri kuchyni'}</span>
+        <h3>{equipment ? 'Bojler a rekuperácia' : 'Nádrž pri dverách'}</h3>
+        <p>{equipment ? <>Vedľa nádrže visí <a href={equipment.dhw.source} target="_blank" rel="noreferrer">{equipment.dhw.model}</a> s objemom {equipment.dhw.capacityL} l a prípojkami dole.
+          Ďalej ku kuchyni je <a href={equipment.ventilation.source} target="_blank" rel="noreferrer">{equipment.ventilation.model}</a>.
+          {equipment.rack && ' Pod ňou je voľne stojaci regál 60 × 28 × 75 cm.'} Kút medzi dverami je úplne voľný.</>
           : 'Nádrž je pri kuchyni. Za dverami stojí roletová servisná skriňa.'}</p>
       </div>
     </section>
     <section className="core-review">
       <h2>Čo preveriť pred montážou</h2>
       {equipment && <>
-        <p>Podlaha pod bojlerom zostáva voľná. Na servis treba nechať <a href={equipment.dhw.drawing} target="_blank" rel="noreferrer">aspoň {cm(equipment.dhw.serviceBelowMm)} pod bojlerom</a>. Statik musí preveriť stenu a kotvenie plného bojlera.</p>
+        <p>Podlaha pod bojlerom zostáva voľná. Na servis treba nechať <a href={equipment.dhw.drawing} target="_blank" rel="noreferrer">aspoň {cm(equipment.dhw.serviceBelowMm)} pod bojlerom</a>. Statik musí preveriť kotvenie oboch zariadení do priečky WC. Od plášťa nádrže po stenu sprchy ostáva {cm(study.tankRect.y0-study.clear.y0)}, po obálku bojlera {cm(equipment.dhw.footprintMm.y0-study.tankRect.y1)}. Dodávateľ musí preveriť montáž izolácie a prístup na servis.</p>
         <p>Dvere aj obe klimatizácie na fasáde sú o {cm(study.entry.moveMm)} bližšie ku kuchyni. Medzi otvorom a nosnou stenou ostáva {cm(study.entry.wallReturnMm)} muriva. Statik preverí nadpražie a kotvenie jednotiek, dodávateľ odstupy na prúdenie vzduchu a servis.</p>
-        <p>DEFRO uvádza prietok {equipment.ventilation.ratedFlowM3h} m³/h. Štyri vývody smerujú nahor, nad nimi ostáva {cm(equipment.ventilation.headroomMm)}. <a href="https://www.defro.pl/wp-content/uploads/pliki_produktow/rekuperatory/DRX/STANDARD/WSPOLNY/instrukcje/Instrukcja%20obs%C5%82ugi%20-%20DRX_wyd.18_luty%202024_%20z%20wersj%C4%85%20C.pdf#page=21" target="_blank" rel="noreferrer">Na strane regulácie má byť približne 40 cm.</a> Od jednotky po otvor zostáva 13 mm. Projektant preverí obložku, prietoky, kondenzát, prašnosť a súbeh s kotlom.</p>
+        <p>DEFRO uvádza prietok {equipment.ventilation.ratedFlowM3h} m³/h. Štyri vývody smerujú nahor, nad nimi ostáva {cm(equipment.ventilation.headroomMm)}. <a href="https://www.defro.pl/wp-content/uploads/pliki_produktow/rekuperatory/DRX/STANDARD/WSPOLNY/instrukcje/Instrukcja%20obs%C5%82ugi%20-%20DRX_wyd.18_luty%202024_%20z%20wersj%C4%85%20C.pdf#page=21" target="_blank" rel="noreferrer">Na strane regulácie má byť približne 40 cm.</a> Od jednotky po stenu kuchyne zostáva {cm(study.clear.y1-equipment.ventilation.footprintMm.y1)}. Projektant preverí prietoky, kondenzát, prašnosť a súbeh s kotlom.</p>
       </>}
       {study.passageCheck && <p>Podávač zostáva v pôvodnej dĺžke. <a href={HEATING_SOURCES.manual+'#page=16'} target="_blank" rel="noreferrer">Návod DEFRO</a> uvádza skrátenie pružnej hadice pri montáži. Musí viesť bez zalomenia so sklonom aspoň 45° k podlahe. To polohu motora nezmení. Úpravu pevného podávača musí potvrdiť výrobca.</p>}
       <p>Posun pridáva šírku. Hĺbka medzi povrchmi je stále {cm(study.clear.y1-study.clear.y0)}.
@@ -94,7 +95,7 @@ function Details({ study }: { study: CoreStudy }) {
       <p>Štúdia slúži na porovnanie priestoru. Vykurovanie, požiarne odstupy, prestup fasádou, rozvody aj polohu priečky musí potvrdiť projektant.</p>
       <p className="core-print-only core-source-note">Podklady DEFRO · <a href={HEATING_SOURCES.boiler}>Firewood Duo Plus 15 kW</a> · <a href={HEATING_SOURCES.accumulator}>DBO-S 800 l</a> · <a href={HEATING_SOURCES.manual+'#page=16'}>Návod, obr. 7 a oddiel 9.5</a></p>
       <div className="core-links">
-        <Link href="/archiv/podorys/technicka/bojler">Bojler v kúte pri kuchyni</Link>
+        <Link href="/archiv/podorys/technicka/bojler">Archív R8 · Bojler v kúte pri kuchyni</Link>
         <a href={HEATING_SOURCES.boiler} target="_blank" rel="noreferrer">DEFRO 15 kW</a>
         <a href={HEATING_SOURCES.accumulator} target="_blank" rel="noreferrer">DBO-S 800 l</a>
         <a href={HEATING_SOURCES.manual+'#page=16'} target="_blank" rel="noreferrer">Návod, obr. 7 a oddiel 9.5</a>
@@ -173,7 +174,7 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
           {study.shift > 0 && ' Prerušovaná zelená čiara označuje pôvodné líce priečky.'}
           {path && ' Zelený pás ukazuje 60 cm pri otvorených dverách.'}</p>
         <div className="core-toolbar">
-          {threeD ? <Choice choices={viewLabels} label="Pohľad kamery" value={camera} omit={study.equipment ? undefined : 'climate'} onChange={pose=>select(view,rack,true,pose)}/>
+          {threeD ? <Choice choices={study.equipment ? viewLabels : {...viewLabels,service:'Pri kuchyni'}} label="Pohľad kamery" value={camera} omit={study.equipment ? undefined : 'climate'} onChange={pose=>select(view,rack,true,pose)}/>
             : <Choice choices={planLabels} label="Výrez pôdorysu" value={focus} onChange={setFocus}/>}
           {threeD && canOpen && <button className="core-dims" type="button" aria-pressed={open} onClick={()=>setOpen(!open)}>
             {open?'Zavrieť dvierka':'Otvoriť dvierka'}
@@ -188,7 +189,7 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
         {threeD && camera==='passage' && <p className="core-caption">Pohľad k vonkajším dverám.{study.passageCheck
           ? ` Pri priamom prechode širokom 60 cm zostáva ${cm(study.passageCheck.motorMarginMm)} k motoru a ${cm(study.passageCheck.burnerMarginMm)} k horáku.`
           : ' Prepni medzi „Predtým“ a „V rade +15 cm“ a porovnaj miesto pri prahu.'}</p>}
-        {threeD && camera==='service' && study.equipment && <p className="core-caption">Bojler Dražice visí {cm(study.equipment.dhw.bottomMm)} nad podlahou. Vľavo od kuchynských dverí visí rekuperácia DEFRO Air{study.equipment.rack && ' s malým regálom pod ňou'}.</p>}
+        {threeD && camera==='service' && study.equipment && <p className="core-caption">Na stene za WC visí vedľa nádrže bojler Dražice. Je {cm(study.equipment.dhw.bottomMm)} nad podlahou. Za ním nasleduje rekuperácia DEFRO Air{study.equipment.rack && ' s malým regálom pod ňou'}.</p>}
         {threeD && camera==='climate' && study.equipment && <p className="core-caption">Dve vonkajšie jednotky na fasáde sú nad sebou. Spolu s dverami sa posunuli o {cm(study.entry.moveMm)} ku kuchyni.</p>}
         {threeD && open && camera==='bath' && <p className="core-caption">Obe dvierka sa otvárajú do priestoru pred vežou. Umývadlo ostáva prístupné zľava.</p>}
         {view !== 'today' && <div className="core-options">

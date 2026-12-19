@@ -1,6 +1,9 @@
 {
   "partitionShiftMm": 150,
   "exteriorDoorShiftMm": 200,
+  "buffer": {
+    "centerYmm": 8266
+  },
   "dhw": {
     "model": "Dražice OKH 125 NTR/DV",
     "code": "140370602",
@@ -15,8 +18,8 @@
     "serviceBelowMm": 600,
     "portOffsetsMm": [-137.25, -75.5, 0, 75.5, 137.25],
     "portWallOffsetMm": 117,
-    "centerXmm": 27195.5,
-    "wallYmm": 10702,
+    "centerYmm": 9025,
+    "wallXmm": 24681,
     "source": "https://www.dzd.cz/ohrivace-a-zasobniky-teple-vody/neprimotopne/neprimotopny-zasobnik-okh-ntr-dv",
     "drawing": "https://www.dzd.cz/images/sortiment/okh-ntr-dv/PL_OKH_NTR-DV.pdf"
   },
@@ -30,7 +33,7 @@
     "neckHeightMm": 60,
     "neckDiameterMm": 198,
     "portsFromCaseRearLeftMm": [[159, 173], [311, 392], [591, 392], [757, 173]],
-    "leftMm": 25081,
+    "startYmm": 9685,
     "bottomMm": 1170,
     "ceilingMm": 2600,
     "source": "https://www.defro.pl/wp-content/uploads/pliki_produktow/rekuperatory/DRX/STANDARD/V/karta%20techniczna/karta%20techniczna%20DRX%20V.pdf"
@@ -39,7 +42,7 @@
     "widthMm": 600,
     "depthMm": 280,
     "heightMm": 750,
-    "leftMm": 25280,
+    "startYmm": 9914,
     "wallGapMm": 65,
     "shelfHeightsMm": [85, 390, 695]
   },

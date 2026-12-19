@@ -110,9 +110,9 @@ export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = fal
     bodyX: sideLimit, overlap: tankRect.x1 + tank.connectionProjectionMm - sideLimit,
   } : null;
   // Unobstructed floor shared by maintenance and daily handling. No built-in furniture here.
-  // Both suspended appliances are on the kitchen wall. Keep 10 mm for the HRV trim.
-  const staging = equipment && rect(clear.x0, tankRect.y1,
-    boiler.assemblyFootprintMm.x0, equipment.ventilation.footprintMm.y0-10);
+  // Reserve 10 mm beyond the HRV trim and keep clear of the tank and boiler.
+  const staging = equipment && rect(equipment.ventilation.footprintMm.x1+10, tankRect.y1,
+    boiler.assemblyFootprintMm.x0, clear.y1-10);
   // The round jacket clears the finished corner although its rectangular bounds overlap the return.
   const cornerGap = bay ? Math.hypot(tank.centerMm.x-clear.x0,bay.y1-FINISH_MM-tank.centerMm.y)-radius : null;
   const areas = { technical: area(bay ? [technical,bay] : [technical]), wc: area([toilet]), bathroom: area(bathroom) };

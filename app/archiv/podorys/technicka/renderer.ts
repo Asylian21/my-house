@@ -92,10 +92,10 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
   };
   scene.onPointerObservable.add(() => { dirty = true; });
   scene.onKeyboardObservable.add(() => { dirty = true; });
-  // Look back at both appliances from the gap between tank and boiler. The
-  // earlier layout keeps its original view of the opposite wall.
+  // Look past the round tank from the corner by the side entrance, including
+  // the floor below the heater and duct height even in the narrower studies.
   const serviceView = study.equipment
-    ? { pose:[point(26160,8730,1.35),point(26240,10430,1.29),point(26220,9380,2.52)], fov:1.52, fill:.78 }
+    ? { pose:[point(study.equipment.ventilation.footprintMm.x1+1990,10450,.92),point(25000,9310,1.28),point(26030,9650,2.52)], fov:1.30, fill:.78 }
     : { pose:[point(26960,9300,1.37),point(25160,9940,1.21),point(25750,9620,2.52)], fov:1.4, fill:.52 };
   const resize = () => {
     const aspect = engine.getRenderWidth()/engine.getRenderHeight();

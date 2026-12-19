@@ -857,7 +857,7 @@ test('centres the private approach on the repositioned EAST-03 without moving th
   assert.deepEqual([...new Set(points.filter(([x])=>x>30000).map(([,y])=>-y))].sort((a,b)=>a-b), [9250,11049]);
 });
 
-test('opens the boiler comparison at the chosen R8 position without adding alternatives to the main plan', async () => {
+test('opens the boiler comparison at the archived R8 position without adding alternatives to the main plan', async () => {
   const path='/archiv/podorys/technicka/bojler';
   const archive=await (await render('/archiv')).text();
   assert.ok(archive.includes(`href="${path}"`));
@@ -866,6 +866,7 @@ test('opens the boiler comparison at the chosen R8 position without adding alter
   const html=await response.text();
   assert.match(html,/data-entry-y-mm="9200"/);
   assert.match(html,/data-bojler="kitchen"/);
+  assert.match(html,/Archív R8 a porovnanie s R7/);
   assert.match(html,/11,5 m/);
   assert.match(html,/44,5 mm/);
   assert.match(html,/Príklad regulácie/);
@@ -885,7 +886,7 @@ test('isolates the three-room comparison and keeps its working links, cautions a
   assert.match(html,/57,2 cm/);
   assert.match(html,/Vývody smerujú ku kotlu/);
   assert.match(html,/39,2 cm/);
-  assert.match(html,/163 × 131,4 cm/);
+  assert.match(html,/105,1 × 194,7 cm/);
   assert.match(html,/DEFRO Air DRX 300 V/);
   assert.match(html,/Dražice OKH 125 NTR\/DV/);
   assert.match(html,/Malý regál pod rekuperáciou/);
@@ -895,7 +896,7 @@ test('isolates the three-room comparison and keeps its working links, cautions a
   assert.match(html,/61,2 cm/);
   assert.doesNotMatch(html,/servisn[aáou]+ skri[ňn]|roletov[aáou]+ skri[ňn]|okrová plocha patrí skrini/i);
   assert.match(html,/66,4 cm/);
-  assert.match(html,/Od regulácie po stenu WC/);
+  assert.match(html,/Od regulácie po bojler/);
   assert.match(html,/spodná hrana 120 cm nad podlahou · servisný priestor 60 cm/);
   assert.doesNotMatch(html,/Priamy priechod široký/);
   const passage=await (await render(path+'?passage=1')).text();
@@ -918,7 +919,11 @@ test('isolates the three-room comparison and keeps its working links, cautions a
   assert.match(current,/106 cm/);
   const withoutOutdoorUnits=await (await render(path+'?layout=today&view=3d&camera=climate')).text();
   assert.match(withoutOutdoorUnits,/data-camera="passage"/);
-  assert.doesNotMatch(withoutOutdoorUnits,/>Klimatizácie</);
+  assert.doesNotMatch(withoutOutdoorUnits,/>Klimatizácie<|>Bojler a vetranie</);
+  const service=await (await render(path+'?view=3d&camera=service')).text();
+  assert.match(service,/data-camera="service"/);
+  assert.match(service,/Na stene za WC visí vedľa nádrže bojler Dražice/);
+  assert.match(service,/Kút medzi dverami je úplne voľný/);
   const outdoor=await (await render(path+'?view=3d&camera=climate')).text();
   assert.match(outdoor,/data-camera="climate"/);
   assert.match(outdoor,/Dve vonkajšie jednotky na fasáde/);
@@ -928,7 +933,7 @@ test('isolates the three-room comparison and keeps its working links, cautions a
   const other=await (await render(path+'?layout=setback&rack=off&view=3d&camera=passage')).text();
   assert.match(other,/data-camera="passage"/);
   assert.match(other,/10,7 cm/);
-  assert.match(other,/131,4 cm/);
+  assert.match(other,/194,7 cm/);
   assert.doesNotMatch(other,/Otvorený regál pod rekuperáciou/);
   assert.match(other,/179,5 cm/);
   assert.doesNotMatch(other,/Keramická doska|NaN cm/);

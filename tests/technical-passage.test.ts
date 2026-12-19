@@ -3,14 +3,21 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
 import { buildCoreScene } from '../lib/archive/technical-room-scene';
-import { PASSAGE_WIDTH_MM, technicalRoomStudy } from '../lib/archive/technical-room-study';
+import { CORE_DOORS, PASSAGE_WIDTH_MM, technicalRoomStudy } from '../lib/archive/technical-room-study';
 import { SCENE_CENTER_MM } from '../lib/twin-render-frame';
 
 function bounds(mesh:AbstractMesh) {
   mesh.computeWorldMatrix(true);
   const { minimumWorld:lo, maximumWorld:hi } = mesh.getBoundingInfo().boundingBox;
   return { x0:SCENE_CENTER_MM.x+1000*lo.x, x1:SCENE_CENTER_MM.x+1000*hi.x,
-    y0:SCENE_CENTER_MM.y-1000*hi.z, y1:SCENE_CENTER_MM.y-1000*lo.z };
+    y0:SCENE_CENTER_MM.y-1000*hi.z, y1:SCENE_CENTER_MM.y-1000*lo.z,
+    z0:1000*lo.y, z1:1000*hi.y };
+}
+
+// Babylon stores matrices as float32. Permit contact at a face within 0.1 mm.
+function overlaps(a:ReturnType<typeof bounds>, b:ReturnType<typeof bounds>) {
+  return a.x1>b.x0+.1 && a.x0<b.x1-.1 && a.y1>b.y0+.1 && a.y0<b.y1-.1
+    && a.z1>b.z0+.1 && a.z0<b.z1-.1;
 }
 
 describe('technical room · passage from the open side door', () => {
@@ -63,14 +70,10 @@ describe('technical room · passage from the open side door', () => {
         expect(margin).toBe(expected);
       }
 
-      // The wall-hung water heater faces the straight approach, just before
-      // the turn. Include its projecting thermometer in the measured depth.
-      const dhw = scene.meshes.filter(m=>m.name.includes('DHW ·') && !m.name.includes('navigačný obrys')).map(bounds);
-      const front = Math.min(...dhw.map(m=>m.y0)), side = Math.min(...dhw.map(m=>m.x0));
+      const westEquipment = scene.meshes.filter(m=>m.name.includes('DHW ·') || m.name.includes('HRV ·'));
+      const fronts = westEquipment.filter(m=>m.isVisible).map(bounds);
+      expect(kitchenX-radius-Math.max(...fronts.map(p=>p.x1))).toBeCloseTo(920,1);
       const openingEnd = study.entry.door.startYmm + study.entry.door.widthMm;
-      expect(front-openingEnd).toBeCloseTo(62,1);
-      expect(front-exitY-radius).toBeCloseTo(164,1);
-      expect(side-kitchenX-radius).toBeCloseTo(165.5,1);
 
       const ac = study.equipment!.condensers.footprintMm;
       const shells = scene.meshes.filter(m=>m.name.includes('OUTDOOR-AC-') && m.name.endsWith('plášť')).map(bounds);
@@ -91,6 +94,43 @@ describe('technical room · passage from the open side door', () => {
         const sweep = moving.map(bounds);
         expect(Math.max(...sweep.map(b=>b.y1))+14).toBeLessThan(ac.y0);
         expect(Math.max(...sweep.map(b=>b.x1))+14).toBeLessThan(outsideX-radius);
+      }
+    } finally { scene.dispose(); engine.dispose(); }
+  });
+
+  it('clears the entire former heater corner and the west service spaces, including invisible walking guards', () => {
+    const engine = new NullEngine(), scene = new Scene(engine);
+    scene.useRightHandedSystem = true;
+    try {
+      const model = buildCoreScene(scene, study);
+      model.setCutaway(false);
+      model.setExterior(true);
+      const {dhw,ventilation} = study.equipment!;
+      const {kitchen} = CORE_DOORS;
+      const {door} = study.entry;
+      const corner = { x0:kitchen.startMm+kitchen.widthMm, x1:study.clear.x1,
+        y0:door.startYmm+door.widthMm, y1:study.clear.y1, z0:0, z1:ventilation.ceilingMm };
+      expect(corner).toEqual({ x0:26881, x1:27500, y0:10100, y1:10702, z0:0, z1:2600 });
+      // Include the step off the green route. The test reaches the floor, the
+      // former appliance at shoulder height and the old reserve up to the ceiling.
+      const landing = {...corner, y0:check.edgeY};
+      const underHeater = {...dhw.footprintMm, z0:dhw.bottomMm-dhw.serviceBelowMm, z1:dhw.bottomMm};
+      const controls = bounds(scene.meshes.find(m=>m.name.endsWith('HRV · elektronika'))!);
+      const access = {...controls, y0:controls.y0-400, y1:controls.y0};
+      const meshes = scene.meshes.filter(m=>m.isEnabled() && (m.isVisible || m.checkCollisions));
+      const guards = meshes.filter(m=>m.metadata?.walkCollisionOnly && /DHW ·|HRV ·|SERVICE-RACK ·/.test(m.name));
+      expect(guards).toHaveLength(3);
+      for (const zone of [landing,underHeater,access]) {
+        expect(meshes.filter(m=>overlaps(bounds(m),zone)).map(m=>m.name)).toEqual([]);
+      }
+
+      const doors = model.doors.filter(d=>d.id===door.id || d.id===kitchen.id);
+      expect(doors).toHaveLength(2);
+      const moving = meshes.filter(m=>doors.some(d=>m.metadata?.doorId===d.id));
+      for (const d of doors) expect(moving.some(m=>m.metadata?.doorId===d.id)).toBe(true);
+      for (let degree=0;degree<=90;degree++) {
+        for (const d of doors) d.apply(degree/90,0);
+        expect(moving.filter(m=>overlaps(bounds(m),landing)).map(m=>m.name)).toEqual([]);
       }
     } finally { scene.dispose(); engine.dispose(); }
   });

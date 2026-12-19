@@ -38,7 +38,7 @@ function Facts({s}:{s:WaterStudy}){
       <div><dt>Od pásu k horáku</dt><dd>{cm(s.check.burnerMarginMm)}</dd></div>
     </dl>
     <div className="core-warning">
-      <h3>{s.move===100?'Na hrane pri ostení':s.move===chosenMove&&kitchen?'Hlavný návrh · R8':'Preveriť kotvenie'}</h3>
+      <h3>{s.move===100?'Na hrane pri ostení':s.move===chosenMove&&kitchen?'Archív · R8':'Preveriť kotvenie'}</h3>
       <p>{kitchen
         ? `Pri hĺbke 54 cm zostane po hranu otvoru ${mm(s.doorMargin)}. Po uvažovanom dokončení ostenia je rezerva v pôdoryse ${mm(s.doorMargin-10)}.`
         : `Šírka plášťa je 52 cm. Na fasáde treba zosúladiť kotvy s konzolami a rozvodmi klimatizácií.`}
@@ -93,7 +93,7 @@ function Connection({s}:{s:WaterStudy}){
       <li><b>Voda.</b> Päť spodných hrdiel zahŕňa dve na výmenník, studenú a teplú vodu a prípadnú cirkuláciu. Poistný ventil na studenom vstupe musí zostať prístupný, bez uzáveru medzi ním a bojlerom, s voľným odtokom samospádom.</li>
       <li><b>Kúrenie.</b> Pri 720 l/h má samotný výmenník tlakovú stratu 4,6 kPa. Pri výbere čerpadla prirátať potrubie a armatúry. Navrhnúť filter, uzávery na výmenníku a odvzdušnenie v najvyššom bode. Overiť hygienický ohrev a ochranu pred obarením.</li>
     </ul></div></div>
-    <p><b>Rozsah štúdie.</b> Rekuperácia visí vľavo od vnútorných dverí. Pri regulácii má 40 cm po stenu WC, na opačnej strane 13 mm po otvor. Preveriť obložku a prašnosť. Posun dverí nerieši odstupy kotla ani dĺžku dymovodu. Toto je dispozičný podklad pre projektanta kúrenia a vody.</p>
+    <p><b>Rozsah štúdie.</b> V archívnej zostave R8 rekuperácia visí vľavo od vnútorných dverí. Pri regulácii má 40 cm po stenu WC, na opačnej strane 13 mm po otvor. Preveriť obložku a prašnosť. Posun dverí nerieši odstupy kotla ani dĺžku dymovodu. Toto je dispozičný podklad pre projektanta kúrenia a vody.</p>
     <div className="hw-references">
       <a href={HEATING_SOURCES.manual+'#page=20'}>DEFRO · obr. 10 a 11</a>
       <a href={HEATING_SOURCES.accumulator}>DBO-S 800</a>
@@ -115,7 +115,7 @@ export function BoilerCorner(){
   const shown=baseline?r7:s.plan;
   return <>
     <header className="core-heading"><div><h1>Bojler v kúte pri kuchyni</h1>
-      <p>Technická 1.07 · C / B / B · Hlavný návrh R8 a porovnanie s R7</p></div>
+      <p>Technická 1.07 · C / B / B · Archív R8 a porovnanie s R7</p></div>
       <button className="core-print" onClick={()=>window.print()}><Printer size={16}/> Uložiť PDF</button>
     </header>
     <div className="core-board">
@@ -165,7 +165,7 @@ export function BoilerCorner(){
     </div>
     <Comparison s={s} choose={choose} baseline={baseline}/>
     <div className="core-details">
-      <div><span>Hlavný návrh R8</span><h3>O 5 cm ku kuchyni</h3><p>Na kolmej stene má bojler po bokoch približne 4,5 cm a pri čele zostane po otvor 6,2 cm. Pás na chôdzu minie motor o 11 cm.</p></div>
+      <div><span>Archív R8</span><h3>O 5 cm ku kuchyni</h3><p>Na kolmej stene má bojler po bokoch približne 4,5 cm a pri čele zostane po otvor 6,2 cm. Pás na chôdzu minie motor o 11 cm.</p></div>
       <div><span>Pri posune o 10 cm</span><h3>Tesné ostenie</h3><p>Po započítaní povrchov vychádza čelo iba 2 mm od línie ostenia. Dvere sa otvárajú von. Zárubňa je hlbšie v stene. Nejde teda o medzeru medzi krídlom a bojlerom.</p></div>
       <div><span>Na fasáde</span><h3>Dve klimatizácie</h3><p>Posúvajú sa s dverami. Pri +10 cm by bez posunu zasahovali do priemetu otvoru o 5,4 cm. Spoločný posun zachováva 4,6 cm medzeru. Osadenie preverí dodávateľ.</p></div>
     </div>

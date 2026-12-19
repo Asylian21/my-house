@@ -55,10 +55,14 @@ function Sanitary({ study }: { study: CoreStudy }) {
 function ServiceEquipment({ equipment, heater }: { equipment: NonNullable<CoreStudy['equipment']>; heater?: React.ReactNode }) {
   const {dhw,ventilation,rack,condensers}=equipment;
   const v=ventilation.footprintMm,a=condensers.footprintMm,c=dhw.centerMm;
+  const wcVent=ventilation.mountWall==='wc', control=ventilation.widthMm-ventilation.caseWidthMm;
+  const labelX=wcVent?center(v):center(v)+control/2;
   return <g>
     {heater ?? <g>
       <title>{`${dhw.model} · spodná hrana ${cm(dhw.bottomMm)} nad podlahou · servisný priestor ${cm(dhw.serviceBelowMm)}`}</title>
-      {[-1,1].map(sign=><rect key={sign} x={c.x+sign*dhw.bracketSpanMm/2-21} y={-dhw.wallYmm} width="42" height="72" fill="#607f93"/>)}
+      {[-1,1].map(sign=>dhw.mountWall==='wc'
+        ? <rect key={sign} x={dhw.footprintMm.x0} y={-c.y+sign*dhw.bracketSpanMm/2-21} width="72" height="42" fill="#607f93"/>
+        : <rect key={sign} x={c.x+sign*dhw.bracketSpanMm/2-21} y={-dhw.footprintMm.y1} width="42" height="72" fill="#607f93"/>)}
       <Box r={dhw.caseMm} rx="78" fill="#f3f8fa" stroke="#607f93" strokeWidth="12" strokeDasharray="42 18"/>
       <Label x={c.x} y={c.y+79} fontSize="93" fontWeight="650">Bojler</Label>
       <Label x={c.x} y={c.y-31} fontSize="87">{dhw.capacityL} l</Label>
@@ -67,14 +71,14 @@ function ServiceEquipment({ equipment, heater }: { equipment: NonNullable<CoreSt
     <g>
       <title>{`${ventilation.model} · 4 horné hrdlá Ø198 mm`}</title>
       <Box r={v} rx="24" fill="#dbe9ee" stroke="#416576" strokeWidth="12"/>
-      <path d={`M${v.x0+70} ${-v.y0}V${-v.y1}`} stroke="#8ba8b5" strokeWidth="8"/>
+      <path d={wcVent?`M${v.x0} ${-v.y0-control}H${v.x1}`:`M${v.x0+control} ${-v.y0}V${-v.y1}`} stroke="#8ba8b5" strokeWidth="8"/>
       {ventilation.ports.map(({x,y},i) => <circle key={i} cx={x} cy={-y} r={ventilation.neckDiameterMm/2} fill="#f3f8fa" stroke="#94afb9" strokeWidth="8"/>)}
       {rack && <>
         <title>Otvorený regál pod rekuperáciou · 60 × 28 × 75 cm</title>
         <Box r={rack.footprintMm} rx="14" fill="#e4c691" fillOpacity=".2" stroke="#977344" strokeDasharray="26 15" strokeWidth="9"/>
       </>}
-      <Label x={center(v)+35} y={v.y1-231} fontSize="112" fontWeight="700" fill="#204b5a" stroke="#dbe9ee" strokeWidth="36" paintOrder="stroke">DRX 300 V</Label>
-      <Label x={center(v)+35} y={v.y0+74} fontSize="92" stroke="#dbe9ee" strokeWidth="27" paintOrder="stroke">{rack?'Regál 60 × 28':'Rekuperácia'}</Label>
+      <Label x={labelX} y={wcVent?middle(v):v.y1-231} fontSize={wcVent?82:112} fontWeight="700" fill="#204b5a" stroke="#dbe9ee" strokeWidth={wcVent?18:36} paintOrder="stroke">DRX 300 V</Label>
+      <Label x={labelX} y={v.y0+(wcVent?80:74)} fontSize={wcVent?70:92} fill={rack&&wcVent?'#775224':undefined} stroke="#dbe9ee" strokeWidth={wcVent?14:27} paintOrder="stroke">{rack?'Regál 60 × 28':'Rekuperácia'}</Label>
     </g>
     <g>
       <title>Dve vonkajšie klimatizačné jednotky nad sebou pri bočnom vstupe</title>

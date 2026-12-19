@@ -1912,16 +1912,16 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
     mesh.position.y=(bottom+top)/2000;
     mesh.scaling.y=(top-bottom)/6000;
   };
-  // Both appliances face into the utility room (-Y). The thermometer fits within
-  // the specified installed depth, including the hanger against the kitchen wall.
-  const tank='DHW · ', {x}=dhw.centerMm, {bottomMm:low,topMm:high,bracketElevationMm:rail}=dhw;
-  const {y0:front,y1:back}=dhw.caseMm, face=front+7.4;
+  // Both appliances face east (+X) from the WC partition. The thermometer
+  // and hanger fit within the installed depth shown on the floor plan.
+  const tank='DHW · ', {y}=dhw.centerMm, {bottomMm:low,topMm:high,bracketElevationMm:rail}=dhw;
+  const {x0:back,x1:front}=dhw.caseMm, face=front-7.4;
   for(const sign of [-1,1]){
-    const anchor=x+sign*dhw.bracketSpanMm/2;
-    box(tank+'kotvenie',anchor,dhw.wallYmm-3,42,6,rail-50,rail+20,materials.steel);
-    box(tank+'záves',anchor,back-12,42,56,rail-50,rail-20,materials.steel);
+    const anchor=y+sign*dhw.bracketSpanMm/2;
+    box(tank+'kotvenie',dhw.wallXmm+3,anchor,6,42,rail-50,rail+20,materials.steel);
+    box(tank+'záves',back+12,anchor,56,42,rail-50,rail-20,materials.steel);
   }
-  const jacket={...dhw.caseMm,y0:face};
+  const jacket={...dhw.caseMm,x1:face};
   // The covers follow the same horizontal corner radius as the jacket, even on a thin seam.
   const shell=(name:string,r:RectMm,lo:number,hi:number,radius:number,mat:PBRMaterial)=>{
     const shape:Vector3[]=[];
@@ -1940,17 +1940,17 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
   shell('horný lem',jacket,high-21,high-18,95,grey);
   shell('veko',jacket,high-18,high,95,white);
   shell('spodný lem',jacket,low+35,low+40,95,grey);
-  shell('servisný kryt',{x0:x-130,x1:x+130,y0:face+20,y1:back-170},low+1.4,low+35,62,graphite);
+  shell('servisný kryt',{x0:back+170,x1:face-20,y0:y-130,y1:y+130},low+1.4,low+35,62,graphite);
   const gauge=high-240;
-  box(tank+'rám teplomera',x,face-1,76,7,gauge-16,gauge+63,grey);
-  box(tank+'teplomer',x,face-5,68,2,gauge-10,gauge+59,graphite);
+  box(tank+'rám teplomera',face+1,y,7,76,gauge-16,gauge+63,grey);
+  box(tank+'teplomer',face+5,y,2,68,gauge-10,gauge+59,graphite);
   for(let i=-5;i<=5;i++){
     const angle=i*.212;
     const z=gauge+31*Math.cos(angle);
-    box(tank+'stupnica',x+31*Math.sin(angle),face-6.2,1.4,.8,z-2.5,z+2.5,i>3?red:white).rotation.z=-angle;
+    box(tank+'stupnica',face+6.2,y+31*Math.sin(angle),.8,1.4,z-2.5,z+2.5,i>3?red:white).rotation.x=-angle;
   }
-  box(tank+'ručička',x+3,face-6.4,2,1,gauge,gauge+30,white).rotation.z=-.22;
-  round(tank+'os teplomera',x,front+1,gauge,6,2,materials.steel).rotation.x=Math.PI/2;
+  box(tank+'ručička',face+6.4,y+3,1,2,gauge,gauge+30,white).rotation.x=-.22;
+  round(tank+'os teplomera',front-1,y,gauge,6,2,materials.steel,true);
   const collars=[red,red,grey,blue,blue];
   for(const [i,p] of dhw.ports.entries()){
     round(tank+'prstenec',p.x,p.y,low+33,46,12,collars[i]);
@@ -1961,13 +1961,13 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
   guard('DHW',dhw.footprintMm,low,high);
 
   const air='HRV · ', vr=v.footprintMm, mid=rectCenter(vr), base=v.bottomMm, top=base+v.caseHeightMm;
-  const cx=v.caseLeft+v.caseWidthMm/2;
-  box(air+'teleso jednotky',cx,mid.y+7,v.caseWidthMm,v.depthMm-14,base,top,white);
-  box(air+'elektronika',v.leftMm+35,mid.y,70,v.depthMm-106,base+40,base+490,grey);
-  box(air+'tesnenie',cx,vr.y0+13,v.caseWidthMm-8,6,base+6,top-6,graphite);
-  box(air+'servisný panel',cx,vr.y0+5,v.caseWidthMm-4,10,base+4,top-4,white);
-  box(air+'štítok',vr.x1-138,vr.y0-2,182,5,top-65,top-31,graphite);
-  box(air+'modrá lišta',vr.x1-138,vr.y0-4,182,4,top-72,top-63,blue);
+  const cy=v.caseStartYmm+v.caseWidthMm/2, controls=v.widthMm-v.caseWidthMm;
+  box(air+'teleso jednotky',mid.x-7,cy,v.depthMm-14,v.caseWidthMm,base,top,white);
+  box(air+'elektronika',mid.x,vr.y0+controls/2,v.depthMm-106,controls,base+40,base+490,grey);
+  box(air+'tesnenie',vr.x1-13,cy,6,v.caseWidthMm-8,base+6,top-6,graphite);
+  box(air+'servisný panel',vr.x1-7,cy,8,v.caseWidthMm-4,base+4,top-4,white);
+  box(air+'štítok',vr.x1-2,vr.y1-138,2,182,top-65,top-31,graphite);
+  box(air+'modrá lišta',vr.x1-1.5,vr.y1-138,3,182,top-72,top-63,blue);
   for(const [i,port] of v.ports.entries()){
     const {x:px,y:py}=port;
     round(air+'hrdlo '+(i+1),px,py,top+v.neckHeightMm/2,v.neckDiameterMm,v.neckHeightMm,materials.steel);
@@ -1976,8 +1976,9 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
     for(const z of [top+37,top+132,v.ceilingMm-26])
       round(air+'objímka',px,py,z,217,14,materials.steel);
   }
-  const drain=[ [10380,base],[10380,960],[10480,960],[10480,1030],[10670,1020],[10670,100],[10702,100] ];
-  show(CreateTube(prefix+air+'odvod kondenzátu',{path:drain.map(([y,z])=>new Vector3(xM(cx),z/1000,zM(y))),radius:.016,tessellation:16},scene),grey);
+  // Keep the trap above the removable rack and the downpipe in the gap behind it.
+  const drain=[[322,base],[322,960],[222,960],[222,1030],[32,1020],[32,100],[0,100]];
+  show(CreateTube(prefix+air+'odvod kondenzátu',{path:drain.map(([dx,z])=>new Vector3(xM(vr.x0+dx),z/1000,zM(cy))),radius:.016,tessellation:16},scene),grey);
   guard('HRV',vr,base,top);
 
   if(rack) {
@@ -1985,8 +1986,8 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
     for(const x of [r.x0+9,r.x1-9])for(const y of [r.y0+9,r.y1-9])
       box(id+'stojka',x,y,18,18,0,rack.heightMm,graphite);
     for(const [i,z] of rack.shelfHeightsMm.entries()){
-      for(const y of [r.y0+15,r.y1-15]) box(id+'priečnik',c.x,y,rack.widthMm-20,12,z-20,z-4,graphite);
-      for(let j=0;j<5;j++) box(id+'otvorená polica '+(i+1),c.x,r.y0+31+54.4*j,rack.widthMm-38,49,z-6,z+6,materials.kitchenFront);
+      for(const x of [r.x0+15,r.x1-15]) box(id+'priečnik',x,c.y,12,rack.widthMm-20,z-20,z-4,graphite);
+      for(let j=0;j<5;j++) box(id+'otvorená polica '+(i+1),r.x1-31-54.4*j,c.y,49,rack.widthMm-38,z-6,z+6,materials.kitchenFront);
     }
     guard('SERVICE-RACK',r,0,rack.heightMm);
   }

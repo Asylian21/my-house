@@ -224,7 +224,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     if(item.id===`${h.id}-BUFFER-TANK-${t.nominalVolumeL}L`){
       item.name=`DEFRO DBO-S ${numberSk(t.nominalVolumeL)} l`;
       item.product={label:'Nádrž s izoláciou · priemer × výška',dimensions:`Ø${numberSk(t.outerDiameterMm)} × ${numberSk(t.heightMm)} mm`,source:HEATING_SOURCES.accumulator};
-      item.note=(wall?'Nádrž stojí vľavo pri priečke so sprchou. Štyri vývody smerujú priamo ku kotlu. ':'Vľavo hore nad kotlom, 250 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
+      item.note=(wall?'Nádrž stojí pri priečke so sprchou. Za plášťom zostáva 36 mm a po obálku bojlera 20 mm. Pred montážou preveriť izoláciu aj prístup na servis. Štyri vývody smerujú priamo ku kotlu. ':'Vľavo hore nad kotlom, 250 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
     }
     if(item.id.endsWith('-PELLET-HOPPER'))item.note=wall?'Zásobník peliet na 180 kg stojí vpravo od kotla pri fasáde. Kratšou stranou uvoľňuje priestor pri vonkajších dverách. Podávač vedie šikmo k horáku. Rozmery a prevádzkové odstupy treba preveriť.':'Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
     if(item.id.endsWith('-PELLET-BURNER'))item.note='Úzky horák na zatvorených dvierkach. Celkový predný presah J = 429 mm je z výrobného výkresu. Šírka 220 mm, výška 260 mm a delenie na teleso 350 mm + krčok 79 mm sú zaokrúhlené proporcie odvodené z výkresu; detailné montážne rozmery treba potvrdiť.';
@@ -246,13 +246,13 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
         item.name='Závesný bojler '+dhw.model;
         item.nominal=dhw.footprintMm;
         item.product={label:'Zásobník teplej vody · '+dhw.code,dimensions:`${dhw.widthMm} × ${dhw.depthMm} × ${numberSk(dhw.heightMm).replaceAll('\u00a0',' ')} mm`,source:dhw.source};
-        item.note=`Nepriamy ohrev vody, ${dhw.capacityL} l. Bojler visí vpravo od dverí do kuchyne vo výške od ${dhw.bottomMm/10} do ${dhw.topMm/10} cm nad podlahou. Dve izolované rúry z akumulačnej nádrže majú viesť v skladbe podlahy nad doskou. Trasu ešte musí potvrdiť projektant. Pod bojlerom treba ponechať aspoň ${dhw.serviceBelowMm/10} cm na servis a prístup k spodným prípojkám. Únosnosť steny a kotvenie musí potvrdiť statik.`;
+        item.note=`Nepriamy ohrev vody, ${dhw.capacityL} l. Bojler visí na priečke s WC hneď vedľa akumulačnej nádrže vo výške od ${dhw.bottomMm/10} do ${dhw.topMm/10} cm nad podlahou. Projektant navrhne prívod a spiatočku od výmenníka ku susednej nádrži. Pod bojlerom treba ponechať aspoň ${dhw.serviceBelowMm/10} cm na servis a prístup k spodným prípojkám. Únosnosť steny a kotvenie musí potvrdiť statik.`;
       }
       if(item.id==='TECHNICAL-SERVICE-HRV'){
         item.name='Rekuperácia '+v.model;
         item.nominal=v.footprintMm;
         item.product={label:'Nástenná jednotka vrátane bočného modulu',dimensions:'987 × 569 × 706 mm + hrdlá 60 mm',source:v.source};
-        item.note='Rekuperácia visí vľavo od dverí do kuchyne. Na strane regulácie je 400 mm po stenu. Pri dverách ostáva 13 mm po otvor, preto treba preveriť obložku. Štyri hrdlá Ø198 mm smerujú nahor. Nad hrdlami ostáva '+v.headroomMm+' mm po podhľad. Konkrétne trasy, prietoky a odvod kondenzátu musí potvrdiť projekt VZT.';
+        item.note='Rekuperácia visí na priečke s WC medzi bojlerom a stenou kuchyne. Medzi reguláciou a bojlerom je '+v.controlSideClearanceMm+' mm. Štyri hrdlá Ø198 mm smerujú nahor. Nad hrdlami ostáva '+v.headroomMm+' mm po podhľad. Konkrétne trasy, prietoky a odvod kondenzátu musí potvrdiť projekt VZT.';
       }
       if(item.id==='TECHNICAL-SERVICE-SERVICE-RACK' && rack){
         item.name='Malý otvorený regál pod rekuperáciou';

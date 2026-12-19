@@ -12,7 +12,7 @@ import { SCENE_CENTER_MM } from '../lib/twin-render-frame';
 import { INTERIOR_DOORS, INTERIOR_ROOMS, INTERIOR_WALLS, roomAreaM2 } from '../lib/twin-interior';
 import { BATHROOM_FITOUT, HEATING_LAYOUT_IDS, HEATING_LAYOUTS, HEATING_MODELS, heatingModelFor, PREVIOUS_SERVICE_CORE, SERVICE_CORE_REVISION, TECHNICAL_HEATING_FITOUT as heating, WC_FITOUT } from '../lib/technical-design';
 import { ACTIVE_DESIGN } from '../lib/twin-design-selection';
-import { planItemsFor, searchPlanItems, type PlanMesh } from '../lib/plan-documentation';
+import { planItemsFor, searchPlanItems, unionBounds, type PlanMesh } from '../lib/plan-documentation';
 import { codedItems, drawnItems } from '../lib/plan-export';
 import generated from '../lib/plan-geometry.generated.json';
 import { contains, floorBoundary, inside, intersects } from './floor-plan-geometry';
@@ -115,7 +115,7 @@ describe('Service core dimensional and access contracts',()=>{
     for(const id of HEATING_LAYOUT_IDS)expect(heatingModelFor(id,true)).toBe(id);
     const h=HEATING_MODELS['B-wall'],b=h.boiler;
     expect(h.layout).toBe('B');
-    expect(h.accumulator.centerMm).toEqual({x:25260,y:8330});
+    expect(h.accumulator.centerMm).toEqual({x:25260,y:8266});
     expect(h.accumulator.connectionAzimuthDegrees).toBe(0);
     expect(h.equipment?.dhw.code).toBe('140370602');
     expect(h.equipment?.ventilation.model).toBe('DEFRO Air DRX 300 V');
@@ -126,7 +126,7 @@ describe('Service core dimensional and access contracts',()=>{
     expect(b.frontServiceClearanceMm).toBe(1915);
     expect(b.clearFloorBeyondBurnerMm).toBe(1486);
     expect(b.professionalInstallationReviewRequired).toBe(true);
-    // R8 native bounds in cm, in the same scene frame as the web model.
+    // R9 native bounds in cm, in the same scene frame as the web model.
     const fromUnreal=(x0:number,y0:number,x1:number,y1:number)=>({
       x0:15200+x0*10,y0:10800-y1*10,x1:15200+x1*10,y1:10800-y0*10,
     });
@@ -138,17 +138,23 @@ describe('Service core dimensional and access contracts',()=>{
     expect(h.storage).toBeNull();
     expect(h.hydraulicReserve).toBeNull();
     expect(meshes.filter(m=>/STORAGE-CABINET|PELLET-BAG|VACUUM|HYDRAULIC-RESERVE|SAFETY-GROUP/.test(m.name))).toEqual([]);
-    const formerCabinet=fromUnreal(1203.9,11.9,1230,83.9);
-    const inCorner=meshes.filter(({rect:r})=>r.x1>formerCabinet.x0 && r.x0<formerCabinet.x1
-      && r.y1>formerCabinet.y0 && r.y0<formerCabinet.y1);
-    expect(inCorner.length).toBeGreaterThan(0);
-    for(const part of inCorner){
-      expect(part.name).toContain('SERVICE · DHW');
-      expect(part.z0).toBeGreaterThanOrEqual(1200);
+    const {dhw,ventilation,rack}=h.equipment!;
+    expect(dhw.footprintMm).toEqual(fromUnreal(948.1,151.5,1002.1,203.5));
+    expect(ventilation.footprintMm).toEqual(fromUnreal(948.1,12.8,1005,111.5));
+    expect(rack!.footprintMm).toEqual(fromUnreal(954.6,28.6,982.6,88.6));
+    // Compare the entire export, including the mounting hardware, thermometer
+    // and condensate drain, against the new footprints on the WC partition.
+    for (const [tag,fixture] of [['DHW',dhw],['HRV',ventilation],['SERVICE-RACK',rack!]] as const) {
+      const rects=meshes.filter(m=>m.name.includes(` · ${tag} · `)).map(m=>m.rect);
+      expect(rects.length).toBeGreaterThan(0);
+      expect(unionBounds(rects)).toEqual(fixture.footprintMm);
     }
-    expect(h.equipment!.dhw.footprintMm).toEqual(fromUnreal(1173.55,9.8,1225.55,63.8));
-    expect(h.equipment!.ventilation.footprintMm).toEqual(fromUnreal(988.1,9.8,1086.8,66.7));
-    expect(h.equipment!.rack!.footprintMm).toEqual(fromUnreal(1008,16.3,1068,44.3));
+    const tank=part('akumulačná nádrž 800 l').rect;
+    expect(tank).toEqual(fromUnreal(958.1,205.5,1053.9,301.3));
+    expect(tank.y0-7751).toBe(36);
+    expect(dhw.footprintMm.y0-tank.y1).toBe(20);
+    expect(part('HRV · elektronika').rect.y0-dhw.footprintMm.y1).toBe(400);
+    expect(10702-ventilation.footprintMm.y1).toBe(30);
     const ac=h.equipment!.condensers;
     expect(ac.centerYmm).toBe(10590);
     expect(ac.footprintMm.y0-(SERVICE_CORE_REVISION.exteriorDoor.startYmm+SERVICE_CORE_REVISION.exteriorDoor.widthMm)).toBe(46);
@@ -166,6 +172,20 @@ describe('Service core dimensional and access contracts',()=>{
     expect(stack.rect).toEqual(fromUnreal(1300,279.3,1323,302.3));
     expect(part('hlavica').z1).toBe(6160);
     expect(meshes.some(m=>m.name.includes('OPEN-SHELVING'))).toBe(false);
+  });
+  it('leaves the former cabinet and heater corner empty in the exported main design',()=>{
+    const kitchen=INTERIOR_DOORS.find(d=>d.id==='DOOR-103-107')!;
+    const side=SERVICE_CORE_REVISION.exteriorDoor;
+    const corner={x0:kitchen.startMm+kitchen.widthMm, x1:27500, y0:side.startYmm+side.widthMm, y1:10702};
+    const formerCabinet={x0:27239,y0:9961,x1:27500,y1:10681};
+    expect([corner.x1-corner.x0,corner.y1-corner.y0]).toEqual([619,602]);
+    // Include shared pieces too. The old cabinet extended beyond the corner
+    // into the approach, and its upper reserve was above the heater.
+    const active=heatingModelFor(ACTIVE_DESIGN.heatingLayout);
+    const intrusions=generated.meshes.filter(m=>(!m.heatingLayout||m.heatingLayout===active)
+      && (!m.layout||m.layout===ACTIVE_DESIGN.livingLayout) && m.z1>0 && m.z0<2600
+      && (intersects(m.rect,corner)||intersects(m.rect,formerCabinet)));
+    expect(intrusions.map(m=>m.name)).toEqual([]);
   });
   it('keeps the room inventory, search and print exports on the selected model',()=>{
     const active='B-wall', living=ACTIVE_DESIGN.livingLayout,room='ROOM-1-07';
