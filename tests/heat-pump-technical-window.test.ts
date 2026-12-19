@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { CROSSWISE_SHOWER_STUDY as study } from '../lib/archive/heat-pump-crosswise-shower-study';
 import { RECESSED_TANK_STUDY as previous } from '../lib/archive/heat-pump-recessed-tank-study';
 import { CROSS_TECH_WINDOW as window, TECH_WINDOW_JOINERY as joinery, TECH_WINDOW_WALL as wall, hidesFormerDoorLintel } from '../lib/archive/heat-pump-technical-window';
-import { PLAN_ITEMS } from '../lib/plan-documentation';
-import { SERVICE_CORE_REVISION } from '../lib/technical-design';
+import { CROSS_SHOWER_WINDOW_MESH_OVERRIDES, OFFICE_WINDOW_MESH_OVERRIDES } from '../lib/archive/heat-pump-office-window';
+import { FORMER_CORE_MESHES, STUDY_FACADE_INFILL } from '../lib/archive/heat-pump-study';
+import { PLAN_ITEMS, exteriorWallLayer } from '../lib/plan-documentation';
+import { PREVIOUS_SERVICE_CORE, SERVICE_CORE_REVISION } from '../lib/technical-design';
 
 describe('technical-room window replacing the side door in the transverse-shower study', () => {
   it('centres an independent second 600 × 750 window in the original 900 mm opening', () => {
-    const door = SERVICE_CORE_REVISION.exteriorDoor;
+    const door = PREVIOUS_SERVICE_CORE.exteriorDoor;
     const start = window.startYmm, end = start + window.widthMm;
     expect([start - door.startYmm, window.widthMm, door.startYmm + door.widthMm - end]).toEqual([150, 600, 150]);
     expect([start, end, window.sillMm, window.heightMm]).toEqual([9150, 9750, 1750, 750]);
@@ -21,7 +23,9 @@ describe('technical-room window replacing the side door in the transverse-shower
   it('replaces the old 2,250 mm lintel with aligned jambs, parapet and a 2,500 mm head in both layers', () => {
     const [oldHead] = PLAN_ITEMS.filter(hidesFormerDoorLintel);
     expect(PLAN_ITEMS.filter(hidesFormerDoorLintel)).toHaveLength(1);
-    expect([oldHead.z0, oldHead.z1, oldHead.rect.y0, oldHead.rect.y1]).toEqual([2250, 3125, 9000, 9900]);
+    const activeDoor = SERVICE_CORE_REVISION.exteriorDoor;
+    expect([oldHead.z0, oldHead.z1, oldHead.rect.y0, oldHead.rect.y1])
+      .toEqual([2250, 3125, activeDoor.startYmm, activeDoor.startYmm + activeDoor.widthMm]);
     expect(oldHead.meshes.every(m => study.hideMesh(oldHead, m))).toBe(true);
     expect(oldHead.meshes.some(m => previous.hideMesh(oldHead, m))).toBe(false);
     for (const [layer, x0, x1] of [['masonry', 27510, 27840], ['insulation', 27840, 28040]] as const) {
@@ -34,6 +38,24 @@ describe('technical-room window replacing the side door in the transverse-shower
           const insideOpening = y > 9150 && y < 9750 && z > 1750 && z < 2500;
           expect(count(y, z)).toBe(insideOpening ? 0 : 1);
         }
+      }
+    }
+  });
+
+  it('joins both wall layers to the old opening without overlaps or gaps in every study', () => {
+    expect([STUDY_FACADE_INFILL.y0, STUDY_FACADE_INFILL.y1]).toEqual([9000, 9900]);
+    const facade = PLAN_ITEMS.filter(i => i.id.startsWith('Východná fasáda · úsek ')).flatMap(i => i.meshes);
+    for (const placements of [FORMER_CORE_MESHES, OFFICE_WINDOW_MESH_OVERRIDES, CROSS_SHOWER_WINDOW_MESH_OVERRIDES]) {
+      for (const layer of ['masonry', 'insulation']) {
+        const segments = facade.filter(m => exteriorWallLayer(m) === layer)
+          .map(m => placements.get(m.id)?.rect ?? m.rect)
+          .filter(r => r.y0 < 10100 && r.y1 > 8900)
+          .sort((a, b) => a.y0 - b.y0);
+        expect(segments).toHaveLength(3);
+        const [south, lintel, north] = segments;
+        expect([south.y1, lintel.y0, lintel.y1, north.y0]).toEqual([9000, 9000, 9900, 9900]);
+        if (placements === CROSS_SHOWER_WINDOW_MESH_OVERRIDES)
+          expect(south.y0).toBe(study.showerWindow.startYmm + study.showerWindow.widthMm);
       }
     }
   });

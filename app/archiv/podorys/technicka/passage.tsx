@@ -1,25 +1,31 @@
-import { Box } from '@/app/koncept-2d/plan-svg';
-import type { CoreStudy } from '@/lib/archive/technical-room-study';
+import { Label } from '@/app/koncept-2d/plan-svg';
+import { PASSAGE_WIDTH_MM, type CoreStudy } from '@/lib/archive/technical-room-study';
 import { cm } from './units';
 
-const depth = (r:{ y0:number; y1:number }) => cm(r.y1-r.y0);
-
-function straightDescription(check:NonNullable<CoreStudy['passageCheck']>) {
-  return `Motor podávača doň zasahuje o ${depth(check.motorOverlap)} a horák o ${depth(check.burnerOverlap)}.`;
+function distances(check:NonNullable<CoreStudy['passageCheck']>) {
+  return `Od okraja pásu zostáva ${cm(check.motorMarginMm)} k motoru podávača a ${cm(check.burnerMarginMm)} k horáku.`;
 }
 
-export function PassageConflict({ study }: { study:CoreStudy }) {
+export function PassageClearance({ study }: { study:CoreStudy }) {
   const check = study.passageCheck;
   if (!check) return null;
-  const label = `Priamy priechod široký ${cm(check.widthMm)}. ${straightDescription(check)}`;
-  return <g role="img" aria-label={label}>
+  const { edgeY, motor, burner, motorMarginMm, burnerMarginMm } = check;
+  const label = `Priamy priechod široký ${cm(PASSAGE_WIDTH_MM)}. ${distances(check)}`;
+  return <g role="img" aria-label={label} fill="#07533f" fontSize="104" fontWeight="680">
     <title>{label}</title>
-    <Box r={check.straight} fill="none" stroke="#ad372c" strokeDasharray="5 4"
-      strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
-    <g fill="#e54830" stroke="#fff" strokeWidth="5">
-      <Box r={check.motorOverlap}><title>{`Motor podávača · ${depth(check.motorOverlap)}`}</title></Box>
-      <Box r={check.burnerOverlap}><title>{`Horák · ${depth(check.burnerOverlap)}`}</title></Box>
-    </g>
+    <path d={`M${burner.x0+25} ${-edgeY}H${study.clear.x1}`} stroke="#197461" strokeWidth="9" />
+    {[
+      {part:burner, margin:burnerMarginMm, offset:-95},
+      {part:motor, margin:motorMarginMm, offset:95},
+    ].map(({part,margin,offset}) => {
+      const x = (part.x0+part.x1)/2;
+      return <g key={x}>
+        <path d={`M${x} ${-edgeY}v${margin}m-34 0h68M${x-34} ${-edgeY}h68`}
+          stroke="#07533f" strokeWidth="12" />
+        <Label x={x+offset} y={edgeY+58} stroke="#edf9f4" strokeWidth="28" paintOrder="stroke">{cm(margin)}</Label>
+      </g>;
+    })}
+    <Label x={study.clear.x1-124} y={study.entry.axisY+91}>{cm(PASSAGE_WIDTH_MM)}</Label>
   </g>;
 }
 
@@ -27,10 +33,8 @@ export function PassageComparison({ study }: { study:CoreStudy }) {
   const check = study.passageCheck;
   if (!check) return null;
   return <p className="core-caption">
-    <strong style={{color:'var(--primary)'}}>Zelený priechod má {cm(check.widthMm)}.</strong>{' '}
-    Od jeho okraja zostáva {cm(check.motorMarginMm)} k motoru a {cm(check.cabinetMarginMm)} ku skrini.
-    Pri otvorených vonkajších dverách je voľných {cm(check.doorWidthMm)}.{' '}
-    <strong style={{color:'#a13223'}}>Červený obrys ukazuje priamy priechod od dverí.</strong>{' '}
-    {straightDescription(check)}
+    <strong style={{color:'var(--primary)'}}>Zvonka sa dá prejsť rovno popri kotle.</strong>{' '}
+    Zelený pás má šírku {cm(PASSAGE_WIDTH_MM)}. {distances(check)}{' '}
+    Pri otvorených vonkajších dverách je voľných {cm(study.entry.clearWidthMm)}.
   </p>;
 }

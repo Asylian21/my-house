@@ -103,12 +103,12 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
     current=view;
     const overhead=view==='overview';
     model.setCutaway(overhead);
-    model.setExterior(view==='climate');
+    model.setExterior(view==='climate' || view==='passage');
     model.setOpen(open && view==='bath' ? view : null);
     scene.activeCamera=overhead?orbit:eye;
     for (const door of model.doors) {
       if (door.id===CORE_DOORS.kitchen.id) door.apply(view==='entry' || view==='passage'?1:0,0);
-      if (door.id===CORE_DOORS.outside.id) door.apply(view==='passage'?1:0,0);
+      if (door.id===study.entry.door.id) door.apply(view==='passage'?1:0,0);
       if (door.id===CORE_DOORS.wc.id) door.apply(view==='wc'?1:0,0);
     }
     sun.setEnabled(overhead || view==='climate');
@@ -118,11 +118,12 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
     if (overhead) {
       orbit.attachControl(canvas, false);
     } else {
+      const {axisY, moveMm}=study.entry;
       const poses = {
         entry:[point(26481,10640,1.58),point(26030,8240,.82),point(26030,9640,2.52)],
-        passage:[point(26170,9950,1.59),point(27420,9260,.75),point(26500,9650,2.52)],
+        passage:[point(26170,axisY+450,1.59),point(27420,axisY-240,.75),point(26500,axisY+150,2.52)],
         service:[point(26960,9300,1.37),point(25160,9940,1.21),point(25750,9620,2.52)],
-        climate:[point(30440,9410,1.38),point(28150,9960,1.06),point(29500,10000,2.52)],
+        climate:[point(30440,9410+moveMm,1.38),point(28150,9960+moveMm,1.06),point(29500,10000+moveMm,2.52)],
         bath:[point(23610,6680,1.49),point(23667,8470,1.14),point(23760,7480,2.52)],
         wc:[point(22760,10201,1.56),point(23940,9660,.95),point(23680,9800,2.52)],
       };

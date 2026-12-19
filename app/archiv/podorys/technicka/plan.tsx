@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import { PassageConflict } from './passage';
+import { PassageClearance } from './passage';
 import { Box, Door, Label } from '@/app/koncept-2d/plan-svg';
-import { CORE_DOORS, CORE_FACADE, CORE_FIXED_WALLS, SHOWER_WINDOW, type CoreStudy } from '@/lib/archive/technical-room-study';
+import { CORE_DOORS, CORE_FIXED_WALLS, PASSAGE_WIDTH_MM, SHOWER_WINDOW, type CoreStudy } from '@/lib/archive/technical-room-study';
 import { pelletFeedPath, PREVIOUS_SERVICE_CORE } from '@/lib/technical-design';
 import type { RectMm } from '@/lib/twin-interior';
 import { cm, m2, sizeCm } from './units';
@@ -77,7 +77,7 @@ function ServiceEquipment({ equipment }: { equipment: NonNullable<CoreStudy['equ
       <Label x={center(v)+35} y={v.y0+74} fontSize="92" stroke="#dbe9ee" strokeWidth="27" paintOrder="stroke">{rack?'Regál 60 × 28':'Rekuperácia'}</Label>
     </g>
     <g>
-      <title>Dve vonkajšie klimatizačné jednotky nad sebou za servisnou skriňou</title>
+      <title>Dve vonkajšie klimatizačné jednotky nad sebou pri bočnom vstupe</title>
       <Box r={{...a,x0:a.x0+104}} rx="18" fill="#dfe7ed" stroke="#617787" strokeWidth="11"/>
       {[a.y0+111,a.y1-111].map(y=><path key={y} d={`M${a.x0} ${-y}h104`} stroke="#617787" strokeWidth="29"/>)}
       {Array.from({length:10},(_,i)=><path key={i} d={`M${a.x1-69} ${-a.y0-104-75*i}h60`} stroke="#8193a1" strokeWidth="14"/>)}
@@ -89,7 +89,7 @@ function ServiceEquipment({ equipment }: { equipment: NonNullable<CoreStudy['equ
 
 function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boolean }) {
   const { heating, equipment, staging, gap, tankRect, sideCheck } = study;
-  const { boiler, flue, accumulator: tank } = heating;
+  const { boiler, flue, accumulator: tank, storage } = heating;
   const { x, y } = tank.centerMm, radius = tank.outerDiameterMm / 2;
   const b = boiler.body.footprintMm, h = boiler.hopper.footprintMm, burner = boiler.burner.footprintMm;
   const stack = flue.stack.centerMm;
@@ -99,7 +99,7 @@ function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boole
     {dimensions && <>
       {staging && <Box r={staging} stroke="#699382" strokeWidth="8" fill="#d9ede2" strokeDasharray="36 25" rx="24"/>}
       <Box r={boiler.serviceRectMm} stroke="#718aaf" strokeWidth="8" fill="#dfe9f5" strokeDasharray="36 25"/>
-      <Box r={heating.storage.frontClearanceRectMm} stroke="#a57d45" strokeWidth="8" fill="#d9ba8333" strokeDasharray="36 25"/>
+      {storage && <Box r={storage.frontClearanceRectMm} stroke="#a57d45" strokeWidth="8" fill="#d9ba8333" strokeDasharray="36 25"/>}
     </>}
     {equipment && <ServiceEquipment equipment={equipment}/>}
     <g transform={`translate(${x} ${-y}) rotate(${-tank.connectionAzimuthDegrees})`}>
@@ -127,15 +127,15 @@ function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boole
         <path d={`M${hoseStart.x} ${-hoseStart.y}Q${hoseControl.x} ${-hoseControl.y} ${hoseEnd.x} ${-hoseEnd.y}`} stroke="#bd894c" strokeWidth="76" strokeLinecap="round" fill="none"/>
         <rect x={outlet.x-motorSize/2} y={-outlet.y-motorSize/2} width={motorSize} height={motorSize} rx="22" fill="#35414b"/>
       </g>
-      <g>
+      {storage && <g>
         <title>Roletová servisná skriňa na odkladanie vecí · 72 × 26,1 × 175 cm</title>
-        <Box r={heating.storage.footprintMm} fill="#b9c9cd" rx="14"/>
-      </g>
+        <Box r={storage.footprintMm} fill="#b9c9cd" rx="14"/>
+      </g>}
     </g>
     <Label x={center(h)} y={middle(h)-42} fontSize="95" fontWeight="650">Pelety</Label>
     <Label x={center(b)} y={middle(b)-38} fontSize="105" fill="white" fontWeight="650">Kotol</Label>
-    <Label x={center(heating.storage.footprintMm)} y={middle(heating.storage.footprintMm)-29} fontSize="82"
-      transform={`rotate(-90 ${center(heating.storage.footprintMm)} ${-middle(heating.storage.footprintMm)})`}>Servisná skriňa</Label>
+    {storage && <Label x={center(storage.footprintMm)} y={middle(storage.footprintMm)-29} fontSize="82"
+      transform={`rotate(-90 ${center(storage.footprintMm)} ${-middle(storage.footprintMm)})`}>Servisná skriňa</Label>}
     {dimensions && staging && <>
       <Label x={center(staging)} y={middle(staging)+26} fontSize="110" fontWeight="600" fill="#246858">Voľná plocha</Label>
       <Label x={center(staging)} y={middle(staging)-119} fontSize="101" fill="#246858">{sizeCm(staging.x1-staging.x0,staging.y1-staging.y0)}</Label>
@@ -152,8 +152,8 @@ function Technology({ study, dimensions }: { study: CoreStudy; dimensions: boole
 
 export type PlanFocus = 'all' | 'tech' | 'bath';
 const bounds = {
-  all: '22120 -12150 6820 6170',
-  tech: '24400 -12130 4510 4650',
+  all: '22300 -12150 7050 6170',
+  tech: '24400 -12130 4950 4650',
   bath: '22350 -11400 2670 5420',
 };
 
@@ -161,11 +161,14 @@ export function CorePlan({ study, focus, dimensions, path = false }: {
   study: CoreStudy; focus: PlanFocus; dimensions: boolean; path?: boolean;
 }) {
   const pattern = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const { bathroom, toilet, technical, walls, shift, areas, bay } = study;
-  const { outside, kitchen } = CORE_DOORS;
+  const { bathroom, toilet, technical, walls, shift, areas, bay, entry } = study;
+  const { kitchen } = CORE_DOORS;
+  const { door:outside, frameMm } = entry;
   const partition = shift ? '#2b7c71' : '#354852';
   const faceX = study.heating.flue.stack.facadeXmm;
-  const doorX = faceX - 150, doorY = outside.startYmm + 78, leaf = outside.widthMm - 156;
+  // Match the outward hinge offset and the 3 mm gap at each end of the 3D leaf.
+  const doorX = faceX - 150, doorY = outside.startYmm + frameMm, leaf = outside.widthMm - 2*frameMm;
+  const swing = Math.hypot(leaf-3,28);
   const route=study.passage.map(([x,y])=>x+','+(-y)).join(' ');
   const showTech=focus!=='bath', showSanitary=focus!=='tech';
   return <svg className="core-plan" viewBox={bounds[focus]} role="img" aria-label="Pôdorys technickej miestnosti, WC a kúpeľne" data-layout={study.view}>
@@ -186,7 +189,7 @@ export function CorePlan({ study, focus, dimensions, path = false }: {
       </g>)}
       {showTech && bay && <><Box r={bay} fill="#ecf3f0"/><Box r={bay} fill={`url(#tile${pattern})`}/></>}
       {CORE_FIXED_WALLS.map(w => <Box key={w.id} r={w.rectMm} fill="#354852" />)}
-      {CORE_FACADE.map((r,i) => <g key={i}>
+      {entry.facadeWalls.map((r,i) => <g key={i}>
         <Box r={r} fill="#354852" />
         <Box r={{...r,x0:faceX-200}} fill={`url(#insulation${pattern})`}/>
       </g>)}
@@ -198,17 +201,21 @@ export function CorePlan({ study, focus, dimensions, path = false }: {
     <g className="core-doors">
       {showTech && <Door door={kitchen}/>}
       {showSanitary && <><Door door={CORE_DOORS.wc}/><Door door={CORE_DOORS.bathroom}/></>}
-      <path d={`M${doorX} ${-doorY}h${leaf}`} stroke="#435966" strokeWidth="22" />
-      <path d={`M${doorX} ${-doorY-leaf}a${leaf} ${leaf} 0 0 1 ${leaf} ${leaf}`} fill="none" stroke="#64808a" strokeWidth="9" strokeDasharray="42 30" />
+      {showTech && <g data-entry-y-mm={outside.startYmm}>
+        <title>{`Vonkajšie dvere · otvor ${cm(outside.widthMm)} · priechod ${cm(entry.clearWidthMm)}`}</title>
+        {[doorY,doorY+leaf+frameMm].map(y=><rect key={y} x={doorX-75} y={-y} width="150" height={frameMm} fill="#435966"/>)}
+        <path d={`M${doorX+31} ${-doorY-28}h${leaf-6}`} stroke="#435966" strokeWidth="48" />
+        <path d={`M${doorX} ${-doorY-leaf+3}A${swing} ${swing} 0 0 1 ${doorX+28+leaf-3} ${-doorY-28}`} fill="none" stroke="#64808a" strokeWidth="9" strokeDasharray="42 30" />
+      </g>}
     </g>
     {showSanitary && <Sanitary study={study} />}
     {showTech && <Technology study={study} dimensions={dimensions}/>}
     {showTech && path && <g fill="none" stroke="#007558" strokeLinejoin="round">
-      <title>Priechod so šírkou 60 cm pri otvorených dverách</title>
-      <polyline points={route} strokeWidth="600" opacity=".19"/>
+      <title>{`Priechod so šírkou ${cm(PASSAGE_WIDTH_MM)} pri otvorených dverách`}</title>
+      <polyline points={route} strokeWidth={PASSAGE_WIDTH_MM} opacity=".19"/>
       <polyline points={route} strokeWidth="16" strokeDasharray="64 36"/>
     </g>}
-    {showTech && path && <PassageConflict study={study}/>}
+    {showTech && path && <PassageClearance study={study}/>}
     <g fill="#405866" fontWeight="550" fontSize="118">
       {showSanitary && <>
         <Label x={center(toilet)-65} y={focus==='bath' && dimensions ? 9510 : 9705}>WC · {m2(areas.wc)}</Label>
@@ -223,7 +230,7 @@ export function CorePlan({ study, focus, dimensions, path = false }: {
       {showTech && <>
         <Measure x0={technical.x0} x1={technical.x1} y={11894} color={bay?'#3e5b68':partition}/>
         <g transform={`translate(26000, ${-middle(technical)}) rotate(90)`}>
-          <Measure x0={technical.y0-middle(technical)} x1={technical.y1-middle(technical)} y={2700} />
+          <Measure x0={technical.y0-middle(technical)} x1={technical.y1-middle(technical)} y={3100} />
         </g>
       </>}
       {showSanitary && <>

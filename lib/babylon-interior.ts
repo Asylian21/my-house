@@ -2088,7 +2088,9 @@ function buildTechnicalShelving(context:InteriorBuildContext,materials:InteriorM
 /** Space allocations are visible, but never presented as certified fire compartments. */
 function buildTechnicalStorageReserve(context:InteriorBuildContext,materials:InteriorMaterials,fitout:TechnicalHeatingFitout){
   const meshStart=context.scene.meshes.length;
-  const storage=fitout.storage,installed=storage.footprintMm,c=rectCenter(installed);
+  const {storage,hydraulicReserve:h}=fitout;
+  if(!storage || !h) return;
+  const c=rectCenter(storage.footprintMm);
   // Build the 720 × 261 cabinet in its canonical frame, then face it west.
   const r={x0:c.x-360,x1:c.x+360,y0:c.y-130.5,y1:c.y+130.5};
   const box=(name:string,center:Point2Mm,w:number,d:number,h:number,bottom:number,material=materials.steel)=>{
@@ -2111,7 +2113,6 @@ function buildTechnicalStorageReserve(context:InteriorBuildContext,materials:Int
   box('VACUUM · nástenný držiak, napájanie na dopracovanie',{x:vacuumCenter.x,y:r.y1-35},120,30,45,1100,materials.steel);
   for(let i=0;i<storage.pelletBagCount;i++)box(`PELLET-BAG-${i+1} · zvislo uložené vrece peliet 15 kg`,bagCenter,storage.bagSizeMm.width,storage.bagSizeMm.depth,storage.bagSizeMm.height,i===0?46:56+i*500,materials.childCork);
   navigationGuard(context,materials,`${storage.id} · STORAGE-CABINET · navigačný obrys`,r);
-  const h=fitout.hydraulicReserve;
   // Reserved upper compartment; product selection and pipework remain separate.
   for(const y of [r.y0+10,r.y1-10])for(const x of [r.x0+10,r.x1-10])
     box('HYDRAULIC-RESERVE · rám hornej hydraulickej rezervy',{x,y},20,20,h.heightMm,h.bottomMm);

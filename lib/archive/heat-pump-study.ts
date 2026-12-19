@@ -1,6 +1,7 @@
 import { area, OFFICE_BATH_WALL_MM, rect } from '../floor-plan-concept';
-import { PLAN_ITEMS, PLAN_ROOMS, unionBounds, type PlanItem, type PlanMesh } from '../plan-documentation';
-import { SERVICE_CORE_REVISION } from '../technical-design';
+import { planItemsFor, PLAN_ROOMS, unionBounds, type PlanItem, type PlanMesh } from '../plan-documentation';
+import { PREVIOUS_SERVICE_CORE, SERVICE_CORE_REVISION } from '../technical-design';
+import { ACTIVE_DESIGN } from '../twin-design-selection';
 import { BATHROOM_FITOUT, OFFICE_FITOUT, WC_FITOUT, type RectMm } from '../twin-interior';
 import { HOUSE } from '../twin-active-house';
 import { technicalRoomStudy } from './technical-room-study';
@@ -17,11 +18,44 @@ const originalRooms = PLAN_ROOMS.map(room=>{
 
 export const FORMER_BASIN_OFFSET = new Map([[`${WC_FITOUT.id}-COMPACT-BASIN`, previous.toilet.x1-WC_FITOUT.basin.footprintMm.x1]]);
 
+// EAST-03 moved north after these layouts were drawn. Restore both jambs on
+// the shared façade before closing the opening or fitting the high window.
+const door = PREVIOUS_SERVICE_CORE.exteriorDoor;
+const currentDoor = SERVICE_CORE_REVISION.exteriorDoor;
+const doorOffset = door.startYmm - currentDoor.startYmm;
+export const FORMER_DOOR_JAMBS = new Map([
+  [currentDoor.startYmm, door.startYmm],
+  [currentDoor.startYmm + currentDoor.widthMm, door.startYmm + door.widthMm],
+]);
+
+export function resizeStrip(mesh: PlanMesh, start: number, end: number) {
+  // Redraw the strip in plan coordinates so the insulation hatching continues
+  // at the same spacing and angle across adjacent pieces.
+  const { x0, x1 } = mesh.rect;
+  return { rect: { ...mesh.rect, y0: start, y1: end }, path: `M${x0} ${-start}H${x1}V${-end}H${x0}Z` };
+}
+
 // Map only the affected meshes back to the dimensions used to draw the pump studies.
 // The basin is placed independently because several layouts move its wall again.
-export const FORMER_CORE_MESHES = new Map<string,{rect:RectMm;transform:string}>();
-for (const item of PLAN_ITEMS) for (const mesh of item.meshes) {
+export const FORMER_CORE_MESHES = new Map<string,{rect:RectMm;transform?:string;path?:string}>();
+for (const item of planItemsFor(ACTIVE_DESIGN.livingLayout, ACTIVE_DESIGN.heatingLayout)) for (const mesh of item.meshes) {
   const {name,rect:r}=mesh;
+  if (item.id === `Bočná výplň otvoru ${door.id}`) {
+    FORMER_CORE_MESHES.set(mesh.id, { rect: { ...r, y0: r.y0 + doorOffset, y1: r.y1 + doorOffset },
+      transform: `translate(0 ${-doorOffset})` });
+    continue;
+  }
+  if (item.id.startsWith('Východná fasáda · úsek ') || item.id === '1.07-Obklad stien') {
+    const start = FORMER_DOOR_JAMBS.get(r.y0) ?? r.y0, end = FORMER_DOOR_JAMBS.get(r.y1) ?? r.y1;
+    if (start !== r.y0 || end !== r.y1) FORMER_CORE_MESHES.set(mesh.id, resizeStrip(mesh, start, end));
+  }
+  // The comparison also shows the original shelving, 42 mm north of the frame.
+  if (name.startsWith('TECHNICAL-SHELVING-') && r.y0 === item.rect.y0) {
+    const start = door.startYmm + door.widthMm + 42;
+    const end = r.y1 === item.rect.y1 ? r.y1 : start + (r.y1 - r.y0);
+    FORMER_CORE_MESHES.set(mesh.id, resizeStrip(mesh, start, end));
+    continue;
+  }
   const delta=SERVICE_CORE_REVISION.shiftMm;
   const {technicalWestMm,bathroomEastMm}=SERVICE_CORE_REVISION;
   let left=0,right=0;
@@ -68,7 +102,6 @@ export const STUDY_TECH_PARTITION = rect(technicalBase.x0, bathWest.y1, facadeIn
 const technicalFloor = rect(technicalBase.x0, STUDY_TECH_PARTITION.y1, facadeInside, technicalBase.y1);
 
 const eastFacade = HOUSE.facades.east;
-const door = SERVICE_CORE_REVISION.exteriorDoor;
 export const STUDY_FACADE_INFILL = rect(facadeInside, door.startYmm, eastFacade.faceXmm, door.startYmm + door.widthMm);
 export const STUDY_INSULATION_FACE_MM = 27840;
 

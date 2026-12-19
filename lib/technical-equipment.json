@@ -1,5 +1,6 @@
 {
   "partitionShiftMm": 150,
+  "exteriorDoorShiftMm": 150,
   "dhw": {
     "model": "Dražice OKH 125 NTR/DV",
     "code": "140370602",
@@ -43,7 +44,7 @@
   },
   "condensers": {
     "wallXmm": 28040,
-    "centerYmm": 10390,
+    "centerYmm": 10540,
     "centerHeightsMm": [550, 1390],
     "widthMm": 888,
     "depthMm": 547,

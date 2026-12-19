@@ -29,6 +29,9 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(HEATING_MODELS.B.boiler.rotationDegrees).toBe(-90);
     expect(today.heating.boiler.hopper.fillingStandingPointMm).toEqual({x:26560,y:9190});
     expect(today.equipment).toBeNull();
+    expect(today.entry).toMatchObject({door:{startYmm:9000}, wallReturnMm:812, moveMm:0, axisY:9498});
+    expect(today.heating.storage).not.toBeNull();
+    expect(today.heating.hydraulicReserve).not.toBeNull();
     expect(row.walls).toEqual(today.walls);
     expect(row.technical).toEqual(today.technical);
     expect(today.heating.boiler.hopper.side).toBe('WEST');
@@ -134,7 +137,8 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
       expect(b.doorOpeningReserveMm.x0).toBe(body.x0);
       expect(b.doorOpeningReserveMm.x1).toBe(body.x1+b.doorSideExtensionMm);
       expect(b.sideClearancesMm.east).toBe(1);
-      expect(hopper.y1).toBeLessThan(CORE_DOORS.outside.startYmm);
+      expect(s.entry).toMatchObject({door:{startYmm:9150}, wallReturnMm:662, moveMm:150, axisY:9648});
+      expect(hopper.y1).toBeLessThan(s.entry.door.startYmm);
       expect(flue.centerMm.x).toBe((body.x0+body.x1)/2);
       expect(flue.stack.centerMm.y+flue.diameterMm/2).toBeLessThan(hopper.y0);
       expect(contains(s.clear,s.tankRect)).toBe(true);
@@ -147,15 +151,16 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
       expect(v.frontClearanceMm).toBe(603);
       expect(dhw.footprintMm.y0-s.tankRect.y1).toBeGreaterThan(0);
       expect(condensers.centerHeightsMm).toHaveLength(2);
-      expect(condensers.footprintMm.y0).toBeGreaterThan(CORE_DOORS.outside.startYmm+CORE_DOORS.outside.widthMm);
+      expect(condensers.footprintMm.y0-s.entry.door.startYmm-s.entry.door.widthMm).toBe(46);
       expect(depth(s.staging!)).toBe(1314);
       expect(s.staging!.y0).toBe(s.tankRect.y1);
       for(const fixture of [rack!,dhw,v]) {
         expect(contains(s.clear,fixture.footprintMm)).toBe(true);
         expect(swingHits(CORE_DOORS.kitchen,fixture.footprintMm)).toBe(false);
       }
-      for(const r of [s.heating.boiler.assemblyFootprintMm,s.heating.boiler.doorOpeningReserveMm,
-        s.heating.storage.frontClearanceRectMm,s.heating.boiler.serviceRectMm]) {
+      expect(s.heating.storage).toBeNull();
+      expect(s.heating.hydraulicReserve).toBeNull();
+      for(const r of [s.heating.boiler.assemblyFootprintMm,s.heating.boiler.doorOpeningReserveMm,s.heating.boiler.serviceRectMm]) {
         for(const fixture of [rack!,dhw,v]) expect(intersects(r,fixture.footprintMm)).toBe(false);
         expect(intersects(r,s.staging!)).toBe(false);
         expect(intersects(r,s.tankRect)).toBe(false);
@@ -206,7 +211,7 @@ describe('full-scale study geometry', () => {
       const model=buildCoreScene(scene,s);
       model.setCutaway(false);
       for(const d of model.doors) if(d.passage) d.apply(1,0);
-      const door=model.doors.find(d=>d.id===CORE_DOORS.outside.id)!;
+      const door=model.doors.find(d=>d.id===s.entry.door.id)!;
       const transport=s.heating.accumulator.transport;
       expect(door.passage!.halfClearWidthM*2000).toBeCloseTo(transport.clearWidthMm);
       expect(transport.clearWidthMm).toBeLessThan(s.heating.accumulator.transportDiameterWithoutInsulationMm);
@@ -220,6 +225,12 @@ describe('full-scale study geometry', () => {
       // The former burner entered this 60 × 60 cm landing. Verify the whole
       // square inside the open jamb, including the two ends of the sloped auger.
       const center=SCENE_CENTER_MM.y-door.passage!.center.z*1000;
+      expect(center).toBeCloseTo(s.entry.axisY);
+      const threshold=bounds(scene.meshes.find(m=>m.name==='Vonkajší prah')!);
+      expect(threshold.y0).toBeCloseTo(s.entry.door.startYmm);
+      expect(threshold.y1).toBeCloseTo(s.entry.door.startYmm+s.entry.door.widthMm);
+      expect(s.entry.facadeWalls[2].y1).toBeCloseTo(threshold.y0);
+      expect(s.entry.facadeWalls[3].y0).toBeCloseTo(threshold.y1);
       const landing={x0:s.clear.x1-600,x1:s.clear.x1,y0:center-300,y1:center+300};
       const intrusions=parts.filter(b=>b.name!==auger.name && intersects(b,landing)).map(b=>b.name);
       if (view==='today') expect(intrusions.some(name=>name.includes('PELLET-BURNER'))).toBe(true);
@@ -252,6 +263,8 @@ describe('full-scale study geometry', () => {
       }
       expect([...conflicts]).toEqual([]);
       const names=scene.meshes.map(m=>m.name);
+      expect(names.some(n=>n.includes('STORAGE-CABINET'))).toBe(view==='today');
+      if (view!=='today') expect(names.some(n=>/HYDRAULIC-RESERVE|PELLET-BAG-|VACUUM ·/.test(n))).toBe(false);
       expect(names.some(n=>/Keramická doska|Horná zásuvka/.test(n))).toBe(false);
       expect(names.some(n=>n.includes('SERVICE-RACK'))).toBe(Boolean(s.equipment?.rack));
       expect(names.filter(n=>n.includes('HRV · hrdlo'))).toHaveLength(s.equipment?4:0);

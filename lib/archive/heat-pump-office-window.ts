@@ -1,7 +1,8 @@
-import { PLAN_ITEMS, type PlanMesh } from '../plan-documentation';
+import { PLAN_ITEMS } from '../plan-documentation';
 import { HOUSE } from '../twin-active-house';
 import type { RectMm } from '../twin-interior';
 import { RECTANGULAR_BATH_STUDY } from './heat-pump-rectangular-bath-study';
+import { FORMER_DOOR_JAMBS, resizeStrip } from './heat-pump-study';
 
 const east = HOUSE.facades.east.openings;
 const original = east.find(opening => opening.id === 'EAST-01')!;
@@ -17,18 +18,11 @@ const officeEnd = original.startYmm + original.widthMm;
 const officeInsideNorth = RECTANGULAR_BATH_STUDY.officePartitions[0].y0;
 const showerShift = RECTANGULAR_BATH_STUDY.meshOffsetsY.get('Bočná výplň otvoru EAST-02')!;
 
-function resizeStrip(mesh: PlanMesh, start: number, end: number) {
-  // Redraw the strip in plan coordinates so the insulation hatching continues
-  // at the same spacing and angle across adjacent pieces.
-  const { x0, x1 } = mesh.rect;
-  return { rect: { ...mesh.rect, y0: start, y1: end }, path: `M${x0} ${-start}H${x1}V${-end}H${x0}Z` };
-}
-
 interface MeshPlacement { rect: RectMm; transform?: string; path?: string }
 function windowPlacements(showerStartYmm: number): ReadonlyMap<string, MeshPlacement> {
-  // Both adjacent façade segments share each jamb. Moving these four boundaries
-  // resizes the piers, parapets and lintels while retaining their elevations.
+  // The pier between EAST-02 and EAST-03 must follow both jambs at once.
   const facadeBoundaries = new Map([
+    ...FORMER_DOOR_JAMBS,
     [original.startYmm, OFFICE_WINDOW.startYmm], [officeEnd, officeEnd + shiftMm],
     [shower.startYmm, showerStartYmm], [shower.startYmm + shower.widthMm, showerStartYmm + shower.widthMm],
   ]);

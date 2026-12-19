@@ -150,7 +150,7 @@ export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{h
   const service='equipment' in h ? h.equipment : null;
   const zones=[{rect:b.serviceRectMm,color:'#256eaa',label:`Pred kotlom ${numberSk(b.frontServiceClearanceMm)} mm`},
     {rect:t.serviceRectMm,color:'#187c75',label:service?`${numberSk(t.serviceRectMm.x1-t.serviceRectMm.x0)} mm`:'Prípojky · 600'},
-    {rect:h.storage.frontClearanceRectMm,color:'#93602a',label:'Skriňa · 600'},
+    ...(h.storage?[{rect:h.storage.frontClearanceRectMm,color:'#93602a',label:'Skriňa · 600'}]:[]),
     ...(h.shelving?[{rect:h.shelving.frontClearanceRectMm,color:'#7b664c',label:'Police · 600'}]:[])];
   return <g pointerEvents="none" aria-label={`Obslužné priestory · technická ${h.layout}`} className="pd-clearances">
     {service && <g textAnchor="middle" fill="#254860" fontSize="76" fontWeight="600" stroke="white" strokeWidth="23" paintOrder="stroke">
@@ -182,7 +182,7 @@ export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{h
     <text x={(h.boiler.hopper.footprintMm.x0+h.boiler.hopper.footprintMm.x1)/2} y={-h.boiler.hopper.footprintMm.y0-100} textAnchor="middle" fontSize="65" fill="#45596e" stroke="white" strokeWidth="22" paintOrder="stroke">Zásobník · 180 kg</text>
     {h.shelving?<><text x={b.body.footprintMm.x1+90} y={-b.body.footprintMm.y0+120} fontSize="80" fill="#256eaa" stroke="white" strokeWidth="24" paintOrder="stroke">Čelo kotla →</text>
     <text x={h.flue.centerMm.x} y={-h.flue.centerMm.y+175} textAnchor="middle" fontSize="65" fill="#45596e" stroke="white" strokeWidth="22" paintOrder="stroke">Dymovod ↑</text>
-    <text x={h.shelving.footprintMm.x0-40} y={-h.shelving.footprintMm.y1+80} textAnchor="end" fontSize="70" fill="#7b664c" stroke="white" strokeWidth="22" paintOrder="stroke">Regál 750 × 300</text></>:<>
+    <text x={h.shelving.footprintMm.x0-40} y={-h.shelving.footprintMm.y1+80} textAnchor="end" fontSize="70" fill="#7b664c" stroke="white" strokeWidth="22" paintOrder="stroke">Regál 600 × 300</text></>:<>
       <text x={h.flue.centerMm.x} y={-b.body.footprintMm.y1+300} textAnchor="middle" fontSize="67" fontWeight="600" fill="#256eaa" stroke="white" strokeWidth="22" paintOrder="stroke">Kotol ↑</text>
       <text x={h.flue.centerMm.x-130} y={-h.flue.centerMm.y+20} textAnchor="end" fontSize="67" fill="#45596e" stroke="white" strokeWidth="20" paintOrder="stroke">Dymovod →</text>
       {'stack' in h.flue&&<>
@@ -195,7 +195,7 @@ export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{h
 export function TechnicalLegend({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heatingLayout?:HeatingModelId}){
   const h=HEATING_MODELS[heatingLayout],b=h.boiler;
   if('stack' in h.flue)return <p className="pd-clearance-legend">
-    <span>Modrá · obsluha kotla</span><span>Zelená · prípojky nádrže</span><span>Hnedá · skriňa</span>
+    <span>Modrá · obsluha kotla</span><span>Zelená · prípojky nádrže</span>{'equipment' in h && h.equipment?.rack && <span>Hnedá · regál pod rekuperáciou</span>}
     <strong style={{color:'#aa6021',flexBasis:'100%'}}>Od čela kotla po protiľahlú stenu je {numberSk(b.frontServiceClearanceMm)} mm. Pred horákom zostáva {numberSk(b.clearFloorBeyondBurnerMm)} mm.</strong>
     <small>Bočný dymovod vo výške {numberSk(h.flue.stack.branchElevationMm)} mm ústi do komína na fasáde. Pri zásobníku peliet zostáva len {b.sideClearancesMm.east} mm. Odstupy a pripojenie komína treba pred montážou prepracovať.</small>
   </p>;

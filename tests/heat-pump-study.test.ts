@@ -4,7 +4,7 @@ import {
   STUDY_LAUNDRY, STUDY_MESH_OFFSETS_Y_MM, STUDY_OFFICE_NOOK, STUDY_OFFICE_PARTITIONS,
   STUDY_ROOMS, STUDY_SHOWER, STUDY_SHOWER_SHIFT_MM, STUDY_TECH_PARTITION, STUDY_TOWEL_RAIL,
 } from '../lib/archive/heat-pump-study';
-import { PLAN_ITEMS, PLAN_ROOMS, planItemsFor } from '../lib/plan-documentation';
+import { PLAN_ITEMS, PLAN_ROOMS, planItemsFor, unionBounds } from '../lib/plan-documentation';
 import { ACTIVE_DESIGN } from '../lib/twin-design-selection';
 import { INTERIOR_DOORS, type RectMm } from '../lib/twin-interior';
 
@@ -19,7 +19,20 @@ describe('archived heat-pump study', () => {
     expect(previous('súvislá tmavá doska pod umývadlom')).toMatchObject({x0:22783,x1:23996});
     expect(previous('1.07 Technická miestnosť · podlaha 1')).toMatchObject({x0:24821,x1:27510});
     expect([...FORMER_BASIN_OFFSET.values()]).toEqual([150]);
-    expect([...FORMER_CORE_MESHES.values()].every(m=>!m.transform.match(/NaN|Infinity/))).toBe(true);
+    const placements = [...FORMER_CORE_MESHES.values()].map(m => m.transform ?? m.path);
+    expect(placements.every(value => value && !/NaN|Infinity/.test(value))).toBe(true);
+  });
+
+  it('keeps the comparison door, its tiling and the original rack on the previous jambs', () => {
+    const items = planItemsFor(ACTIVE_DESIGN.livingLayout, ACTIVE_DESIGN.heatingLayout);
+    const placed = (part: string) => items.find(i => i.id.includes(part))!.meshes
+      .map(m => FORMER_CORE_MESHES.get(m.id)?.rect ?? m.rect);
+    const door = unionBounds(placed('EAST-03'));
+    const shelf = unionBounds(placed('TECHNICAL-SHELVING-B'));
+    expect([door.y0, door.y1]).toEqual([9000, 9900]);
+    expect([shelf.y0 - door.y1, shelf.y1 - shelf.y0]).toEqual([42, 750]);
+    const tiles = placed('1.07-Obklad stien').filter(r => r.x0 === 27500);
+    expect(tiles.map(r => [r.y0, r.y1])).toEqual([[7741, 9000], [9900, 10712]]);
   });
 
   it('runs the office extension to the facade and keeps the route to the shower open', () => {

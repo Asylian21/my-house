@@ -15,7 +15,7 @@ import type { RectMm } from '../twin-interior';
 import { SERVICE_CORE_REVISION } from '../technical-design';
 import { HOUSE } from '../twin-active-house';
 import { sceneXM, sceneZM } from '../twin-render-frame';
-import { CORE_DOORS, CORE_FACADE, CORE_FIXED_WALLS, SHOWER_WINDOW, type CoreStudy } from './technical-room-study';
+import { CORE_DOORS, CORE_FIXED_WALLS, SHOWER_WINDOW, type CoreStudy } from './technical-room-study';
 
 /** The study uses the same fixtures, door pivots and coordinates as the house. */
 export function buildCoreScene(scene: Scene, study: CoreStudy) {
@@ -52,14 +52,14 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
     box('Podlaha vo výklenku',study.bay,-80,0,m.epoxy);
     fullHeight.push(box('Strop nad výklenkom',study.bay,2600,2650,m.ceiling));
   }
-  const walls = [...CORE_FIXED_WALLS, ...study.walls].map(w=>w.rectMm).concat(CORE_FACADE);
+  const walls = [...CORE_FIXED_WALLS, ...study.walls].map(w=>w.rectMm).concat(study.entry.facadeWalls);
   for (const [i,r] of walls.entries()) {
     box('Stena '+i, r, -80, 700, lime);
     fullHeight.push(box('Stena nad rezom '+i, r, 700, 2600, lime));
     cutEdges.push(box('Rez '+i, r, 700, 714, charcoal));
   }
   const facade = heating.flue.stack.facadeXmm;
-  const o = CORE_DOORS.outside, w = SHOWER_WINDOW;
+  const o = study.entry.door, w = SHOWER_WINDOW;
   const k = CORE_DOORS.kitchen;
   box('Prah do kuchyne', rect(k.startMm, k.wallSpanMm[0], k.startMm+k.widthMm, k.wallSpanMm[1]), -80, 0, m.epoxy);
   box('Vonkajší prah', rect(t.x1, o.startYmm, facade, o.startYmm+o.widthMm), -80, 0, m.epoxy);

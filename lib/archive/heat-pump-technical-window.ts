@@ -1,17 +1,19 @@
 import { PLAN_ITEMS, type PlanItem } from '../plan-documentation';
-import { SERVICE_CORE_REVISION } from '../technical-design';
+import { PREVIOUS_SERVICE_CORE, SERVICE_CORE_REVISION } from '../technical-design';
 import { HOUSE } from '../twin-active-house';
 import { STUDY_FACADE_INFILL, STUDY_INSULATION_FACE_MM } from './heat-pump-study';
 
-const formerDoor = SERVICE_CORE_REVISION.exteriorDoor;
+const formerDoor = PREVIOUS_SERVICE_CORE.exteriorDoor;
 const sourceWindow = HOUSE.facades.east.openings.find(opening => opening.id === 'EAST-02')!;
 const start = formerDoor.startYmm + (formerDoor.widthMm - sourceWindow.widthMm) / 2;
 export const CROSS_TECH_WINDOW = { ...sourceWindow, id: formerDoor.id, startYmm: start };
 const end = start + CROSS_TECH_WINDOW.widthMm;
 
+// Identify the source lintel before moving the façade back to its study position.
+const currentDoor = SERVICE_CORE_REVISION.exteriorDoor;
 const formerLintel = PLAN_ITEMS.find(item => item.id.startsWith('Východná fasáda · úsek ')
-  && item.rect.y0 === STUDY_FACADE_INFILL.y0 && item.rect.y1 === STUDY_FACADE_INFILL.y1
-  && item.z0 === formerDoor.heightMm)!;
+  && item.rect.y0 === currentDoor.startYmm && item.rect.y1 === currentDoor.startYmm + currentDoor.widthMm
+  && item.z0 === currentDoor.heightMm)!;
 export function hidesFormerDoorLintel(item: PlanItem) {
   return item.id === formerLintel.id;
 }

@@ -129,9 +129,9 @@ describe('active 3D house matches the approved default C plan',()=>{
     expect(KITCHEN_RUN.rectMm.y1-bay.y1).toBe(63);
     expect(contains(living,rect(KITCHEN_RUN.rectMm.x0,bay.y1,KITCHEN_RUN.rectMm.x1,KITCHEN_RUN.rectMm.y1))).toBe(true);
     expect(baseline.KITCHEN_RUN.rectMm.y0).toBe(10949);
-    // The exterior door of the technical room is a 900 mm single leaf moved 300 mm south to free storage wall.
-    expect(HOUSE.facades.east.openings.find(o=>o.id==='EAST-03')).toEqual({id:'EAST-03',startYmm:9000,widthMm:900,heightMm:2250,sillMm:0});
-    expect(east.rectMm.y0-(9000+900)).toBe(812);
+    // The 900 mm leaf is 150 mm closer to the kitchen wall than in R6.
+    expect(HOUSE.facades.east.openings.find(o=>o.id==='EAST-03')).toEqual({id:'EAST-03',startYmm:9150,widthMm:900,heightMm:2250,sillMm:0});
+    expect(east.rectMm.y0-(9150+900)).toBe(662);
     // Both living layouts document the wall, the door and the corrected aisle.
     for(const layout of Object.values(LIVING_LAYOUTS)){
       expect(layout.notes.some(n=>/nosné murivo hr\. 300 mm \(10 712–11 012 mm\)/.test(n))).toBe(true);
