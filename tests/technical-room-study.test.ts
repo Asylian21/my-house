@@ -16,6 +16,7 @@ const depth = (r: RectMm) => r.y1-r.y0;
 const today = technicalRoomStudy('today');
 const row = technicalRoomStudy('row');
 const wider = technicalRoomStudy('wider');
+const r9 = technicalRoomStudy('r9');
 const setback = technicalRoomStudy('setback');
 
 describe('archive study · 1.05 / 1.06 / 1.07', () => {
@@ -37,9 +38,13 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(today.heating.boiler.hopper.side).toBe('WEST');
     expect(today.heating.accumulator.connectionAzimuthDegrees).toBe(330);
     expect(row.heating.boiler.assemblyFootprintMm).toEqual(today.heating.boiler.assemblyFootprintMm);
-    expect(wider.heating.boiler.originMm.x).toBe(today.heating.boiler.originMm.x-700);
+    expect(r9.heating.boiler.originMm.x).toBe(today.heating.boiler.originMm.x-700);
+    expect(wider.heating.boiler.originMm).toEqual(today.heating.boiler.originMm);
+    expect(wider.heating.accumulator).toEqual(r9.heating.accumulator);
+    expect(wider.equipment!.dhw).toEqual(r9.equipment!.dhw);
+    expect(wider.equipment!.ventilation).toEqual(r9.equipment!.ventilation);
     expect(wider.heating.flue.stack).toEqual(today.heating.flue.stack);
-    expect(wider.heating.flue.centerMm.x).toBe(today.heating.flue.centerMm.x-700);
+    expect(wider.heating.flue.centerMm).toEqual(today.heating.flue.centerMm);
   });
 
   it('moves one straight 139 mm partition and conserves the complete floor and partition area', () => {
@@ -89,7 +94,7 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(swingHits(CORE_DOORS.bathroom,bathFitout.applianceServiceRectMm)).toBe(false);
   });
 
-  it.each(['wider','setback'] as const)('can leave the WC full width with a shallow bay in %s', view => {
+  it.each(['wider','r9','setback'] as const)('can leave the WC full width with a shallow bay in %s', view => {
     const s=technicalRoomStudy(view,true,true);
     expect(s.wcFitout).toEqual(today.wcFitout);
     expect(s.toilet).toEqual(today.toilet);
@@ -110,7 +115,7 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect([row.gap,wider.gap,setback.gap]).toEqual([422,572,572]);
     expect([row.portGap,wider.portGap,setback.portGap]).toEqual([242,392,392]);
     expect(setback.sideCheck).toEqual({bodyX:25812,overlap:107});
-    expect([today.flueOffset,row.flueOffset,wider.flueOffset,setback.flueOffset]).toEqual([1060,1760,1760,1760]);
+    expect([today.flueOffset,row.flueOffset,wider.flueOffset,setback.flueOffset]).toEqual([1060,1760,1060,1760]);
     expect([wider.heating.boiler.frontServiceClearanceMm,setback.heating.boiler.frontServiceClearanceMm]).toEqual([1915,1795]);
     expect(setback.heating.boiler).toMatchObject({modeledSideClearanceMm:701,modeledRearClearanceMm:500});
     expect(setback.targetDepth).toBe(3156);
@@ -118,26 +123,32 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     expect(width(row.staging!)).toBe(901);
     expect(width(wider.staging!)).toBe(1051);
     expect(width(setback.staging!)).toBe(1051);
-    for(const s of [row,wider,setback]) {
+    for(const s of [row,r9,wider,setback]) {
       const {boiler:b,accumulator:tank,flue}=s.heating;
       const body=b.body.footprintMm, hopper=b.hopper.footprintMm;
       expect(s.tankRect.x1+tank.connectionProjectionMm).toBeLessThan(body.x0);
       expect(tank.connectionAzimuthDegrees).toBe(0);
-      expect(tank.serviceRectMm.x1).toBe(body.x0);
+      expect(tank.serviceRectMm.x1).toBe(Math.min(body.x0,hopper.x0));
       expect(width(tank.serviceRectMm)).toBe(s.portGap);
-      expect(body.x1).toBeLessThan(hopper.x0);
-      expect(b.hopper.side).toBe('EAST');
-      expect(b.feeder).toEqual(HEATING_MODELS.B.boiler.feeder);
+      expect(b.hopper.side).toBe(s===wider?'WEST':'EAST');
+      if(s===wider){
+        expect(hopper.x1).toBeLessThan(body.x0);
+        expect(b.feeder).toMatchObject({outletAcrossMm:32,accessoryDirection:1});
+      }else{
+        expect(body.x1).toBeLessThan(hopper.x0);
+        expect(b.feeder).toMatchObject(HEATING_MODELS.B.boiler.feeder);
+      }
       const {hoseStart,hoseControl,hoseEnd}=pelletFeedPath(b);
       for (const axis of ['x','y','elevationM'] as const) {
         expect(hoseControl[axis]).toBeCloseTo((hoseStart[axis]+hoseEnd[axis])/2);
       }
       expect(hoseStart.elevationM).toBeGreaterThan(hoseEnd.elevationM);
-      expect(b.hopper.fillingStandingPointMm.x).toBe((hopper.x0+hopper.x1)/2);
-      expect(b.doorOpeningReserveMm.x0).toBe(body.x0);
-      expect(b.doorOpeningReserveMm.x1).toBe(body.x1+b.doorSideExtensionMm);
+      expect(b.hopper.fillingStandingPointMm.x).toBe(s===wider?26560:(hopper.x0+hopper.x1)/2);
+      expect(b.doorOpeningReserveMm.x0).toBe(s===wider?body.x0-b.doorSideExtensionMm:body.x0);
+      expect(b.doorOpeningReserveMm.x1).toBe(s===wider?body.x1:body.x1+b.doorSideExtensionMm);
       expect(b.sideClearancesMm.east).toBe(1);
-      expect(s.entry).toMatchObject({door:{startYmm:9200}, wallReturnMm:612, moveMm:200, axisY:9698});
+      expect(s.entry).toMatchObject(s===wider?{door:{startYmm:9300}, wallReturnMm:512, moveMm:300, axisY:9798}
+        :{door:{startYmm:9200}, wallReturnMm:612, moveMm:200, axisY:9698});
       expect(hopper.y1).toBeLessThan(s.entry.door.startYmm);
       expect(flue.centerMm.x).toBe((body.x0+body.x1)/2);
       expect(flue.stack.centerMm.y+flue.diameterMm/2).toBeLessThan(hopper.y0);
@@ -205,7 +216,7 @@ function augerClearance(mesh:AbstractMesh, study:typeof wider) {
 
 describe('full-scale study geometry', () => {
   const layouts = CORE_VIEWS.flatMap(view=>
-    (view==='wider' || view==='setback'?[false,true]:[false]).flatMap(keepWc=>
+    (view==='wider' || view==='r9' || view==='setback'?[false,true]:[false]).flatMap(keepWc=>
       (view==='today'?[false]:[true,false]).map(rack=>({view,keepWc,rack}))));
   it.each(layouts)('$view · full WC $keepWc · rack $rack · verifies a 600 mm path between open doors against the meshes', ({view,keepWc,rack}) => {
     const engine = new NullEngine(), scene=new Scene(engine);
@@ -239,13 +250,36 @@ describe('full-scale study geometry', () => {
       const intrusions=parts.filter(b=>b.name!==auger.name && intersects(b,landing)).map(b=>b.name);
       if (view==='today') expect(intrusions.some(name=>name.includes('PELLET-BURNER'))).toBe(true);
       if (s.staging) {
-        const body=s.heating.boiler.body.footprintMm;
-        for (const x of [landing.x0,landing.x1]) for (const y of [landing.y0,landing.y1])
-          expect(distanceFromAuger(x,y)).toBeGreaterThan(0);
+        const body=parts.find(b=>b.name.includes('kombinované teleso'))!;
+        const hopper=parts.find(b=>b.name.includes('zásobník peliet približne'))!;
+        const motor=parts.find(b=>b.name.includes('motor s prevodovkou'))!;
+        const burner=parts.find(b=>b.name.includes('automaticky čistený peletový horák'))!;
+        const r10=view==='wider';
+        expect(r10 ? hopper.x1<body.x0 : body.x1<hopper.x0).toBe(true);
+        expect(contains(hopper,parts.find(b=>b.name.includes('štvorboké lievikové dno'))!)).toBe(true);
+        const flue=parts.find(b=>b.name.includes('výrobné zadné hrdlo'))!;
+        expect((flue.x0+flue.x1)/2).toBeCloseTo((body.x0+body.x1)/2,1);
+        expect((flue.x0+flue.x1)/2).toBeCloseTo(s.heating.flue.centerMm.x,1);
+        expect(s.clear.x1-Math.max(body.x1,hopper.x1)).toBeCloseTo(1,1);
+        expect(threshold.y0).toBeCloseTo(r10?9300:9200,1);
+        const units=parts.filter(b=>b.name.includes('OUTDOOR-AC-') && b.name.endsWith('plášť'));
+        expect(units).toHaveLength(2);
+        for(const unit of units) expect((unit.y0+unit.y1)/2).toBeCloseTo(r10?10690:10590,1);
+        // The mirrored auger sits entirely south of the landing. For the
+        // earlier diagonal layout also check the separating plane by the door.
+        if(r10){
+          expect(bounds(auger).y1).toBeLessThan(landing.y0);
+          expect((motor.x0+motor.x1)/2).toBeCloseTo(27043,1);
+          expect(landing.y0-motor.y1).toBeCloseTo(210,1);
+          expect(landing.y0-burner.y1).toBeCloseTo(282,1);
+        } else {
+          for (const x of [landing.x0,landing.x1]) for (const y of [landing.y0,landing.y1])
+            expect(distanceFromAuger(x,y)).toBeGreaterThan(0);
+        }
         expect(intrusions).toEqual([]);
         for(const tip of nozzles) {
           expect(tip.x1).toBeCloseTo(s.tankRect.x1+s.heating.accumulator.connectionProjectionMm,1);
-          expect(body.x0-tip.x1).toBeCloseTo(s.portGap!,1);
+          expect(Math.min(body.x0,hopper.x0)-tip.x1).toBeCloseTo(s.portGap!,1);
           expect(tip.y1).toBeLessThan(s.staging.y0);
           expect(tip.x1-tip.x0).toBeGreaterThan(tip.y1-tip.y0);
         }

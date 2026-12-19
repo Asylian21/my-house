@@ -30,7 +30,7 @@
 .core-toolbar { border-top:1px solid var(--line); }
 .core-caption { color:var(--subtle); font-size:13px; padding:0 16px 13px; }
 .core-modes, .core-format, .core-switch { display:flex; align-items:center; gap:4px; }
-.core-modes { background:#f1f5f5; border-radius:9px; padding:4px; }
+.core-modes { flex-wrap:wrap; background:#f1f5f5; border-radius:9px; padding:4px; }
 .core-tools button, .core-toolbar button { min-height:36px; padding:7px 12px; color:var(--subtle); white-space:nowrap; }
 .core-tools .core-modes button[aria-pressed=true] { color:white; background:var(--primary); box-shadow:0 2px 6px #0f393521; }
 .core-toolbar button[aria-pressed=true], .core-format button[aria-pressed=true] { color:var(--primary); background:#e2f1ed; }
@@ -115,6 +115,7 @@
 }
 @media screen and (max-width:420px) {
   .core-modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .core-modes > :last-child:nth-child(odd) { grid-column:1/-1; }
   .core-toolbar .core-switch { width:100%; justify-content:space-between; }
   .core-toolbar .core-switch button { padding:6px; flex-grow:1; justify-content:center; }
   .core-page .project-nav nav { gap:2px; justify-content:space-between; }

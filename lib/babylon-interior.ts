@@ -1607,6 +1607,9 @@ export function buildTechnicalHeatingFitout(
   );
   hopperCone.rotation.y = Math.PI / 4;
   hopperCone.scaling.set(0.58, 1, 0.82);
+  // Fit the bounds to the rotated funnel itself. Rotating its enclosing box
+  // instead would falsely extend the hopper into the service space by the tank.
+  hopperCone.bakeCurrentTransformIntoVertices();
   hopperCone.position.set(xM(hopperCenter.x), 0.49, zM(hopperCenter.y));
   finish(context, hopperCone, materials.boilerEnamel, { shadow: true });
   const hopperBody = texturedBox(

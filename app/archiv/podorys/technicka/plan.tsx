@@ -107,7 +107,7 @@ function Technology({ study, dimensions, heater }: { study: CoreStudy; dimension
     </>}
     {equipment && <ServiceEquipment equipment={equipment} heater={heater}/>}
     <g transform={`translate(${x} ${-y}) rotate(${-tank.connectionAzimuthDegrees})`}>
-      <title>{gap === null ? 'Akumulačná nádrž' : 'Vývody nádrže smerujú ku kotlu'}</title>
+      <title>{gap === null ? 'Akumulačná nádrž' : boiler.hopper.side==='WEST' ? 'Vývody nádrže smerujú k zásobníku peliet' : 'Vývody nádrže smerujú ku kotlu'}</title>
       {[-245,245].map(offset => <path key={offset} d={`M${radius-82} ${offset}H${radius+tank.connectionProjectionMm}`} stroke="#b17443" strokeWidth="55"/>)}
       <circle r={radius} fill="#395966" stroke="#213f49" strokeWidth="11"/>
       <circle r={radius-70} fill="#506e78" stroke="#799499" strokeWidth="11"/>
@@ -144,7 +144,7 @@ function Technology({ study, dimensions, heater }: { study: CoreStudy; dimension
       <Label x={center(staging)} y={middle(staging)+26} fontSize="110" fontWeight="600" fill="#246858">Voľná plocha</Label>
       <Label x={center(staging)} y={middle(staging)-119} fontSize="101" fill="#246858">{sizeCm(staging.x1-staging.x0,staging.y1-staging.y0)}</Label>
     </>}
-    {dimensions && gap!==null && !sideCheck && <Measure x0={tankRect.x1} x1={b.x0} y={y-65} color="#196658"/>}
+    {dimensions && gap!==null && !sideCheck && <Measure x0={tankRect.x1} x1={tankRect.x1+gap} y={y-65} color="#196658"/>}
     {dimensions && sideCheck && <g fill="#a13223">
       <title>{`Pri bočnom odstupe 50 cm by vývody zasahovali do kotla o ${cm(sideCheck.overlap)}`}</title>
       <path d={`M${sideCheck.bodyX} ${-b.y0}V${-b.y1}`} stroke="#a13223" strokeWidth="15" strokeDasharray="36 22"/>
@@ -176,7 +176,7 @@ export function CorePlan({ study, focus, dimensions, path = false, heater, child
   const swing = Math.hypot(leaf-3,28);
   const route=study.passage.map(([x,y])=>x+','+(-y)).join(' ');
   const showTech=focus!=='bath', showSanitary=focus!=='tech';
-  return <svg className="core-plan" viewBox={bounds[focus]} role="img" aria-label="Pôdorys technickej miestnosti, WC a kúpeľne" data-layout={study.view}>
+  return <svg className="core-plan" viewBox={bounds[focus]} role="img" aria-label="Pôdorys technickej miestnosti, WC a kúpeľne" data-layout={study.view} data-hopper-side={study.heating.boiler.hopper.side}>
     <title>{`Technická miestnosť ${m2(areas.technical)}, WC ${m2(areas.wc)}, kúpeľňa ${m2(areas.bathroom)}`}</title>
     <defs>
       <pattern id={`tile${pattern}`} width="600" height="600" patternUnits="userSpaceOnUse">

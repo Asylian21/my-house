@@ -11,7 +11,7 @@ import { PassageComparison } from './passage';
 import { RoomPreview } from './preview';
 import { cm, m2, sizeCm } from './units';
 
-const labels: Record<CoreView, string> = { today: 'Predtým', row: 'V rade', wider: 'V rade +15 cm', setback: 'Vzadu 50 cm' };
+const labels: Record<CoreView, string> = { today: 'Predtým', row: 'V rade', r9: 'Pelety pri stene', wider: 'Kotol pri stene', setback: 'Vzadu 50 cm' };
 const original = technicalRoomStudy('today');
 const planLabels = { all: 'Celok', tech: 'Technická', bath: 'WC a umývadlá' } as const;
 const viewLabels = { overview: 'Nadhľad', entry: 'Od dverí', passage: 'Priechod', service: 'Bojler a vetranie', climate: 'Klimatizácie', bath: 'Kúpeľňa', wc: 'WC' } as const;
@@ -19,6 +19,7 @@ const viewLabels = { overview: 'Nadhľad', entry: 'Od dverí', passage: 'Priecho
 function StudySummary({ study }: { study: CoreStudy }) {
   const { gap, portGap, sideCheck, areas, heating, technical, staging, equipment, view, bay } = study;
   const b = heating.boiler;
+  const atWall=b.hopper.side==='WEST', neighbour=atWall?'zásobník':'kotol';
   return <div aria-live="polite" className="core-facts">
     <div className="core-surface">
       <div><h2>Technická miestnosť</h2><strong>{m2(areas.technical)}</strong></div>
@@ -27,20 +28,20 @@ function StudySummary({ study }: { study: CoreStudy }) {
       </div>
     </div>
     <p>{view === 'today' ? 'Nádrž stojí v rohu pri kuchyni. Medzi ňou a vstupom ostáva iba úzky pás steny.'
-      : <>Kotol je medzi nádržou a zásobníkom peliet. Vývody smerujú ku kotlu.{' '}
+      : <>{atWall?'Kotol je pri fasáde. Medzi ním a nádržou je zásobník peliet. Vývody nádrže smerujú k zásobníku.':'Kotol je medzi nádržou a zásobníkom peliet. Vývody smerujú ku kotlu.'}{' '}
         {sideCheck ? 'Zostava je 50 cm od priečky za kotlom. Zásobník ostáva pri fasáde.'
           : bay ? 'Výklenok pri nádrži zachová pôvodnú veľkosť WC aj polohu umývadla.'
           : view === 'row' ? 'Bez posunu priečky zostáva menej miesta na pripojenie nádrže.'
           : `Vonkajšie dvere sú o ${cm(study.entry.moveMm)} bližšie ku kuchyni. Popri kotle sa dá prejsť rovno.`}</>}</p>
     <dl>
       {bay && <div><dt>Šírka pri nádrži</dt><dd>{cm(technical.x1-bay.x0)}</dd></div>}
-      {gap !== null && <div><dt>Od plášťa nádrže po kotol</dt><dd>{cm(gap)}</dd></div>}
-      {portGap !== null && <div><dt>Od vývodov po kotol</dt><dd>{cm(portGap)}</dd></div>}
+      {gap !== null && <div><dt>Od plášťa nádrže po {neighbour}</dt><dd>{cm(gap)}</dd></div>}
+      {portGap !== null && <div><dt>Od vývodov po {neighbour}</dt><dd>{cm(portGap)}</dd></div>}
       {staging && <div><dt>Voľná plocha v strede</dt><dd>{sizeCm(staging.x1-staging.x0,staging.y1-staging.y0)}</dd></div>}
       {equipment && <div><dt>Pod závesným bojlerom</dt><dd>{cm(equipment.dhw.bottomMm)}</dd></div>}
       {equipment && <div><dt>Od regulácie po bojler</dt><dd>{cm(equipment.ventilation.controlSideClearanceMm)}</dd></div>}
       {study.passageCheck && <div><dt>Od 60 cm pásu po motor</dt><dd>{cm(study.passageCheck.motorMarginMm)}</dd></div>}
-      <div><dt>{view === 'today' ? 'Kotol' : 'Zásobník'} od bočnej steny</dt><dd>{b.sideClearancesMm.east === 1 ? '1 mm' : cm(b.sideClearancesMm.east)}</dd></div>
+      <div><dt>{atWall ? 'Kotol' : 'Zásobník'} od bočnej steny</dt><dd>{b.sideClearancesMm.east === 1 ? '1 mm' : cm(b.sideClearancesMm.east)}</dd></div>
       <div><dt>Za kotlom</dt><dd>{cm(b.modeledRearClearanceMm)}</dd></div>
       <div><dt>Pred čelom po {view === 'today' ? 'skriňu' : 'stenu'}</dt><dd>{cm(b.frontServiceClearanceMm)}</dd></div>
     </dl>
@@ -80,7 +81,7 @@ function Details({ study }: { study: CoreStudy }) {
     <section className="core-review">
       <h2>Čo preveriť pred montážou</h2>
       {equipment && <>
-        <p>Podlaha pod bojlerom zostáva voľná. Na servis treba nechať <a href={equipment.dhw.drawing} target="_blank" rel="noreferrer">aspoň {cm(equipment.dhw.serviceBelowMm)} pod bojlerom</a>. Statik musí preveriť kotvenie oboch zariadení do priečky WC. Od plášťa nádrže po stenu sprchy ostáva {cm(study.tankRect.y0-study.clear.y0)}, po obálku bojlera {cm(equipment.dhw.footprintMm.y0-study.tankRect.y1)}. Dodávateľ musí preveriť montáž izolácie a prístup na servis.</p>
+        <p>Podlaha pod bojlerom zostáva voľná. Na servis treba nechať <a href={equipment.dhw.drawing} target="_blank" rel="noreferrer">aspoň {cm(equipment.dhw.serviceBelowMm)} pod bojlerom</a>. Statik musí preveriť kotvenie oboch zariadení do priečky WC. Od plášťa nádrže po stenu sprchy ostáva {cm(study.tankRect.y0-study.clear.y0)}, po obálku bojlera {cm(equipment.dhw.footprintMm.y0-study.tankRect.y1)}. Dodávateľ musí preveriť montáž izolácie a prístup na servis.{study.heating.boiler.hopper.side==='WEST' && ' Potrubie z nádrže ku kotlu musí obísť zásobník peliet. Trasu určí projektant.'}</p>
         <p>Dvere aj obe klimatizácie na fasáde sú o {cm(study.entry.moveMm)} bližšie ku kuchyni. Medzi otvorom a nosnou stenou ostáva {cm(study.entry.wallReturnMm)} muriva. Statik preverí nadpražie a kotvenie jednotiek, dodávateľ odstupy na prúdenie vzduchu a servis.</p>
         <p>DEFRO uvádza prietok {equipment.ventilation.ratedFlowM3h} m³/h. Štyri vývody smerujú nahor, nad nimi ostáva {cm(equipment.ventilation.headroomMm)}. <a href="https://www.defro.pl/wp-content/uploads/pliki_produktow/rekuperatory/DRX/STANDARD/WSPOLNY/instrukcje/Instrukcja%20obs%C5%82ugi%20-%20DRX_wyd.18_luty%202024_%20z%20wersj%C4%85%20C.pdf#page=21" target="_blank" rel="noreferrer">Na strane regulácie má byť približne 40 cm.</a> Od jednotky po stenu kuchyne zostáva {cm(study.clear.y1-equipment.ventilation.footprintMm.y1)}. Projektant preverí prietoky, kondenzát, prašnosť a súbeh s kotlom.</p>
       </>}
@@ -151,7 +152,7 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
   }
   return <>
     <header className="core-heading">
-      <div><h1>Nádrž vedľa kotla</h1><p>Technická miestnosť, WC a kúpeľňa · C / B / B</p></div>
+      <div><h1>Kotol a zásobník peliet</h1><p>Technická miestnosť, WC a kúpeľňa · C / B / B</p></div>
       <button className="core-print" type="button" onClick={() => window.print()}><Printer size={16}/> Vytlačiť pôdorys</button>
     </header>
     <div className="core-board">
@@ -188,7 +189,7 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
         {threeD && camera==='overview' && <p className="core-caption">Potiahnutím otočíš model. Kolieskom alebo dvoma prstami ho priblížiš.</p>}
         {threeD && camera==='passage' && <p className="core-caption">Pohľad k vonkajším dverám.{study.passageCheck
           ? ` Pri priamom prechode širokom 60 cm zostáva ${cm(study.passageCheck.motorMarginMm)} k motoru a ${cm(study.passageCheck.burnerMarginMm)} k horáku.`
-          : ' Prepni medzi „Predtým“ a „V rade +15 cm“ a porovnaj miesto pri prahu.'}</p>}
+          : ' Prepni medzi „Pelety pri stene“ a „Kotol pri stene“ a porovnaj miesto pri prahu.'}</p>}
         {threeD && camera==='service' && study.equipment && <p className="core-caption">Na stene za WC visí vedľa nádrže bojler Dražice. Je {cm(study.equipment.dhw.bottomMm)} nad podlahou. Za ním nasleduje rekuperácia DEFRO Air{study.equipment.rack && ' s malým regálom pod ňou'}.</p>}
         {threeD && camera==='climate' && study.equipment && <p className="core-caption">Dve vonkajšie jednotky na fasáde sú nad sebou. Spolu s dverami sa posunuli o {cm(study.entry.moveMm)} ku kuchyni.</p>}
         {threeD && open && camera==='bath' && <p className="core-caption">Obe dvierka sa otvárajú do priestoru pred vežou. Umývadlo ostáva prístupné zľava.</p>}
@@ -202,7 +203,7 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
         </div>}
       </section>
       <aside className="core-aside">
-        <p className="core-tag">{view === 'today' ? 'Predošlé rozloženie' : view==='wider' && !study.bay ? 'Hlavný návrh · +15 cm' : study.bay ? 'Výklenok 15 cm · pôvodné WC' : study.shift ? 'Priečka o 15 cm doľava' : 'Bez posunu priečky'}</p>
+        <p className="core-tag">{view === 'today' ? 'Predošlé rozloženie' : view==='wider' && !study.bay ? 'Hlavný návrh · +15 cm' : view==='r9' && !study.bay ? 'R9 · +15 cm' : study.bay ? 'Výklenok 15 cm · pôvodné WC' : study.shift ? 'Priečka o 15 cm doľava' : 'Bez posunu priečky'}</p>
         <h2 className="core-print-only">{labels[view]}</h2>
         <StudySummary study={study} />
       </aside>

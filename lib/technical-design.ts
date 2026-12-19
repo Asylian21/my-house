@@ -42,7 +42,7 @@ export function sidePassage(door=exteriorDoor) {
 }
 
 /** The wall hanger and lower support are part of the installed projection. */
-export function serviceEquipment(westFaceMm:number,withRack=true) {
+export function serviceEquipment(westFaceMm:number,withRack=true,condenserYmm=equipment.condensers.centerYmm) {
   const {dhw,ventilation:v,rack,condensers:ac}=equipment;
   const wallXmm=westFaceMm, y=dhw.centerYmm, r=dhw.widthMm/2;
   const mountWall='wc' as 'wc'|'kitchen';
@@ -61,7 +61,7 @@ export function serviceEquipment(westFaceMm:number,withRack=true) {
       headroomMm:v.ceilingMm-v.bottomMm-v.caseHeightMm-v.neckHeightMm,
       controlSideClearanceMm:v.startYmm-footprintMm.y1},
     rack:withRack?{...rack,footprintMm:rect(rackRear,rack.startYmm,rackRear+rack.depthMm,rack.startYmm+rack.widthMm)}:null,
-    condensers:{...ac,footprintMm:rect(ac.wallXmm,ac.centerYmm-ac.widthMm/2,ac.wallXmm+ac.depthMm,ac.centerYmm+ac.widthMm/2)},
+    condensers:{...ac,centerYmm:condenserYmm,footprintMm:rect(ac.wallXmm,condenserYmm-ac.widthMm/2,ac.wallXmm+ac.depthMm,condenserYmm+ac.widthMm/2)},
   };
 }
 export type ServiceEquipment=ReturnType<typeof serviceEquipment>;
@@ -170,7 +170,7 @@ export function pelletFeedPath(boiler: TechnicalHeatingFitout['boiler']) {
   const hoseEnd = { x:(burner.x0+burner.x1)/2, y:burner.y0+195,
     elevationM:(boiler.burner.bottomMm+boiler.burner.heightMm)/1000 };
   // The current row drops directly to the burner. Archived assemblies retain their bend.
-  const hoseControl = boiler.hopper.side==='EAST'
+  const hoseControl = 'directHose' in feeder && feeder.directHose
     ? { x:(hoseStart.x+hoseEnd.x)/2, y:(hoseStart.y+hoseEnd.y)/2, elevationM:(hoseStart.elevationM+hoseEnd.elevationM)/2 }
     : { x:direction>0?body.x1+86:body.x0-86, y:body.y1+84, elevationM:1.03 };
   return {
@@ -188,14 +188,17 @@ export function wallHeatingFitout({
   inRow = false,
   serviceWestMm = westFaceMm,
   withRack = true,
-}: {westFaceMm?:number;eastGapMm?:number;rearGapMm?:number;inRow?:boolean;serviceWestMm?:number;withRack?:boolean} = {}) {
+  hopperSide = 'WEST',
+  condenserYmm = equipment.condensers.centerYmm,
+}: {westFaceMm?:number;eastGapMm?:number;rearGapMm?:number;inRow?:boolean;serviceWestMm?:number;withRack?:boolean;hopperSide?:'WEST'|'EAST';condenserYmm?:number} = {}) {
   const original=HEATING_LAYOUTS.B, b=original.boiler;
   const id=original.id+'-WALL';
   const bodyWidth=b.model.body.x1;
   const oppositeSide=(r:RectMm)=>rect(bodyWidth-r.x1,r.y0,bodyWidth-r.x0,r.y1);
-  // Anchor the entire assembly at the facade. The study puts the short hopper
-  // by the door, using the original catalogue hand for the auger and hose.
-  const model=inRow?b.model:{...b.model,hopper:oppositeSide(b.model.hopper),assemblyFootprintMm:oppositeSide(b.model.assemblyFootprintMm)};
+  // A change of hand mirrors only the hopper and its feed. The front still
+  // faces north and the exterior chimney stays in the same position.
+  const eastHopper=hopperSide==='EAST';
+  const model=eastHopper?b.model:{...b.model,hopper:oppositeSide(b.model.hopper),assemblyFootprintMm:oppositeSide(b.model.assemblyFootprintMm)};
   const originMm={x:27500-eastGapMm-model.assemblyFootprintMm.x1,y:7751+rearGapMm};
   const placed=(r:RectMm)=>rect(originMm.x+r.x0,originMm.y+r.y0,originMm.x+r.x1,originMm.y+r.y1);
   const body=placed(model.body), hopper=placed(model.hopper), assembly=placed(model.assemblyFootprintMm);
@@ -208,27 +211,30 @@ export function wallHeatingFitout({
   const accumulator=inRow?{
     ...tank,centerMm:{x:tankX,y:tankY},connectionAzimuthDegrees:0,
     placementZoneMm:rect(westFaceMm,7751,tipX,equipment.dhw.centerYmm-equipment.dhw.widthMm/2),
-    // Available space in front of the fittings ends at the side of the boiler.
-    serviceRectMm:rect(tipX,tankY-300,body.x0,tankY+300),
+    // Measure to the nearest housing, including the pellet hopper.
+    serviceRectMm:rect(tipX,tankY-300,assembly.x0,tankY+300),
   }:tank;
   const centerMm={x:originMm.x+bodyWidth/2,y:originMm.y-original.flue.stockRearProjectionMm-original.flue.elbowCenterlineRadiusMm};
   const facadeXmm=28040;
   const stack={centerMm:{x:facadeXmm+275,y:centerMm.y},facadeXmm,diameterMm:230,
     branchElevationMm:1870,baseElevationMm:440,topElevationMm:6160,upperElbowRadiusMm:120};
-  const summary=inRow?'Nádrž má vývody ku kotlu. Zásobník peliet stojí pri vonkajšej stene.'
+  const summary=eastHopper?'Nádrž má vývody ku kotlu. Zásobník peliet stojí pri vonkajšej stene.'
+    :inRow?'Kotol je pri východnej fasáde. Medzi kotlom a akumulačnou nádržou stojí zásobník peliet.'
     :'Kotol pri východnej stene, chrbtom k sprche. Dymovod vedie cez stenu do vonkajšieho komína.';
   return {...original,id,accumulator,summary,sourceId:inRow?SERVICE_CORE_REVISION.id:PREVIOUS_SERVICE_CORE.id,
-    equipment:inRow?serviceEquipment(serviceWestMm,withRack):null,
+    equipment:inRow?serviceEquipment(serviceWestMm,withRack,condenserYmm):null,
     boiler:{...b,model,originMm,rotationDegrees:0,front:'NORTH' as const,
       assemblyFootprintMm:assembly,body:{...b.body,footprintMm:body},
-      hopper:{...b.hopper,footprintMm:hopper,side:inRow?'EAST' as const:'WEST' as const,
-        fillingStandingPointMm:{x:inRow?(hopper.x0+hopper.x1)/2:hopper.x0+249,y:hopper.y1+515}},
+      hopper:{...b.hopper,footprintMm:hopper,side:hopperSide,
+        fillingStandingPointMm:{x:eastHopper?(hopper.x0+hopper.x1)/2:hopper.x0+249,y:hopper.y1+515}},
       burner:{...b.burner,footprintMm:placed(model.burner)},
-      feeder:inRow?b.feeder:{...b.feeder,outletAcrossMm:bodyWidth-b.feeder.outletAcrossMm,accessoryDirection:1},
+      feeder:{...b.feeder,directHose:inRow,
+        outletAcrossMm:eastHopper?b.feeder.outletAcrossMm:bodyWidth-b.feeder.outletAcrossMm,
+        accessoryDirection:eastHopper?-1:1},
       serviceRectMm,frontServiceClearanceMm:serviceRectMm.y1-body.y1,
       clearFloorBeyondBurnerMm:serviceRectMm.y1-placed(model.burner).y1,
       clearFloorBeyondFeederMm:serviceRectMm.y1-assembly.y1,
-      doorOpeningReserveMm:inRow?rect(body.x0,body.y1,body.x1+b.doorSideExtensionMm,body.y1+bodyWidth)
+      doorOpeningReserveMm:eastHopper?rect(body.x0,body.y1,body.x1+b.doorSideExtensionMm,body.y1+bodyWidth)
         :rect(body.x0-b.doorSideExtensionMm,body.y1,body.x1,body.y1+bodyWidth),
       modeledSideClearanceMm:27500-body.x1,sideServiceMeasuredFrom:'EAST_BODY_TO_WALL' as const,
       modeledRearClearanceMm:body.y0-7751,modeledRearConnectionClearanceMm:assembly.y0-7751,
@@ -275,10 +281,10 @@ function wallHeatingNotes(h:typeof HEATING_MODELS['B-wall']){
   const b=h.boiler,{stack}=h.flue;
   const {motorMarginMm}=straightPassage(h,sidePassage().axisY);
   return {
-    orientation:'Technická miestnosť má po posune priečky o 15 cm rozmer 2 839 × 2 971 mm a plochu 8,43 m². Pri priečke so sprchou sú zľava nádrž, kotol a zásobník peliet. Vývody nádrže smerujú ku kotlu, dvierka ku kuchyni.',
+    orientation:'Technická miestnosť má po posune priečky o 15 cm rozmer 2 839 × 2 971 mm a plochu 8,43 m². Pri priečke so sprchou sú zľava akumulačná nádrž, zásobník peliet a kotol pri fasáde. Dvierka kotla smerujú ku kuchyni. Medzi vývodmi nádrže a zásobníkom je 392 mm.',
     catalogue:'DEFRO Firewood Duo Plus 15 kW a DBO-S 800 l. Zostava s násypkou má 1 188 × 1 296 × 1 391 mm a stojí na 50 mm podstavci.',
-    flue:`Dymovod Ø159 mm sa vo výške ${stack.branchElevationMm} mm stáča k východnej fasáde. Vonkajší komín Ø${stack.diameterMm} mm má čistiace dvierka a hornú hranu vo výške ${stack.topElevationMm} mm.`,
-    clearances:`Od čela kotla po stenu je ${b.frontServiceClearanceMm} mm, od horáka ${b.clearFloorBeyondBurnerMm} mm. Za telesom je ${b.modeledRearClearanceMm} mm, pri zásobníku peliet len ${b.sideClearancesMm.east} mm. Návod uvádza 2 000 mm pred kotlom a 500 mm vzadu i po bokoch. Tieto odstupy nevychádzajú. Pred montážou treba prepracovať aj napojenie komína a preveriť požiarnu bezpečnosť.`,
+    flue:`Dymovod Ø159 mm sa vo výške ${stack.branchElevationMm} mm stáča k východnej fasáde. Po os komína vedie vodorovne ${stack.centerMm.x-h.flue.centerMm.x} mm. Vonkajší komín Ø${stack.diameterMm} mm má čistiace dvierka a hornú hranu vo výške ${stack.topElevationMm} mm.`,
+    clearances:`Od čela kotla po stenu je ${b.frontServiceClearanceMm} mm, od horáka ${b.clearFloorBeyondBurnerMm} mm. Za telesom je ${b.modeledRearClearanceMm} mm, medzi kotlom a fasádou len ${b.sideClearancesMm.east} mm. Návod uvádza 2 000 mm pred kotlom a 500 mm vzadu i po bokoch. Tieto odstupy nevychádzajú. Pred montážou treba prepracovať aj napojenie komína a preveriť požiarnu bezpečnosť.`,
     entry:`Vonkajšie dvere sú o ${equipment.exteriorDoorShiftMm/10} cm bližšie ku kuchyni. Podlaha pri dverách ostáva voľná. Od okraja priameho pásu širokého ${PASSAGE_WIDTH_MM/10} cm po motor podávača zostáva ${motorMarginMm/10} cm. Na fasáde vedľa otvoru sú dve klimatizačné jednotky nad sebou.`,
     service:`Na stene za WC visí hneď vedľa akumulačnej nádrže bojler ${equipment.dhw.model} (${equipment.dhw.capacityL} l). Spodná hrana je ${equipment.dhw.bottomMm/10} cm nad podlahou, pod prípojkami treba zachovať ${equipment.dhw.serviceBelowMm/10} cm na servis. Ďalej ku kuchyni je DEFRO Air DRX 300 V s malým regálom pod jednotkou. Pri ovládaní zostáva 40 cm. Kút medzi dverami je prázdny. Preveriť únosnosť priečky WC, potrubia, vetranie pri prevádzke kotla a 36 mm za nádržou.`,
   };
@@ -305,7 +311,7 @@ export function heatingRoomNotes(layout:HeatingModelId){
     '800 l nádrž je oproti 1 000 l o 148 mm užšia a o 193 mm vyššia; ušetrí približne 0,24 m² kruhového pôdorysu. Samotné teleso 15 kW má 488 × 656 mm, teleso 19 kW má 538 × 656 mm. Obe zostavy používajú rovnakú násypku približne 180 kg so šírkou 614 mm. Nižší výkon preto nemení zostavu na výrazne menší kotol.',
     `Zobrazený je zatvorený kotol: predný presah horáka 429 mm patrí aj k zatvoreným dvierkam. Horák je úzky stredový diel; jeho tvar 220 × 350 × 260 mm a krčok 79 mm sú odvodené z mierky výrobného výkresu, nie samostatne okótované výrobcom. Za telesom je ${b.modeledRearClearanceMm} mm, výrobné hrdlo 139 mm a návrh kolena nahor; zvislý dymovod Ø159 mm je ${h.flue.wallClearanceMm} mm od ľavej steny. Pred telesom je ${b.frontServiceClearanceMm} mm, pred horákom ${b.clearFloorBeyondBurnerMm} mm. Návod uvádza 2 000 mm vpredu a 500 mm po bokoch a vzadu; tieto odstupy nie sú všetky dodržané. Koleno, podávač a servisné otváranie s peletovým príslušenstvom musí vyriešiť dodávateľ.`,
     heatingTransportNote(layout),
-    'Vonkajšie dvere sa otvárajú von. Pri kuchyni zostáva 612 mm muriva. V tejto zostave je v kúte otvorený oceľový regál 550 × 300 × 2 000 mm s piatimi policami a prístupom 600 mm. Plytká servisná skriňa vpravo dole pri východnej stene má 720 × 261 × 1 750 mm a čelo doľava, nad ňou je rezerva pre hydrauliku. Medzi skriňou a regálom ostáva napravo voľná plocha aspoň 1 050 × 1 330 mm. Slúži aj na obsluhu a priechod k vonkajším dverám; trvalé zariadenie tu potrebuje nové preverenie prístupu. Rozvody a expanzná nádoba ešte nemajú montážny návrh. Tri vrecia peliet predstavujú priestorovú rezervu; požiarne oddelenie musí byť vyriešené.',
+    'Vonkajšie dvere sa otvárajú von. Pri kuchyni zostáva 512 mm muriva. V tejto zostave je v kúte otvorený oceľový regál 450 × 300 × 2 000 mm s piatimi policami a prístupom 600 mm. Plytká servisná skriňa vpravo dole pri východnej stene má 720 × 261 × 1 750 mm a čelo doľava, nad ňou je rezerva pre hydrauliku. Medzi skriňou a regálom ostáva napravo voľná plocha aspoň 1 050 × 1 330 mm. Slúži aj na obsluhu a priechod k vonkajším dverám; trvalé zariadenie tu potrebuje nové preverenie prístupu. Rozvody a expanzná nádoba ešte nemajú montážny návrh. Tri vrecia peliet predstavujú priestorovú rezervu; požiarne oddelenie musí byť vyriešené.',
     ...HEATING_OPERATION_NOTES,
   ];
 }

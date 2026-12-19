@@ -209,7 +209,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   if(opening&&CHILDREN_WINDOW_DESIGN[opening.id])Object.assign(item,CHILDREN_WINDOW_DESIGN[opening.id]);
   if(opening?.id==='EAST-03'){
     item.opening!.clearWidth=HEATING_MODELS.A.accumulator.transport.clearWidthMm;
-    item.note='Otvor široký 900 mm je posunutý o 200 mm ku kuchyni. Krídlo sa otvára von. Po nosnú stenu zostáva 612 mm muriva. Čistý pás súčasného modelu rámu a otvoreného krídla je 648 mm. Pre nádrž s demontovanou izoláciou treba overiť skutočný voľný otvor: Ø897 mm pri 1 000 l, Ø745 mm pri 800 l. Nominálne dvere „90“ nie sú zárukou 900 mm čistého priechodu.';
+    item.note='Otvor široký 900 mm je posunutý o 300 mm ku kuchyni. Krídlo sa otvára von. Po nosnú stenu zostáva 512 mm muriva. Čistý pás súčasného modelu rámu a otvoreného krídla je 648 mm. Pre nádrž s demontovanou izoláciou treba overiť skutočný voľný otvor: Ø897 mm pri 1 000 l, Ø745 mm pri 800 l. Nominálne dvere „90“ nie sú zárukou 900 mm čistého priechodu.';
   }
   if(item.heatingLayout){
     const h=HEATING_MODELS[item.heatingLayout],b=h.boiler,t=h.accumulator;
@@ -224,9 +224,9 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     if(item.id===`${h.id}-BUFFER-TANK-${t.nominalVolumeL}L`){
       item.name=`DEFRO DBO-S ${numberSk(t.nominalVolumeL)} l`;
       item.product={label:'Nádrž s izoláciou · priemer × výška',dimensions:`Ø${numberSk(t.outerDiameterMm)} × ${numberSk(t.heightMm)} mm`,source:HEATING_SOURCES.accumulator};
-      item.note=(wall?'Nádrž stojí pri priečke so sprchou. Za plášťom zostáva 36 mm a po obálku bojlera 20 mm. Pred montážou preveriť izoláciu aj prístup na servis. Štyri vývody smerujú priamo ku kotlu. ':'Vľavo hore nad kotlom, 250 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
+      item.note=(wall?'Nádrž stojí pri priečke so sprchou. Za plášťom zostáva 36 mm a po obálku bojlera 20 mm. Pred montážou preveriť izoláciu aj prístup na servis. Štyri vývody smerujú k zásobníku peliet. Potrubie ku kotlu musí obísť zásobník. ':'Vľavo hore nad kotlom, 250 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
     }
-    if(item.id.endsWith('-PELLET-HOPPER'))item.note=wall?'Zásobník peliet na 180 kg stojí vpravo od kotla pri fasáde. Kratšou stranou uvoľňuje priestor pri vonkajších dverách. Podávač vedie šikmo k horáku. Rozmery a prevádzkové odstupy treba preveriť.':'Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
+    if(item.id.endsWith('-PELLET-HOPPER'))item.note=wall?'Zásobník peliet na 180 kg stojí medzi nádržou a kotlom. Od koncov vývodov nádrže ho delí 392 mm. Podávač vedie šikmo k horáku. Rozmery a prevádzkové odstupy treba preveriť.':'Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
     if(item.id.endsWith('-PELLET-BURNER'))item.note='Úzky horák na zatvorených dvierkach. Celkový predný presah J = 429 mm je z výrobného výkresu. Šírka 220 mm, výška 260 mm a delenie na teleso 350 mm + krčok 79 mm sú zaokrúhlené proporcie odvodené z výkresu; detailné montážne rozmery treba potvrdiť.';
     if(wall&&item.id.endsWith('-WALL-CHIMNEY')){
       item.name='Vonkajší komín na fasáde';
@@ -238,7 +238,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     }else if(item.id.endsWith('-BOILER-FLUE'))item.note=`Pevné hrdlo kotla 139 mm zostáva. Návrh kolena Ø159 mm s polomerom osi 100 mm a zvislej rúry do výšky 2 600 mm; odstup povrchu rúry od ľavej steny ${numberSk(h.flue.wallClearanceMm)} mm. Konkrétny diel, servis a pokračovanie nad strop nie sú potvrdené.`;
     if(h.shelving&&item.id.endsWith('-OPEN-SHELVING')){
       item.nominal=h.shelving.footprintMm;
-      item.note='Oceľový regál 550 × 300 × 2 000 mm s piatimi policami a prístupom 600 mm zľava stojí v kúte medzi vonkajšími dverami a kuchyňou. Bez výklopných dvierok v priechode.';
+      item.note='Oceľový regál 450 × 300 × 2 000 mm s piatimi policami a prístupom 600 mm zľava stojí v kúte medzi vonkajšími dverami a kuchyňou. Bez výklopných dvierok v priechode.';
     }
     if('equipment' in h && h.equipment) {
       const {dhw,ventilation:v,condensers,rack}=h.equipment;
@@ -262,7 +262,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
       if(item.id.startsWith('TECHNICAL-SERVICE-OUTDOOR-AC-')){
         item.name='Vonkajšia klimatizačná jednotka · '+(item.id.endsWith('-1')?'dolná':'horná');
         item.nominal=condensers.footprintMm;
-        item.note='Obe jednotky sú nad sebou na fasáde pri dverách. Spolu s dverami sa posunuli o 200 mm ku kuchyni. Osadenie, servisné odstupy a konzoly musí potvrdiť dodávateľ.';
+        item.note='Obe jednotky sú nad sebou na fasáde pri dverách. Spolu s dverami sa posunuli o 300 mm ku kuchyni. Osadenie, servisné odstupy a konzoly musí potvrdiť dodávateľ.';
       }
     }
     if(item.id.endsWith('-STORAGE-CABINET'))item.note='Servisná skriňa 720 × 261 × 1 750 mm vpravo dole pri východnej stene, čelom doľava do miestnosti. Priestor pre tri vrecia a vysávač; požiarne oddelenie ešte nie je navrhnuté.';

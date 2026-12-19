@@ -9,7 +9,7 @@ export type PlanPoint = readonly [number, number];
 // The corner study compares R7 and R8. Keep its original tank, pipe lengths
 // and kitchen-wall fixtures independent of the current WC-wall arrangement.
 function cornerBase():CoreStudy {
-  const study = technicalRoomStudy('wider');
+  const study = technicalRoomStudy('r9');
   const {dhw,ventilation:v,rack,condensers}=study.equipment!;
   const wallY=study.clear.y1, x=27195.5, r=dhw.widthMm/2;
   const footprintMm=rect(x-r,wallY-dhw.depthMm,x+r,wallY);

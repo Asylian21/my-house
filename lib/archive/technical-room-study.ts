@@ -7,7 +7,7 @@ import {
 } from '../twin-interior';
 
 /** Local C/B/B comparison. These keys never select a main plan or a heating size. */
-export const CORE_VIEWS = ['today', 'row', 'wider', 'setback'] as const;
+export const CORE_VIEWS = ['today', 'row', 'r9', 'wider', 'setback'] as const;
 export type CoreView = (typeof CORE_VIEWS)[number];
 export const CORE_CAMERAS = ['overview', 'entry', 'passage', 'service', 'climate', 'bath', 'wc'] as const;
 export type CameraView = (typeof CORE_CAMERAS)[number];
@@ -53,8 +53,12 @@ export function studyEntrance(door:SideDoor) {
   };
 }
 
+// R9 and the earlier row studies share a 200 mm entrance shift and
+// the matching condenser positions, independent of the current facade.
+const r9Door={...PREVIOUS_SERVICE_CORE.exteriorDoor,startYmm:9200};
+
 export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = false) {
-  const shift = view === 'wider' || view === 'setback' ? TARGET_SHIFT_MM : 0;
+  const shift = view === 'wider' || view === 'r9' || view === 'setback' ? TARGET_SHIFT_MM : 0;
   const wcShift = keepWc ? 0 : shift;
   // C/B/B already has the straight +150 mm wall. Only historical views move it back.
   const dx = shift - TARGET_SHIFT_MM, wcDx = wcShift - TARGET_SHIFT_MM;
@@ -93,6 +97,7 @@ export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = fal
   const tower = { ...bathFitout.builtIn.footprintMm, x0: vanityEnd };
   const heating = view === 'today' ? base : view==='wider' && !keepWc && withRack ? HEATING_MODELS['B-wall'] : wallHeatingFitout({
     serviceWestMm:clear.x0, withRack,
+    ...(view==='wider'?{}:{hopperSide:'EAST',condenserYmm:10590}),
     inRow: true, westFaceMm: (bay ?? technical).x0+FINISH_MM,
     rearGapMm: view === 'setback' ? BOILER_GUIDE.rear : base.boiler.modeledRearClearanceMm,
   });
@@ -101,7 +106,7 @@ export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = fal
   const tankRect = rect(tank.centerMm.x - radius, tank.centerMm.y - radius,
     tank.centerMm.x + radius, tank.centerMm.y + radius);
   const equipment = heating.equipment;
-  const gap = view === 'today' ? null : boiler.body.footprintMm.x0 - tankRect.x1;
+  const gap = view === 'today' ? null : boiler.assemblyFootprintMm.x0 - tankRect.x1;
   const portGap = gap === null ? null : gap - tank.connectionProjectionMm;
   // Show the side setback as a collision check, never build a boiler through
   // the four ports. The rear setback remains visible in both 2D and 3D.
@@ -118,7 +123,7 @@ export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = fal
   const areas = { technical: area(bay ? [technical,bay] : [technical]), wc: area([toilet]), bathroom: area(bathroom) };
   const targetDepth = BOILER_GUIDE.rear + boiler.model.body.y1 - boiler.model.body.y0 + BOILER_GUIDE.front;
   const flueOffset = heating.flue.stack.centerMm.x - heating.flue.centerMm.x;
-  const entry = studyEntrance(view==='today' ? PREVIOUS_SERVICE_CORE.exteriorDoor : SERVICE_CORE_REVISION.exteriorDoor);
+  const entry = studyEntrance(view==='today' ? PREVIOUS_SERVICE_CORE.exteriorDoor : view==='wider' ? SERVICE_CORE_REVISION.exteriorDoor : r9Door);
   // The outside end is beyond the sweep of the leaf, even with a 300 mm radius.
   // Only the former arrangement and the deeper service setback require a detour.
   const passage = [
@@ -131,7 +136,7 @@ export function technicalRoomStudy(view: CoreView, withRack = true, keepWc = fal
   return {
     view, shift, wcShift, technical, bay, cornerGap, clear, toilet, bathroom, walls, areas, heating, tankRect, vanity, tower,
     wcFitout, bathFitout, equipment, staging, gap, portGap, sideCheck, targetDepth,
-    flueOffset, entry, passage, passageCheck:view==='wider'?straightPassage(heating,entry.axisY):null,
+    flueOffset, entry, passage, passageCheck:view==='wider'||view==='r9'?straightPassage(heating,entry.axisY):null,
     depthShortfall: targetDepth - (clear.y1 - clear.y0),
     wcApproach: wcFitout.basin.footprintMm.x0 - toilet.x0,
     // Preserve the actual leaf swing including the hinge offset beyond the lining.

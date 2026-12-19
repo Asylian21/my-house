@@ -7,7 +7,7 @@ import { TechnicalStudy } from './study';
 import '../../../globals.css';
 import './study.css';
 
-export const metadata = { title: 'Dom · Nádrž vedľa kotla' };
+export const metadata = { title: 'Dom · Kotol a zásobník peliet' };
 
 export default async function TechnicalStudyPage({ searchParams }: DesignPageProps) {
   const params = await searchParams;

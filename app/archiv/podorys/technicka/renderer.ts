@@ -97,36 +97,39 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
   const serviceView = study.equipment
     ? { pose:[point(study.equipment.ventilation.footprintMm.x1+1990,10450,.92),point(25000,9310,1.28),point(26030,9650,2.52)], fov:1.30, fill:.78 }
     : { pose:[point(26960,9300,1.37),point(25160,9940,1.21),point(25750,9620,2.52)], fov:1.4, fill:.52 };
+  const fieldOfView = {
+    overview:orbit.fov, entry:1.23, passage:1.38, service:serviceView.fov, climate:1.01, bath:1.28, wc:1.28,
+  };
   const resize = () => {
     const aspect = engine.getRenderWidth()/engine.getRenderHeight();
     orbit.radius=Math.max(16.2,17.4/aspect);
-    const fov=current==='entry'?1.17:current==='climate'?1.01:current==='service'?serviceView.fov:1.28;
-    eye.fov=Math.max(fov,2*Math.atan((current==='climate' ? .8 : 1)/aspect));
+    eye.fov=Math.max(fieldOfView[current],2*Math.atan((current==='climate' ? .8 : 1)/aspect));
     dirty = true;
   };
   const setView=async (view: CameraView, open: boolean)=>{
     current=view;
     const overhead=view==='overview';
+    const entrance=view==='entry' || view==='passage';
     model.setCutaway(overhead);
     model.setExterior(view==='climate' || view==='passage');
     model.setOpen(open && view==='bath' ? view : null);
     scene.activeCamera=overhead?orbit:eye;
     for (const door of model.doors) {
-      if (door.id===CORE_DOORS.kitchen.id) door.apply(view==='entry' || view==='passage'?1:0,0);
+      if (door.id===CORE_DOORS.kitchen.id) door.apply(entrance?1:0,0);
       if (door.id===study.entry.door.id) door.apply(view==='passage'?1:0,0);
       if (door.id===CORE_DOORS.wc.id) door.apply(view==='wc'?1:0,0);
     }
     sun.setEnabled(overhead || view==='climate');
     lamp.setEnabled(!overhead);
-    ambient.intensity=overhead ? .67 : view==='service' ? serviceView.fill : .52;
+    ambient.intensity=overhead ? .67 : entrance ? .69 : view==='service' ? serviceView.fill : .52;
     orbit.detachControl();
     if (overhead) {
       orbit.attachControl(canvas, false);
     } else {
       const {axisY, moveMm}=study.entry;
       const poses = {
-        entry:[point(26481,10640,1.58),point(26030,8240,.82),point(26030,9640,2.52)],
-        passage:[point(26170,axisY+450,1.59),point(27420,axisY-240,.75),point(26500,axisY+150,2.52)],
+        entry:[point(26481,10640,1.58),point(26185,8320,.90),point(26030,9640,2.52)],
+        passage:[point(25950,10450,1.60),point(27280,axisY-398,1.20),point(26500,axisY+150,2.52)],
         service:serviceView.pose,
         climate:[point(30440,9410+moveMm,1.38),point(28150,9960+moveMm,1.06),point(29500,10000+moveMm,2.52)],
         bath:[point(23610,6680,1.49),point(23667,8470,1.14),point(23760,7480,2.52)],
@@ -136,7 +139,7 @@ function createRoom(engine: Engine, canvas: HTMLCanvasElement, study: CoreStudy)
       eye.position.copyFrom(position);
       eye.setTarget(target);
       lamp.position.copyFrom(light);
-      lamp.intensity=view==='entry' || view==='passage'?4.2:view==='service'?3.6:2.6;
+      lamp.intensity=entrance?4.2:view==='service'?3.6:2.6;
     }
     const map = shadows[overhead || view==='climate'?0:1].getShadowMap()!;
     map.renderList = scene.meshes.filter(mesh => mesh.isEnabled() && mesh.isVisible && mesh.visibility>0 &&
