@@ -54,9 +54,11 @@ export function clientServicesSheet(d,draw){
   out+=paragraph(535,310,'Bodkovaná plocha znamená požadovaný rozsah vykurovania, nie kladačský plán rúrok. Nábytok, steny a zariadenia, tepelné straty, okruhy, rozstupy a regulácia musia vstúpiť do samostatného výpočtu.',290,3).svg;
   out+=paragraph(535,360,'POVALA: potvrdená iba na odkladanie vecí. Drevené stropy a záklop, bez betónovej stropnej dosky a nadbetonávky. Rozsah zahŕňa garáž aj technickú; nad 1.03 zostáva otvorená katedrála. Skladovacie a bodové zaťaženia ešte treba navrhnúť.',290,3.1,'bold').svg;
   const {cooling:ac,exhaust}=d.kitchenAir;
-  out+=text(535,400,'VZDUCHOTECHNIKA · 1.03 A 1.07',3.5,'bold');
+  out+=text(535,400,'VZDUCHOTECHNIKA · 1.03, 1.04 A 1.07',3.5,'bold');
   out+=paragraph(535,410,`Samostatný odťah Ø ${exhaust.diameterMm} mm cez nosnú stenu a ponad dvere 1.07 k V1 na východnej fasáde. Overiť prívod náhradného vzduchu, podtlak pri kúrení a prestupy. Nad dverami v 1.03 je ${ac.model}, spodná hrana ${mm(ac.bottomMm)} mm. Výkon, vonkajšia jednotka, trasa chladiva a kondenzát vyžadujú návrh.`,290,3).svg;
+  const office=d.officeComfort.cooling;
+  out+=paragraph(535,430,`Pracovňa 1.04 · ${office.model} na východnej stene, os Y ${mm(office.centerYmm)} mm, spodná hrana ${mm(office.bottomMm)} mm. Pri pevnom okne O4 navrhnúť prívod čerstvého vzduchu aj jeho odvod. Overiť chladenie a odtok kondenzátu.`,290,3).svg;
   out+=text(12,445,'VODA A ODPAD NAD NOSNOU DOSKOU · ŽIADNE DODATOČNÉ VRTY DO DOSKY',3.5,'bold');
   out+=paragraph(12,456,'Výšky trasovania, priemery, spády, izolačné hrúbky, vývody cez obvod a skladby vykurovaných aj nevykurovaných podláh zostávajú súčasťou nového profesijného návrhu.',800,3).svg;
-  return sheet(d,'D1.1.TZ-01','Podlahové vykurovanie a rozsah povaly',out,'Pôdorysná geometria bez zmeny. Nové požiadavky stavebníka sú zakreslené k miestnostiam; list nie je výpočtom kúrenia ani statickým návrhom pochôdzneho stropu.');
+  return sheet(d,'D1.1.TZ-01','Podlahové vykurovanie a rozsah povaly',out,'Koordinačný podklad pre vykurovanie, klimatizáciu a povalu. Výpočty tepelných záťaží, návrh rozvodov a statické posúdenie pochôdzneho stropu treba dopracovať.');
 }

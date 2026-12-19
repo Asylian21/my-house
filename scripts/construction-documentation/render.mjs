@@ -251,7 +251,9 @@ function facadeSheet(d,f,index){
     const stack=d.heating.flue.stack;
     out+=text(592,440,'K2 · KOMÍN TECHNICKEJ MIESTNOSTI',3.3,'bold');
     out+=text(592,476,'KLIMATIZÁCIA · VONKAJŠIE JEDNOTKY',3.3,'bold');
-    out+=paragraph(592,484,'Dve orientačné jednotky nad sebou vedľa dverí 1.07. Dvere aj konzoly sú posunuté o 300 mm ku kuchyni. Preveriť párovanie s vnútornou jednotkou, rozmery, servis, kondenzát a prúdenie. V1 označuje samostatný výduch digestora na fasáde.',222,3).svg;
+    out+=paragraph(592,484,'Vedľa dverí 1.07 sú dve rezervy pre jednotky obývačky a pracovne. Preveriť párovanie, konzoly, servis, kondenzát a prúdenie pri výduchu digestora V1.',222,3).svg;
+    out+=text(12,412,'PRACOVŇA 1.04 · PLNÁ BOČNÁ STENA',3.3,'bold');
+    out+=paragraph(12,420,'Otvor O5 sa ruší vrátane parapetu a tienenia. Na východnej fasáde pokračuje murivo aj izolácia. Jediné okno pracovne O4 je na uličnej fasáde.',325,3).svg;
     out+=paragraph(592,448,`Os komína je ${mm(stack.centerMm.x-stack.facadeXmm)} mm od fasády. Odbočka vo výške ${level(stack.branchElevationMm)}, ukončenie ${level(stack.topElevationMm)}. Prestup, kotvenie a odstupy sú predmetom návrhu R08.`,222,3).svg;
   }
   if(def.id==='L')out+=paragraph(592,448,`Bočná stena lodžie: X ${mm(d.house.porches.gardenLoggia.eastInnerXmm)}, Y ${mm(def.outer)}–${mm(d.footprint.gardenY)}; bez otvorov.`,222,3).svg;
@@ -517,13 +519,14 @@ function planningSheet(d){
 function openingSheets(d){
   const rows=openingRows(d),exterior=rows.filter(o=>o.facade!=='interiér'),interior=rows.filter(o=>o.facade==='interiér');
   return [exterior,interior].map((items,i)=>{
-    let out=text(12,49,'O1-O10 / D1-D16 PREVZATÉ BEZ PREČÍSLOVANIA · ROZMERY V MM · 1 KS KAŽDÉHO KÓDU',3.5,'bold');
+    let out=text(12,49,'O1–O4, O6–O10 / D1–D16 · PÔVODNÉ KÓDY · ROZMERY V MM · 1 KS KAŽDÉHO KÓDU',3.5,'bold');
     const cols=[['Kód / zdrojové ID',.24],['Rovina / súradnica',.17],['Od → do',.15],['Š × V / parapet',.16],['Krídlo / priechod',.13],['Druh / miestnosť',.15]];
     const kinds={window:'okno',fixed:'pevné zasklenie',gate:'sekčná brána',door:'dvere',sliding:'posuvné',pocket:'do puzdra',interior:'otočné'};
     const motion=o=>!o.door?'':o.door.motion==='POCKET_SLIDING'?`; posun ${o.door.pocketDirection===1?'+':'−'}${o.axis.toUpperCase()} ${mm(o.door.pocketTravelMm??o.door.leafWidthMm)} mm`:`; pánt ${o.door.hinge===1?'vyššia':'nižšia'} súradnica; smer ${o.door.swing===1?'+':'−'}${o.axis==='x'?'Y':'X'}`;
     const rr=items.map(o=>[`${o.code} / ${o.id}`,`${o.facade} · ${o.axis==='x'?'Y':'X'} ${mm(o.plane)}`,`${o.axis.toUpperCase()} ${mm(o.start)} → ${mm(o.end)}`,`${mm(o.width)} × ${mm(o.height)} / ${mm(o.sill)}`,`${o.leaf??'neurčené'} / ${o.clearWidth??'neurčené'}`,`${kinds[o.kind]??o.kind} / ${o.room}${motion(o)}`]);
     if(i===0){const g=d.triangle.vertices;rr.push(['O11 / svetlík nad O8',`NN2 · Y ${mm(d.house.porches.wingEnd.glazingFaceYmm)}`,`X ${mm(g[0][0])} → ${mm(g[1][0])}`,`${mm(g[1][0]-g[0][0])} × ${mm(g[2][1]-g[0][1])} / ${mm(g[0][1])}`,'pevné / neprechodné','trojuholník / 1.03']);}
     const t=table(12,59,817,cols,rr,14);out+=t.svg;
+    if(i===0)out+=text(12,t.bottom+28,'Pracovňa 1.04 má jedno pevné uličné okno O4. Kód O5 zostáva voľný po zrušení bočného okna. Overiť denné osvetlenie a prívod čerstvého vzduchu.',3.1,'bold');
     out+=paragraph(12,t.bottom+13,'Uvedené rozmery patria otvorom v modeli. Výrobný rozmer rámu, montážna škára, profily, prah, zasklenie, kovanie a požadované vlastnosti zatiaľ nie sú špecifikované. Údaje označené „neurčené“ nemožno odvodiť od oka.',800,3.2,'bold').svg;
     if(i===0)out+=paragraph(12,t.bottom+40,'O11 je doplnený kód svetlíka nad rovinou pôdorysného rezu. Trojuholník nie je obdĺžnik: vrcholy X/Z [mm] (22040;3050), (24040;3050), (24040;4469,649650). Rozmer z geometrie rendereru; výrobná šablóna a osadenie sa musia dopracovať.',800,3).svg;
     else out+=paragraph(12,t.bottom+40,'Orientácia krídel sa preberá z existujúceho pôdorysu; osi, otvory aj kódy sú zachované. Dodávateľ má potvrdiť zárubne, svetlú priechodnosť, výšku prahu a montážne tolerancie, najmä pri H200 a akustických priečkach.',800,3).svg;

@@ -2,11 +2,12 @@ import { memo, useId, type ReactNode, type SVGProps } from 'react';
 import { DRX_CONTROL_SERVICE_MM, SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
 import { BATHROOM_FITOUT, INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
-import { PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
+import { PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
 import { DEFAULT_LIVING_LAYOUT_ID, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import type { RectMm } from '@/lib/twin-interior';
 import { Box, Door } from './plan-svg';
 import { KitchenAir, exhaustEdgeY, isKitchenAir } from './kitchen-air';
+import { OfficeComfort, isOfficeComfort } from './office-comfort';
 import { acousticMeshInfo } from '@/lib/acoustic-walls';
 import { AcousticHatches, AcousticWallMarks, BathroomDoorAxis } from './acoustic-wall-detail';
 
@@ -64,12 +65,13 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
   const rooms=drawing?.rooms??PLAN_ROOMS;
   const airFocus=roomId==='ROOM-1-03'||roomId==='ROOM-1-07';
   const airVisible=heatingLayout==='B-wall'&&(layers.equipment||isKitchenAir(selectedId??''));
-  const visibleParts=SORTED_PARTS.filter(({item})=>(!item.layout||item.layout===livingLayout)&&(!item.heatingLayout||item.heatingLayout===heatingLayout));
+  const visibleParts=SORTED_PARTS.filter(({item})=>planItemVisible(item,livingLayout,heatingLayout));
   const polygons=clipRect?visibleParts.filter(({item,mesh:m})=>{
     const dx=drawing?.meshOffsetsXMm?.get(item.id)??0,dy=drawing?.meshOffsetsYMm?.get(item.id)??0;
     const r=drawing?.meshOverrides?.get(m.id)?.rect??m.rect;
     return r.x0+dx<=clipRect.x1&&r.x1+dx>=clipRect.x0&&r.y0+dy<=clipRect.y1&&r.y1+dy>=clipRect.y0;
   }):visibleParts;
+  const officeItems=new Set(polygons.filter(({item,mesh})=>isOfficeComfort(item.id)&&!drawing?.hideMesh?.(item,mesh)).map(({item})=>item));
   return <>
     <AcousticHatches prefix={patternPrefix}/>
     <defs>
@@ -81,7 +83,7 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       {room.rectsMm.map((rect,index)=><Box key={index} r={rect} fill={roomId===room.id?'#e0eaff':drawing?.roomFills?.[room.id]??ROOM_COLORS[i]} stroke="#c7cdd4" strokeWidth="8"/>)}
     </g>)}</g>
     <g className="pd-model-components">{polygons.map(({item,mesh,tiny,upperCabinet,fill:partFill,stroke})=>{
-      if(isKitchenAir(item.id)||drawing?.hideMesh?.(item,mesh))return null;
+      if(isKitchenAir(item.id)||isOfficeComfort(item.id)||drawing?.hideMesh?.(item,mesh))return null;
       const selected=item.id===selectedId, component=mesh.id===componentId;
       const physicalCeiling=/podhľad|štít podhľadu|Podkladová|· podlaha/.test(mesh.name);
       // Selecting the whole assembly must not put a solid lid over the basin.
@@ -125,6 +127,22 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
           compact={!selected&&!airFocus&&unitsPerPixel>15}/>
       </g>;
     })}
+    {[...officeItems].map(item=>{
+      const selected=item.id===selectedId;
+      if(!isOfficeComfort(item.id)||(!layers[item.category]&&!selected))return null;
+      const component=item.meshes.find(m=>m.id===componentId);
+      return <g key={item.id} data-item={item.id} className={`pd-part${selected?' is-selected':''}`}
+        opacity={roomId&&item.roomId!==roomId&&!selected ? .25 : 1}>
+        <OfficeComfort id={item.id} selected={selected} overhead={overhead} compact={!selected&&unitsPerPixel>15}/>
+        {/* Detailed picking follows the real 3D parts, even under the symbol. */}
+        {details&&[...item.meshes].sort((a,b)=>a.z1-b.z1).map(m=>
+          <MeshSilhouette key={m.id} mesh={m} fill="transparent" stroke="none" data-item={item.id} data-component={m.id}>
+            <title>{`${item.name} · ${m.name.split(' · ').at(-1)}`}</title>
+          </MeshSilhouette>)}
+        {component&&<MeshSilhouette mesh={component} pointerEvents="none" fill="#3974eb" fillOpacity=".65"
+          stroke="#1449bd" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/>}
+      </g>;
+    })}
     {labels&&<g pointerEvents="none" className="pd-room-labels">{rooms.filter(room=>!roomId||room.id===roomId).map(room=>{
       // Position inside the largest room rectangle; the kitchen/living area
       // needs its label away from the dining/sofa cluster.
@@ -156,7 +174,7 @@ export function ItemMiniature({item,componentId}:{item:PlanItem;componentId?:str
   const pad=Math.max(r.x1-r.x0,r.y1-r.y0)*.16+50;
   return <svg viewBox={`${r.x0-pad} ${-r.y1-pad} ${r.x1-r.x0+pad*2} ${r.y1-r.y0+pad*2}`} aria-label={`Pohľad zhora: ${item.name}`} role="img">
     <AcousticHatches prefix={patternPrefix}/>
-    {isKitchenAir(item.id)?<KitchenAir id={item.id} compact/>:item.meshes.map(m=>projectPlanPart(item,m)).sort((a,b)=>a.elevation-b.elevation)
+    {isOfficeComfort(item.id)&&!mesh?<OfficeComfort id={item.id}/>:isKitchenAir(item.id)?<KitchenAir id={item.id} compact/>:item.meshes.map(m=>projectPlanPart(item,m)).sort((a,b)=>a.elevation-b.elevation)
       .map(({mesh:m,upperCabinet,fill,stroke})=>upperCabinet&&m.id!==componentId?null:
         <MeshSilhouette key={m.id} mesh={m} fill={m.id===componentId?'#3e78e9':acousticMeshInfo(m.name)?`url(#${patternPrefix}-${acousticMeshInfo(m.name)!.material})`:fill} opacity={componentId&&m.id!==componentId?0.15:1} stroke={stroke??'#677486'} strokeWidth=".5" vectorEffect="non-scaling-stroke"/>)}
   </svg>;

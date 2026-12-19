@@ -4,7 +4,11 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector";
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
 import { buildKitchenDesign } from "./babylon-kitchen";
-import { buildKitchenCooling, buildKitchenExhaust, exhaustOpening } from "./babylon-kitchen-air";
+import { buildKitchenExhaust, exhaustOpening } from "./babylon-kitchen-air";
+import { buildWallSplit } from "./babylon-wall-split";
+import { buildReadingChair, chairYaw } from "./babylon-office-comfort";
+import { cooling as kitchenCooling } from "./kitchen-air.json";
+import { armchair, cooling as officeCooling } from "./office-comfort.json";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.pure";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.pure";
@@ -59,7 +63,7 @@ import {
 } from "./twin-living-layouts";
 import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, pelletFeedPath, type HeatingModelId, type ServiceEquipment, type TechnicalHeatingFitout } from "./technical-design";
 import { type LayerId, type Point2Mm } from "./twin-site";
-import { HOUSE } from "./twin-active-house";
+import { ARCHIVED_EAST_OPENINGS, HOUSE } from "./twin-active-house";
 import { MM_TO_M, sceneXM as xM, sceneZM as zM } from "./twin-render-frame";
 import {
   hingedDoorActorDisplacement,
@@ -1421,7 +1425,7 @@ export function buildKitchen(context: InteriorBuildContext, materials: InteriorM
   if (context.heatingLayout === 'B-wall') {
     const airFinish = (mesh: Mesh, material: PBRMaterial) => finish(context, mesh, material, { shadow: true, pickable: true });
     buildKitchenExhaust(context.scene, airFinish);
-    buildKitchenCooling(context.scene, airFinish, createUpholsteredBox);
+    buildWallSplit(context.scene, kitchenCooling, "KITCHEN-AIR", airFinish, createUpholsteredBox);
   }
 }
 
@@ -4641,6 +4645,18 @@ function buildEntryFitout(context: InteriorBuildContext, materials: InteriorMate
   navigationGuard(context,materials,`${fitout.id} · BENCH · navigačný obrys`,r);
 }
 
+/** The new office corner is independent of the archived fitout and window. */
+export function buildOfficeComfort(context: InteriorBuildContext, materials: InteriorMaterials) {
+  const place = (mesh: Mesh, material: PBRMaterial) => finish(context, mesh, material, { shadow: true, pickable: true });
+  buildWallSplit(context.scene, officeCooling, "OFFICE-AIR", place, createUpholsteredBox);
+  buildReadingChair(context.scene, context.anisotropy, place);
+  const { centerXmm: x, centerYmm: y, widthMm: w, depthMm: d } = armchair;
+  const guard = navigationGuard(context, materials, "OFFICE-CHAIR · navigačný obrys", {
+    x0: x - d / 2, x1: x + d / 2, y0: y - w / 2, y1: y + w / 2,
+  });
+  guard.rotation.y = chairYaw;
+}
+
 function buildOfficeFitout(context: InteriorBuildContext, materials: InteriorMaterials) {
   const fitout = OFFICE_FITOUT;
   const cabinet = fitout.cabinet;
@@ -5115,8 +5131,6 @@ function buildOfficeFitout(context: InteriorBuildContext, materials: InteriorMat
   }
 
   // The frameless marker board stays on the only uninterrupted north-wall bay.
-  // Its generous corner gap keeps EAST-01 visually independent while the desk
-  // and cabinet exchange the west and east sides of the room.
   const whiteboard = fitout.whiteboard;
   const boardRect = whiteboard.footprintMm;
   const boardBottomM = whiteboard.bottomElevationMm * MM_TO_M;
@@ -5761,7 +5775,7 @@ function subtractIntervals(base: Interval, holes: readonly Interval[]): Interval
  * Openings in the exterior shell that a wall band must not cross, keyed by
  * the inner face of the facade they sit in (plan mm).
  */
-function exteriorOpeningsOn(axis: "X" | "Y", faceMm: number): Interval[] {
+function exteriorOpeningsOn(axis: "X" | "Y", faceMm: number, active: boolean): Interval[] {
   const near = (value: number, target: number) => Math.abs(value - target) <= 45;
   const holes: Interval[] = [];
   const front = HOUSE.facades.front;
@@ -5786,7 +5800,8 @@ function exteriorOpeningsOn(axis: "X" | "Y", faceMm: number): Interval[] {
     holes.push({ start: porch.glazing.startXmm, end: porch.glazing.startXmm + porch.glazing.widthMm });
   }
   if (axis === "Y" && near(faceMm, east.faceXmm - 530)) {
-    for (const opening of east.openings) holes.push({ start: opening.startYmm, end: opening.startYmm + opening.widthMm });
+    for (const opening of active ? east.openings : ARCHIVED_EAST_OPENINGS)
+      holes.push({ start: opening.startYmm, end: opening.startYmm + opening.widthMm });
   }
   if (axis === "Y" && near(faceMm, west.faceXmm + 530)) {
     holes.push({ start: west.garageWindow.startYmm, end: west.garageWindow.startYmm + west.garageWindow.widthMm });
@@ -5824,7 +5839,7 @@ function buildWallBands(context: InteriorBuildContext, spec: WallBandSpec) {
         { label: "východ", axis: "Y" as const, at: rect.x1, base: { start: rect.y0, end: rect.y1 }, inward: -1 },
       ];
       for (const edge of edges) {
-        const holes: Interval[] = exteriorOpeningsOn(edge.axis, edge.at);
+        const holes: Interval[] = exteriorOpeningsOn(edge.axis, edge.at, context.heatingLayout === 'B-wall');
         for (const other of others) {
           const touches =
             edge.axis === "X"
@@ -5859,12 +5874,14 @@ function buildWallBands(context: InteriorBuildContext, spec: WallBandSpec) {
             );
           }
         }
+        const officeEast = room.id === OFFICE_FITOUT.roomId && edge.label === 'východ' && context.heatingLayout === 'B-wall';
+        const face = officeEast ? officeCooling.wallXmm : edge.at;
         const inset = spec.thicknessMm / 2;
         for (const [index, piece] of subtractIntervals(edge.base, holes).entries()) {
           const center =
             edge.axis === "X"
               ? { x: (piece.start + piece.end) / 2, y: edge.at + edge.inward * inset }
-              : { x: edge.at + edge.inward * inset, y: (piece.start + piece.end) / 2 };
+              : { x: face + edge.inward * inset, y: (piece.start + piece.end) / 2 };
           const band = texturedBox(
             context.scene,
             `${room.number} · ${spec.label} ${edge.label} ${index + 1}`,
@@ -5880,6 +5897,22 @@ function buildWallBands(context: InteriorBuildContext, spec: WallBandSpec) {
       }
     }
   }
+}
+
+function buildSkirting(context: InteriorBuildContext, materials: InteriorMaterials, rooms: WallBandSpec['rooms']) {
+  buildWallBands(context, {
+    label: "soklová lišta",
+    heightM: 0.06,
+    thicknessMm: 12,
+    material: materials.skirting,
+    tileM: 1,
+    rooms,
+  });
+}
+
+/** Separate office bands for the measured-plan extraction. */
+export function buildOfficeSkirting(context: InteriorBuildContext, materials: InteriorMaterials) {
+  buildSkirting(context, materials, room => room.id === OFFICE_FITOUT.roomId);
 }
 
 export function buildInterior(context: InteriorBuildContext) {
@@ -5900,15 +5933,9 @@ export function buildInterior(context: InteriorBuildContext) {
   buildBedroomFitout(context, materials);
   buildChildrensBedroomFitouts(context, materials);
   buildOfficeFitout(context, materials);
+  if (context.heatingLayout === 'B-wall') buildOfficeComfort(context, materials);
   buildLivingDiningFitout(context, materials, livingLayout);
-  buildWallBands(context, {
-    label: "soklová lišta",
-    heightM: 0.06,
-    thicknessMm: 12,
-    material: materials.skirting,
-    tileM: 1,
-    rooms: (room) => !room.wetRoom && room.floor !== "EPOXY",
-  });
+  buildSkirting(context, materials, room => !room.wetRoom && room.floor !== "EPOXY");
   buildWallBands(context, {
     label: "keramický obklad v. 2 100",
     heightM: 2.1,

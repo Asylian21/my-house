@@ -3,10 +3,11 @@ import { Fragment, type ReactNode, type SVGProps } from 'react';
 import { PLAN_ROOMS, numberSk, type PlanItem, type PlanMesh } from '@/lib/plan-documentation';
 import { INTERIOR_DOORS, type RectMm } from '@/lib/twin-interior';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, type LivingLayoutId } from '@/lib/twin-living-layouts';
-import { AXIS_OFFSET, AXIS_RADIUS, CODED_OPENINGS, CUT_PLANE_MM, DOOR_CHAINS, DOOR_TEXTS, EXPORT_LEVELS, EXPORT_REVISION, FACADES, FOOTPRINT as F, GRID_X, GRID_Y, INTERIOR_WALL_MESHES, ITEM_CODE_LABEL, MATERIAL_LEGEND, OPENING_BY_DOOR, PLAN_EXTENT, POOL, ROOM_KIND_LABEL, SECTION_CHAINS, SHELL_WALL_MESHES, SITE_BOUNDARY, SITE_LABELS, STRUCTURAL_EXTRAS, TERRACES, TERRACE_AREA_M2, clearHeightLabel, codedItems, drawnItems, facadeChains, finishCeiling, finishFloor, finishWalls, fixedSk, innerDims, roomAxes, roomKind, roomLabelPos, roomRectsByArea, shellWallClass, type ChainSpec, type CodedItem, type ExportLevel, type ItemCode, type PlanRoom, type RoomKind, type WallClass } from '@/lib/plan-export';
+import { AXIS_OFFSET, AXIS_RADIUS, CUT_PLANE_MM, DOOR_CHAINS, DOOR_TEXTS, EXPORT_LEVELS, EXPORT_REVISION, FOOTPRINT as F, GRID_X, GRID_Y, INTERIOR_WALL_MESHES, ITEM_CODE_LABEL, MATERIAL_LEGEND, PLAN_EXTENT, POOL, ROOM_KIND_LABEL, SECTION_CHAINS, SITE_BOUNDARY, SITE_LABELS, STRUCTURAL_EXTRAS, TERRACES, TERRACE_AREA_M2, clearHeightLabel, codedItems, drawnItems, exportEnvelope, facadeChains, finishCeiling, finishFloor, finishWalls, fixedSk, innerDims, roomAxes, roomKind, roomLabelPos, roomRectsByArea, shellWallClass, type ChainSpec, type CodedItem, type ExportLevel, type ItemCode, type PlanRoom, type RoomKind, type WallClass } from '@/lib/plan-export';
 import { Door } from './plan-svg';
 import { MeshSilhouette, projectPlanPart } from './documentation-plan';
 import { KitchenAir, isKitchenAir } from './kitchen-air';
+import { OfficeComfort, isOfficeComfort } from './office-comfort';
 import { interiorWallClass } from '@/lib/plan-export';
 import { AcousticHatches, AcousticWallMarks, BathroomDoorAxis } from './acoustic-wall-detail';
 
@@ -81,10 +82,11 @@ function Outdoor({pal}:{pal:Palette}) {
 function Rooms({pal}:{pal:Palette}) {
   return <g>{PLAN_ROOMS.map(room=>room.rectsMm.map((r,i)=><Rect key={`${room.id}-${i}`} r={r} fill={pal.room[roomKind(room)]}/>))}</g>;
 }
+type EnvelopeProps={pal:Palette;envelope:ReturnType<typeof exportEnvelope>};
 /** Section through the walls: outline, white core, material hatch. Drawing the outlines first and the cores over them hides the seams between the modelled pieces. */
-function Walls({pal}:{pal:Palette}) {
+function Walls({pal,envelope}:EnvelopeProps) {
   const solids:{key:string;points:string;cls:WallClass}[]=[
-    ...SHELL_WALL_MESHES.filter(m=>m.z0<=0).map(m=>({key:m.id,points:m.polygon,cls:shellWallClass(m)})),
+    ...envelope.shell.filter(m=>m.z0<=0).map(m=>({key:m.id,points:m.polygon,cls:shellWallClass(m)})),
     ...INTERIOR_WALL_MESHES.map(({mesh,kind})=>({key:mesh.id,points:mesh.polygon,cls:interiorWallClass(mesh,kind)})),
   ];
   const outline=(cls:WallClass)=>cls==='exterior'||cls==='insulation'?T(.7):cls==='bearing'?T(.5):T(.36);
@@ -112,14 +114,14 @@ function swingArc(hinge:[number,number],closedEnd:[number,number],openEnd:[numbe
   const r=Math.hypot(closedEnd[0]-hinge[0],closedEnd[1]-hinge[1]);
   return `M${closedEnd[0]},${closedEnd[1]} A${r},${r} 0 0 ${cross>0?1:0} ${openEnd[0]},${openEnd[1]}`;
 }
-function ExteriorOpenings({pal}:{pal:Palette}) {
+function ExteriorOpenings({pal,envelope}:EnvelopeProps) {
   const nodes:ReactNode[]=[];
-  for(const {def,segments} of FACADES)for(const seg of segments){
+  for(const {def,segments} of envelope.facades)for(const seg of segments){
     if(seg.kind!=='opening'||!seg.item)continue;
     const item=seg.item,opening=item.opening!;
     const across=seg.meshes.length?[Math.min(...seg.meshes.map(m=>def.axis==='x'?m.rect.y0:m.rect.x0)),Math.max(...seg.meshes.map(m=>def.axis==='x'?m.rect.y1:m.rect.x1))]:[Math.min(def.outer,def.inner),Math.max(def.outer,def.inner)];
     const gap:RectMm=def.axis==='x'?{x0:seg.a,x1:seg.b,y0:across[0],y1:across[1]}:{y0:seg.a,y1:seg.b,x0:across[0],x1:across[1]};
-    const code=CODED_OPENINGS.find(o=>o.item.id===item.id);
+    const code=envelope.byItem.get(item.id);
     const kind=code?.kind;
     const glass=item.meshes.filter(m=>GLASS.test(m.name)),frames=item.meshes.filter(m=>FRAME.test(m.name)&&!GLASS.test(m.name));
     const inward=-def.outward;
@@ -161,12 +163,12 @@ function ExteriorOpenings({pal}:{pal:Palette}) {
   return <g>{nodes}</g>;
 }
 /** O/D codes of the exterior openings, just outside the facade between the wall and the first dimension row (drawn over the chains). */
-function OpeningCodes({pal}:{pal:Palette}) {
+function OpeningCodes({pal,envelope}:EnvelopeProps) {
   const nodes:ReactNode[]=[];
-  for(const {def,segments} of FACADES){
+  for(const {def,segments} of envelope.facades){
     if(!def.codes)continue;
     for(const seg of segments){
-      const code=seg.item&&CODED_OPENINGS.find(o=>o.item.id===seg.item!.id);
+      const code=seg.item&&envelope.byItem.get(seg.item.id);
       if(!code)continue;
       const at=def.outer+def.outward*400,mid=(seg.a+seg.b)/2;
       const [x,y]=def.axis==='x'?[mid,-at]:[at,-mid];
@@ -179,10 +181,10 @@ function InteriorDoors() {
   return <g className="xs-doors">{INTERIOR_DOORS.map(door=><Door key={door.id} door={door}/>)}</g>;
 }
 /** Interior door stamp in the wall gap: D-code on one side of the wall axis, "šírka / výška" on the other, both along the wall. */
-function DoorCodes({pal}:{pal:Palette}) {
+function DoorCodes({pal,envelope}:EnvelopeProps) {
   const fp=T(1.5),ft=T(1.45);
   return <g>{DOOR_TEXTS.map(t=>{
-    const code=OPENING_BY_DOOR.get(t.door.id);if(!code)return null;
+    const code=envelope.byDoor.get(t.door.id);if(!code)return null;
     const cx=t.x,cy=-t.y;
     return <g key={t.door.id} transform={t.axis==='y'?`rotate(-90 ${cx} ${cy})`:undefined}>
       <Pill x={cx} y={cy-fp*.85} text={code.code} color={pal.pill.D} fontSize={fp}/>
@@ -269,9 +271,8 @@ function RoomLabels({pal,level}:{pal:Palette;level:ExportLevel}) {
     return <g key={room.id}>{lines.map((l,i)=><text key={i} x={x} y={tops[i]} fontSize={l.size} fontWeight={l.weight} fill={l.fill} letterSpacing={i===1?l.size*.06:0} strokeWidth={l.size*.3}>{l.text}</text>)}</g>;
   })}</g>;
 }
-function Items({pal,level,livingLayout,heatingLayout}:{pal:Palette;level:ExportLevel;livingLayout:LivingLayoutId;heatingLayout:HeatingModelId}) {
-  const items=drawnItems(level,livingLayout,heatingLayout);
-  const parts=items.filter(item=>!isKitchenAir(item.id)).flatMap(item=>item.meshes.map(mesh=>projectPlanPart(item,mesh)))
+function Items({pal,items}:{pal:Palette;items:PlanItem[]}) {
+  const parts=items.flatMap(item=>item.meshes.map(mesh=>projectPlanPart(item,mesh)))
     .filter(part=>!part.tiny).sort((a,b)=>a.elevation-b.elevation);
   const polygon=(_item:PlanItem,mesh:PlanMesh)=>mesh.silhouettePath
     ?<MeshSilhouette key={mesh.id} mesh={mesh} fill={pal.itemStroke} fillOpacity={.55}/>
@@ -288,7 +289,9 @@ function ItemLabels({pal,level,livingLayout,heatingLayout}:{pal:Palette;level:Ex
   const placed:Box[]=PLAN_ROOMS.map(room=>roomLabel(room,level,pal).box);
   const collides=(b:Box)=>placed.some(p=>b.x0<p.x1&&b.x1>p.x0&&b.y0<p.y1&&b.y1>p.y0);
   const labels=codedItems(level,livingLayout,heatingLayout).filter(c=>c.labeled).sort((a,b)=>(b.width*b.depth)-(a.width*a.depth)).map((c:CodedItem)=>{
-    const w=textWidth(c.code,fs)+fs*.9,cx=(c.item.rect.x0+c.item.rect.x1)/2,cy=-(c.item.rect.y0+c.item.rect.y1)/2;
+    const w=textWidth(c.code,fs)+fs*.9;
+    // Keep the chair code on the seat, clear of the lumbar cushion.
+    const cx=(c.item.rect.x0+c.item.rect.x1)/2-(c.item.id==='office-chair'?w:0),cy=-(c.item.rect.y0+c.item.rect.y1)/2;
     const tries=[[0,0],[0,-h*1.15],[0,h*1.15],[w*1.05,0],[-w*1.05,0],[w*1.05,-h*1.15],[-w*1.05,h*1.15],[0,-h*2.3],[0,h*2.3]];
     let x=cx,y=cy;
     for(const [dx,dy] of tries){const b={x0:cx+dx-w/2,x1:cx+dx+w/2,y0:cy+dy-h/2,y1:cy+dy+h/2};if(!collides(b)){placed.push(b);x=cx+dx;y=cy+dy;break;}}
@@ -432,7 +435,8 @@ function panelBlocks(level:ExportLevel,pal:Palette,livingLayout:LivingLayoutId,h
   const blocks:Block[]=[];
   const totalArea=PLAN_ROOMS.reduce((s,r)=>s+r.area,0);
   const footprint=((F.x1-F.x0)*(F.gardenY-F.y0)+(F.x1-F.wingX)*(F.y1-F.gardenY))/1e6;
-  const exterior=CODED_OPENINGS.filter(o=>o.facade);
+  const {openings}=exportEnvelope(heatingLayout);
+  const exterior=openings.filter(o=>o.facade);
   blocks.push(tableBlock('LEGENDA MIESTNOSTÍ 1. NP',
     [{title:'OZN.',width:7},{title:'ÚČEL MIESTNOSTI',width:30},{title:'PLOCHA m²',width:11,align:'r'},{title:'S.V. mm',width:12,align:'r'},{title:'PODLAHA',width:19},{title:'STENY',width:20},{title:'STROP',width:21},{title:'OSI',width:13}],
     [...PLAN_ROOMS.map(r=>[r.number,roomTitle(r),fixedSk(r.area,2),clearHeightLabel(r),finishFloor(r),finishWalls(r),finishCeiling(r),roomAxes(r)]),
@@ -443,11 +447,11 @@ function panelBlocks(level:ExportLevel,pal:Palette,livingLayout:LivingLayoutId,h
     ['Pôdorys','L · hlavné krídlo ulica–záhrada + krídlo s krytou terasou'],
     ['Vonkajšie rozmery',`${mm(F.x1-F.x0)} × ${mm(F.y1-F.y0)} mm · hlavné krídlo hĺbka ${mm(F.gardenY-F.y0)} · krídlo šírka ${mm(F.x1-F.wingX)}`],
     ['Zastavaná plocha',`${fixedSk(footprint,2)} m² po vonkajšie líce stien`],
-    ['Otvory v obvode',`${exterior.filter(o=>o.code.startsWith('O')).length} okien a presklení · ${exterior.filter(o=>o.code.startsWith('D')).length} dverí, brán a posuvných stien · ${CODED_OPENINGS.filter(o=>o.door).length} vnútorných dverí`],
+    ['Otvory v obvode',`${exterior.filter(o=>o.code.startsWith('O')).length} okien a presklení · ${exterior.filter(o=>o.code.startsWith('D')).length} dverí, brán a posuvných stien · ${openings.filter(o=>o.door).length} vnútorných dverí`],
     ['Výšky','±0,000 = čistá podlaha 1. NP · S.V. 2 600 pod SDK podhľadom · obývačka 2 750 pri stene, 4 850 pod hrebeňom'],
   ],pal));
   if(level>=2)blocks.push(tableBlock('TABUĽKA OTVOROV',[{title:'KÓD',width:8},{title:'OTVOR',width:44},{title:'TYP',width:24},{title:'MIEST.',width:9},{title:'ŠÍRKA',width:10,align:'r'},{title:'VÝŠKA',width:10,align:'r'},{title:'PARAPET',width:11,align:'r'},{title:'NADPR.',width:11,align:'r'},{title:'FASÁDA · OSI',width:20}],
-    CODED_OPENINGS.map(o=>[o.code,o.item.name,o.label,o.room?.number??'—',mm(o.item.opening!.width),mm(o.item.opening!.height),mm(o.item.opening!.sill),mm(o.item.opening!.sill+o.item.opening!.height),`${o.facade?.id??'int'} · ${roomAxes(o.room??PLAN_ROOMS[0]).split(' / ')[0]}`]),pal));
+    openings.map(o=>[o.code,o.item.name,o.label,o.room?.number??'—',mm(o.item.opening!.width),mm(o.item.opening!.height),mm(o.item.opening!.sill),mm(o.item.opening!.sill+o.item.opening!.height),`${o.facade?.id??'int'} · ${roomAxes(o.room??PLAN_ROOMS[0]).split(' / ')[0]}`]),pal));
   if(level>=3)blocks.push(tableBlock('SVETLÉ ROZMERY MIESTNOSTÍ (mm)',[{title:'OZN.',width:8},{title:'OBDĹŽNIKY ČISTEJ PODLAHY · ŠÍRKA × HĹBKA',width:92}],
     PLAN_ROOMS.map(r=>[r.number,roomRectsByArea(r).slice(0,4).map(p=>`${mm(p.x1-p.x0)} × ${mm(p.y1-p.y0)}`).join('  +  ')+(r.rectsMm.length>4?'  + …':'')]),pal));
   if(level>=4){
@@ -530,7 +534,15 @@ function TitleBlock({level,pal,color,livingLayout,heatingLayout}:{level:ExportLe
 
 export function ExportSheet({level,color,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{level:ExportLevel;color:boolean;livingLayout?:LivingLayoutId;heatingLayout?:HeatingModelId}) {
   const pal=color?COLOR:MONO;
-  const chains=[...facadeChains(level),...(level>=3?SECTION_CHAINS:[]),...(level>=3?DOOR_CHAINS:[])];
+  const envelope=exportEnvelope(heatingLayout);
+  const items:PlanItem[]=[],overlays:{z:number;node:ReactNode}[]=[];
+  for(const item of drawnItems(level,livingLayout,heatingLayout)){
+    if(isOfficeComfort(item.id))overlays.push({z:item.z0,node:<OfficeComfort key={item.id} id={item.id} compact mono={!color}/>});
+    else if(isKitchenAir(item.id))overlays.push({z:item.z0,node:<KitchenAir key={item.id} id={item.id} compact mono={!color}/>});
+    else items.push(item);
+  }
+  overlays.sort((a,b)=>a.z-b.z);
+  const chains=[...facadeChains(level,envelope.facades),...(level>=3?SECTION_CHAINS:[]),...(level>=3?DOOR_CHAINS:[])];
   return <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${SHEET.w} ${SHEET.h}`} width={SHEET.w*PX_PER_MM} height={SHEET.h*PX_PER_MM} fontFamily={FONT} role="img" aria-label={`Pôdorys 1. NP, úroveň ${level}`}>
     <style>{`.xs-doors .fp-door path{fill:none;stroke:${pal.ink};stroke-width:${T(.3)}}.xs-doors .fp-door path+path{stroke-width:${T(.12)};stroke-dasharray:none}.xs-doors .fp-door-gap{fill:#fff;stroke:none}.xs-doors .fp-sliding path{stroke:${pal.ink}}text{font-family:${FONT}}`}</style>
     <rect width={SHEET.w} height={SHEET.h} fill="#fff"/>
@@ -543,18 +555,17 @@ export function ExportSheet({level,color,livingLayout=DEFAULT_LIVING_LAYOUT_ID,h
         <Outdoor pal={pal}/>
         <Rooms pal={pal}/>
         <Grid pal={pal}/>
-        <Items pal={pal} level={level} livingLayout={livingLayout} heatingLayout={heatingLayout}/>
-        <Walls pal={pal}/>
+        <Items pal={pal} items={items}/>
+        <Walls pal={pal} envelope={envelope}/>
         <AcousticWallMarks color={pal.ink} fontSize={T(1.9)}/>
         {level>=3&&<BathroomDoorAxis color={pal.ink}/>}
-        <ExteriorOpenings pal={pal}/>
+        <ExteriorOpenings pal={pal} envelope={envelope}/>
         <InteriorDoors/>
-        {drawnItems(level,livingLayout,heatingLayout).map(item=>isKitchenAir(item.id)
-          ? <KitchenAir key={item.id} id={item.id} compact mono={!color}/> : null)}
+        {overlays.map(({node})=>node)}
         {chains.map((c,i)=><Chain key={i} chain={c} color={pal.dim} fontSize={c.role==='facade'?T(2.2):T(2)}/>)}
         {level>=3&&<InnerDims pal={pal}/>}
-        {level>=2&&<OpeningCodes pal={pal}/>}
-        {level>=2&&<DoorCodes pal={pal}/>}
+        {level>=2&&<OpeningCodes pal={pal} envelope={envelope}/>}
+        {level>=2&&<DoorCodes pal={pal} envelope={envelope}/>}
         <RoomLabels pal={pal} level={level}/>
         {level>=4&&<ItemLabels pal={pal} level={level} livingLayout={livingLayout} heatingLayout={heatingLayout}/>}
       </g>

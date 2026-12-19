@@ -1,0 +1,28 @@
+{
+  "formerOpening": {
+    "id": "EAST-01",
+    "startYmm": 5212,
+    "widthMm": 1000,
+    "heightMm": 1600,
+    "sillMm": 900
+  },
+  "cooling": {
+    "model": "Daikin Stylish FTXA20CW",
+    "wallXmm": 27510,
+    "centerYmm": 5712,
+    "bottomMm": 2200,
+    "widthMm": 798,
+    "heightMm": 295,
+    "depthMm": 189,
+    "source": "https://www.daikin.sk/sk_sk/Produkty/product.table.html/FTXA-CW.html"
+  },
+  "armchair": {
+    "centerXmm": 26760,
+    "centerYmm": 5650,
+    "widthMm": 860,
+    "depthMm": 900,
+    "heightMm": 880,
+    "seatHeightMm": 430,
+    "degreesSouthOfWest": 12
+  }
+}

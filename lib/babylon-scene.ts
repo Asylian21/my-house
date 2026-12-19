@@ -7,7 +7,7 @@ export interface TwinSceneOptions extends Partial<TwinDesignSelection> {
   readonly archive?: boolean;
   readonly showFirewoodRack?: boolean;
 }
-import { HOUSE, SIDE_ENTRY_APPROACH, PARCEL_LAWN_INTERIOR_CUTOUTS_MM } from "./twin-active-house";
+import { ARCHIVED_EAST_OPENINGS, HOUSE, SIDE_ENTRY_APPROACH, PARCEL_LAWN_INTERIOR_CUTOUTS_MM } from "./twin-active-house";
 import { EXTERIOR_LIGHTING, EXTERIOR_LIGHTING_SOURCE_GEOMETRY } from "./twin-exterior-lighting";
 import { setKitchenTaskLightingNightAlpha } from "./babylon-interior-lighting";
 import { DECK_BOARD_LAYOUT, planDeckBoards } from "./deck-boards";
@@ -5064,7 +5064,7 @@ export class TwinSceneController {
       })),
     ];
     const eastOpenings: readonly FacadeOpeningMm[] =
-      HOUSE.facades.east.openings.map((opening) => ({
+      (this.heatingLayout === 'B-wall' ? HOUSE.facades.east.openings : ARCHIVED_EAST_OPENINGS).map((opening) => ({
         id: opening.id,
         startMm: opening.startYmm,
         widthMm: opening.widthMm,
@@ -7985,6 +7985,8 @@ export class TwinSceneController {
     // From the kitchen entrance the wall layout fits in view, including the
     // flue elbow. The old standing point is beside the relocated burner.
     const arrival = room.id === 'ROOM-1-03' ? livingWalkArrival(this.livingLayout)
+      : room.id === 'ROOM-1-04' && this.heatingLayout === 'B-wall'
+        ? {standing:{x:24010,y:5820},look:{x:26760,y:5070}}
       : room.id === 'ROOM-1-07' && this.heatingLayout === 'B-wall'
         ? {standing:{x:26270,y:10400},look:{x:26110,y:8450}} : null;
     // The revised bath is viewed from its clear central aisle. The old arrival
@@ -8014,7 +8016,8 @@ export class TwinSceneController {
       this.navigationMode,
     );
     this.walkRoomId = room.id;
-    const downwardSlope = room.id === 'ROOM-1-11' ? -.72 : room.id === 'ROOM-1-07' ? -.38 : -.20;
+    const downwardSlope = room.id === 'ROOM-1-11' ? -.72 : room.id === 'ROOM-1-07' ? -.38
+      : room.id === 'ROOM-1-04' && arrival ? -.15 : -.20;
     this.applyWalkView(new Vector3(Math.sin(yaw), downwardSlope, Math.cos(yaw)));
     // Once the glTF arrives, hand over to the chase camera.
     void avatar.load().then(() => {

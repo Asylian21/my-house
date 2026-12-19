@@ -1,5 +1,6 @@
 import { TwinStudio } from '../twin-studio';
 import { ACTIVE_DESIGN } from '@/lib/twin-design-selection';
+import { INTERIOR_ROOMS } from '@/lib/twin-interior';
 import { requireActiveDesign, type DesignPageProps } from '../active-design-route';
 import '../globals.css';
 import './preview.css';
@@ -13,5 +14,7 @@ export function generateMetadata() {
 
 export default async function DesignPreview({searchParams}: DesignPageProps) {
   await requireActiveDesign('/3d', searchParams);
-  return <TwinStudio key="main-design" design={ACTIVE_DESIGN}/>;
+  const {room} = await searchParams;
+  const initialRoomId = INTERIOR_ROOMS.find(item => item.number === room)?.id;
+  return <TwinStudio key={initialRoomId ?? 'main-design'} design={ACTIVE_DESIGN} initialRoomId={initialRoomId}/>;
 }

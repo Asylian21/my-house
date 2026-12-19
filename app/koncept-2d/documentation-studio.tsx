@@ -14,6 +14,7 @@ import { Box } from './plan-svg';
 import { HeaterGaps } from './heater-gaps';
 import { ItemMiniature, PlanDimensions, PlanGeometry, ROOM_COLORS, StaticPlan, TechnicalClearances, TechnicalLegend } from './documentation-plan';
 import { isKitchenAir } from './kitchen-air';
+import { isOfficeComfort } from './office-comfort';
 import { ExportSheet, PX_PER_MM, SHEET } from './export-sheet';
 import './documentation.css';
 import { ACTIVE_DESIGN, designHref } from '@/lib/twin-design-selection';
@@ -333,6 +334,9 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
           <button className="pd-focus-item" onClick={()=>{fit(component?.rect??selected.rect,700);setMobilePanel('plan');}}><Focus size={17}/>Zobraziť v pláne<ArrowUpRight size={15}/></button>
           {kitchenCamera&&<Link className="pd-focus-item" href={`/archiv/podorys/technicka?view=3d&camera=${kitchenCamera}`}>
             {kitchenCamera==='kitchen'?'Klimatizácia v 3D':'Trasa odťahu v 3D'}<ArrowUpRight size={15} aria-hidden="true"/>
+          </Link>}
+          {isOfficeComfort(selected.id)&&!archive&&<Link className="pd-focus-item" href={`${designHref('/3d')}&room=1.04`}>
+            Pracovňa v 3D<ArrowUpRight size={15} aria-hidden="true"/>
           </Link>}
           {component?<div className="pd-selected-component"><button onClick={()=>setComponentId(null)}><ArrowLeft size={14}/>Celý prvok</button><strong>{component.name.split(' · ').slice(-1)[0]}</strong><span>Rozmery konkrétnej súčasti modelu</span></div>:null}
           <h3>{component?'Rozmery súčasti':selected.opening?'Stavebný otvor':selected.nominal?'Rozmery podľa zadania modelu':'Celkový rozmer modelu'}</h3>

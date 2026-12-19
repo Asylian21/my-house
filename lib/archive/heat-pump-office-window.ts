@@ -1,10 +1,10 @@
 import { PLAN_ITEMS } from '../plan-documentation';
-import { HOUSE } from '../twin-active-house';
+import { ARCHIVED_EAST_OPENINGS } from '../twin-active-house';
 import type { RectMm } from '../twin-interior';
 import { RECTANGULAR_BATH_STUDY } from './heat-pump-rectangular-bath-study';
 import { FORMER_DOOR_JAMBS, resizeStrip } from './heat-pump-study';
 
-const east = HOUSE.facades.east.openings;
+const east = ARCHIVED_EAST_OPENINGS;
 const original = east.find(opening => opening.id === 'EAST-01')!;
 const shower = east.find(opening => opening.id === 'EAST-02')!;
 const shiftMm = 500;

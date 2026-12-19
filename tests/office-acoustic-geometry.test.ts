@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CENTRAL_HALL_AXIS_Y_MM, DEFAULT_NESTED_CONCEPT, OFFICE_BATHROOM_FACE_MM, OFFICE_BATH_WALL_MM, OFFICE_ENTRY_SHIFT_MM, createConcept, rect } from '../lib/floor-plan-concept';
 import { ACTIVE_CONCEPT, BATHROOM_FITOUT, ENTRY_FITOUT, HALLWAY_BUILT_IN_WARDROBES, INTERIOR_DOORS, INTERIOR_ROOMS, INTERIOR_WALLS, OFFICE_FITOUT, roomAreaM2, type InteriorDoor } from '../lib/twin-interior';
 import { INTERIOR_DOORS as BASELINE_DOORS, INTERIOR_WALLS as BASELINE_WALLS } from '../lib/twin-interior-baseline';
-import { HOUSE } from '../lib/twin-active-house';
+import { ARCHIVED_EAST_OPENINGS, HOUSE } from '../lib/twin-active-house';
 import { contains, intersects, opening, openLeaf, swingHits, walkingPath } from './floor-plan-geometry';
 
 const officeDoor=INTERIOR_DOORS.find(d=>d.id==='DOOR-102-104')!;
@@ -49,11 +49,11 @@ describe('office / shower acoustic wall and centred corridor doorway',()=>{
     expect(ACTIVE_CONCEPT.structuralChanges.some(w=>w.id===acousticWall.id&&w.role==='LOAD_BEARING')).toBe(true);
   });
 
-  it('preserves the shower, facade windows and office furniture while moving the wall-mounted board',()=>{
+  it('preserves the shower, archived office window and board alignment with the acoustic wall',()=>{
     const showerWindow=HOUSE.facades.east.openings.find(o=>o.id==='EAST-02')!;
-    const officeWindow=HOUSE.facades.east.openings.find(o=>o.id==='EAST-01')!;
+    const officeWindow=ARCHIVED_EAST_OPENINGS.find(o=>o.id==='EAST-01')!;
     expect(acousticWall.rectMm.y1).toBe(6552);
-    // These are the approved active facade openings, not the older D1 baseline.
+    expect(HOUSE.facades.east.openings.some(o=>o.id===officeWindow.id)).toBe(false);
     expect([showerWindow.startYmm,showerWindow.widthMm]).toEqual([6801.5,600]);
     expect([officeWindow.startYmm,officeWindow.widthMm]).toEqual([5212,1000]);
     expect(showerWindow.startYmm-acousticWall.rectMm.y1).toBe(249.5);

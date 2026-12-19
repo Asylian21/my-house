@@ -2,6 +2,7 @@ import { GARAGE_DEPTH_REVISION, HOUSE as baseline, SITE_SURFACES, ACTIVE_HOUSE_P
 import { ACTIVE_CONCEPT, ACTIVE_LAYOUT_ID, OFFICE_FITOUT, totalActiveFloorAreaM2 } from './twin-interior';
 import { withChildrenWindow } from './twin-children-design';
 import { SERVICE_CORE_REVISION } from './technical-design';
+import { formerOpening } from './office-comfort.json';
 /** Same exterior/roof; C suite openings and client-approved children's glazing. */
 /** Client revision, 13 Sep 2026: axes follow the current rooms and kitchen aisle. */
 export const ACTIVE_WINDOW_POSITIONS = {
@@ -9,13 +10,19 @@ export const ACTIVE_WINDOW_POSITIONS = {
   kitchenStartYmm:11800,
   // Preserve the approved opening when H200 moves 50 mm toward the office.
   showerStartYmm:6801.5,
-  // Preserve the approved facade opening when the office gains 50 mm at its north wall.
-  officeSideStartYmm:6412-200-1000,
   // Client revision, 13 Sep 2026: move FRONT-07 150 mm east, toward the cabinet.
   // Its desk-side jamb now sits 100 mm beyond the desk's outer edge.
   officeFrontStartXmm:OFFICE_FITOUT.desk.footprintMm.x1+100,
 };
 const originalGardenPortal=baseline.facades.garden.openings.find(opening=>opening.id==='GARDEN-02')!;
+// The archived C studies retain the side sash at its pre-R13 position. Keep the
+// remaining facade openings in the same order and on the same axes in both views.
+export const ARCHIVED_EAST_OPENINGS=baseline.facades.east.openings.map(o=>{
+  if(o.id==='EAST-03')return {...o,...SERVICE_CORE_REVISION.exteriorDoor};
+  if(o.id===formerOpening.id)return {...o,...formerOpening};
+  return {...o,startYmm:o.id==='EAST-02'?ACTIVE_WINDOW_POSITIONS.showerStartYmm:
+    o.id==='EAST-04'?ACTIVE_WINDOW_POSITIONS.kitchenStartYmm:o.startYmm};
+});
 /** Client screenshot, 15 Sep 2026: narrow the selected 2,500 mm portal symmetrically. */
 export const ACTIVE_GARDEN_PORTAL={
   ...originalGardenPortal,
@@ -49,8 +56,7 @@ export const HOUSE={...baseline,
       opening.id==='FRONT-07'?ACTIVE_WINDOW_POSITIONS.officeFrontStartXmm:withChildrenWindow(opening).startXmm,
   })).sort((a,b)=>a.startXmm-b.startXmm),
 },garden:{...baseline.facades.garden,openings:baseline.facades.garden.openings.map(opening=>withChildrenWindow(opening.id==='GARDEN-02'?ACTIVE_GARDEN_PORTAL:opening))},
-east:{...baseline.facades.east,openings:baseline.facades.east.openings.map(o=>o.id==='EAST-03'?{...o,...SERVICE_CORE_REVISION.exteriorDoor}:
-  {...o,startYmm:o.id==='EAST-01'?ACTIVE_WINDOW_POSITIONS.officeSideStartYmm:o.id==='EAST-02'?ACTIVE_WINDOW_POSITIONS.showerStartYmm:o.id==='EAST-04'?ACTIVE_WINDOW_POSITIONS.kitchenStartYmm:o.startYmm})},
+east:{...baseline.facades.east,openings:ARCHIVED_EAST_OPENINGS.filter(o=>o.id!==formerOpening.id)},
 wingWest:{...baseline.facades.wingWest,opening:{...baseline.facades.wingWest.opening,frameWidthMm:35}},
 }};
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CODED_ITEMS, CODED_OPENINGS, DOOR_CHAINS, DOOR_TEXTS, FACADES, FOOTPRINT, GRID_X, GRID_Y, MATERIAL_LEGEND, PLAN_EXTENT, SECTION_CHAINS, SHELL_WALL_MESHES, SITE_BOUNDARY, TERRACES, TERRACE_AREA_M2, clearRects, codedItems, facadeChains, gridCell, innerDims, roomLabelPos } from "../lib/plan-export";
+import { CODED_ITEMS, CODED_OPENINGS, DOOR_CHAINS, DOOR_TEXTS, FACADES, FOOTPRINT, GRID_X, GRID_Y, MATERIAL_LEGEND, PLAN_EXTENT, SECTION_CHAINS, SHELL_WALL_MESHES, SITE_BOUNDARY, TERRACES, TERRACE_AREA_M2, clearRects, codedItems, drawnItems, exportEnvelope, facadeChains, gridCell, innerDims, roomLabelPos } from "../lib/plan-export";
 import { PLAN_ROOMS, exteriorWallLayer } from "../lib/plan-documentation";
 import { INTERIOR_DOORS, INTERIOR_WALLS } from "../lib/twin-interior";
 import generated from "../lib/plan-geometry.generated.json";
@@ -100,8 +100,42 @@ describe("export sheet coding is unique and complete", () => {
   it("assigns unique O#/D# codes to every exterior opening and interior door", () => {
     const codes = CODED_OPENINGS.map((o) => o.code);
     expect(new Set(codes).size).toBe(codes.length);
-    expect(codes.filter((c) => c.startsWith("O")).length).toBeGreaterThanOrEqual(10);
+    expect(codes.filter((c) => c.startsWith("O"))).toEqual(["O1", "O2", "O3", "O4", "O6", "O7", "O8", "O9", "O10"]);
     expect(CODED_OPENINGS.filter((o) => o.door)).toHaveLength(10);
+  });
+
+  it("uses a solid east office wall and retires only O5 while retaining the original archive sheets", () => {
+    const active = exportEnvelope("B-wall");
+    expect(active.shell).toBe(SHELL_WALL_MESHES);
+    expect(active.facades).toBe(FACADES);
+    expect(active.openings).toBe(CODED_OPENINGS);
+    expect(active.byItem.get("Výplň otvoru FRONT-07")).toMatchObject({
+      code: "O4", kind: "fixed", label: "pevné presklenie", item: { opening: { width: 2000, height: 1600, sill: 900 } },
+    });
+    const east = FACADES.find(f => f.def.id === "E")!;
+    const eastDimensions = (facades: typeof FACADES) => facadeChains(2, facades).find(c => c.axis === "y" && c.at === east.def.outer + 700)!.points;
+    expect(east.segments.some(s => s.kind === "wall" && s.a < 5212 && s.b > 6212)).toBe(true);
+    expect(eastDimensions(FACADES)).not.toContain(5212);
+    expect(eastDimensions(FACADES)).not.toContain(6212);
+    for (const model of ["A", "B"] as const) {
+      const archive = exportEnvelope(model);
+      expect(archive.byItem.get("Bočná výplň otvoru EAST-01")).toMatchObject({ code: "O5", facade: { id: "E" } });
+      expect(eastDimensions(archive.facades)).toEqual(expect.arrayContaining([5212, 6212]));
+      expect(archive.openings).toHaveLength(CODED_OPENINGS.length + 1);
+      for (const { item, code } of CODED_OPENINGS) expect(archive.byItem.get(item.id)?.code, item.id).toBe(code);
+    }
+  });
+
+  it("shows office AC with fixed equipment and adds the armchair only in the full interior", () => {
+    const officeItems = (level: 4 | 5, model: "A" | "B" | "B-wall") =>
+      drawnItems(level, "B", model).map(item => item.id).filter(id => id === "office-air" || id === "office-chair").sort();
+    expect(officeItems(4, "B-wall")).toEqual(["office-air"]);
+    expect(officeItems(5, "B-wall")).toEqual(["office-air", "office-chair"]);
+    expect(officeItems(5, "A")).toEqual([]);
+    expect(officeItems(5, "B")).toEqual([]);
+    const codes = codedItems(5, "B", "B-wall");
+    expect(codes.find(c => c.item.id === "office-air")).toMatchObject({ letter: "Z", level: 4, labeled: false });
+    expect(codes.find(c => c.item.id === "office-chair")).toMatchObject({ letter: "N", level: 5, labeled: true });
   });
 
   it("assigns unique item codes and only fixed equipment at level 4", () => {

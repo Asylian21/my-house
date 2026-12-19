@@ -1,5 +1,4 @@
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
-import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.pure';
@@ -9,8 +8,7 @@ import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder.pure';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import earcut from 'earcut';
-import type { createUpholsteredBox } from './babylon-interior';
-import { cooling, exhaust } from './kitchen-air.json';
+import { exhaust } from './kitchen-air.json';
 import { INTERIOR_ROOMS, KITCHEN_BEARING_WALL, type RectMm } from './twin-interior';
 import { MM_TO_M as mm, sceneXM, sceneZM } from './twin-render-frame';
 
@@ -144,52 +142,4 @@ export function buildKitchenExhaust(scene:Scene, finish:Finish) {
   for(let i=0;i<7;i++) {
     box('lamela výduchu '+(i+1),[x+d*.47,y,z+(i-3)*(h-60)/6],d*.62,w-24,5,dark);
   }
-}
-
-/** A shallow wall split with a recessed intake, angled discharge and two vanes. */
-export function buildKitchenCooling(scene:Scene,finish:Finish,roundedBox:typeof createUpholsteredBox) {
-  const {centerXmm:x,wallYmm:y,bottomMm:z,widthMm:w,depthMm:d,heightMm:h}=cooling;
-  const white=finishMaterial(scene,'klimatizácia · matný porcelán','#fafaf8',.39);
-  const grey=finishMaterial(scene,'klimatizácia · lem','#ccd1d0',.58);
-  const dark=finishMaterial(scene,'klimatizácia · výustka','#303c42',.58);
-  const part=(name:string,width:number,start:number,end:number,lo:number,hi:number,r:number,m:PBRMaterial)=>{
-    const mesh=roundedBox(scene,'KITCHEN-AIR · '+name,{x0:x-width/2,x1:x+width/2,y0:y+start,y1:y+end},
-      (hi-lo)*mm,(z+lo)*mm,r*mm);
-    finish(mesh,m);
-    return mesh;
-  };
-  const back=d*.43,front=d*.89,rise=h*.214;
-  part('montážna doska',w-20,0,13,10,h-10,6,grey);
-  const body=part('telo',w,7,d-7,0,h-4,13,white);
-  body.metadata={model:cooling.model};
-  const vertices=body.getVerticesData(VertexBuffer.PositionKind)!;
-  const normals=body.getVerticesData(VertexBuffer.NormalKind)!;
-  const slope=rise/(front-back);
-  for(let i=0;i<vertices.length;i+=3){
-    const depth=d/2-vertices[i+2]/mm;
-    if(depth>back && vertices[i+1]<0){
-      vertices[i+1]+=(depth-back)*slope*mm;
-      const normal=new Vector3(normals[i],normals[i+1],normals[i+2]+slope*normals[i+1]).normalize();
-      normal.toArray(normals,i);
-    }
-  }
-  body.setVerticesData(VertexBuffer.PositionKind,vertices);
-  body.setVerticesData(VertexBuffer.NormalKind,normals);
-  part('štrbina pod čelom',w-6,d-9,d-4,rise+13,h-6,2,grey);
-  part('čelný kryt',w,d-5,d,rise+16,h,2,white);
-  part('nasávanie',w-60,24,d-41,h-5,h-3,1,dark);
-  for(let i=0;i<9;i++){
-    const start=23+i*(d-65)/8;
-    part('mriežka '+(i+1),w-54,start,start+2,h-4,h-1,1,white);
-  }
-  const slot=part('výduch',w-46,back+14,front,0,8,2,dark);
-  slot.rotation.x=Math.atan(slope);
-  slot.scaling.z=1/Math.cos(slot.rotation.x);
-  slot.position.y+=(rise/2+7*slope-8)*mm;
-  for(const [i,t] of [.35,.76].entries()){
-    const start=back+t*(front-back)-10;
-    const vane=part('lamela '+(i+1),w-54,start,start+20,rise*t-10,rise*t-7,1,grey);
-    vane.rotation.x=slot.rotation.x-.25;
-  }
-  part('infračervený prijímač',55,d-4,d-1,rise+9,rise+16,1,dark).position.x+=(w/2-67)*mm;
 }

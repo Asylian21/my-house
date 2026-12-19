@@ -11,7 +11,7 @@ import { CROSSWISE_SHOWER_STUDY } from '@/lib/archive/heat-pump-crosswise-shower
 import { CROSS_SHOWER_WINDOW, OFFICE_WINDOW } from '@/lib/archive/heat-pump-office-window';
 import { CROSS_TECH_WINDOW } from '@/lib/archive/heat-pump-technical-window';
 import { numberSk, unionBounds } from '@/lib/plan-documentation';
-import { HOUSE } from '@/lib/twin-active-house';
+import { ARCHIVED_EAST_OPENINGS, HOUSE } from '@/lib/twin-active-house';
 import { INTERIOR_DOORS, type RectMm } from '@/lib/twin-interior';
 
 export type DimensionMode = 'walls' | 'openings' | 'off';
@@ -172,7 +172,7 @@ const bathDoor = INTERIOR_DOORS.find(door => door.id === 'DOOR-102-105')!;
 const wcDoor = INTERIOR_DOORS.find(door => door.id === 'DOOR-102-106')!;
 const techDoor = INTERIOR_DOORS.find(door => door.id === 'DOOR-103-107')!;
 const frontWindow = HOUSE.facades.front.openings.find(opening => opening.id === 'FRONT-07')!;
-const officeWindow = HOUSE.facades.east.openings.find(opening => opening.id === 'EAST-01')!;
+const officeWindow = ARCHIVED_EAST_OPENINGS.find(opening => opening.id === 'EAST-01')!;
 const showerWindow = HOUSE.facades.east.openings.find(opening => opening.id === 'EAST-02')!;
 const archiveShowerWindow = { ...showerWindow, startYmm: showerWindow.startYmm + STUDY_SHOWER_SHIFT_MM };
 type DoorOpening = Pick<typeof bathDoor, 'startMm' | 'widthMm'>;

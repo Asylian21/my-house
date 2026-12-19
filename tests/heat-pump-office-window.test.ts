@@ -5,7 +5,7 @@ import { OFFICE_STORAGE_BED } from '../lib/archive/heat-pump-office-sofa';
 import { RECTANGULAR_BATH_STUDY } from '../lib/archive/heat-pump-rectangular-bath-study';
 import { STUDY_FACADE_INFILL } from '../lib/archive/heat-pump-study';
 import { PLAN_ITEMS, exteriorWallLayer } from '../lib/plan-documentation';
-import { HOUSE } from '../lib/twin-active-house';
+import { ARCHIVED_EAST_OPENINGS, HOUSE } from '../lib/twin-active-house';
 
 const office = PLAN_ITEMS.find(item => item.id === 'Bočná výplň otvoru EAST-01')!;
 const facade = PLAN_ITEMS.filter(item => item.id.startsWith('Východná fasáda · úsek ')).flatMap(item => item.meshes);
@@ -31,7 +31,7 @@ describe('rectangle study – office side window beside the headboard', () => {
       expect(count(6210, 1000)).toBe(0);
       expect(count(8300, 1000)).toBe(1);
     }
-    const original = HOUSE.facades.east.openings.find(o => o.id === 'EAST-01')!;
+    const original = ARCHIVED_EAST_OPENINGS.find(o => o.id === 'EAST-01')!;
     expect(original.startYmm).toBe(5212);
     expect(facade.find(m => m.name.includes('úsek 4 · murivo'))!.rect.y0).toBe(6212);
     const leftSkirts = PLAN_ITEMS.find(i => i.id === '1.04-Soklové lišty')!.meshes

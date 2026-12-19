@@ -2,7 +2,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { buildInterior, buildLivingDiningFitout, buildLivingFireplace, buildTechnicalHeatingFitout } from '../../lib/babylon-interior';
+import { buildInterior, buildLivingDiningFitout, buildLivingFireplace, buildOfficeComfort, buildOfficeSkirting, buildTechnicalHeatingFitout } from '../../lib/babylon-interior';
 import { HEATING_MODELS, type HeatingModelId } from '../../lib/technical-design';
 import { LIVING_LAYOUTS, type LivingLayoutId } from '../../lib/twin-living-layouts';
 import { SCENE_CENTER_MM } from '../../lib/twin-render-frame';
@@ -74,7 +74,7 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
     // mutating the live model. Material-only hooks do not change geometry.
     const shell = Object.create(TwinSceneController.prototype);
     const identity=(mesh:AbstractMesh)=>mesh;
-    Object.assign(shell,{scene,materials:new Proxy({}, {get:()=>material}),realisticMaterials:new Proxy({}, {get:()=>material}),
+    Object.assign(shell,{scene,heatingLayout:'B',materials:new Proxy({}, {get:()=>material}),realisticMaterials:new Proxy({}, {get:()=>material}),
       register:identity,realisticOnly:identity,castShadow:identity,larchFor:()=>material,
       appearance:(mesh:AbstractMesh,_technical:unknown,realistic:PBRMaterial)=>{mesh.material=realistic;return mesh;},
       doors:{register:()=>{}},renderQuality:{anisotropy:1},garageDoorPanels:[]});
@@ -137,8 +137,20 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
     // Append the current installation last to keep component ids of archived plans stable.
     const beforeWall=scene.meshes.length;
     buildTechnicalHeatingFitout(interiorContext,materials,HEATING_MODELS['B-wall']);
+    const officeContext={...interiorContext,heatingLayout:'B-wall' as const};
+    buildOfficeComfort(officeContext,materials);
+    buildOfficeSkirting(officeContext,materials);
+    // Keep the original shell (and its stable ids) for the archived studies.
+    // In the current model one continuous east wall replaces the four
+    // jamb/sill/head segments and the sash in front of the office.
+    const beforeShell=scene.meshes.length;
+    shell.heatingLayout='B-wall';
+    shell.buildRealisticHouseShell();
+    const officeWall=scene.meshes.slice(beforeShell).filter(mesh=>mesh.name.startsWith('Východná fasáda · úsek 1 · '));
+    if(officeWall.length!==2)throw new Error('Expected masonry and insulation for the east office wall');
+    for(const mesh of officeWall)shellNames.add(mesh);
     for(const mesh of scene.meshes.slice(beforeWall))heatingOf.set(mesh,'B-wall');
-    const meshes = scene.meshes.filter(mesh=>mesh.isVisible && mesh.visibility>0 && !mesh.metadata?.walkCollisionOnly && !mesh.metadata?.navigationGuard && mesh.getTotalVertices()>0).map((mesh,index)=>{
+    const meshes = [...scene.meshes.slice(0,beforeShell),...officeWall].filter(mesh=>mesh.isVisible && mesh.visibility>0 && !mesh.metadata?.walkCollisionOnly && !mesh.metadata?.navigationGuard && !mesh.name.startsWith('OFFICE-CHAIR · lem') && mesh.getTotalVertices()>0).map((mesh,index)=>{
       const matrix = mesh.computeWorldMatrix(true);
       const vertices=mesh.getVerticesData('position') ?? [];
       const projected:number[][]=[];
@@ -158,6 +170,6 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
         polygon:hull(projected).map(p=>p.join(',')).join(' '),...(silhouettePath?{silhouettePath}:{}),color:surface?.albedoColor?.toHexString() ?? '#c9cbd0',...(layout?{layout}:{}),...(heatingLayout?{heatingLayout}:{})};
     });
     meshes.push(...kitchenAirProjections(meshes.length));
-    return {revision:4,projection:'World-space orthographic silhouettes in mm at rest, including schematic overhead services. Living-room pieces carry `layout` A or B; technical-room pieces carry `heatingLayout` A, B (archive) or B-wall (active); everything else is shared.',meshes};
+    return {revision:4,projection:'World-space orthographic silhouettes in mm at rest, including schematic overhead services. Living-room pieces carry `layout` A or B. Model-specific pieces carry `heatingLayout` A, B (archive) or B-wall (active). Use planItemsFor to exclude superseded openings, walls and fittings.',meshes};
   } finally { scene.dispose(); engine.dispose(); }
 }

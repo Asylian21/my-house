@@ -169,6 +169,8 @@ const officeDeskCenterY=4404;
 const officeDeskWest=original.OFFICE_FITOUT.desk.footprintMm.x0-650;
 export const OFFICE_FITOUT={
   ...original.OFFICE_FITOUT,sourceId:ACTIVE_LAYOUT_ID,
+  // The R13 side wall is continuous. Only the historical fitout references EAST-01.
+  cabinet:{...original.OFFICE_FITOUT.cabinet,openingId:null},
   desk:{...original.OFFICE_FITOUT.desk,wallId:'C-ENTRY-OFFICE-EAST',
     product:OFFICE_DESK_PRODUCT,
     topThicknessMm:OFFICE_DESK_PRODUCT.topThicknessMm,
@@ -176,7 +178,7 @@ export const OFFICE_FITOUT={
       officeDeskWest+OFFICE_DESK_PRODUCT.depthMm,officeDeskCenterY+OFFICE_DESK_PRODUCT.widthMm/2),
     monitor:{...original.OFFICE_FITOUT.desk.monitor,centerMm:{x:23792,y:4404}}},
   chair:{...original.OFFICE_FITOUT.chair,footprintMm:shift(original.OFFICE_FITOUT.chair.footprintMm,-650),centerMm:{x:24862,y:4404}},
-  whiteboard:{...original.OFFICE_FITOUT.whiteboard,
+  whiteboard:{...original.OFFICE_FITOUT.whiteboard,openingId:null,
     footprintMm:{...original.OFFICE_FITOUT.whiteboard.footprintMm,y0:officeNorthFace-15,y1:officeNorthFace}},
   clearEntryRectMm:{...original.OFFICE_FITOUT.clearEntryRectMm,y1:officeNorthFace},
   cameraLookTargetMm:{x:25000,y:4350},

@@ -957,6 +957,20 @@ test('isolates the three-room comparison and keeps its working links, cautions a
   assert.doesNotMatch(main,/V rade \+15 cm|Pracovná doska so skrinkami/);
 });
 
+test('shows the office reading corner only on the current design and preserves the street window', async () => {
+  const office='podorys?variant=c&heating=b&living=b&room=1.04';
+  const main=await (await render('/'+office)).text();
+  const archive=await (await render('/archiv/'+office)).text();
+  for(const id of ['office-chair','office-air']){
+    const symbol=new RegExp(`data-office-comfort="${id}"`);
+    assert.match(main,symbol);
+    assert.doesNotMatch(archive,symbol);
+  }
+  for(const html of [main,archive])assert.match(html,/data-item="Výplň otvoru FRONT-07"/);
+  assert.doesNotMatch(main,/data-item="Bočná výplň otvoru EAST-01"/);
+  assert.match(archive,/data-item="Bočná výplň otvoru EAST-01"/);
+});
+
 test('shows the independent wall exhaust and indoor split only on the current design', async () => {
   const active=await (await render('/podorys?variant=c&heating=b&living=b&room=1.07')).text();
   const archived=await (await render('/archiv/podorys?variant=c&heating=b&living=b&room=1.07')).text();

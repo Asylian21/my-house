@@ -157,7 +157,15 @@ const rows=openingRows(d);
 assert.equal(rows.length,d.openings.length);
 assert.equal(new Set(rows.map(o=>o.code)).size,rows.length);
 for(const o of rows){assert.equal(o.end-o.start,o.width,`${o.code}: opening width`);assert(Number.isFinite(o.plane));}
-assert.equal(rows.find(o=>o.code==='O4').kind,'fixed');
+const officeGlazing=rows.find(o=>o.code==='O4');
+assert.equal(officeGlazing.kind,'fixed');
+assert.deepEqual([officeGlazing.start,officeGlazing.end,officeGlazing.sill,officeGlazing.height],[24442,26442,900,1600]);
+assert.equal(rows.filter(o=>o.room==='1.04'&&o.code.startsWith('O')).length,1);
+assert(!rows.some(o=>o.code==='O5'||o.id.includes('EAST-01')));
+assert.deepEqual(rows.filter(o=>o.facade==='E').map(o=>o.code),['O6','D3','O7']);
+assert.equal(rows.find(o=>o.code==='O8').id,'Krytá terasa-glazing');
+assert.deepEqual(d.house.facades.east.openings.map(o=>o.id),['EAST-02','EAST-03','EAST-04']);
+assert.equal(d.officeComfort.cooling.centerYmm,5712);
 assert.equal(rows.find(o=>o.code==='D8').width,901);
 assert.equal(rows.find(o=>o.code==='D9').start,6701.5);
 const gardenPortal=rows.find(o=>o.code==='D5');
@@ -190,7 +198,8 @@ try{for(const variant of ['color','mono']){
   const heavyWallsSheet=await page.locator('[data-sheet="D1.1.ZA-01"]').innerText();
   assert(heavyWallsSheet.includes('neurčené')&&!heavyWallsSheet.includes('456,25')&&heavyWallsSheet.includes('AK-01')&&heavyWallsSheet.includes('AK-02'));
   assert((await page.locator('[data-sheet="D1.1.ZA-03"]').innerText()).includes('R7'));
-  assert((await page.locator('[data-sheet="D1.1.TZ-01"]').innerText()).includes('1.07'));
+  const hvac=await page.locator('[data-sheet="D1.1.TZ-01"]').innerText();
+  for(const name of ['1.07',d.officeComfort.cooling.model,d.kitchenAir.cooling.model])assert(hvac.includes(name));
   const results=await page.evaluate(()=>Array.from(document.querySelectorAll('.page')).map(el=>{
     const svg=el.querySelector('svg'),box=svg.getBoundingClientRect(),scale=box.width/841;
     const overflow=Array.from(svg.querySelectorAll('text')).filter(t=>!t.closest('defs')&&t.textContent.trim()).flatMap(t=>{const r=t.getBoundingClientRect();const b={x:(r.x-box.x)/scale,y:(r.y-box.y)/scale,w:r.width/scale,h:r.height/scale};return b.x<4||b.y<4||b.x+b.w>837||b.y+b.h>590?[{text:t.textContent,...b}]:[];});

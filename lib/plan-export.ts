@@ -120,7 +120,16 @@ export interface WallSolid {
 }
 const thicknessOf=(r:RectMm)=>Math.min(r.x1-r.x0,r.y1-r.y0);
 const wallItems=PLAN_ITEMS.filter(item=>item.category==='walls');
-export const SHELL_WALL_MESHES:PlanMesh[]=wallItems.flatMap(item=>item.meshes).filter(m=>m.source==='shell'&&!/obklad|hlava podpory/.test(m.name));
+function facadeParts(items:PlanItem[]) {
+  const shell=items.filter(item=>item.category==='walls').flatMap(item=>item.meshes).filter(m=>m.source==='shell'&&!/obklad|hlava podpory/.test(m.name));
+  const openings=items.filter(item=>item.category==='openings'&&item.opening&&!INTERIOR_DOORS.some(d=>d.label.split(' · ')[0]===item.id));
+  return {shell,openings};
+}
+// The main drawings use the solid office wall. Earlier sheets keep EAST-01
+// together with its original wall, dimension breaks and window numbering.
+const activeParts=facadeParts(planItemsFor('B','B-wall'));
+const archivedParts=facadeParts(PLAN_ITEMS);
+export const SHELL_WALL_MESHES=activeParts.shell;
 /** Section class of a shell wall mesh from its build-up layer. */
 export const shellWallClass=(mesh:PlanMesh):WallClass=>exteriorWallLayer(mesh)==='insulation'?'insulation':'exterior';
 const shellWallKind=(mesh:PlanMesh):WallKind=>exteriorWallLayer(mesh)==='insulation'?'insulation':'exterior';
@@ -141,9 +150,8 @@ export interface FacadeDef {
 }
 const along=(axis:'x'|'y',r:RectMm):[number,number]=>axis==='x'?[r.x0,r.x1]:[r.y0,r.y1];
 const across=(axis:'x'|'y',r:RectMm):[number,number]=>axis==='x'?[r.y0,r.y1]:[r.x0,r.x1];
-const OPENING_ITEMS=PLAN_ITEMS.filter(item=>item.category==='openings'&&item.opening&&!INTERIOR_DOORS.some(d=>d.label.split(' · ')[0]===item.id));
-function openingAt(def:Pick<FacadeDef,'axis'|'outer'>,a:number,b:number):PlanItem|undefined {
-  return OPENING_ITEMS.find(item=>{
+function openingAt(def:Pick<FacadeDef,'axis'|'outer'>,a:number,b:number,openings:PlanItem[]):PlanItem|undefined {
+  return openings.find(item=>{
     const [p,q]=along(def.axis,item.rect),[c0,c1]=across(def.axis,item.rect);
     const overlap=Math.min(q,b)-Math.max(p,a);
     return overlap>=(b-a)*.5&&c0<=def.outer+700&&c1>=def.outer-700;
@@ -163,10 +171,10 @@ export const FACADE_DEFS:FacadeDef[]=[
     manual:[manualSegment(porch.westPier.startXmm,porch.westPier.endXmm,'wall'),manualSegment(porch.glazing.startXmm,porch.glazing.startXmm+porch.glazing.widthMm,'opening',PLAN_ITEM_BY_ID.get('Krytá terasa-glazing')),manualSegment(porch.backWall.startXmm,porch.backWall.endXmm,'wall')]},
   {id:'L',name:'Lodžia · zadná stena garáže',prefix:'Lodžia · zadná stena',axis:'x',outer:HOUSE.porches.gardenLoggia.backFaceYmm,inner:HOUSE.porches.gardenLoggia.backFaceYmm-500,from:F.x0+500,to:HOUSE.porches.gardenLoggia.eastInnerXmm,outward:1,rows:['openings'],codes:true},
 ];
-export function facadeSegments(def:FacadeDef):FacadeSegment[] {
+export function facadeSegments(def:FacadeDef,parts=activeParts):FacadeSegment[] {
   if(def.manual)return def.manual;
   const spans=new Map<string,{a:number;b:number;solid:boolean;parapet:boolean;meshes:PlanMesh[]}>();
-  for(const m of SHELL_WALL_MESHES){
+  for(const m of parts.shell){
     if(!m.name.startsWith(def.prefix!))continue;
     // Corner layers extend into the perpendicular wall. Dimension only the
     // external facade span, keeping the house and opening chains unchanged.
@@ -185,14 +193,15 @@ export function facadeSegments(def:FacadeDef):FacadeSegment[] {
     const last=out[out.length-1];
     if(last&&last.kind!=='open'&&s.a>=last.a-1&&s.b<=last.b+1&&(s.a>last.a+1||s.b<last.b-1)){last.meshes.push(...s.meshes);continue;}
     if(s.a>cursor+1)out.push({a:cursor,b:s.a,kind:'open',meshes:[]});
-    const item=s.solid?undefined:openingAt(def,s.a,s.b);
+    const item=s.solid?undefined:openingAt(def,s.a,s.b,parts.openings);
     out.push({a:s.a,b:s.b,kind:s.solid?'wall':item||s.parapet?'opening':'open',item,meshes:s.meshes});
     cursor=s.b;
   }
   if(cursor<def.to-1)out.push({a:cursor,b:def.to,kind:'open',meshes:[]});
   return out;
 }
-export const FACADES=FACADE_DEFS.map(def=>({def,segments:facadeSegments(def)}));
+const buildFacades=(parts:typeof activeParts)=>FACADE_DEFS.map(def=>({def,segments:facadeSegments(def,parts)}));
+export const FACADES=buildFacades(activeParts);
 
 // Exterior bands (600 deep, trimmed by floors when sectioned), porch and
 // loggia walls as modelled, interior walls as modelled.
@@ -318,9 +327,9 @@ export function facadeRowPoints(def:FacadeDef,segments:FacadeSegment[],row:'open
 }
 /** "výška (parapet)" of an opening, the second dimension row of the openings chain. */
 export const openingSub=(item:PlanItem)=>`${mmText(item.opening!.height)} (${mmText(item.opening!.sill)})`;
-export function facadeChains(level:ExportLevel):ChainSpec[] {
+export function facadeChains(level:ExportLevel,facades=FACADES):ChainSpec[] {
   const chains:ChainSpec[]=[];
-  for(const {def,segments} of FACADES){
+  for(const {def,segments} of facades){
     const rows=def.rows.filter(row=>row==='overall'?level>=1:row==='openings'?level>=2:level>=3);
     rows.forEach((row,index)=>{
       const points=facadeRowPoints(def,segments,row);
@@ -420,41 +429,50 @@ const OPENING_KIND_LABEL:Record<OpeningKind,string>={window:'okno',fixed:'pevné
 function exteriorKind(item:PlanItem):OpeningKind {
   if(item.id==='GARAGE-DOOR')return 'gate';
   if(/posuvn|Terasové presklenie/.test(item.name+item.id))return 'sliding';
-  if(item.opening!.sill>0)return 'window';
   if(/glazing|pevné/.test(item.id+item.name)||/FRONT-04|FRONT-07/.test(item.id))return 'fixed';
+  if(item.opening!.sill>0)return 'window';
   return 'door';
 }
 /** Clockwise walk around the house: street front, east side, porch, wing, garden, west, loggia. */
 const FACADE_ORDER:[string,boolean][]=[['S',false],['E',false],['NN2',true],['WW',true],['N',true],['W',true],['L',false]];
-export const CODED_OPENINGS:CodedOpening[]=(()=>{
-  const list:CodedOpening[]=[];let o=0,d=0;
+function buildEnvelope(parts:typeof activeParts,facades:typeof FACADES,existing=new Map<string,CodedOpening>()) {
+  const list:CodedOpening[]=[];
+  // Keep the published references for unchanged openings. Retired codes (O5)
+  // stay vacant and new openings receive a code after the existing sequence.
+  let o=[...existing.values()].filter(entry=>entry.code.startsWith('O')).length,d=existing.size-o;
+  const codeFor=(item:PlanItem,kind:OpeningKind)=>existing.get(item.id)?.code??(kind==='window'||kind==='fixed'?`O${++o}`:`D${++d}`);
   const seen=new Set<string>();
   for(const [id,reverse] of FACADE_ORDER){
-    const facade=FACADES.find(f=>f.def.id===id);if(!facade)continue;
+    const facade=facades.find(f=>f.def.id===id);if(!facade)continue;
     const segments=reverse?[...facade.segments].reverse():facade.segments;
     for(const seg of segments){
       if(!seg.item||seen.has(seg.item.id))continue;seen.add(seg.item.id);
       const kind=exteriorKind(seg.item);
-      const isWindow=kind==='window'||kind==='fixed';
-      const code=isWindow?`O${++o}`:`D${++d}`;
+      const code=codeFor(seg.item,kind);
       list.push({code,item:seg.item,kind,label:OPENING_KIND_LABEL[kind],facade:facade.def,room:PLAN_ROOMS.find(r=>r.id===seg.item!.roomId)});
     }
   }
-  for(const item of OPENING_ITEMS){
+  for(const item of parts.openings){
     if(seen.has(item.id)||item.opening!.height<=0)continue;
-    seen.add(item.id);const kind=exteriorKind(item);const isWindow=kind==='window'||kind==='fixed';
-    list.push({code:isWindow?`O${++o}`:`D${++d}`,item,kind,label:OPENING_KIND_LABEL[kind],room:PLAN_ROOMS.find(r=>r.id===item.roomId)});
+    seen.add(item.id);const kind=exteriorKind(item);
+    list.push({code:codeFor(item,kind),item,kind,label:OPENING_KIND_LABEL[kind],room:PLAN_ROOMS.find(r=>r.id===item.roomId)});
   }
   const doors=[...INTERIOR_DOORS].sort((a,b)=>(PLAN_ROOMS.findIndex(r=>r.id===a.toRoomId)-PLAN_ROOMS.findIndex(r=>r.id===b.toRoomId))||a.startMm-b.startMm);
   for(const door of doors){
     const item=PLAN_ITEM_BY_ID.get(door.label.split(' · ')[0]);if(!item)continue;
     const kind:OpeningKind=door.motion==='POCKET_SLIDING'?'pocket':'interior';
-    list.push({code:`D${++d}`,item,kind,label:OPENING_KIND_LABEL[kind],door,room:PLAN_ROOMS.find(r=>r.id===door.toRoomId)});
+    list.push({code:codeFor(item,kind),item,kind,label:OPENING_KIND_LABEL[kind],door,room:PLAN_ROOMS.find(r=>r.id===door.toRoomId)});
   }
-  return list;
-})();
-export const OPENING_BY_ITEM=new Map(CODED_OPENINGS.map(o=>[o.item.id,o]));
-export const OPENING_BY_DOOR=new Map(CODED_OPENINGS.filter(o=>o.door).map(o=>[o.door!.id,o]));
+  const byItem=new Map(list.map(o=>[o.item.id,o]));
+  const byDoor=new Map(list.filter(o=>o.door).map(o=>[o.door!.id,o]));
+  return {shell:parts.shell,facades,openings:list,byItem,byDoor};
+}
+const archivedEnvelope=buildEnvelope(archivedParts,buildFacades(archivedParts));
+const activeEnvelope=buildEnvelope(activeParts,FACADES,archivedEnvelope.byItem);
+export const exportEnvelope=(heatingLayout:HeatingModelId)=>heatingLayout==='B-wall'?activeEnvelope:archivedEnvelope;
+export const CODED_OPENINGS=activeEnvelope.openings;
+export const OPENING_BY_ITEM=activeEnvelope.byItem;
+export const OPENING_BY_DOOR=activeEnvelope.byDoor;
 
 // ---------------------------------------------------------------- items
 export type ItemCode='N'|'Z'|'L'|'F';
@@ -470,7 +488,7 @@ export const ALWAYS_DRAWN=/betónový stupeň/;
 /** Drawn (when their level applies) but neither coded nor listed: loose contents and sub-parts. */
 const CLUTTER=/kartónová|plastový box|plechovka|kufrík|vedro|hadica|LONG-TOOL|PELLET-BAG|SAFETY-GROUP|FEED-HOSE|AUGER|BURNER|BOILER-BASE|DRAWING|-ART$|WINDOW$|betónový stupeň/;
 /** Listed but without a plan label: stacked, overhead or wall-mounted parts. */
-const TABLE_ONLY=/DRYER|kitchen-(oven|extractor|upper|air|exhaust|hood-return)|OVERHEAD|HYDRAULIC-RESERVE|-lamp$|-board$|MIRROR|HOOKS|PEGBOARD|GARAGE-SHELF|VACUUM|LIGHT1|LIGHT2|kitchen-sink/;
+const TABLE_ONLY=/DRYER|kitchen-(oven|extractor|upper|air|exhaust|hood-return)|office-air|OVERHEAD|HYDRAULIC-RESERVE|-lamp$|-board$|MIRROR|HOOKS|PEGBOARD|GARAGE-SHELF|VACUUM|LIGHT1|LIGHT2|kitchen-sink/;
 const FIXED_FURNITURE=/CABINET|DRESSING|kitchen-|WARDROBE|TV-WALL|ENTRY-BENCH/;
 const LOOSE_EQUIPMENT=/MOWER|vehicle|kartónová|plastový box|plechovka|kufrík|vedro|hadica|LONG-TOOL/;
 export const isFixedItem=(item:PlanItem)=>(item.category==='equipment'&&!LOOSE_EQUIPMENT.test(item.id))||(item.category==='furniture'&&FIXED_FURNITURE.test(item.id));

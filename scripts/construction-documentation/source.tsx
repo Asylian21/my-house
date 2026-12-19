@@ -10,6 +10,7 @@ import { CODED_OPENINGS, FACADES, GRID_X, GRID_Y, FOOTPRINT, SITE_BOUNDARY, SHEL
 import { ACTIVE_JOINED_ROOF_PARAMETERS, deriveJoinedRoofGeometry, roofHeightMm } from '../../lib/twin-roof';
 import { HEATING_MODELS, heatingModelFor } from '../../lib/technical-design';
 import kitchenAir from '../../lib/kitchen-air.json';
+import officeComfort from '../../lib/office-comfort.json';
 import { LIVING_LAYOUTS } from '../../lib/twin-living-layouts';
 import h200Junction from '../../lib/h200-junction.json';
 import { DECK_BOARD_LAYOUT } from '../../lib/deck-boards';
@@ -56,7 +57,7 @@ export function drawingSource() {
     siteAxis:SITE_AXIS,placement:ACTIVE_HOUSE_PLACEMENT,originSjtsk:ACTIVE_LOCAL_ORIGIN_SJTSK_MM,surfaces:{...SITE_SURFACES,sideEntryApproach:SIDE_ENTRY_APPROACH},
     shellMeshes:SHELL_WALL_MESHES,interiorMeshes:INTERIOR_WALL_MESHES,materials:MATERIAL_LEGEND,planExtent:PLAN_EXTENT,
     terraces:TERRACES,acousticAssemblies:ACOUSTIC_ASSEMBLIES,acousticWalls:ACOUSTIC_WALL_SPECS,h200Junction,
-    kitchenAir,roof:deriveJoinedRoofGeometry(),roofParameters:ACTIVE_JOINED_ROOF_PARAMETERS,
+    kitchenAir,officeComfort,roof:deriveJoinedRoofGeometry(),roofParameters:ACTIVE_JOINED_ROOF_PARAMETERS,
     heating:HEATING_MODELS[heatingModelFor(ACTIVE_DESIGN.heatingLayout)],living:LIVING_LAYOUTS[ACTIVE_DESIGN.livingLayout],deck:DECK_BOARD_LAYOUT,renderTerrain:EXTERIOR_RENDER_STABILITY,
     livingFlueRoofMm:roofHeightMm('WING_INNER',LIVING_LAYOUTS.B.stove.centerMm.x,LIVING_LAYOUTS.B.stove.centerMm.y),
   };

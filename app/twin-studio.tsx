@@ -522,7 +522,12 @@ function SourceBadge({ kind }: { kind: SourceRecord["kind"] }) {
   return <span className={`source-badge ${kind.toLowerCase()}`}>{map[kind]}</span>;
 }
 
-export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSPACE_MODE}: {readonly design?: TwinDesignSelection;readonly archive?:boolean;readonly initialWorkspace?:WorkspaceMode} = {}) {
+export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSPACE_MODE,initialRoomId}: {
+  readonly design?: TwinDesignSelection;
+  readonly archive?: boolean;
+  readonly initialWorkspace?: WorkspaceMode;
+  readonly initialRoomId?: string;
+} = {}) {
   const viewportRef = useRef<BabylonViewportHandle>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const explorerTriggerRef = useRef<HTMLButtonElement>(null);
@@ -1114,7 +1119,7 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
           design={design}
           archive={archive}
           exitHref={immersivePreview && design ? designHref('/podorys', design, archive) : undefined}
-          initialRoomId={design&&initialWorkspace==='experience' ? 'ROOM-1-03' : undefined}
+          initialRoomId={design&&initialWorkspace==='experience' ? initialRoomId ?? 'ROOM-1-03' : undefined}
           onReady={()=>setPreviewReady(true)}
           foundations={foundations}
           selectionId={selectionId}
