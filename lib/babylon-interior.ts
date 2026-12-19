@@ -6,9 +6,11 @@ import { PointLight } from "@babylonjs/core/Lights/pointLight";
 import { buildKitchenDesign } from "./babylon-kitchen";
 import { buildKitchenExhaust, exhaustOpening } from "./babylon-kitchen-air";
 import { buildWallSplit } from "./babylon-wall-split";
-import { buildReadingChair, chairYaw } from "./babylon-office-comfort";
+import { buildReadingChair, furnitureYaw } from "./babylon-office-comfort";
+import showerColumn from "./shower-column.json";
 import { cooling as kitchenCooling } from "./kitchen-air.json";
-import { armchair, cooling as officeCooling } from "./office-comfort.json";
+import { cooling as officeCooling } from "./office-comfort.json";
+import { armchair, footstool } from "./reading-corner.json";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.pure";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.pure";
@@ -2512,6 +2514,50 @@ function buildStackedLaundryAppliance(
   });
 }
 
+/** Model the visible connections from the tile face to the thermostatic bar.
+ * The archived bathroom retains the four original meshes and their positions. */
+function buildShowerColumn(context: InteriorBuildContext, materials: InteriorMaterials, fitoutId: string) {
+  const active = context.heatingLayout === 'B-wall';
+  const column = active ? showerColumn : {
+    centerXmm: 27020, riserYmm: 6680, mixerYmm: 6677, mixerZmm: 1067.5,
+    armZmm: 2040, headYmm: 6980, headZmm: 2035, headDiameterMm: 240,
+  };
+  const { centerXmm: x, riserYmm: y, mixerYmm, mixerZmm, armZmm, headYmm, headZmm } = column;
+  const prefix = `${fitoutId} · WALK-IN-1250 · `;
+  const tube = (name: string, cx: number, cy: number, cz: number, length: number, diameter: number,
+    axis: 'y' | 'z', pickable = false) => {
+    const mesh = CreateCylinder(prefix + name, {
+      height: length * MM_TO_M, diameter: diameter * MM_TO_M, tessellation: pickable ? 36 : 20,
+    }, context.scene);
+    if (axis === 'y') mesh.rotation.x = Math.PI / 2;
+    mesh.position.set(xM(cx), cz * MM_TO_M, zM(cy));
+    finish(context, mesh, materials.fireplace, { shadow: true, pickable });
+  };
+
+  const bottom = active ? mixerZmm + 37.5 : 355;
+  const top = active ? armZmm : 1905;
+  tube('matne čierna sprchová tyč', x, y, (bottom + top) / 2, top - bottom, 26, 'z');
+  tube('rameno hlavovej sprchy', x, (y + headYmm) / 2, armZmm, Math.abs(y - headYmm) + 20, 24, 'y');
+  tube('čierna hlavová sprcha 240', x, headYmm, headZmm, 25, column.headDiameterMm, 'z', true);
+  const mixer = texturedBox(context.scene, prefix + 'čierna termostatická batéria',
+    { x, y: mixerYmm }, 260, 35, .075, (mixerZmm - 37.5) * MM_TO_M, 1);
+  finish(context, mixer, materials.fireplace, { pickable: true });
+  if (!active) return;
+
+  const neckBottom = headZmm + 12.5;
+  tube('spoj hlavice s ramenom', x, headYmm, (neckBottom + armZmm) / 2, armZmm - neckBottom, 20, 'z');
+  const { wallYmm, tileThicknessMm, supplySpacingMm, upperMountZmm } = showerColumn;
+  const face = wallYmm - tileThicknessMm;
+  const wallConnection = (label: string, cx: number, fromY: number, cz: number, flange: number) => {
+    const endY = face - 8;
+    tube(label, cx, (fromY + endY) / 2, cz, endY - fromY, 20, 'y');
+    tube('rozeta · ' + label, cx, face - 4, cz, 8, flange, 'y');
+  };
+  wallConnection('prívod vody 1', x - supplySpacingMm / 2, mixerYmm + 17.5, mixerZmm, 52);
+  wallConnection('prívod vody 2', x + supplySpacingMm / 2, mixerYmm + 17.5, mixerZmm, 52);
+  wallConnection('horný úchyt tyče', x, y, upperMountZmm, 46);
+}
+
 /**
  * Final client fitout for the L-shaped bathroom/laundry 1.05. The small east
  * window terminates a premium walk-in shower, while the complete north recess
@@ -2622,42 +2668,7 @@ export function buildBathroomFitout(context: InteriorBuildContext, materials: In
   );
   finish(context, topRail, materials.fireplace, { shadow: true });
 
-  // Shower controls sit on the solid south wall outside the high east window.
-  const showerColumnXmm = 27020;
-  const showerWallYmm = 6680;
-  const riser = CreateCylinder(
-    `${fitout.id} · WALK-IN-1250 · matne čierna sprchová tyč`,
-    { height: 1.55, diameter: 0.026, tessellation: 20 },
-    context.scene,
-  );
-  riser.position.set(xM(showerColumnXmm), 1.13, zM(showerWallYmm));
-  finish(context, riser, materials.fireplace, { shadow: true });
-  const overheadArm = CreateCylinder(
-    `${fitout.id} · WALK-IN-1250 · rameno hlavovej sprchy`,
-    { height: 0.32, diameter: 0.024, tessellation: 20 },
-    context.scene,
-  );
-  overheadArm.rotation.x = Math.PI / 2;
-  overheadArm.position.set(xM(showerColumnXmm), 2.04, zM(showerWallYmm + 150));
-  finish(context, overheadArm, materials.fireplace, { shadow: true });
-  const rainHead = CreateCylinder(
-    `${fitout.id} · WALK-IN-1250 · čierna hlavová sprcha 240`,
-    { height: 0.025, diameter: 0.24, tessellation: 36 },
-    context.scene,
-  );
-  rainHead.position.set(xM(showerColumnXmm), 2.035, zM(showerWallYmm + 300));
-  finish(context, rainHead, materials.fireplace, { shadow: true, pickable: true });
-  const mixer = texturedBox(
-    context.scene,
-    `${fitout.id} · WALK-IN-1250 · čierna termostatická batéria`,
-    { x: showerColumnXmm, y: showerWallYmm - 3 },
-    260,
-    35,
-    0.075,
-    1.03,
-    1,
-  );
-  finish(context, mixer, materials.fireplace, { pickable: true });
+  buildShowerColumn(context, materials, fitout.id);
 
   const builtIn = fitout.builtIn;
   const run = builtIn.footprintMm;
@@ -4650,11 +4661,13 @@ export function buildOfficeComfort(context: InteriorBuildContext, materials: Int
   const place = (mesh: Mesh, material: PBRMaterial) => finish(context, mesh, material, { shadow: true, pickable: true });
   buildWallSplit(context.scene, officeCooling, "OFFICE-AIR", place, createUpholsteredBox);
   buildReadingChair(context.scene, context.anisotropy, place);
-  const { centerXmm: x, centerYmm: y, widthMm: w, depthMm: d } = armchair;
-  const guard = navigationGuard(context, materials, "OFFICE-CHAIR · navigačný obrys", {
-    x0: x - d / 2, x1: x + d / 2, y0: y - w / 2, y1: y + w / 2,
-  });
-  guard.rotation.y = chairYaw;
+  for (const [prefix, item] of [["OFFICE-CHAIR", armchair], ["OFFICE-FOOTSTOOL", footstool]] as const) {
+    const { centerXmm: x, centerYmm: y, widthMm: w, depthMm: d } = item;
+    const guard = navigationGuard(context, materials, prefix + " · navigačný obrys", {
+      x0: x - d / 2, x1: x + d / 2, y0: y - w / 2, y1: y + w / 2,
+    });
+    guard.rotation.y = furnitureYaw(item);
+  }
 }
 
 function buildOfficeFitout(context: InteriorBuildContext, materials: InteriorMaterials) {

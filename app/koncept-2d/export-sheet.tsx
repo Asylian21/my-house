@@ -1,6 +1,6 @@
 import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, type HeatingModelId } from '@/lib/technical-design';
 import { Fragment, type ReactNode, type SVGProps } from 'react';
-import { PLAN_ROOMS, numberSk, type PlanItem, type PlanMesh } from '@/lib/plan-documentation';
+import { PLAN_ROOMS, numberSk, type PlanItem } from '@/lib/plan-documentation';
 import { INTERIOR_DOORS, type RectMm } from '@/lib/twin-interior';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import { AXIS_OFFSET, AXIS_RADIUS, CUT_PLANE_MM, DOOR_CHAINS, DOOR_TEXTS, EXPORT_LEVELS, EXPORT_REVISION, FOOTPRINT as F, GRID_X, GRID_Y, INTERIOR_WALL_MESHES, ITEM_CODE_LABEL, MATERIAL_LEGEND, PLAN_EXTENT, POOL, ROOM_KIND_LABEL, SECTION_CHAINS, SITE_BOUNDARY, SITE_LABELS, STRUCTURAL_EXTRAS, TERRACES, TERRACE_AREA_M2, clearHeightLabel, codedItems, drawnItems, exportEnvelope, facadeChains, finishCeiling, finishFloor, finishWalls, fixedSk, innerDims, roomAxes, roomKind, roomLabelPos, roomRectsByArea, shellWallClass, type ChainSpec, type CodedItem, type ExportLevel, type ItemCode, type PlanRoom, type RoomKind, type WallClass } from '@/lib/plan-export';
@@ -8,7 +8,7 @@ import { Door } from './plan-svg';
 import { MeshSilhouette, projectPlanPart } from './documentation-plan';
 import { KitchenAir, isKitchenAir } from './kitchen-air';
 import { OfficeComfort, isOfficeComfort } from './office-comfort';
-import { interiorWallClass } from '@/lib/plan-export';
+import { interiorWallClass, itemLabelPos } from '@/lib/plan-export';
 import { AcousticHatches, AcousticWallMarks, BathroomDoorAxis } from './acoustic-wall-detail';
 
 /** Paper: A1 landscape in millimetres, plan at 1:50 (prints 1:100 on A3). */
@@ -274,14 +274,23 @@ function RoomLabels({pal,level}:{pal:Palette;level:ExportLevel}) {
 function Items({pal,items}:{pal:Palette;items:PlanItem[]}) {
   const parts=items.flatMap(item=>item.meshes.map(mesh=>projectPlanPart(item,mesh)))
     .filter(part=>!part.tiny).sort((a,b)=>a.elevation-b.elevation);
-  const polygon=(_item:PlanItem,mesh:PlanMesh)=>mesh.silhouettePath
-    ?<MeshSilhouette key={mesh.id} mesh={mesh} fill={pal.itemStroke} fillOpacity={.55}/>
-    :mesh.z0>=CUT_PLANE_MM
-    ?<polygon key={mesh.id} points={mesh.polygon} fill="none" stroke={pal.itemStroke} strokeWidth={T(.1)} strokeDasharray={`${T(.9)} ${T(.5)}`}/>
-    :<polygon key={mesh.id} points={mesh.polygon} fill="#fff" fillOpacity={.55} stroke={pal.itemStroke} strokeWidth={T(.1)} strokeLinejoin="round"/>;
+  const polygon=({mesh,showerPart}:ReturnType<typeof projectPlanPart>)=>{
+    const overhead=mesh.z0>=CUT_PLANE_MM;
+    if(showerPart){
+      const ink=showerPart==='glass'?pal.glass:pal.ink;
+      return <polygon key={mesh.id} data-shower-part={showerPart} points={mesh.polygon} fill={overhead?'#fff':ink}
+        stroke={ink} strokeWidth={T(showerPart==='head'?0.23:0.15)} strokeLinejoin="round"
+        strokeDasharray={overhead?`${T(.65)} ${T(.35)}`:undefined}/>;
+    }
+    return mesh.silhouettePath
+      ?<MeshSilhouette key={mesh.id} mesh={mesh} fill={pal.itemStroke} fillOpacity={.55}/>
+      :overhead
+      ?<polygon key={mesh.id} points={mesh.polygon} fill="none" stroke={pal.itemStroke} strokeWidth={T(.1)} strokeDasharray={`${T(.9)} ${T(.5)}`}/>
+      :<polygon key={mesh.id} points={mesh.polygon} fill="#fff" fillOpacity={.55} stroke={pal.itemStroke} strokeWidth={T(.1)} strokeLinejoin="round"/>;
+  };
   return <g>
     {STRUCTURAL_EXTRAS.flatMap(item=>item.meshes.map(mesh=><polygon key={mesh.id} points={mesh.polygon} fill="none" stroke={pal.ink} strokeWidth={T(.16)}/>))}
-    {parts.map(({item,mesh})=>polygon(item,mesh))}
+    {parts.map(polygon)}
   </g>;
 }
 function ItemLabels({pal,level,livingLayout,heatingLayout}:{pal:Palette;level:ExportLevel;livingLayout:LivingLayoutId;heatingLayout:HeatingModelId}) {
@@ -290,8 +299,7 @@ function ItemLabels({pal,level,livingLayout,heatingLayout}:{pal:Palette;level:Ex
   const collides=(b:Box)=>placed.some(p=>b.x0<p.x1&&b.x1>p.x0&&b.y0<p.y1&&b.y1>p.y0);
   const labels=codedItems(level,livingLayout,heatingLayout).filter(c=>c.labeled).sort((a,b)=>(b.width*b.depth)-(a.width*a.depth)).map((c:CodedItem)=>{
     const w=textWidth(c.code,fs)+fs*.9;
-    // Keep the chair code on the seat, clear of the lumbar cushion.
-    const cx=(c.item.rect.x0+c.item.rect.x1)/2-(c.item.id==='office-chair'?w:0),cy=-(c.item.rect.y0+c.item.rect.y1)/2;
+    const anchor=itemLabelPos(c.item),cx=anchor.x,cy=-anchor.y;
     const tries=[[0,0],[0,-h*1.15],[0,h*1.15],[w*1.05,0],[-w*1.05,0],[w*1.05,-h*1.15],[-w*1.05,h*1.15],[0,-h*2.3],[0,h*2.3]];
     let x=cx,y=cy;
     for(const [dx,dy] of tries){const b={x0:cx+dx-w/2,x1:cx+dx+w/2,y0:cy+dy-h/2,y1:cy+dy+h/2};if(!collides(b)){placed.push(b);x=cx+dx;y=cy+dy;break;}}

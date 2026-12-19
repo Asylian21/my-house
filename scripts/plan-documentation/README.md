@@ -1,6 +1,12 @@
 # Dokumentácia aktuálneho 3D domu
 
-`/koncept-2d?variant=c` je interaktívna dokumentácia aktuálneho modelu. Pôvodný nastaviteľný koncept C zostáva na `/koncept-2d?variant=c&mode=study`; ostatné varianty a historické verzie sa nemenia.
+Interaktívny pôdorys hlavného návrhu C/B/B je na `/podorys?variant=c&heating=b&living=b`. Alternatívy sú na `/archiv/podorys`. Aktuálne pravidlá výberu modelu opisuje [hlavný návrh](../../docs/active-design.md). Staršie záznamy o prepínačoch na hlavnej stránke patria k histórii projektu.
+
+## R14 · Pracovňa 1.04 a sprcha 1.05
+
+Hlavná zostava používa `planItemsFor('B','B-wall')`. Geometriu ušiaka a podnožky určuje [čitateľský kút](../../lib/reading-corner.json). Stredy a natočenie oboch kusov nábytku sú spoločné pre Babylon a značky v SVG. Zoznam dielov zahŕňa drevené nohy, podrúčky aj krídla. Ozdobné švy a lemovanie sú v pôdoryse schematické. Jediné okno pracovne je pevné uličné zasklenie O4.
+
+Hlavica a batéria sú na priečke pri technickej miestnosti. Ich polohu určuje [sprchový stĺp](../../lib/shower-column.json). Generátor preberá celý sprchový kút z funkcie `buildBathroomFitout` pre každú verziu samostatne. Archívne štúdie používajú pôvodný identifikátor kúta, polohu pri pracovni a bočné okno O5. Rozdiely overujú `tests/plan-office.test.ts`, `tests/plan-shower.test.ts` a `tests/plan-export.test.ts`.
 
 ## Zdroj rozmerov
 

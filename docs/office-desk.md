@@ -1,15 +1,16 @@
 # Pracovňa 1.04 · C/B/B
 
-## Kút na čítanie a chladenie · R13
+## Kút na čítanie a chladenie · R14
 
 Jediné okno je teraz na uličnej fasáde. Pevné zasklenie O4 (FRONT-07) má rozmer **2 000 × 1 600 mm** a parapet vo výške 900 mm. Ovládanie jeho tienenia zostáva v Dome. Východná stena je v celej pracovni plná vrátane úseku Y 5 212–6 212 mm, kde bolo otváravé bočné okno O5.
 
-- **Kreslo** s oblými podrúčkami, dubovými nohami a olivovým vankúšom má návrhový rozmer 860 × 900 mm, sedák 430 mm nad podlahou a celkovú výšku 880 mm. Je pootočené o 12° smerom k ulici. Vstup a miesto pri stole ostávajú voľné. Ku koncu tabule pri kresle bude pri písaní tesnejší prístup.
+- **Svetlosivý ušiak** má vysoké operadlo s bočnými krídlami, kosoštvorcové prešitie v bedrovej časti, zaoblené podrúčky a krátke drevené nohy. V návrhu má šírku 880 mm, hĺbku 900 mm a výšku 1 080 mm. Sedák je vo výške 450 mm.
+- **Podnožka** v rovnakom poťahu má rozmery 540 × 440 mm a výšku 410 mm. Medzi prednou hranou kresla a podnožkou je približne 200 mm. Obe časti sú pootočené o 12° k ulici. Rozmery sú odhadom podľa referenčnej fotografie. Pri používaní pravého konca tabule sa dá podnožka v miestnosti odsunúť.
 - **Chladenie** je v osi bývalého okna Y 5 712 mm. Pre vnútornú jednotku [Daikin Stylish FTXA20CW](https://www.daikin.sk/sk_sk/Produkty/product.table.html/FTXA-CW.html) je v modeli vyhradených 798 × 295 × 189 mm. Spodná hrana je vo výške 2 200 mm, nad krytom zostáva 105 mm. Kreslo je pred pôdorysným priemetom jednotky. Prúd vzduchu treba pri nastavení viesť ponad sedenie a mimo pracovného miesta.
 - **Vetranie** treba preveriť aj pri zatvorených dverách. [Bežná klimatizácia vzduch v miestnosti recirkuluje](https://www.daikin.sk/sk_sk/produktove-skupiny/vzduchotechnicke-jednotky/ventilation.html). Po zrušení jediného otváravého okna treba potvrdiť prívod čerstvého vzduchu z rekuperácie a cestu jeho prestupu s ohľadom na akustiku pracovne.
 - Pred realizáciou treba overiť denné osvetlenie, tepelnú záťaž, párovanie s vonkajšou jednotkou, servisný prístup, trasu potrubia a odvod kondenzátu. [Katalógový výkon 2 kW](https://www.daikin.sk/sk_sk/Produkty/product.table.html/FTXA-CW---RXA-A8.html) je predbežná voľba. V obývacej zóne zostáva FTXA50CW nad dverami do technickej miestnosti.
 
-Rozmery a polohu pre pôdorys, webové 3D a Dom určuje `lib/office-comfort.json`. Archívne štúdie zachovávajú pôvodný bočný otvor.
+Pôdorys, webové 3D aj Dom preberajú kreslo a podnožku z `lib/reading-corner.json`. Klimatizácia vychádza z `lib/office-comfort.json`. Archívne štúdie zachovávajú pôvodný bočný otvor.
 
 ## Pracovný stôl · AlzaErgo Table ET1 NewGen
 

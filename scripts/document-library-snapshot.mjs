@@ -42,6 +42,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     sources['lib/technical-equipment.json'] = await hash('lib/technical-equipment.json');
     sources['lib/kitchen-air.json'] = await hash('lib/kitchen-air.json');
     sources['lib/office-comfort.json'] = await hash('lib/office-comfort.json');
+    sources['lib/reading-corner.json'] = await hash('lib/reading-corner.json');
+    sources['lib/shower-column.json'] = await hash('lib/shower-column.json');
     for (const directory of ['lib', 'scripts/construction-documentation']) {
       for (const file of await readdir(resolve(root, directory))) {
         if (!/\.(?:ts|tsx|mjs)$/.test(file)) continue;

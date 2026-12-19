@@ -2,7 +2,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { buildInterior, buildLivingDiningFitout, buildLivingFireplace, buildOfficeComfort, buildOfficeSkirting, buildTechnicalHeatingFitout } from '../../lib/babylon-interior';
+import { buildBathroomFitout, buildInterior, buildLivingDiningFitout, buildLivingFireplace, buildOfficeComfort, buildOfficeSkirting, buildTechnicalHeatingFitout } from '../../lib/babylon-interior';
 import { HEATING_MODELS, type HeatingModelId } from '../../lib/technical-design';
 import { LIVING_LAYOUTS, type LivingLayoutId } from '../../lib/twin-living-layouts';
 import { SCENE_CENTER_MM } from '../../lib/twin-render-frame';
@@ -137,9 +137,9 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
     // Append the current installation last to keep component ids of archived plans stable.
     const beforeWall=scene.meshes.length;
     buildTechnicalHeatingFitout(interiorContext,materials,HEATING_MODELS['B-wall']);
-    const officeContext={...interiorContext,heatingLayout:'B-wall' as const};
-    buildOfficeComfort(officeContext,materials);
-    buildOfficeSkirting(officeContext,materials);
+    const activeContext={...interiorContext,heatingLayout:'B-wall' as const};
+    buildOfficeComfort(activeContext,materials);
+    buildOfficeSkirting(activeContext,materials);
     // Keep the original shell (and its stable ids) for the archived studies.
     // In the current model one continuous east wall replaces the four
     // jamb/sill/head segments and the sash in front of the office.
@@ -149,8 +149,16 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
     const officeWall=scene.meshes.slice(beforeShell).filter(mesh=>mesh.name.startsWith('Východná fasáda · úsek 1 · '));
     if(officeWall.length!==2)throw new Error('Expected masonry and insulation for the east office wall');
     for(const mesh of officeWall)shellNames.add(mesh);
+    // Keep the walk-in, drain, screen and fittings selectable as one assembly.
+    // Older studies relocate this assembly by its original id and coordinates.
+    const beforeBathroom=scene.meshes.length;
+    buildBathroomFitout(activeContext,materials);
+    const shower=scene.meshes.slice(beforeBathroom).filter(mesh=>mesh.name.includes(' · WALK-IN-1250 · '));
     for(const mesh of scene.meshes.slice(beforeWall))heatingOf.set(mesh,'B-wall');
-    const meshes = [...scene.meshes.slice(0,beforeShell),...officeWall].filter(mesh=>mesh.isVisible && mesh.visibility>0 && !mesh.metadata?.walkCollisionOnly && !mesh.metadata?.navigationGuard && !mesh.name.startsWith('OFFICE-CHAIR · lem') && mesh.getTotalVertices()>0).map((mesh,index)=>{
+    const meshes = [...scene.meshes.slice(0,beforeShell),...officeWall,...shower].filter(mesh=>
+      mesh.isVisible && mesh.visibility>0 && !mesh.metadata?.walkCollisionOnly && !mesh.metadata?.navigationGuard &&
+      !/^OFFICE-(?:CHAIR|FOOTSTOOL) · (?:lem|prešitie) · /.test(mesh.name) && mesh.getTotalVertices()>0
+    ).map((mesh,index)=>{
       const matrix = mesh.computeWorldMatrix(true);
       const vertices=mesh.getVerticesData('position') ?? [];
       const projected:number[][]=[];

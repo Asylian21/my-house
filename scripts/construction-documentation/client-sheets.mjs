@@ -50,7 +50,10 @@ export function clientServicesSheet(d,draw){
   out+=table(535,60,290,[['Miestnosť',.2],['Rozsah zadania',.8]],d.rooms.map(r=>[r.number,excluded.includes(r.number)?'Bez podlahového vykurovania':r.number==='1.05'?'Áno; okrem sprchovej plochy':'Podlahové vykurovanie']),10).svg;
   out+=rect(535,226,12,7,'thin','url(#heat-area)')+text(553,231,'Priestor s požadovaným vykurovaním',2.7);
   out+=rect(535,238,12,7,'thin','url(#no-heat)')+text(553,243,'Vylúčený priestor / sprcha',2.7);
-  out+=paragraph(535,262,`Sprcha z modelu: X ${mm(s.x0)}–${mm(s.x1)}; Y ${mm(s.y0)}–${mm(s.y1)} mm. Slovo „sprcha“ je vyložené ako sprchová plocha; vylúčenie celej kúpeľne 1.05 nebolo zadané.`,290,3).svg;
+  out+=paragraph(535,262,`V kúpeľni 1.05 je z podlahového vykurovania vynechaná sprchová plocha X ${mm(s.x0)}–${mm(s.x1)} mm, Y ${mm(s.y0)}–${mm(s.y1)} mm.`,290,3).svg;
+  const shower=d.showerColumn;
+  out+=text(535,280,'SPRCHA 1.05 · PRIEČKA PRI TECHNICKEJ MIESTNOSTI 1.07',3.3,'bold');
+  out+=paragraph(535,288,`Vývody vody na strane technickej miestnosti. Os batérie X ${mm(shower.centerXmm)} mm, rozstup vývodov ${mm(shower.supplySpacingMm)} mm. Hlavica Ø ${shower.headDiameterMm} mm smeruje nad pôvodnú sprchovú plochu. Sklo aj žľab zostávajú. Trasu rozvodov a utesnenie prestupov určí projektant.`,290,3).svg;
   out+=paragraph(535,310,'Bodkovaná plocha znamená požadovaný rozsah vykurovania, nie kladačský plán rúrok. Nábytok, steny a zariadenia, tepelné straty, okruhy, rozstupy a regulácia musia vstúpiť do samostatného výpočtu.',290,3).svg;
   out+=paragraph(535,360,'POVALA: potvrdená iba na odkladanie vecí. Drevené stropy a záklop, bez betónovej stropnej dosky a nadbetonávky. Rozsah zahŕňa garáž aj technickú; nad 1.03 zostáva otvorená katedrála. Skladovacie a bodové zaťaženia ešte treba navrhnúť.',290,3.1,'bold').svg;
   const {cooling:ac,exhaust}=d.kitchenAir;

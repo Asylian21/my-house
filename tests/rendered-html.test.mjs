@@ -961,7 +961,7 @@ test('shows the office reading corner only on the current design and preserves t
   const office='podorys?variant=c&heating=b&living=b&room=1.04';
   const main=await (await render('/'+office)).text();
   const archive=await (await render('/archiv/'+office)).text();
-  for(const id of ['office-chair','office-air']){
+  for(const id of ['office-chair','office-footstool','office-air']){
     const symbol=new RegExp(`data-office-comfort="${id}"`);
     assert.match(main,symbol);
     assert.doesNotMatch(archive,symbol);
@@ -969,6 +969,20 @@ test('shows the office reading corner only on the current design and preserves t
   for(const html of [main,archive])assert.match(html,/data-item="Výplň otvoru FRONT-07"/);
   assert.doesNotMatch(main,/data-item="Bočná výplň otvoru EAST-01"/);
   assert.match(archive,/data-item="Bočná výplň otvoru EAST-01"/);
+});
+
+test('marks the utility-side shower fittings on the current bathroom plan', async () => {
+  const bathroom='podorys?variant=c&heating=b&living=b&room=1.05';
+  const main=await (await render('/'+bathroom)).text();
+  const archive=await (await render('/archiv/'+bathroom)).text();
+  for(const part of ['mixer','riser','arm','head','glass']){
+    const marker=new RegExp(`data-shower-part="${part}"`);
+    assert.match(main,marker);
+    assert.doesNotMatch(archive,marker);
+  }
+  assert.match(main,/WALK-IN-1250-wall"/);
+  assert.match(archive,/WALK-IN-1250"/);
+  assert.doesNotMatch(archive,/WALK-IN-1250-wall"/);
 });
 
 test('shows the independent wall exhaust and indoor split only on the current design', async () => {

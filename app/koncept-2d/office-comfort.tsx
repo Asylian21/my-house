@@ -1,8 +1,9 @@
-import { armchair, cooling } from '@/lib/office-comfort.json';
+import { cooling } from '@/lib/office-comfort.json';
+import { armchair, footstool } from '@/lib/reading-corner.json';
 
-type OfficeComfortId = 'office-chair' | 'office-air';
+type OfficeComfortId = 'office-chair' | 'office-footstool' | 'office-air';
 export function isOfficeComfort(id:string):id is OfficeComfortId {
-  return id==='office-chair'||id==='office-air';
+  return id==='office-chair'||id==='office-footstool'||id==='office-air';
 }
 
 /** Furniture symbols shared by the interactive plan, inspector and drawing sheets. */
@@ -27,31 +28,41 @@ export function OfficeComfort({id,compact=false,mono=false,selected=false,overhe
   }
   // Draw in chair-local coordinates, with the seat front at +Y. The plan
   // inverts north, so a west-facing chair starts at 90° in SVG coordinates.
-  const c=armchair;
-  const transform=`translate(${c.centerXmm} ${-c.centerYmm}) rotate(${90-c.degreesSouthOfWest}) scale(${c.widthMm/860} ${c.depthMm/900})`;
-  const title=`Čalúnené kreslo na čítanie · ${c.widthMm} × ${c.depthMm} mm · sedák ${c.seatHeightMm} mm`;
-  const ink=mono?'#272727':selected?'#164ec0':'#76634b';
-  const fabric=mono?'#fff':selected?'#dceaff':'#f9efdd';
-  const seam=mono?'#666':selected?'#80a2e3':'#c6af8e';
-  const trim=mono?'#eee':selected?'#9dbcf3':'#dec8a8';
+  const stool=id==='office-footstool',c=stool?footstool:armchair;
+  const transform=`translate(${c.centerXmm} ${-c.centerYmm}) rotate(${90-c.degreesSouthOfWest}) scale(${c.widthMm/(stool?540:880)} ${c.depthMm/(stool?440:900)})`;
+  const title=`${stool?'Podnožka':'Ušiak na čítanie'} · ${c.widthMm} × ${c.depthMm} × ${c.heightMm} mm`;
+  const ink=mono?'#272727':selected?'#164ec0':'#5f666b';
+  const fabric=mono?'#fff':selected?'#dceaff':'#e5e6e5';
+  const cushion=mono?'#fff':selected?'#edf4ff':'#f4f4f1';
+  const seam=mono?'#777':selected?'#80a2e3':'#adb1b1';
+  const trim=mono?'#e1e1e1':selected?'#9dbcf3':'#c5c8c8';
+  if(stool)return <g transform={transform} data-office-comfort={id} aria-label={title}>
+    <title>{title}</title>
+    <rect x="-270" y="-220" width="540" height="440" rx="64" fill={fabric} stroke={ink} strokeWidth={compact?17:11}/>
+    <rect x="-245" y="-195" width="490" height="390" rx="55" fill={cushion} stroke={seam} strokeWidth={compact?11:7}/>
+    {!compact&&<path d="M-229 -138Q-223 -177 -183 -179H20M218 80V-105" stroke="white" fill="none" strokeWidth="10" strokeLinecap="round"/>}
+  </g>;
   return <g transform={transform} data-office-comfort={id} aria-label={title}
     fill={fabric} stroke={ink} strokeWidth={compact?16:10} strokeLinejoin="round" strokeLinecap="round">
     <title>{title}</title>
-    <rect x="-406" y="-416" width="812" height="848" rx="136" fill={trim}/>
-    <path d="M-406 -280Q-402 -394 -290 -424Q0 -474 290 -424Q402 -394 406 -280L350 -157H-350Z"/>
-    <rect x="-293" y="-247" width="586" height="697" rx="106" fill={mono?'#fff':selected?'#e7f1ff':'#fff8ed'}/>
-    {!compact&&<rect x="-270" y="-222" width="540" height="650" rx="94" fill="none" stroke={seam} strokeWidth="6"/>}
+    <rect x="-325" y="-390" width="650" height="834" rx="85" fill={trim}/>
+    <rect x="-265" y="-145" width="530" height="595" rx="77" fill={cushion}/>
+    {!compact&&<rect x="-241" y="-121" width="482" height="549" rx="65" fill="none" stroke={seam} strokeWidth="6"/>}
+    {/* High back with a smooth crown and a diamond-quilted lower panel. */}
+    <path d="M-277 -367Q-274 -422 -186 -440Q0 -460 186 -440Q274 -422 277 -367L249 -77Q0 -43 -249 -77Z"/>
+    <path d="M-243 -187Q0 -157 243 -187L249 -77Q0 -43 -249 -77Z" fill={trim} strokeWidth={compact?10:7}/>
+    {!compact&&<g stroke={seam} strokeWidth="7" fill="none">
+      <path d="M-241 -176L-92 -64M-97 -174L51 -61M55 -174L194 -72M241 -176L92 -64M97 -174L-51 -61M-55 -174L-194 -72"/>
+      <path d="M-213 -389Q0 -439 213 -389"/>
+    </g>}
     {[-1,1].map(side=><g key={side} transform={`scale(${side} 1)`}>
-      <rect x="288" y="-385" width="142" height="812" rx="71"/>
-      {!compact&&<path d="M314 318Q317 391 350 400M304 349V-252Q305 -346 352 -354" fill="none" stroke={seam} strokeWidth="6"/>}
+      {/* The armrests flare out beyond the narrow, swept wings. */}
+      <path d="M260 -298Q340 -299 361 -145L432 266Q459 433 361 444Q252 449 250 343L245 -99Z"/>
+      <path d="M243 -383Q269 -448 316 -422Q347 -405 346 -311L357 3Q351 84 295 75Q244 61 235 -56Q212 -312 243 -383Z" fill={cushion}/>
+      {!compact&&<g fill="none" stroke={seam} strokeWidth="7">
+        <path d="M284 112Q288 54 355 95Q408 134 408 323Q406 401 359 416"/>
+        <path d="M304 -391Q324 -342 324 -127L332 -9Q334 26 308 46"/>
+      </g>}
     </g>)}
-    <path d="M-295 -183Q-298 -301 -230 -310Q-8 -347 230 -310Q298 -301 295 -183Q300 -57 245 -47Q0 -78 -245 -47Q-300 -57 -295 -183Z"/>
-    {!compact&&<path d="M-257 -265Q0 -320 257 -265M-259 -220L-202 -202M255 -189L196 -186" stroke={seam} fill="none" strokeWidth="7"/>}
-    <g transform="rotate(-4)">
-      <path d="M-198 -113Q0 -145 198 -113Q221 -106 202 20Q195 42 152 34Q0 21 -152 34Q-195 42 -202 20Q-221 -106 -198 -113Z"
-        fill={mono?'#ccc':selected?'#6391dd':'#9ba577'} stroke={mono||selected?ink:'#56613e'}/>
-      {!compact&&<path d="M-182 -89Q-22 -118 180 -89M-184 -69L-148 -59M181 -26L151 -30"
-        stroke={mono?'#555':'#e0e5c4'} strokeWidth="7" fill="none"/>}
-    </g>
   </g>;
 }

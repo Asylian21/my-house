@@ -166,6 +166,15 @@ assert.deepEqual(rows.filter(o=>o.facade==='E').map(o=>o.code),['O6','D3','O7'])
 assert.equal(rows.find(o=>o.code==='O8').id,'Krytá terasa-glazing');
 assert.deepEqual(d.house.facades.east.openings.map(o=>o.id),['EAST-02','EAST-03','EAST-04']);
 assert.equal(d.officeComfort.cooling.centerYmm,5712);
+const {armchair,footstool}=d.officeComfort;
+assert.equal(armchair.heightMm,1080);
+assert(footstool.heightMm<armchair.seatHeightMm);
+const column=d.showerColumn;
+const partition=d.walls.find(w=>w.id===column.wallId);
+assert.equal(partition.rectMm.y0,column.wallYmm);
+assert(column.riserYmm>column.headYmm && column.mixerYmm<column.wallYmm-column.tileThicknessMm);
+assert(column.headYmm-column.headDiameterMm/2>d.showerFootprint.y0);
+assert(column.headYmm+column.headDiameterMm/2<d.showerFootprint.y1);
 assert.equal(rows.find(o=>o.code==='D8').width,901);
 assert.equal(rows.find(o=>o.code==='D9').start,6701.5);
 const gardenPortal=rows.find(o=>o.code==='D5');
@@ -199,7 +208,7 @@ try{for(const variant of ['color','mono']){
   assert(heavyWallsSheet.includes('neurčené')&&!heavyWallsSheet.includes('456,25')&&heavyWallsSheet.includes('AK-01')&&heavyWallsSheet.includes('AK-02'));
   assert((await page.locator('[data-sheet="D1.1.ZA-03"]').innerText()).includes('R7'));
   const hvac=await page.locator('[data-sheet="D1.1.TZ-01"]').innerText();
-  for(const name of ['1.07',d.officeComfort.cooling.model,d.kitchenAir.cooling.model])assert(hvac.includes(name));
+  for(const name of ['1.07','Vývody vody na strane technickej miestnosti',d.officeComfort.cooling.model,d.kitchenAir.cooling.model])assert(hvac.includes(name));
   const results=await page.evaluate(()=>Array.from(document.querySelectorAll('.page')).map(el=>{
     const svg=el.querySelector('svg'),box=svg.getBoundingClientRect(),scale=box.width/841;
     const overflow=Array.from(svg.querySelectorAll('text')).filter(t=>!t.closest('defs')&&t.textContent.trim()).flatMap(t=>{const r=t.getBoundingClientRect();const b={x:(r.x-box.x)/scale,y:(r.y-box.y)/scale,w:r.width/scale,h:r.height/scale};return b.x<4||b.y<4||b.x+b.w>837||b.y+b.h>590?[{text:t.textContent,...b}]:[];});

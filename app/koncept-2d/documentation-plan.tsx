@@ -2,7 +2,7 @@ import { memo, useId, type ReactNode, type SVGProps } from 'react';
 import { DRX_CONTROL_SERVICE_MM, SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
 import { BATHROOM_FITOUT, INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
-import { PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
+import { ACTIVE_SHOWER_ID, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
 import { DEFAULT_LIVING_LAYOUT_ID, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import type { RectMm } from '@/lib/twin-interior';
 import { Box, Door } from './plan-svg';
@@ -12,6 +12,13 @@ import { acousticMeshInfo } from '@/lib/acoustic-walls';
 import { AcousticHatches, AcousticWallMarks, BathroomDoorAxis } from './acoustic-wall-detail';
 
 export const ROOM_COLORS=['#e8eef0','#edf0f2','#eee9df','#e6eaef','#e1ecec','#e1ecec','#e7e9ec','#eee9e5','#e7edf1','#ece9e3','#e1ecec','#e8e9eb','#e8e5df'];
+function showerPartFor(name:string) {
+  if(name.endsWith('číre bezpečnostné sklo'))return 'glass';
+  if(name.endsWith('rameno hlavovej sprchy'))return 'arm';
+  if(name.includes('hlavová sprcha'))return 'head';
+  if(name.endsWith('termostatická batéria'))return 'mixer';
+  if(/sprchová tyč|prívod vody|horný úchyt tyče|spoj hlavice/.test(name))return 'riser';
+}
 // The curved basin extends into the counter. Paint its rim on the finished
 // surface and keep the narrow tap legible even in a simplified floor plan.
 export function projectPlanPart(item:PlanItem,mesh:PlanMesh) {
@@ -20,13 +27,15 @@ export function projectPlanPart(item:PlanItem,mesh:PlanMesh) {
   const tap=vanity&&/batéria$|batérie$/.test(mesh.name);
   const drain=vanity&&mesh.name.endsWith('výpusť umývadla');
   const bowl=vanity&&mesh.name.endsWith('vnútorná čierna misa');
+  const showerPart=item.id===ACTIVE_SHOWER_ID?showerPartFor(mesh.name):undefined;
+  const glass=showerPart==='glass';
   return {
-    item,mesh,
+    item,mesh,showerPart,
     elevation:basin?BATHROOM_FITOUT.builtIn.counterHeightMm:mesh.z0,
     upperCabinet:vanity&&mesh.z0>=BATHROOM_FITOUT.builtIn.overheadCabinetBottomMm,
-    tiny:!tap&&Math.min(mesh.rect.x1-mesh.rect.x0,mesh.rect.y1-mesh.rect.y0)<35,
-    fill:basin?'#232d35':bowl?'#52616b':drain?'#d8e3e7':mesh.color,
-    stroke:tap||bowl?'#afc0c9':drain?'#202d36':undefined,
+    tiny:!tap&&!showerPart&&Math.min(mesh.rect.x1-mesh.rect.x0,mesh.rect.y1-mesh.rect.y0)<35,
+    fill:glass?'#9cccd1':showerPart||basin?'#232d35':bowl?'#52616b':drain?'#d8e3e7':mesh.color,
+    stroke:glass?'#317d89':tap||bowl||showerPart==='arm'?'#afc0c9':drain||showerPart?'#202d36':undefined,
   };
 }
 const SORTED_PARTS=PLAN_ITEMS_ALL.flatMap(item=>item.meshes.map(mesh=>projectPlanPart(item,mesh)))
@@ -82,7 +91,7 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
     <g className="pd-floors">{rooms.map((room,i)=><g key={room.id} data-room={room.id} opacity={roomId&&room.id!==roomId?0.45:1}>
       {room.rectsMm.map((rect,index)=><Box key={index} r={rect} fill={roomId===room.id?'#e0eaff':drawing?.roomFills?.[room.id]??ROOM_COLORS[i]} stroke="#c7cdd4" strokeWidth="8"/>)}
     </g>)}</g>
-    <g className="pd-model-components">{polygons.map(({item,mesh,tiny,upperCabinet,fill:partFill,stroke})=>{
+    <g className="pd-model-components">{polygons.map(({item,mesh,tiny,upperCabinet,showerPart,fill:partFill,stroke})=>{
       if(isKitchenAir(item.id)||isOfficeComfort(item.id)||drawing?.hideMesh?.(item,mesh))return null;
       const selected=item.id===selectedId, component=mesh.id===componentId;
       const physicalCeiling=/podhľad|štít podhľadu|Podkladová|· podlaha/.test(mesh.name);
@@ -103,8 +112,8 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       const placement=drawing?.meshOverrides?.get(mesh.id);
       const transform=placement?.transform?(move?`${move} ${placement.transform}`:placement.transform):move||undefined;
       const outline=upperCabinet&&!component;
-      return <MeshSilhouette key={mesh.id} mesh={mesh} d={placement?.path} transform={transform} data-item={item.id} data-component={mesh.id} data-layer={acoustic?.material??(item.category==='walls'?exteriorWallLayer(mesh):undefined)} data-acoustic-wall={acoustic?.mark} className={`pd-part${selected?' is-selected':''}${component?' is-component':''}`}
-        fill={component?'#3974eb':outline?'none':selected&&!acoustic?'#b4cdfb':fill}
+      return <MeshSilhouette key={mesh.id} mesh={mesh} d={placement?.path} transform={transform} data-item={item.id} data-component={mesh.id} data-shower-part={showerPart} data-layer={acoustic?.material??(item.category==='walls'?exteriorWallLayer(mesh):undefined)} data-acoustic-wall={acoustic?.mark} className={`pd-part${selected?' is-selected':''}${component?' is-component':''}`}
+        fill={component?'#3974eb':outline?'none':selected&&showerPart?'#3468be':selected&&!acoustic?'#b4cdfb':fill}
         stroke={component?'#1449bd':selected?'#2a65d4':item.category==='walls'?'#343e49':stroke??'#63707b'}
         strokeWidth={component?1.5:selected||outline?1:.45} strokeDasharray={outline?'4 3':undefined}
         vectorEffect="non-scaling-stroke" opacity={roomId&&item.roomId!==roomId&&!acoustic?.rooms.some(id=>id===roomId)&&!selected?0.25:overheadMesh&&!component?0.4:1}>
@@ -147,8 +156,10 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       // Position inside the largest room rectangle; the kitchen/living area
       // needs its label away from the dining/sofa cluster.
       const r=[...room.rectsMm].sort((a,b)=>(b.x1-b.x0)*(b.y1-b.y0)-(a.x1-a.x0)*(a.y1-a.y0))[0];
-      const x=room.standingPointMm.x;
       const fs=Math.min(300,unitsPerPixel*12),showName=(r.x1-r.x0)/unitsPerPixel>90;
+      // At house scale, keep the office label clear of the separate footstool.
+      const officeShift=room.number==='1.04'&&heatingLayout==='B-wall'&&layers.furniture?Math.max(0,fs-170)*2.6:0;
+      const x=room.standingPointMm.x-officeShift;
       // At house scale the room number needs two lines of clearance below the vanity.
       const y=room.number==='1.03'?-12500:room.number==='1.07'&&airVisible
         ?Math.max(-room.standingPointMm.y,-exhaustEdgeY+2*fs)

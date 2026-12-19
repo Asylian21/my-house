@@ -28,7 +28,8 @@ modelFiles.push('scripts/construction-documentation/client-brief.ts','scripts/co
 modelFiles.push('scripts/construction-documentation/foundation-axon.mjs','scripts/construction-documentation/partition-loads.mjs','lib/babylon-interior.ts');
 modelFiles.push('lib/technical-equipment.json','lib/kitchen-air.json','lib/babylon-kitchen-air.ts',
   'lib/babylon-kitchen.ts','app/koncept-2d/kitchen-air.tsx','scripts/plan-documentation/extract.ts');
-modelFiles.push('lib/office-comfort.json','lib/babylon-office-comfort.ts','lib/babylon-wall-split.ts',
+modelFiles.push('lib/office-comfort.json','lib/reading-corner.json','lib/shower-column.json',
+  'lib/babylon-office-comfort.ts','lib/babylon-wall-split.ts',
   'app/koncept-2d/office-comfort.tsx');
 data.provenance={date:'2026-12-19',gitHead:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),files:{}};
 for(const f of modelFiles)data.provenance.files[f]=createHash('sha256').update(await readFile(resolve(root,f))).digest('hex');

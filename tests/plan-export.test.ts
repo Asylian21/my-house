@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CODED_ITEMS, CODED_OPENINGS, DOOR_CHAINS, DOOR_TEXTS, FACADES, FOOTPRINT, GRID_X, GRID_Y, MATERIAL_LEGEND, PLAN_EXTENT, SECTION_CHAINS, SHELL_WALL_MESHES, SITE_BOUNDARY, TERRACES, TERRACE_AREA_M2, clearRects, codedItems, drawnItems, exportEnvelope, facadeChains, gridCell, innerDims, roomLabelPos } from "../lib/plan-export";
+import { CODED_ITEMS, CODED_OPENINGS, DOOR_CHAINS, DOOR_TEXTS, FACADES, FOOTPRINT, GRID_X, GRID_Y, MATERIAL_LEGEND, PLAN_EXTENT, SECTION_CHAINS, SHELL_WALL_MESHES, SITE_BOUNDARY, TERRACES, TERRACE_AREA_M2, clearRects, codedItems, drawnItems, exportEnvelope, facadeChains, gridCell, innerDims, itemLabelPos, roomLabelPos } from "../lib/plan-export";
 import { PLAN_ROOMS, exteriorWallLayer } from "../lib/plan-documentation";
 import { INTERIOR_DOORS, INTERIOR_WALLS } from "../lib/twin-interior";
 import generated from "../lib/plan-geometry.generated.json";
@@ -126,16 +126,37 @@ describe("export sheet coding is unique and complete", () => {
     }
   });
 
-  it("shows office AC with fixed equipment and adds the armchair only in the full interior", () => {
+  it("shows office AC with fixed equipment and adds the wing chair and footstool only in the full interior", () => {
     const officeItems = (level: 4 | 5, model: "A" | "B" | "B-wall") =>
-      drawnItems(level, "B", model).map(item => item.id).filter(id => id === "office-air" || id === "office-chair").sort();
+      drawnItems(level, "B", model).map(item => item.id).filter(id => ["office-air", "office-chair", "office-footstool"].includes(id)).sort();
     expect(officeItems(4, "B-wall")).toEqual(["office-air"]);
-    expect(officeItems(5, "B-wall")).toEqual(["office-air", "office-chair"]);
+    expect(officeItems(5, "B-wall")).toEqual(["office-air", "office-chair", "office-footstool"]);
     expect(officeItems(5, "A")).toEqual([]);
     expect(officeItems(5, "B")).toEqual([]);
     const codes = codedItems(5, "B", "B-wall");
     expect(codes.find(c => c.item.id === "office-air")).toMatchObject({ letter: "Z", level: 4, labeled: false });
-    expect(codes.find(c => c.item.id === "office-chair")).toMatchObject({ letter: "N", level: 5, labeled: true });
+    for (const id of ["office-chair", "office-footstool"]) {
+      expect(codes.find(c => c.item.id === id)).toMatchObject({ letter: "N", room: { number: "1.04" }, level: 5, labeled: true });
+    }
+  });
+
+  it("shows one shower per sheet and keeps its label clear of the relocated rain head", () => {
+    for (const model of ["A", "B", "B-wall"] as const) {
+      const showers = codedItems(4, "B", model).filter(c => c.item.id.includes("-WALK-IN-1250"));
+      expect(showers).toHaveLength(1);
+      const { item } = showers[0];
+      expect(showers[0]).toMatchObject({ letter: "Z", room: { number: "1.05" }, labeled: true });
+      const head = item.meshes.find(m => m.name.includes("hlavová sprcha"))!.rect;
+      const mixer = item.meshes.find(m => m.name.includes("termostatická batéria"))!.rect;
+      if (model === "B-wall") {
+        expect(mixer.y0).toBeGreaterThan(head.y1);
+        const { x } = itemLabelPos(item);
+        expect(x - 110).toBeGreaterThan(item.rect.x0);
+        expect(x + 110).toBeLessThan(head.x0);
+      } else {
+        expect(mixer.y1).toBeLessThan(head.y0);
+      }
+    }
   });
 
   it("assigns unique item codes and only fixed equipment at level 4", () => {

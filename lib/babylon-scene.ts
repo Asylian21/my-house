@@ -7986,9 +7986,11 @@ export class TwinSceneController {
     // walking controls. The wider view also takes in the street window.
     const office = room.id === 'ROOM-1-04' && this.heatingLayout === 'B-wall';
     const portraitOffice = office && this.canvas.clientWidth < this.canvas.clientHeight;
+    const shower = room.id === 'ROOM-1-05' && this.heatingLayout === 'B-wall';
     const arrival = room.id === 'ROOM-1-03' ? livingWalkArrival(this.livingLayout)
-      : portraitOffice ? {standing:{x:23720,y:5800},look:{x:26760,y:5650}}
-      : office ? {standing:{x:24010,y:5820},look:{x:26760,y:5070}}
+      // On the dry side of the glass, looking towards the utility-room wall.
+      : shower ? {standing:{x:25520,y:6900},look:{x:27020,y:7280}}
+      : office ? {standing:{x:23870,y:5860},look:{x:26760,y:portraitOffice ? 5510 : 5010}}
       // Enter the utility room outside the footprint of the relocated burner.
       : room.id === 'ROOM-1-07' && this.heatingLayout === 'B-wall'
         ? {standing:{x:26270,y:10400},look:{x:26110,y:8450}} : null;
@@ -8011,7 +8013,7 @@ export class TwinSceneController {
     const yaw = Math.atan2(xM(look.x) - xM(standing.x), zM(look.y) - zM(standing.y));
     avatar.place(xM(standing.x), zM(standing.y), yaw);
     this.flightHeading = { x: Math.sin(yaw), z: Math.cos(yaw) };
-    this.flightCamera.fov = portraitOffice ? 1.14 : 1.05;
+    this.flightCamera.fov = portraitOffice ? 1.38 : office ? 1.2 : 1.05;
     this.scene.collisionsEnabled = true;
     this.navigationMode = "walk";
     setSelectionHighlightForNavigation(
@@ -8020,7 +8022,7 @@ export class TwinSceneController {
     );
     this.walkRoomId = room.id;
     const downwardSlope = room.id === 'ROOM-1-11' ? -.72 : room.id === 'ROOM-1-07' ? -.38
-      : portraitOffice ? -.225 : office ? -.15 : -.20;
+      : shower ? -.12 : portraitOffice ? -.33 : office ? -.26 : -.20;
     this.applyWalkView(new Vector3(Math.sin(yaw), downwardSlope, Math.cos(yaw)));
     // Once the glTF arrives, hand over to the chase camera.
     void avatar.load().then(() => {

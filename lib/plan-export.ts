@@ -7,7 +7,7 @@ import { HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '
  * from the generated projection. Sizes are plan millimetres; the sheet itself
  * is laid out in paper millimetres at 1:50 (A1 landscape).
  */
-import { PLAN_ITEMS, PLAN_ITEM_BY_ID, PLAN_ROOMS, exteriorWallLayer, numberSk, planItemsFor, type PlanItem, type PlanMesh } from './plan-documentation';
+import { ACTIVE_SHOWER_ID, PLAN_ITEMS, PLAN_ITEM_BY_ID, PLAN_ROOMS, exteriorWallLayer, numberSk, planItemsFor, type PlanItem, type PlanMesh } from './plan-documentation';
 import { ACOUSTIC_ASSEMBLIES, ACOUSTIC_ASSEMBLY, ACOUSTIC_WALL_SPECS, acousticMeshInfo } from './acoustic-walls';
 import { ACTIVE_LAYOUT_ID, INTERIOR_DOORS, INTERIOR_WALLS, type InteriorDoor, type RectMm } from './twin-interior';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUT_IDS, type LivingLayoutId } from './twin-living-layouts';
@@ -516,6 +516,12 @@ export const STRUCTURAL_EXTRAS=PLAN_ITEMS.filter(item=>ALWAYS_DRAWN.test(item.id
 /** Parts above the conventional 1,2 m cut are drawn dashed. */
 export const CUT_PLANE_MM=1200;
 export const codedItems=(level:ExportLevel,layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID)=>CODED_BY_LAYOUT[`${layout}-${heatingLayout}`].filter(c=>c.level<=level);
+
+/** Put the code on the seat or clear shower floor, away from the head and controls. */
+export function itemLabelPos({id,rect}:PlanItem) {
+  const fraction=id==='office-chair'?1/3:id===ACTIVE_SHOWER_ID?1/4:1/2;
+  return {x:rect.x0+(rect.x1-rect.x0)*fraction,y:(rect.y0+rect.y1)/2};
+}
 
 // ---------------------------------------------------------------- rooms
 export type RoomKind='living'|'wet'|'tech'|'garage'|'circulation';

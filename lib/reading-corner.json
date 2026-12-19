@@ -1,0 +1,19 @@
+{
+  "armchair": {
+    "centerXmm": 26760,
+    "centerYmm": 5650,
+    "widthMm": 880,
+    "depthMm": 900,
+    "heightMm": 1080,
+    "seatHeightMm": 450,
+    "degreesSouthOfWest": 12
+  },
+  "footstool": {
+    "centerXmm": 25910,
+    "centerYmm": 5469,
+    "widthMm": 540,
+    "depthMm": 440,
+    "heightMm": 410,
+    "degreesSouthOfWest": 12
+  }
+}

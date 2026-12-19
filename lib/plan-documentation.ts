@@ -1,8 +1,10 @@
 import air from './kitchen-air.json';
-import { armchair, cooling as officeCooling, formerOpening } from './office-comfort.json';
+import { cooling as officeCooling, formerOpening } from './office-comfort.json';
+import { armchair, footstool } from './reading-corner.json';
+import showerColumn from './shower-column.json';
 import generated from './plan-geometry.generated.json';
 import { ACOUSTIC_WALL_SPECS, acousticMeshInfo } from './acoustic-walls';
-import { BEDROOM_FITOUT, CHILDRENS_BEDROOM_FITOUTS, HALLWAY_BUILT_IN_WARDROBES, INTERIOR_DOORS, INTERIOR_ROOMS, KITCHEN_DESIGN, KITCHEN_ISLAND, KITCHEN_RUN, OFFICE_FITOUT, roomAreaM2, roomBoundsMm, type RectMm } from './twin-interior';
+import { BATHROOM_FITOUT, BEDROOM_FITOUT, CHILDRENS_BEDROOM_FITOUTS, HALLWAY_BUILT_IN_WARDROBES, INTERIOR_DOORS, INTERIOR_ROOMS, KITCHEN_DESIGN, KITCHEN_ISLAND, KITCHEN_RUN, OFFICE_FITOUT, roomAreaM2, roomBoundsMm, type RectMm } from './twin-interior';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, LIVING_LAYOUT_IDS, diningTableRectMm, type LivingLayoutId } from './twin-living-layouts';
 import { ARCHIVED_EAST_OPENINGS, HOUSE } from './twin-active-house';
 import { CHILDREN_WINDOW_DESIGN } from './twin-children-design';
@@ -30,6 +32,7 @@ export interface PlanItem {
   opening?:{width:number;height:number;sill:number;clearWidth?:number};
   product?:{label:string;dimensions:string;source:string};
 }
+const bathroomLayoutNote='Rovná priečka pri práčovni a WC uvoľnila 150 mm pre technickú miestnosť. Kúpeľňa s práčovňou má 7,04 m². Zostava je široká 1 749 mm. Skrinka s 800 mm umývadlom má šírku 1 063 mm, vedľa nej stojí vetraná veža s práčkou a sušičkou 600 × 600 mm. Pred spotrebičmi je 900 mm na obsluhu.';
 export const PLAN_ROOM_NOTES:Record<string,string[]>={
   'ROOM-1-04':['AK-03 / H200 je finálne zvolená skladba: od sprchy 15 mm VC omietka + 100 mm LeierPLAN 10 + 15 mm omietka + 45 mm dutina W623 na pružných závesoch s vatou 40 mm + 1 × 12,5 mm Silentboard. Spolu 187,5 mm, hydroizolácia a obklad navyše. Požiadavka Rw ≥ 51 dB; predbežný výpočet ≈ 56 dB, presnú zostavu a napojenia treba potvrdiť.','Líce kúpeľne je zarovnané s chodbovou priečkou na Y 6 552 mm, líce pracovne je na Y 6 364,5 mm. Dvere aj vstupný roh pracovne sú posunuté o 30 mm k ulici; ostenie má 42,5 mm. Pracovňa má 12,14 m². Otvor kúpeľne aj zatvorené krídlo sú na osi X chodby, Y 7 101,5 mm.'],
   'ROOM-1-02':['Chodba medzi detskými izbami je vystredená medzi fasádami: južná priečka 140 mm leží na 6 412–6 552 mm, severná na 7 651–7 791 mm, medzi nimi je 1 099 mm. Obe detské izby sú tak rovnako hlboké (2 908 mm). Severná stena je jedna rovina od šatníka cez dvere spálne po východnú nosnú stenu chlapčenskej izby; južná priečka pokračuje pri zádverí až k rohu pracovne.','Stena k dievčenskej izbe a zádveriu je priečka 140 mm namiesto 199 mm. Plocha chodby je 16,28 m² (predtým 17,46 m²): stena kúpeľne s dverami z chodby leží na tej istej rovine 6 412–6 552 mm, takže bývalý koniec chodby pred kúpeľňou patrí kúpeľni. Puzdro posuvných dverí zo zádveria je v tejto priečke; jeho hrúbku potvrdí dodávateľ. Skriňa na konci chodby má 1 099 × 460 mm medzi stenou kúpeľne a rovinou 7 651 mm (predtým 1 907 mm), skriňa pri dvore 2 768 × 701 mm za priečkou 140 mm.'],
@@ -38,7 +41,7 @@ export const PLAN_ROOM_NOTES:Record<string,string[]>={
   'ROOM-1-10':['Murovaná stena AK-01 / SM30 k chlapčenskej izbe má jednu vrstvu klasickej obvodovej tehly 300 mm s ponechaným dôvodom odhlučnenia; jej poloha je o 100 mm ďalej a južná stena spálne leží na rovine chodby 7 651–7 791 mm: spálňa má 3 800 × 2 908 mm (11,05 m²), po bokoch postele zostáva 554 mm a pred nohami 1 600 mm. Šatník za posuvnými dverami má 2 200 × 1 907 mm (4,20 m²).'],
   'ROOM-1-11':['Kúpeľňa má po posune priečky ku garáži o 50 cm tvar L: 1 961 × 2 100 mm pri ulici a rozšírenie 1 460 × 808 mm pri chodbe, spolu 5,30 m². Garáž získala 1,05 m² a jej bočný výklenok má 2 000 × 2 100 mm. Dvere 800 mm oproti spálni zostávajú na mieste. Vysoké okno je vystredené na šírku kúpeľne nad vaňou; garážové okno zostáva na mieste. Úprava je spoločná pre varianty obývačky A aj B.','Podľa dodaného obrázka leží vaňa 1 961 × 750 mm pod vysokým oknom cez celú šírku kúpeľne, od steny pri garáži po protiľahlú murovanú stenu AK-02 / SM30, bez bočnej medzery. Závesné WC je vpravo pri murovanej stene AK-02 a smeruje doľava. Kotvenie rámu a rozvody vyžadujú detail pre vybranú 300 mm obvodovú tehlu; požiadavka odhlučnenia zostáva. Umývadlová skrinka 900 × 500 mm je vľavo pri priečke ku garáži, so zrkadlom na tejto stene. Medzi čelom umývadlovej skrinky a obrysom WC je 761 mm; pred umývadlom je vyhradený priestor 750 × 900 mm. Namiesto vysokej skrine je pri dverách na stene šatníka matný čierny rebríkový radiátor 600 × 1 500 mm s hĺbkou 100 mm, spodnou hranou 200 mm nad podlahou a 15 priečkami na uteráky.'],
   'ROOM-1-06':['WC má po posune priečky 1 749 × 1 800 mm a plochu 3,15 m². Po obložení po 10 mm zostane šírka 1 729 mm.','Umývadlo 550 × 350 mm a zrkadlo sú o 150 mm bližšie ku vstupu. Misa a odpad zostávajú v pôvodnej polohe. Krídlo široké 700 mm sa otvára dovnútra k severnej stene.','Severná stena k obývačke je nosné murivo hrúbky 300 mm na pôvodnom základovom páse.'],
-  'ROOM-1-05':['Rovná priečka pri práčovni a WC uvoľnila 150 mm pre technickú miestnosť. Kúpeľňa a práčovňa má 7,04 m². Zostava je široká 1 749 mm. Skrinka s 800 mm umývadlom má šírku 1 063 mm, vedľa nej stojí vetraná veža s práčkou a sušičkou 600 × 600 mm. Pred spotrebičmi je 900 mm na obsluhu. Sprcha aj okno ostávajú na pôvodnom mieste.'],
+  'ROOM-1-05':[bathroomLayoutNote+' Sprcha aj okno ostávajú na pôvodnom mieste.'],
   'ROOM-1-07':heatingRoomNotes(DEFAULT_HEATING_LAYOUT_ID),
 };
 export const unionBounds=(rects:readonly RectMm[]):RectMm=>({x0:Math.min(...rects.map(r=>r.x0)),y0:Math.min(...rects.map(r=>r.y0)),x1:Math.max(...rects.map(r=>r.x1)),y1:Math.max(...rects.map(r=>r.y1))});
@@ -47,9 +50,13 @@ export const numberSk=(n:number,digits=0)=>n.toLocaleString('sk-SK',{maximumFrac
 export const formatMm=(n:number,unit:'mm'|'cm'|'m'='mm')=>`${numberSk(n/(unit==='m'?1000:unit==='cm'?10:1),unit==='m'?3:unit==='cm'?1:0)} ${unit}`;
 export const normalizeSearch=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const names:Record<string,string>={BED:'Posteľ',WARDROBE:'Šatníková skriňa',DESK:'Pracovný stôl',CHAIR:'Stolička',FEATURE:'Nástenný panel',ART:'Obraz',LIGHT:'Svietidlo',BOOKS:'Knižnica',READING:'Čitateľský puf',PLAY:'Hrací koberec',DRAWING:'Kreslenie a pastelky',BENCH:'Lavička s botníkom',HOOKS:'Vešiakový panel',OVERHEAD:'Horná skriňa',MIRROR:'Zrkadlo',CABINET:'Skriňová zostava',PRINTER:'Tlačiareň','MONITOR-40-21:9':'Monitor',WHITEBOARD:'Magnetická tabuľa','UTILITY-SINK':'Pracovný drez','GARAGE-RACK':'Úložný regál','GARAGE-SHELF':'Nástenné police',PEGBOARD:'Náradie na stene','LONG-TOOL':'Záhradné náradie',MOWER:'Kosačka','GARAGE-CLUTTER':'Uložené predmety','WOOD-PELLET-BOILER':'Kotol na drevo a pelety','PELLET-HOPPER':'Zásobník peliet','PELLET-AUGER':'Podávač peliet','PELLET-BURNER':'Horák','PELLET-FEED-HOSE':'Hadica podávača','BUFFER-TANK-1000L':'Akumulačná nádrž','BUFFER-TANK-800L':'Akumulačná nádrž','WALL-HUNG-WC':'Závesné WC','COMPACT-BASIN':'Umývadlo so zrkadlom','BATH-1700':'Vaňa','BATH-WALL':'Vaňa',WC:'WC',WINDOW:'Obklad pri okne','VANITY-900':'Umývadlová skrinka so zrkadlom','WALK-IN-1250':'Sprchovací kút','BUILT-IN-2616':'Kúpeľňová zostava','LAUNDRY-TOWER':'Práčovňová skriňa','TOWEL-RADIATOR-600':'Rebríkový radiátor','BATH-105-WASHER':'Práčka','BATH-105-DRYER':'Sušička'};
+const archivedShowerId=`${BATHROOM_FITOUT.id}-WALK-IN-1250`;
+export const ACTIVE_SHOWER_ID=`${archivedShowerId}-wall`;
 function semantic(mesh:PlanMesh):[string,string,PlanCategory] {
   const n=mesh.name, [prefix,tag='',part='']=n.split(' · ');
-  if(prefix==='OFFICE-CHAIR')return ['office-chair','Čalúnené kreslo na čítanie','furniture'];
+  if(prefix===BATHROOM_FITOUT.id&&tag==='WALK-IN-1250'&&mesh.heatingLayout==='B-wall')return [ACTIVE_SHOWER_ID,'Sprchový kút s termostatickou batériou','equipment'];
+  if(prefix==='OFFICE-CHAIR')return ['office-chair','Kreslo na čítanie · ušiak','furniture'];
+  if(prefix==='OFFICE-FOOTSTOOL')return ['office-footstool','Podnožka ku kreslu','furniture'];
   if(prefix==='OFFICE-AIR')return ['office-air','Klimatizácia v pracovni · '+officeCooling.model,'equipment'];
   if(mesh.heatingLayout==='B-wall'&&prefix==='Východná fasáda')return ['office-east-wall','Východná stena pracovne','walls'];
   if(prefix==='KITCHEN-AIR')return ['kitchen-air','Klimatizácia nad dverami · '+air.cooling.model,'equipment'];
@@ -158,9 +165,13 @@ const officeWallEndY=HOUSE.facades.east.openings.find(o=>o.id==='EAST-02')!.star
 /** Every documented item of the model, including both living-room layouts. */
 export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   item.rect=unionBounds(item.meshes.map(m=>m.rect));item.z0=Math.min(...item.meshes.map(m=>m.z0));item.z1=Math.max(...item.meshes.map(m=>m.z1));item.roomId=closestRoom(item.rect);
-  if(item.id==='kitchen-hood-return'||item.id==='1.04-Soklové lišty'||item.id===`Bočná výplň otvoru ${formerOpening.id}`||
+  if(item.id===archivedShowerId||item.id==='kitchen-hood-return'||item.id==='1.04-Soklové lišty'||item.id===`Bočná výplň otvoru ${formerOpening.id}`||
     (item.id.startsWith('Východná fasáda · úsek ')&&item.rect.y1<=officeWallEndY))item.archiveOnly=true;
-  if(item.id==='office-east-wall'||item.id==='office-skirting'||item.id==='office-air'||item.id==='office-chair')item.roomId='ROOM-1-04';
+  if(item.id.startsWith('office-'))item.roomId=OFFICE_FITOUT.roomId;
+  if(item.id===ACTIVE_SHOWER_ID){
+    item.roomId=BATHROOM_FITOUT.roomId;
+    item.note=`Hlavová sprcha s priemerom ${showerColumn.headDiameterMm} mm a termostatická batéria sú na priečke pri technickej miestnosti. Rameno vyčnieva ${showerColumn.riserYmm-showerColumn.headYmm} mm od tyče smerom k pracovni. Bezprahová plocha, sklenená zástena a lineárny žľab pri okne zostávajú na mieste.`;
+  }
   if(item.id==='office-air'){
     const ac=officeCooling;
     item.product={label:ac.model,dimensions:`${ac.widthMm} × ${ac.depthMm} × ${ac.heightMm} mm`,source:ac.source};
@@ -168,7 +179,11 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   }
   if(item.id==='office-chair'){
     const c=armchair;
-    item.note=`Kreslo ${c.widthMm} × ${c.depthMm} × ${c.heightMm} mm s mäkkými podrúčkami, dubovými nohami a olivovým bedrovým vankúšom. Sedák je ${c.seatHeightMm} mm nad podlahou. Kreslo je natočené o ${c.degreesSouthOfWest}° smerom k uličnému oknu.`;
+    item.note=`Svetlosivý ušiak ${c.widthMm} × ${c.depthMm} × ${c.heightMm} mm má vysoké operadlo s bočnými krídlami, zaoblené podrúčky a štyri drevené nohy. Sedák je ${c.seatHeightMm} mm nad podlahou. Kreslo aj podnožka sú natočené o ${c.degreesSouthOfWest}° k uličnému oknu.`;
+  }
+  if(item.id==='office-footstool'){
+    const f=footstool;
+    item.note=`Samostatná čalúnená podnožka ${f.widthMm} × ${f.depthMm} × ${f.heightMm} mm na drevených nohách. Svetlosivý poťah ladí s kreslom. Horná plocha je o ${armchair.seatHeightMm-f.heightMm} mm nižšie ako sedák kresla.`;
   }
   const acoustic=ACOUSTIC_WALL_SPECS.find(w=>w.mark===item.id);
   if(acoustic){item.roomId=acoustic.rooms[0];item.nominal=item.rect;item.note=`${acoustic.location}. ${acoustic.assembly.finishNote}`;}
@@ -331,8 +346,12 @@ export function planRoomNotes(roomId:string,layout:LivingLayoutId=DEFAULT_LIVING
   if(roomId==='ROOM-1-07')return heatingRoomNotes(heatingLayout);
   if(roomId==='ROOM-1-03')return [...LIVING_LAYOUTS[layout].notes];
   if(roomId==='ROOM-1-04'&&heatingLayout==='B-wall')return [
-    'Pracovňu presvetľuje jediné veľké pevné okno do ulice (2 000 × 1 600 mm). Pri plnej východnej stene je čalúnené kreslo na čítanie a nad ním klimatizácia.',
+    'Pracovňu presvetľuje jediné veľké pevné okno do ulice (2 000 × 1 600 mm). Pri plnej východnej stene je svetlosivé kreslo na čítanie s vysokým operadlom a samostatnou podnožkou. Nad ním je klimatizácia.',
     ...PLAN_ROOM_NOTES[roomId],
+  ];
+  if(roomId===BATHROOM_FITOUT.roomId&&heatingLayout==='B-wall')return [
+    'Sprchová hlavica aj termostatická batéria sú na priečke pri technickej miestnosti 1.07. Stena pri pracovni je voľná.',
+    bathroomLayoutNote,
   ];
   return PLAN_ROOM_NOTES[roomId];
 }

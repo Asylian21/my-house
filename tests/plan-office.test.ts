@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { armchair, cooling, formerOpening } from '../lib/office-comfort.json';
+import { cooling, formerOpening } from '../lib/office-comfort.json';
+import { armchair, footstool } from '../lib/reading-corner.json';
 import { PLAN_ITEMS, planItemsFor, planRoomNotes, searchPlanItems } from '../lib/plan-documentation';
 import { OFFICE_FITOUT } from '../lib/twin-interior';
 import { HOUSE } from '../lib/twin-active-house';
@@ -34,16 +35,23 @@ describe('Office 1.04 · street window and reading chair',()=>{
     });
   });
 
-  it('keeps the air unit, reading chair and desk chair separately selectable',()=>{
+  it('keeps the split unit, wingback, footstool and desk chair separately selectable',()=>{
     const chair=office.find(i=>i.id==='office-chair')!;
+    const stool=office.find(i=>i.id==='office-footstool')!;
     const air=office.find(i=>i.id==='office-air')!;
     expect(office.some(i=>i.id===`${OFFICE_FITOUT.id}-CHAIR`)).toBe(true);
     expect(chair.category).toBe('furniture');
     expect(chair.z0).toBe(0);
     expect(chair.z1).toBe(armchair.heightMm);
-    expect(chair.meshes.some(m=>m.name.endsWith('bedrový vankúš'))).toBe(true);
+    expect(chair.meshes.filter(m=>m.name.includes('krídlo'))).toHaveLength(2);
     expect(chair.meshes.filter(m=>m.name.includes('podrúčka'))).toHaveLength(2);
-    expect(chair.meshes.filter(m=>m.name.includes('dubová noha'))).toHaveLength(4);
+    for(const piece of [chair,stool]){
+      expect(piece.meshes.filter(m=>m.name.includes('drevená noha'))).toHaveLength(4);
+      expect(piece.meshes.some(m=>/ · (lem|prešitie|bedrový vankúš)( · |$)/.test(m.name))).toBe(false);
+    }
+    expect(stool).toMatchObject({category:'furniture',z0:0,z1:footstool.heightMm});
+    expect(stool.rect.x1).toBeLessThan(chair.rect.x0);
+    expect(stool.rect.x0).toBeGreaterThan(office.find(i=>i.id===`${OFFICE_FITOUT.id}-CHAIR`)!.rect.x1);
     expect(chair.rect.y0).toBeGreaterThan(OFFICE_FITOUT.cabinet.footprintMm.y1);
     expect(chair.rect.y1).toBeLessThan(office.find(i=>i.id.endsWith('-WHITEBOARD'))!.rect.y0);
     expect(air).toMatchObject({category:'equipment',product:{label:cooling.model},
@@ -52,6 +60,7 @@ describe('Office 1.04 · street window and reading chair',()=>{
       z0:cooling.bottomMm,z1:cooling.bottomMm+cooling.heightMm});
     expect(cooling.centerYmm).toBe(formerOpening.startYmm+formerOpening.widthMm/2);
     expect(searchPlanItems('kreslo',OFFICE_FITOUT.roomId,'furniture','B','B-wall')).toContain(chair);
+    expect(searchPlanItems('podnozka',OFFICE_FITOUT.roomId,'furniture','B','B-wall')).toContain(stool);
     expect(searchPlanItems('klimatizacia',OFFICE_FITOUT.roomId,'equipment','B','B-wall')).toContain(air);
     expect(planRoomNotes(OFFICE_FITOUT.roomId,'B','B-wall')?.join(' ')).toContain('kreslo na čítanie');
   });

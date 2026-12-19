@@ -7,7 +7,8 @@ import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
 import { buildInterior, buildOfficeComfort, buildOfficeSkirting } from '../lib/babylon-interior';
 import { TwinSceneController } from '../lib/babylon-scene';
-import { armchair, cooling, formerOpening } from '../lib/office-comfort.json';
+import { cooling, formerOpening } from '../lib/office-comfort.json';
+import { armchair, footstool } from '../lib/reading-corner.json';
 import { swingHits } from './floor-plan-geometry';
 import { INTERIOR_DOORS, INTERIOR_ROOMS, OFFICE_FITOUT } from '../lib/twin-interior';
 import { SCENE_CENTER_MM, sceneXM, sceneZM } from '../lib/twin-render-frame';
@@ -15,7 +16,7 @@ import type { HeatingModelId } from '../lib/technical-design';
 
 const room=INTERIOR_ROOMS.find(room=>room.id===OFFICE_FITOUT.roomId)!;
 const identity=(mesh:AbstractMesh)=>mesh;
-const chair='OFFICE-CHAIR · ', split='OFFICE-AIR · ';
+const chair='OFFICE-CHAIR · ', stool='OFFICE-FOOTSTOOL · ', split='OFFICE-AIR · ';
 const skirts=room.number+' · soklová lišta východ';
 
 function build(heatingLayout:HeatingModelId){
@@ -56,6 +57,7 @@ describe('Office corner in the rendered house',()=>{
       expect(has('FRONT-07')).toBe(true);
       expect(has(formerOpening.id)).toBe(!active);
       expect(has(chair)).toBe(active);
+      expect(has(stool)).toBe(active);
       expect(has(split)).toBe(active);
       const east=scene.meshes.filter(m=>m.name.startsWith(skirts));
       // Both layers of the real wall must continue across the former sash.
@@ -91,33 +93,56 @@ describe('Office corner in the rendered house',()=>{
     }finally{dispose();}
   });
 
-  it('keeps the rotated armchair inside one guard and leaves the entry and printer free',()=>{
+  it('keeps the angled wingback and matching footstool in separate guards outside the entry and printer',()=>{
     const {scene,dispose}=build('B-wall');
     try{
-      const furniture=scene.meshes.filter(m=>m.name.startsWith(chair));
-      const visible=furniture.filter(m=>m.isVisible);
-      const guard=furniture.filter(m=>m.checkCollisions);
-      expect(guard).toHaveLength(1);
-      expect(guard[0].isVisible).toBe(false);
-      expect(guard[0].metadata.walkCollisionOnly).toBe(true);
-      expect(guard[0].rotation.y).toBeCloseTo(armchair.degreesSouthOfWest*Math.PI/180,5);
-      const c=bounds(guard);
       const door=INTERIOR_DOORS.find(d=>d.id==='DOOR-102-104')!;
-      expect(swingHits(door,c)).toBe(false);
+      const [c,f]=([[chair,armchair],[stool,footstool]] as const).map(([prefix,spec])=>{
+        const furniture=scene.meshes.filter(m=>m.name.startsWith(prefix));
+        const visible=furniture.filter(m=>m.isVisible);
+        const guard=furniture.filter(m=>m.checkCollisions);
+        expect(guard).toHaveLength(1);
+        expect(guard[0].isVisible).toBe(false);
+        expect(guard[0].metadata.walkCollisionOnly).toBe(true);
+        expect(guard[0].rotation.y).toBeCloseTo(spec.degreesSouthOfWest*Math.PI/180,5);
+        const box=bounds(guard);
+        expect(swingHits(door,box)).toBe(false);
+        expect((box.x0+box.x1)/2).toBeCloseTo(spec.centerXmm,1);
+        expect((box.y0+box.y1)/2).toBeCloseTo(spec.centerYmm,1);
+        const b=bounds(visible);
+        expect(b.bottom).toBeCloseTo(0,1);
+        expect(b.top).toBeCloseTo(spec.heightMm,1);
+        expect(visible.filter(m=>m.name.startsWith(prefix+'drevená noha '))).toHaveLength(4);
+        const local=visible.map(m=>m.getBoundingInfo().boundingBox);
+        // The hand-shaped roll on each arm stays just inside the nominal box.
+        for(const [axis,span] of [['x',spec.depthMm],['z',spec.widthMm]] as const){
+          const min=1000*Math.min(...local.map(b=>b.minimum[axis]));
+          const max=1000*Math.max(...local.map(b=>b.maximum[axis]));
+          expect(Math.abs(min+span/2)).toBeLessThan(1);
+          expect(Math.abs(max-span/2)).toBeLessThan(1);
+        }
+        return box;
+      });
       expect(c.x0-OFFICE_FITOUT.chair.footprintMm.x1).toBeGreaterThan(950);
       expect(c.x0-OFFICE_FITOUT.clearEntryRectMm.x1).toBeGreaterThan(1000);
       expect(c.y0-OFFICE_FITOUT.cabinet.footprintMm.y1).toBeGreaterThan(150);
-      expect(OFFICE_FITOUT.whiteboard.footprintMm.y0-c.y1).toBeGreaterThan(180);
+      expect(OFFICE_FITOUT.whiteboard.footprintMm.y0-c.y1).toBeGreaterThan(170);
       expect(c.x1).toBeLessThan(cooling.wallXmm-cooling.depthMm);
-      const b=bounds(visible);
-      expect(b.bottom).toBeCloseTo(0,1);
-      expect(b.top).toBeCloseTo(armchair.heightMm,1);
+      expect(f.x0-OFFICE_FITOUT.clearEntryRectMm.x1).toBeGreaterThan(400);
+      expect(f.y0-OFFICE_FITOUT.chair.footprintMm.y1).toBeGreaterThan(350);
+      expect(f.x1).toBeLessThan(c.x0);
+      const angle=armchair.degreesSouthOfWest*Math.PI/180;
+      const dx=armchair.centerXmm-footstool.centerXmm, dy=armchair.centerYmm-footstool.centerYmm;
+      expect(armchair.degreesSouthOfWest).toBe(footstool.degreesSouthOfWest);
+      expect(Math.abs(dy*Math.cos(angle)-dx*Math.sin(angle))).toBeLessThan(1);
+      expect(Math.hypot(dx,dy)-(armchair.depthMm+footstool.depthMm)/2).toBeCloseTo(199,0);
       expect(bounds([scene.getMeshByName(chair+'sedák')!]).top).toBeCloseTo(armchair.seatHeightMm,1);
-      const local=visible.map(m=>m.getBoundingInfo().boundingBox);
-      expect(1000*(Math.max(...local.map(b=>b.maximum.x))-Math.min(...local.map(b=>b.minimum.x)))).toBeCloseTo(armchair.depthMm,1);
-      expect(1000*(Math.max(...local.map(b=>b.maximum.z))-Math.min(...local.map(b=>b.minimum.z)))).toBeCloseTo(armchair.widthMm,1);
-      expect(visible.filter(m=>m.name.startsWith(chair+'dubová noha '))).toHaveLength(4);
-      for(const name of ['sedák','chrbtový vankúš','bedrový vankúš','podrúčka 1','podrúčka 2']){
+      expect(scene.getMeshByName(chair+'sedák')!.material).toBe(scene.getMeshByName(stool+'sedák')!.material);
+      expect(scene.getMeshByName(chair+'bedrový vankúš')).toBeNull();
+      const stitches=scene.meshes.filter(m=>m.name.startsWith(chair+'prešitie · '));
+      expect(stitches).toHaveLength(8);
+      expect(bounds(stitches).top).toBeLessThan(700);
+      for(const name of ['sedák','chrbtový vankúš','hlavová opierka','krídlo 1','krídlo 2','podrúčka 1','podrúčka 2']){
         const m=scene.getMeshByName(chair+name)!.material as PBRMaterial;
         expect(m.albedoTexture?.name).toContain('living-boucle-ecru-albedo');
         expect(m.bumpTexture?.name).toContain('boucle-taupe-normal');
@@ -128,7 +153,7 @@ describe('Office corner in the rendered house',()=>{
   it('matches the office-only extraction to the active house',()=>{
     const {scene,context,materials,dispose}=build('B-wall');
     try{
-      const relevant=(m:AbstractMesh)=>[split,chair,room.number+' · soklová lišta'].some(prefix=>m.name.startsWith(prefix));
+      const relevant=(m:AbstractMesh)=>[split,chair,stool,room.number+' · soklová lišta'].some(prefix=>m.name.startsWith(prefix));
       const original=scene.meshes.filter(relevant);
       const before=scene.meshes.length;
       buildOfficeComfort(context,materials);

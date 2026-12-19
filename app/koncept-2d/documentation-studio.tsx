@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEv
 import { flushSync } from 'react-dom';
 import Link from '@/app/project-link';
 import { ArrowDownToLine, ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Contrast, FileSpreadsheet, Focus, Hand, ImageDown, Layers3, List, Maximize2, Minus, MousePointer2, Palette, PanelLeftClose, PanelLeftOpen, Plus, Printer, Ruler, Search, X } from 'lucide-react';
-import { PLAN_CATEGORIES, PLAN_FULL_BOUNDS, PLAN_ITEM_BY_ID, PLAN_MESH_BY_ID, PLAN_ROOMS, fitPlanRect, formatMm, numberSk, planItemsFor, planRoomNotes, rectSize, searchPlanItems, zoomPlanAt, type PlanCategory, type PlanItem } from '@/lib/plan-documentation';
+import { ACTIVE_SHOWER_ID, PLAN_CATEGORIES, PLAN_FULL_BOUNDS, PLAN_ITEM_BY_ID, PLAN_MESH_BY_ID, PLAN_ROOMS, fitPlanRect, formatMm, numberSk, planItemsFor, planRoomNotes, rectSize, searchPlanItems, zoomPlanAt, type PlanCategory, type PlanItem } from '@/lib/plan-documentation';
 import { EXPORT_LEVELS, type ExportLevel } from '@/lib/plan-export';
 import { rasterizePlanView } from '@/lib/plan-png';
 import { DEFAULT_LIVING_LAYOUT_ID, normalizeLivingLayout, LIVING_LAYOUTS, LIVING_LAYOUT_IDS, type LivingLayoutId } from '@/lib/twin-living-layouts';
@@ -337,6 +337,9 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
           </Link>}
           {isOfficeComfort(selected.id)&&!archive&&<Link className="pd-focus-item" href={`${designHref('/3d')}&room=1.04`}>
             Pracovňa v 3D<ArrowUpRight size={15} aria-hidden="true"/>
+          </Link>}
+          {selected.id===ACTIVE_SHOWER_ID&&!archive&&<Link className="pd-focus-item" href={`${designHref('/3d')}&room=1.05`}>
+            Sprcha v 3D<ArrowUpRight size={15} aria-hidden="true"/>
           </Link>}
           {component?<div className="pd-selected-component"><button onClick={()=>setComponentId(null)}><ArrowLeft size={14}/>Celý prvok</button><strong>{component.name.split(' · ').slice(-1)[0]}</strong><span>Rozmery konkrétnej súčasti modelu</span></div>:null}
           <h3>{component?'Rozmery súčasti':selected.opening?'Stavebný otvor':selected.nominal?'Rozmery podľa zadania modelu':'Celkový rozmer modelu'}</h3>
