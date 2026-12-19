@@ -166,7 +166,7 @@ bool UBreziHome::AimAt(FVector Origin, FVector Direction)
     {
         const auto& S = State[I];
         const auto& Item = Items[I];
-        if (S.Parent != INDEX_NONE || Item.Kind == TEXT("garage")) continue;
+        if (!S.bAvailable || S.Parent != INDEX_NONE || Item.Kind == TEXT("garage")) continue;
         if (FVector::DistSquared2D(S.Point,Position)>FMath::Square(310.) && Item.Kind!=TEXT("gate")) continue;
         if (bShaft && Item.Kind != TEXT("pool") && Item.Kind != TEXT("pump")) continue;
         if (Item.Kind == TEXT("ladder") && (!Doors() || !Doors()->IsFullyOpen(TEXT("POOL-SHAFT-HATCH")))) continue;
@@ -285,6 +285,7 @@ bool UBreziHome::ApplyState(int32 I, float Value)
 {
     const auto& Item = Items[I];
     auto& S = State[I];
+    if (!S.bAvailable) return false;
     const auto& Id = Item.Id;
     const auto& Kind = Item.Kind;
     if (Kind == TEXT("garage")) return Doors() && Doors()->SetOpen(Id, Value > 0.f);
@@ -347,7 +348,7 @@ bool UBreziHome::ApplyState(int32 I, float Value)
 bool UBreziHome::Activate(const FString& Id, bool bAlternate)
 {
     const int32* Found = Index.Find(Id);
-    if (!Found) return false;
+    if (!Found || !State[*Found].bAvailable) return false;
     const int32 I = *Found;
     const auto& Item = Items[I];
     const auto& S = State[I];
@@ -434,7 +435,7 @@ bool UBreziHome::Activate(const FString& Id, bool bAlternate)
 FText UBreziHome::GetStatus(const FString& Id) const
 {
     const int32* Found = Index.Find(Id);
-    if (!Found) return FText::GetEmpty();
+    if (!Found || !State[*Found].bAvailable) return FText::GetEmpty();
     const auto& S = State[*Found];
     const auto& Kind = Items[*Found].Kind;
     const float Value = GetLevel(Id);

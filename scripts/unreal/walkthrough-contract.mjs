@@ -96,6 +96,31 @@ export function doorApproaches(middle, normalAxis, passage, radiusCm, fromClear,
   return [];
 }
 
+// R7 keeps the original door capture. Plan against the translated EAST-03
+// leaf, swept bounds and adjacent masonry in the native walking contract.
+function eastDoorPlacement(walking) {
+  const members = walking.capturedClosedBlockers.filter(r => r.doorId === 'EAST-03');
+  const moved = new Map();
+  const dy = members.length ? members[0].nativeBoundsCm.min[1] - cmBounds(members[0].sourceBoundsMm).min[1] : 0;
+  if (Math.abs(dy) > .001) {
+    for (const row of members) {
+      const source = cmBounds(row.sourceBoundsMm);
+      for (const side of ['min', 'max']) assert(Math.abs(row.nativeBoundsCm[side][1] - source[side][1] - dy) < .001,
+        'Inconsistent EAST-03 leaf or handle translation');
+      moved.set(row.objectId, row.nativeBoundsCm);
+    }
+    for (const row of walking.staticBlockers) if (/^DOM_0013[2-7]$/.test(row.objectId)) moved.set(row.objectId, row.nativeBoundsCm);
+  }
+  const shift = ([x, y, z]) => [x, y + dy, z];
+  const shiftBounds = b => ({ min: shift(b.min), max: shift(b.max) });
+  return {
+    box: o => moved.get(o.id) ?? cmBounds(o.boundsMm),
+    motion: d => d.id !== 'EAST-03' || !moved.size ? d : { ...d, interactionPointCm: shift(d.interactionPointCm),
+      passage: { ...d.passage, center: { ...d.passage.center, z: d.passage.center.z + dy / 100 } },
+      closed: d.closed.map(shiftBounds), open: d.open.map(shiftBounds), sweep: d.sweep.map(shiftBounds) },
+  };
+}
+
 export function buildWalkthroughContract(scene, walking, hidden, provenance) {
   assert.deepEqual(scene.activeDesign, { variant: 'C', heatingLayout: 'B', livingLayout: 'B' });
   assert.equal(scene.units, 'millimetres'); assert.equal(scene.coordinateSystem, 'right-handed Z-up');
@@ -117,23 +142,24 @@ export function buildWalkthroughContract(scene, walking, hidden, provenance) {
   const node = id => { const n = nodes.find(n => n.id === id); assert(n, `Missing region ${id}`); return n; };
   const contains = (n, p) => n.rectsCm?.some(r => pointInRect(p, r)) || (n.polygonCm && insidePolygon(p, n.polygonCm));
   const radiusCm = walking.capsuleRadiusCm + 3;
+  const east = eastDoorPlacement(walking);
   const obstacles = [
     ...scene.objects.filter(o => o.enabled && !o.metadata?.doorId && !o.metadata?.walkSurface
-      && (o.metadata?.babylonCheckCollisions || o.metadata?.cameraOccluder)).map(o => ({ ...cmBounds(o.boundsMm), id: o.id, sourceId: o.sourceId })),
+      && (o.metadata?.babylonCheckCollisions || o.metadata?.cameraOccluder)).map(o => ({ ...east.box(o), id: o.id, sourceId: o.sourceId })),
     ...hidden.objects.map(o => ({ ...o.nativeBoundsCm, id: o.id, sourceId: o.sourceId })),
   ].filter(b => b.min[2] < walking.capsuleHalfHeightCm * 2 && b.max[2] > walking.maxStepHeightCm);
   const blocked = p => obstacles.filter(b => blocksPoint(p, b, radiusCm));
   const movingDoors = scene.doorMotion.doors.filter(d => d.architectural).map(d => ({ ...d,
     closed: d.members.filter(m => m.collision).map(m => m.closedBoundsCm),
     open: d.members.filter(m => m.collision).map(m => transformBounds(m.closedBoundsCm, m.poses.at(-1))),
-    sweep: d.members.filter(m => m.collision).flatMap(m => m.poses.map(pose => transformBounds(m.closedBoundsCm, pose))) }));
+    sweep: d.members.filter(m => m.collision).flatMap(m => m.poses.map(pose => transformBounds(m.closedBoundsCm, pose))) })).map(east.motion);
   const edges = [];
   function door(id, from, to, axis) {
     node(from); node(to);
     const leaves = scene.objects.filter(o => o.enabled && o.metadata?.doorId === id && o.metadata.babylonCheckCollisions);
     assert(leaves.length, `Door ${id} has no source physical leaf`);
     const motion = movingDoors.find(d => d.id === id); assert(motion, `Door ${id} has no source motion`);
-    const b = bounds(leaves.map(o => cmBounds(o.boundsMm))), middle = midpoint(b), normalAxis = axis === 'X' ? 1 : 0;
+    const b = bounds(leaves.map(east.box)), middle = midpoint(b), normalAxis = axis === 'X' ? 1 : 0;
     const openClear = p => motion.open.every(b => b.min[2] >= walking.capsuleHalfHeightCm * 2 || b.max[2] <= walking.maxStepHeightCm || !blocksPoint(p, b, radiusCm));
     const clearIn = side => p => contains(node(side), p) && !blocked(p).length && openClear(p);
     const [fromPoint, toPoint] = doorApproaches(middle, normalAxis, motion.passage, radiusCm, clearIn(from), clearIn(to));

@@ -2,9 +2,19 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R6 z 19. decembra 2026
+## Nainštalovaný Dom R7 z 19. decembra 2026
 
-[Dom R6](dom-macos-app.md) v `/Applications/Dom.app` je samostatná verzia Shipping s podkladmi C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) a [kontrola inštalácie](../output/unreal/dom-dhw-20261219-r6/native-installed-review.json) sa vzťahujú na vydanie `dom-dhw-20261219-r6`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+[Dom R7](dom-macos-app.md) v `/Applications/Dom.app` je samostatná verzia Shipping s návrhom C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) aj [kontrola inštalácie](../output/unreal/dom-door-20261219-r7/native-installed-review.json) sa vzťahujú na vydanie `dom-door-20261219-r7`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+
+* Po opätovnom otvorení v editore obsahuje [mapa](../output/unreal/dom-door-20261219-r7/visual-import-report.json) všetkých 6 864 objektov z R6. Záloha editovateľného projektu obsahuje 6 153 súborov.
+* [Bočné dvere a obe klimatizácie](../output/unreal/dom-door-20261219-r7/Nahlady/09-klimatizacie.png) sú o 15 cm bližšie ku kuchyni. Vnútorné dvere zostali na mieste. V rozložení **V rade** je [miesto za dverami voľné](../output/unreal/dom-door-20261219-r7/Nahlady/05-volny-priestor.png). V rozložení **Pôvodné** má [regál pri kuchyni](../output/unreal/dom-door-20261219-r7/Nahlady/06-povodny-regal.png) šírku 60 cm, aby nezasahoval do otvoru.
+* Pri [prechode bez prepnutia](../output/unreal/dom-door-20261219-r7/qa/HomeQA-Boiler-a2324865-ff4b-480f-ba8d-29dba1cbf9dc/walkDefault/test.json) zostala postava v [rozložení V rade](../output/unreal/dom-door-20261219-r7/qa/HomeQA-Boiler-a2324865-ff4b-480f-ba8d-29dba1cbf9dc/walkDefault/Saved/Diagnostics/region-ROOM-1-07.png). Pri bočných dverách sa jej kolízny objem so šírkou 44 cm v oboch smeroch zmestil do pásu širokého 60 cm. Počas celej skúšky zostala v kontakte s podlahou bez prieniku do prekážok.
+* [Prechod s prepnutím](../output/unreal/dom-door-20261219-r7/qa/HomeQA-Boiler-648f9aee-4169-4c1c-9d66-e9b093913c41/walk/test.json) z kuchyne cez technickú von a späť meral 15,96 m pri 14 krokoch skúšky a 1 210 vzorkách. Po prepnutí na **Pôvodné** sa vonku panel skryl. Pri návrate sa obnovilo rozloženie **V rade**.
+* [Kontrola vybavenia](../output/unreal/dom-door-20261219-r7/qa/HomeQA-Boiler-648f9aee-4169-4c1c-9d66-e9b093913c41/controls/test.json) zahŕňala 215 prvkov, z toho 135 pohyblivých prvkov, 15 svetiel a 19 dverí. Šesť kontrol rozloženia preverilo aj ovládanie a kolíziu skrine. Skriňa je dostupná iba v pôvodnom rozložení pri sprche. Ide o automatizované skúšky funkčnosti bez merania výkonu. [Pôdorys s vyznačenou trasou](http://localhost:5173/archiv/podorys/technicka?passage=1) zobrazuje [obmedzenia pri realizácii](active-design.md).
+
+## Predchádzajúci Dom R6 z 19. decembra 2026
+
+[Kontrola po inštalácii R6](../output/unreal/dom-dhw-20261219-r6/native-installed-review.json) zachytáva vydanie so závesným bojlerom pred posunom dverí.
 
 * Po opätovnom otvorení obsahuje [mapa](../output/unreal/dom-dhw-20261219-r6/visual-import-report.json) rovnakých 6 864 objektov ako v R5. Zmenilo sa šesť objektov vybavenia a kolízny objem bojlera. Záloha editovateľného projektu obsahuje 6 153 súborov.
 * [Bojler na stene](../output/unreal/dom-dhw-20261219-r6/Nahlady/07-pri-kuchyni.png) má päť spodných prípojok a siaha od 120 do 225 cm nad podlahou. V režime **Pôvodné** zostala [nádrž v rohu](../output/unreal/dom-dhw-20261219-r6/Nahlady/15-pri-kuchyni-povodne.png).

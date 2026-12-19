@@ -186,7 +186,9 @@ bool UBreziHome::Restore(const TSharedPtr<FJsonObject>& Record)
     for (int32 I=0; I<Items.Num(); ++I)
     {
         const auto& Item = Items[I];
-        if (State[I].bPose || Item.Kind == TEXT("garage")) continue;
+        // Keep the complete saved key set for older slots and either layout.
+        // A shutter absent from this layout must not move on load or reset.
+        if (!State[I].bAvailable || State[I].bPose || Item.Kind == TEXT("garage")) continue;
         if (State[I].Level == NewLevels[I] && State[I].Parts.IsEmpty() && State[I].Parent==INDEX_NONE
             && Item.Id != TEXT("TUB-TAP") && State[I].Timer <= 0) continue;
         bSuccess &= ApplyState(I,NewLevels[I]);
@@ -231,6 +233,7 @@ TSharedRef<FJsonObject> UBreziHome::GetDiagnostics() const
         Row->SetStringField(TEXT("group"), Item.Group);
         Row->SetStringField(TEXT("label"), Item.Label);
         Row->SetBoolField(TEXT("remote"), Item.bRemote);
+        Row->SetBoolField(TEXT("available"), S.bAvailable);
         Row->SetBoolField(TEXT("blocked"), S.bBlocked);
         Row->SetNumberField(TEXT("parts"), S.Parts.Num());
         Row->SetNumberField(TEXT("level"), GetLevel(Item.Id));

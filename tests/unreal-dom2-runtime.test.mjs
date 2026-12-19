@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { renderConfig, verifyBindings } from '../scripts/unreal/dom2-runtime.mjs';
+import { renderConfig, verifyBindings, verifyDoorDelta } from '../scripts/unreal/dom2-runtime.mjs';
 import { inventory, authoredFiles, contentChanges } from '../scripts/unreal/visual-upgrade.mjs';
 import { nativeArguments } from '../scripts/unreal/visual-upgrade-qa.mjs';
 
@@ -52,6 +52,24 @@ test('both Metal targets are cooked, with the original content and graphics sett
   assert.equal(renderConfig('DefaultGame.ini',renderConfig('DefaultGame.ini',game)),renderConfig('DefaultGame.ini',game));
   assert.equal(renderConfig('DefaultGame.ini',game),game+'\n+DirectoriesToAlwaysCook=(Path="/Game/Brezi/VisualUpgrade/Dom2")');
   assert.equal(renderConfig('DefaultInput.ini',base),base);
+});
+
+test('EAST-03 requires the complete door and cabinet update, rebuilt Game and unchanged configuration',()=>{
+  const files = ['Doors.cpp','Home.cpp','Home.h','HomeQA.cpp','HomeScenes.cpp','HomeTechnical.cpp','PlayerController.cpp']
+    .map(name=>'BreziTwin/Brezi'+name);
+  const sources = hash=>Object.fromEntries(files.map(name=>[name,hash]));
+  const game = sha256=>({configuration:'Shipping',linkedEntry:{codeSection:{sha256}}});
+  const clone = {nativeGame:game('old'),nativeQualityRecipeRevision:9,sourceHashes:{Source:sources('old'),Config:{}}};
+  const delta = {sourceHashes:sources('new'),recipeRevision:9,expectedConfigHashes:{}};
+  const valid = {compiledGame:game('new'),delta};
+  verifyDoorDelta(clone,valid);
+  assert.throws(()=>verifyDoorDelta(clone,{delta}));
+  assert.throws(()=>verifyDoorDelta(clone,{...valid,compiledGame:clone.nativeGame}));
+  for (const patch of [{recipeRevision:10},{expectedConfigHashes:{'DefaultEngine.ini':'new'}},
+    {sourceHashes:{...delta.sourceHashes,[files[0]]:'old'}},
+    {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziPlayerController.cpp':'old'}},
+    {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziGameMode.cpp':'new'}}])
+    assert.throws(()=>verifyDoorDelta(clone,{...valid,delta:{...delta,...patch}}));
 });
 
 test('the immutable front pane, slot uniqueness and actual moving actor count are enforced',()=>{

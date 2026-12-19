@@ -25,7 +25,8 @@ const weatherImporter = script => script === resolve(import.meta.dirname, 'dom-w
 const boilerImporter = script => script === resolve(import.meta.dirname, 'dom-boiler-import.py');
 const coreImporter = script => script === resolve(import.meta.dirname, 'dom-core-import.py');
 const dhwImporter = script => script === resolve(import.meta.dirname, 'dom-dhw-import.py');
-const dom2Importer = script => weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
+const doorImporter = script => script === resolve(import.meta.dirname, 'dom-door-import.py');
+const dom2Importer = script => weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
 const workshopImporter = script => dom2Importer(script) || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
 const isolatedInteriorImporter = script => workshopImporter(script) || script === resolve(import.meta.dirname, 'interior-review-import.py');
 export async function requireNativeIdle({ isolatedEditorProject } = {}) {
@@ -502,7 +503,12 @@ export async function validateContent(config = configuration()) {
   same([...report.changedAssets].sort(), nativeChanges.map(row => row.file).sort(), 'Importer changed-asset declarations differ from independent file hashes');
   same(report.finalContentHashes, roomView ? { ...after, [roomView.file]: roomView.beforeSha256 } : after, 'Importer saved content hashes differ');
   const home = script === resolve(import.meta.dirname, 'dom2-import.py');
-  if (dhwImporter(script)) {
+  if (doorImporter(script)) {
+    const { verifyDoorRuntime } = await import('./dom2-runtime.mjs');
+    const { verifyDoorContent } = await import('./dom-door-validation.mjs');
+    await verifyDoorRuntime(config, clone, runtime.quality);
+    await verifyDoorContent(config, clone, changes, report);
+  } else if (dhwImporter(script)) {
     assertAllowedChanges(changes);
     const { verifyDhwContent } = await import('./dom-core-validation.mjs');
     await verifyDhwContent(config, changes, report);
@@ -532,7 +538,8 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: dhwImporter(script) ? 'Wall-mounted DHW and its raised walking proxy. Other actors, controls, viewpoints and runtime are preserved.'
+    scope: doorImporter(script) ? 'EAST-03, both condensers and their clearance move 150 mm toward the kitchen. The shutter and its blocker are exclusive to the original layout, whose shelving now spans 600 mm.'
+      : dhwImporter(script) ? 'Wall-mounted DHW and its raised walking proxy. Other actors, controls, viewpoints and runtime are preserved.'
       : coreImporter(script) ? 'Straight +150 mm service partition, bathroom vanity and laundry, WC basin, heating row, DHW, ventilation, shelving and exterior AC pair. Includes the affected walking and interaction bindings.'
       : boilerImporter(script) ? 'Room 1.07 boiler, hopper, service cabinet and exterior stack. Five collision boxes, the shutter and related views follow the new layout. No other walking or fitting changes.'
       : weatherImporter(script) ? 'Weather, sky, firewood and condensers. Original viewpoints, doors, walking geometry and bindings preserved. Additional views appended.'

@@ -225,37 +225,37 @@ void UBreziHome::TickQA(float Delta)
         if (!Contract.Load(Error)) { Q.Check(false,Error); return; }
         const auto& Store = State[*StoreId];
         const auto& Boiler = State[*BoilerId];
-        const float Travel = bPowered ? 0.f : 1.f;
         const FVector NewEmitter(1135.5,196.8,137), OldEmitter(1075.2,200.5,137);
         const TCHAR* Stage = bPowered ? TEXT("devices") : TEXT("moved");
-        // Compare the actual open/closed poses to their initial transforms. The
-        // original cabinet moves 221 cm along Y without changing shutter travel.
-        TArray<FTransform> InitialSlats;
-        for (const auto& Part : Store.Parts)
-            InitialSlats.Add(Part.Mesh.IsValid() ? Part.Mesh->GetComponentTransform() : FTransform::Identity);
+        // The movement test begins with an open shutter in the original room.
+        // Returning to the main room must hide and reset it, including its blocker.
         for (int32 Step = 0; Step < 3; ++Step)
         {
-            const int32 Layout = Step == 1 ? 1 : 0;
+            const bool bOld = bPowered ? Step==1 : Step!=1;
+            const int32 Layout = bOld ? 1 : 0;
+            const float Travel = !bPowered && Step==0 ? 1.f : 0.f;
             const FString Label = FString::Printf(TEXT("Technical %s step %d: "),Stage,Step);
             const int32 PriorFailures = Q.Failures.Num();
             if (Step > 0) Q.Check(SetTechnicalLayout(Layout),Label+TEXT("switch failed"));
             Q.Check(GetTechnicalLayout()==Layout,Label+TEXT("wrong selection"));
-            const FVector StorePoint(1203,Layout ? 269 : 48,87);
+            const FVector StorePoint(1203,269,87);
             const FVector BoilerPoint = Layout ? FVector(1075,200,137) : FVector(1135,197,137);
             const FVector Emit = Layout ? OldEmitter : NewEmitter;
             Q.Check(Store.Point.Equals(StorePoint,.01) && Store.EffectPoint.Equals(StorePoint,.01)
                 && Boiler.Point.Equals(BoilerPoint,.01) && Boiler.EffectPoint.Equals(Emit,.01),Label+TEXT("anchors"));
             Q.Check(!Store.bBlocked && Store.Level==Travel && Store.Actual==Travel
                 && Boiler.Level==(bPowered ? 1.f : 0.f),Label+TEXT("device state"));
-            int32 MatchingSlats = 0;
-            for (int32 N = 0; N < Store.Parts.Num() && N < InitialSlats.Num(); ++N)
+            Q.Check(Store.bAvailable==bOld && !Items[*StoreId].bRemote,Label+TEXT("shutter availability"));
+            if (!bOld)
+                Q.Check(!ApplyState(*StoreId,1.f) && !Activate(TEXT("TECH-STORE")) &&
+                    GetStatus(TEXT("TECH-STORE")).IsEmpty(),Label+TEXT("hidden shutter control"));
+            int32 MatchingSlats = 0, MatchingCabinet = 0, MatchingBoxes = 0;
+            for (const auto& Part : Store.Parts)
             {
-                const auto& Part = Store.Parts[N];
-                FTransform Expected = InitialSlats[N];
-                if (Layout) Expected.AddToTranslation(FVector(0,221,0));
-                if (Part.Mesh.IsValid() && Part.Mesh->IsRegistered() && Part.Mesh->IsVisible()
+                if (Part.Mesh.IsValid() && Part.Mesh->IsRegistered() && (!bOld || Part.Mesh->IsVisible())
+                    && Part.Mesh->GetOwner()->IsHidden()!=bOld
                     && Part.Pivot.Equals(FVector(1204,StorePoint.Y,175),.01)
-                    && Part.Mesh->GetComponentTransform().Equals(Expected,.001)) ++MatchingSlats;
+                    && Part.Mesh->GetComponentTransform().Equals(Part.Rest,.001)==(Travel==0.f)) ++MatchingSlats;
             }
             Q.Check(Store.Parts.Num()==18 && MatchingSlats==18,Label+TEXT("shutter slats"));
             // Read the spawned effects rather than trusting only the controller's emitter point.
@@ -264,6 +264,13 @@ void UBreziHome::TickQA(float Delta)
             int32 LedMask = 0;
             for (TActorIterator<AActor> It(Scene.Get()); It; ++It)
             {
+                if (It->ActorHasTag(TEXT("BreziTechMove=Cabinet")) && It->IsHidden()!=bOld) ++MatchingCabinet;
+                if (It->ActorHasTag(TEXT("BreziTechMove=CabinetBox")))
+                {
+                    const auto* Box = It->FindComponentByClass<UStaticMeshComponent>();
+                    if (Box && It->IsHidden() && Box->IsQueryCollisionEnabled()==bOld &&
+                        Box->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Block) ++MatchingBoxes;
+                }
                 if (!It->ActorHasTag(TEXT("BreziHomeEffects"))) continue;
                 TArray<UStaticMeshComponent*> Meshes;
                 It->GetComponents(Meshes);
@@ -280,6 +287,7 @@ void UBreziHome::TickQA(float Delta)
                             LedMask |= 1 << I;
                 }
             }
+            Q.Check(MatchingCabinet==42 && MatchingBoxes==1,Label+TEXT("cabinet visibility and collision"));
             Q.Check(Leds.Num()==(bPowered ? 4 : 0) && LedMask==(bPowered ? 15 : 0) && !StaleLeds,
                 Label+TEXT("boiler LEDs"));
             TArray<FString> Errors;
@@ -291,6 +299,9 @@ void UBreziHome::TickQA(float Delta)
             Row->SetArrayField(TEXT("cabinetCm"),BreziDeviceQA::Coordinates(Store.Point));
             Row->SetNumberField(TEXT("shutter"),Store.Actual);
             Row->SetNumberField(TEXT("matchingSlats"),MatchingSlats);
+            Row->SetBoolField(TEXT("cabinetAvailable"),Store.bAvailable);
+            Row->SetNumberField(TEXT("matchingCabinet"),MatchingCabinet);
+            Row->SetNumberField(TEXT("matchingBoxes"),MatchingBoxes);
             Row->SetArrayField(TEXT("boilerCm"),BreziDeviceQA::Coordinates(Boiler.Point));
             Row->SetNumberField(TEXT("power"),Boiler.Level);
             Row->SetArrayField(TEXT("emitterCm"),BreziDeviceQA::Coordinates(Boiler.EffectPoint));
@@ -354,6 +365,7 @@ void UBreziHome::TickQA(float Delta)
             CheckMotion(I,1.f);
             Q.Curtains->SetNumberField(Items[I].Id,State[I].Actual);
         }
+        if (HasTechnicalLayouts()) Q.Check(SetTechnicalLayout(1),TEXT("Show original cabinet for motion test"));
         for (int32 I=0; I<Items.Num(); ++I)
             if (!State[I].Parts.IsEmpty() && State[I].SharedTrack.IsNone() && Items[I].Kind!=TEXT("curtain"))
                 Q.Check(ApplyState(I,1-State[I].Initial),TEXT("Begin movement: ")+Items[I].Id);
@@ -367,13 +379,14 @@ void UBreziHome::TickQA(float Delta)
                     Q.Check(State[J].Actual==0.f,TEXT("Fabric and sash overlap: ")+Items[I].Id);
         if (Q.Age < 5.f) break;
         Capture(TEXT("moved"));
-        CheckTechnicalLayouts(false);
         for (int32 I=0; I<Items.Num(); ++I)
         {
             if (!State[I].Parts.IsEmpty() && State[I].SharedTrack.IsNone())
                 CheckMotion(I,Items[I].Kind==TEXT("curtain") && !State[I].Clearance.IsEmpty() ? 0.f : 1-State[I].Initial);
             if (State[I].Parent != INDEX_NONE) ApplyState(I,1);
         }
+        CheckTechnicalLayouts(false);
+        if (HasTechnicalLayouts()) Q.Check(SetTechnicalLayout(0),TEXT("Restore main layout after motion test"));
         for (const auto& Id : Doors()->ListDoorIds())
         {
             Q.Check(Doors()->IsFullyOpen(Id),TEXT("Not opened: ")+Id);

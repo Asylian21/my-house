@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "release": "dom-dhw-20261219-r6",
+  "release": "dom-door-20261219-r7",
   "activeDesign": "C/B/B",
   "streetAndRightSetbackMm": 3000,
   "unrealEngine": "5.8.2",
   "engineChangelist": 56702186,
   "defaultMap": "/Game/Brezi/Maps/Brezi",
-  "packageReceiptSha256": "02af5e9abceecedc4afd1989af2f55709b29e5ca00a12de27521e669a7a261e1",
-  "sourceMapSha256": "f23a0d03dbf3330b45e8cc559193ade3562861869d4ae640f7b66fc498f7da2d",
+  "packageReceiptSha256": "9952bd351e45943c5954ccbf70eac8efa44b05bb5bfe6282ad02bbe98852bf95",
+  "sourceMapSha256": "e8f1b30abb6b2afcf66adf2e1dc2f851cfc009c6df9fb6a2f9fe5e973275bea4",
   "editableSource": {
-    "filename": "dom-cbb-20261219-dhw-r6-editable.zip",
-    "bytes": 2184681744,
-    "sha256": "10720f2a17a2fab7e9a9fca838931fba308069e53427dac18ba4330255ca8177",
-    "inventorySha256": "a933114ad902e988f4bec63b09c899c9369cdf68168de21fe2196aa04c91149a",
+    "filename": "dom-cbb-20261219-door-r7-editable.zip",
+    "bytes": 2184682443,
+    "sha256": "6a60764960417a647e385937ea8e5178c507987f1065eaf0237ae58392135ce1",
+    "inventorySha256": "80b9240f5c42c58300652e6325fc9779267c11a94ed9348947c44f3b86a4f743",
     "fileCount": 6153
   }
 }

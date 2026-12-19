@@ -26,7 +26,7 @@ const ns = 'Brezi/VisualUpgrade/Dom2/';
 
 // Keep even unsuccessful imports intact. Never merge partial packages with a
 // subsequent commandlet run, or reuse their witnesses as proof of the next one.
-async function retryContent(c, clone) {
+async function retryContent(c, clone, door = false) {
   await requireNativeIdle({ isolatedEditorProject: resolve(c.project,'BreziTwin.uproject') });
   assert.equal(clone.project, c.project);
   assert.notEqual(clone.sourceProject, c.project);
@@ -34,9 +34,14 @@ async function retryContent(c, clone) {
   await verifyDonor(c,clone);
   const content = resolve(c.project,'Content');
   const changes = contentChanges(clone.sourceHashes.Content,await authored(content));
-  const boiler = changes.find(row => row.file === 'Data/hidden-collision.json');
+  const boiler = !door && changes.find(row => row.file === 'Data/hidden-collision.json');
   if (boiler) await verifyBoilerWalking(c,clone,boiler);
-  for (const {file, afterSha256} of changes) {
+  for (const {file, beforeSha256, afterSha256} of changes) {
+    if (door) {
+      assert(beforeSha256 && afterSha256 && ['Brezi/Maps/Brezi.umap','Data/walking.json',
+        'Data/hidden-collision.json','Data/dom-fittings.json','Data/viewpoints.json'].includes(file), 'Unexpected EAST-03 content: '+file);
+      continue;
+    }
     if (boiler && file === boiler.file) continue;
     assert(afterSha256 && (file==='Brezi/Maps/Brezi.umap' || file==='Data/viewpoints.json' || file.startsWith(ns) ||
       /^Data\/dom-(fittings|atmosphere)\.json$/.test(file)), 'Unexpected local content: '+file);
@@ -48,9 +53,10 @@ async function retryContent(c, clone) {
   assert.deepEqual(await authored(fresh),clone.sourceHashes.Content);
   await rename(content,resolve(attempt,'Content'));
   await rename(fresh,content);
-  if (boiler) await rename(resolve(c.output,'final-geometry'),resolve(attempt,'final-geometry'));
+  if (boiler || (door && await exists(resolve(c.output,'final-geometry'))))
+    await rename(resolve(c.output,'final-geometry'),resolve(attempt,'final-geometry'));
   for (const name of await readdir(c.output)) {
-    if (/^(visual-(import.*|baseline-witness|native-audit|authoring-validation)|dom2-reload-diff|dom_\w+-pass)\.(log|log\.json|json)$/.test(name))
+    if (/^(visual-(import.*|baseline-witness|native-audit|authoring-validation)|dom2-reload-diff|dom2-reloaded-witness|dom_\w+-pass)\.(log|log\.json|json)$/.test(name))
       await rename(resolve(c.output,name),resolve(attempt,name));
   }
   console.log('Previous attempt preserved in',attempt);
@@ -147,6 +153,36 @@ export async function verifyEditor(c) {
   assert.equal(result.phase.sha256,await hashFile(result.phase.log));
   assert.equal(result.phase.code,0);
 }
+
+// EAST-03 needs new closed-door poses and an original-layout-only shutter.
+// The commandlet can use the editor while Shipping builds. The saved map
+// cannot be packaged with the donor Game or a different checkout's edits.
+export function verifyDoorDelta(clone, runtime) {
+  assert(runtime?.compiledGame?.configuration === 'Shipping', 'Complete the EAST-03 Shipping build before validation');
+  const {delta, compiledGame} = runtime;
+  assert.notEqual(compiledGame.linkedEntry.codeSection.sha256, clone.nativeGame.linkedEntry.codeSection.sha256,
+    'EAST-03 requires the updated Game');
+  assert.equal(delta.recipeRevision, clone.nativeQualityRecipeRevision);
+  assert.deepEqual(delta.expectedConfigHashes, clone.sourceHashes.Config);
+  const changes = contentChanges(clone.sourceHashes.Source,delta.sourceHashes);
+  assert(changes.every(row=>row.beforeSha256 && row.afterSha256), 'Unexpected source addition or deletion');
+  assert.deepEqual(changes.map(row=>row.file), [
+    'BreziTwin/BreziDoors.cpp',
+    'BreziTwin/BreziHome.cpp',
+    'BreziTwin/BreziHome.h',
+    'BreziTwin/BreziHomeQA.cpp',
+    'BreziTwin/BreziHomeScenes.cpp',
+    'BreziTwin/BreziHomeTechnical.cpp',
+    'BreziTwin/BreziPlayerController.cpp',
+  ], 'Unexpected EAST-03 runtime changes');
+}
+
+export async function verifyDoorRuntime(c, clone, runtime) {
+  verifyDoorDelta(clone, runtime);
+  assert.deepEqual(await authored(sourceRoot), runtime.delta.sourceHashes, 'Runtime sources changed after staging');
+  await verifyEditor(c);
+}
+
 async function game(c,clone) {
   await verifyEditor(c);
   const staged=await validateRuntime(c,clone);
@@ -270,8 +306,8 @@ export function verifyBindings(data,fittings) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const c=configuration(), clone=await read(resolve(c.output,'source-clone.json'));
   const mode=process.argv[2];
-  assert(['stage','editor','game','build','retry-content'].includes(mode));
-  if (mode==='retry-content') await retryContent(c,clone);
+  assert(['stage','editor','game','build','retry-content','retry-door'].includes(mode));
+  if (mode.startsWith('retry-')) await retryContent(c,clone,mode==='retry-door');
   if (['stage','editor','build'].includes(mode)) await stage(c,clone);
   if (mode==='editor'||mode==='build') await editor(c);
   if (mode==='game'||mode==='build') await game(c,clone);

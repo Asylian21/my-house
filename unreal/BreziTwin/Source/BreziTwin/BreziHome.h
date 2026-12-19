@@ -43,7 +43,7 @@ struct FBreziHomeState
     double Yaw = 0, Radius = 9;
     float Level = 0, Actual = 0, Initial = 0, Duration = .62f, Timer = 0;
     int32 Tilt = INDEX_NONE, Parent = INDEX_NONE;
-    bool bPose = false, bBlocked = false;
+    bool bPose = false, bBlocked = false, bAvailable = true;
     TArray<FBreziHomePart> Parts;
 };
 

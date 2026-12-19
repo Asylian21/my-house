@@ -758,7 +758,7 @@ bool ABreziPlayerController::IsInTechnicalRoom() const
     // away is still the same visit. Use the door centres and a small deadband.
     if (Position.Z < Room.Min.Z || Position.Z > Room.Max.Z) return false;
     const double Margin = bInTechnicalRoom ? 3.0 : -3.0;
-    const bool bSideDoor = Position.Y >= 98.1 && Position.Y <= 171.9
+    const bool bSideDoor = Position.Y >= 83.1 && Position.Y <= 156.9
         && Position.X >= Room.Max.X && Position.X <= 1269.0 + Margin;
     const bool bKitchenDoor = Position.X >= 1092.1 && Position.X <= 1162.1
         && Position.Y <= Room.Min.Y && Position.Y >= -24.6 - Margin;

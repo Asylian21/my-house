@@ -29,11 +29,14 @@ const evidence=resolve(conf.output,'qa',stamp);
 const base=resolve(homedir(),'Library/Containers/local.brezi.twin/Data/Library/Application Support/BreziTwin/QA',stamp);
 const verify=async (id,extra,view,layout)=>{
   const path=resolve(evidence,id), sandbox=resolve(base,id);
-  extra.push('-BreziTechnicalQA');
+  // BreziTechnicalQA injects a K press at the room visit. Keep it off for
+  // the separate crossing with the as-delivered heating layout throughout.
+  const defaultWalk=id==='walkDefault';
+  if(!defaultWalk) extra.push('-BreziTechnicalQA');
   await mkdir(path,{recursive:true});
   await mkdir(sandbox,{recursive:true});
   let fixture;
-  const walk = id === 'walk';
+  const walk = id === 'walk' || defaultWalk;
   if (walk || id==='controls') {
     // Keep the 50 ms upper bound per door animation update and the avatar's
     // clock aligned on a busy GPU. Only this test process reads this file.
@@ -51,6 +54,14 @@ const verify=async (id,extra,view,layout)=>{
     fixture.steps=steps;
     fixture.requiredRegions=fixture.requiredRegions.filter(r=>steps.some(s=>s.regionId===r.id));
     fixture.portals=fixture.portals.filter(p=>steps.some(s=>s.doorId===p.id));
+    const side=fixture.portals.find(p=>p.id==='EAST-03');
+    const east=steps.find(s=>s.doorId===side.id);
+    // R7: the closed leaf, passage and both approaches move 150 mm toward the kitchen.
+    for (const point of [side.fromPointCm,side.toPointCm,east.targetCm,east.approachCm])
+      assert(Math.abs(point[1]-120)<.02,'EAST-03 approach is off centre');
+    for (const bounds of [side.closedBoundsCm,east.closedBoundsCm]) {
+      assert(Math.abs(bounds.min[1]-83.1)<.02 && Math.abs(bounds.max[1]-156.9)<.02,'Stale EAST-03 leaf');
+    }
     fixture.counts={rooms:2,exteriorApproaches:1,doors:2,steps:steps.length};
     fixture.scope='Isolated continuous live crossing and return from the kitchen through 1.07 and EAST-03';
     await writeFile(resolve(path,'fixture.json'),JSON.stringify(fixture,null,2));
@@ -107,19 +118,34 @@ const verify=async (id,extra,view,layout)=>{
     info.walk={status:run.status,steps:run.completedSteps,samples:run.path.length,distanceCm:run.distanceCm,open:run.inputOpenCount,close:run.inputCloseCount};
     info.walk.maxDelta=Math.max(...run.path.map(v=>v.deltaSeconds));
     info.walk.minDelta=Math.min(...run.path.map(v=>v.deltaSeconds));
-    // The visit sends the K press at step 6. The outside view should retain
-    // the chosen layout until the avatar comes back through the east door.
     const atDoor=run.path.filter(s=>s.step===8);
     assert(atDoor.some(s=>s.capsuleCenterCm[0]>1231),'Avatar must reach the side door reveal');
-    assert(atDoor.every(s=>s.technicalPanelVisible && s.technicalLayout===1),
-      'Approaching a closed side door must preserve the current layout');
-    const expected=[[0,false,0],[5,true,0],[7,true,1],[8,true,1],[10,false,1],[11,true,0],[13,false,0]];
-    info.walk.layouts=expected.map(([step,visible,layout])=>{
-      const sample=run.path.findLast(s=>s.step===step);
-      assert.equal(sample.technicalPanelVisible,visible,'panel on step '+step);
-      assert.equal(sample.technicalLayout,layout,'layout on step '+step);
-      return {step,visible,layout};
-    });
+    if(defaultWalk){
+      assert(!args.some(a=>a.startsWith('-BreziTechnical')));
+      const {min,max}=fixture.portals.find(p=>p.id==='EAST-03').closedBoundsCm;
+      const radius=run.walking.capsuleRadiusCm;
+      // Check the capsule as it passes the plane of the open door in both directions.
+      for(const step of [9,11]){
+        assert.equal(fixture.steps[step].portalId,'EAST-03');
+        const crossing=run.path.filter(s=>s.step===step && s.capsuleCenterCm[0]>=min[0]-radius
+          && s.capsuleCenterCm[0]<=max[0]+radius);
+        assert(crossing.length>0 && crossing.every(s=>Math.abs(s.capsuleCenterCm[1]-(min[1]+max[1])/2)+radius<=30),
+          'Default walk left the 60 cm strip at EAST-03 on step '+step);
+      }
+      info.walk.capsuleRadiusCm=radius;
+      info.walk.entryImageSha256=await hashFile(resolve(dir,'region-ROOM-1-07.png'));
+    }else{
+      // The outside view retains the choice until the avatar comes back.
+      assert(atDoor.every(s=>s.technicalPanelVisible && s.technicalLayout===1),
+        'Approaching a closed side door must preserve the current layout');
+      const expected=[[0,false,0],[5,true,0],[7,true,1],[8,true,1],[10,false,1],[11,true,0],[13,false,0]];
+      info.walk.layouts=expected.map(([step,visible,layout])=>{
+        const sample=run.path.findLast(s=>s.step===step);
+        assert.equal(sample.technicalPanelVisible,visible,'panel on step '+step);
+        assert.equal(sample.technicalLayout,layout,'layout on step '+step);
+        return {step,visible,layout};
+      });
+    }
     console.log(info.walk);
   }else if(id!=='controls'){
     const dir=resolve(path,'Saved/Diagnostics');
@@ -150,18 +176,26 @@ const verify=async (id,extra,view,layout)=>{
     info.home=await verifyHomeFiles(file);
     const report=await read(file);
     info.technicalChecks=report.technicalChecks;
-    assert.deepEqual(info.technicalChecks.map(c=>c.layout),[0,1,0,0,1,0]);
-    assert(info.technicalChecks.every(c=>c.passed && c.walkingWorldValid && c.matchingSlats===18 && c.staleLeds===0));
+    assert.deepEqual(info.technicalChecks.map(c=>c.layout),[1,0,1,0,1,0]);
+    assert.deepEqual(info.technicalChecks.map(c=>c.shutter),[1,0,0,0,0,0]);
+    for (const c of info.technicalChecks) {
+      assert(c.passed && c.walkingWorldValid && c.matchingSlats===18 && c.staleLeds===0);
+      assert.equal(c.cabinetAvailable,c.layout===1);
+      assert.equal(c.matchingCabinet,42);
+      assert.equal(c.matchingBoxes,1);
+      assert.deepEqual(c.cabinetCm,[1203,269,87]);
+    }
     info.boiler=report.stages.map(s=>[s.stage,s.items.find(i=>i.id==='BOILER')]);
     assert(report.exercised.includes('BOILER'));
     const levels=info.boiler.map(([,row])=>row.level);
     assert.notEqual(levels[0],levels[3]);
     assert.equal(levels[4],levels[3]);
     const cabinet=report.stages.map(s=>s.items.find(i=>i.id==='TECH-STORE'));
-    assert.deepEqual(cabinet[0].pointCm,[1203,48,87]);
+    assert.deepEqual(cabinet.map(s=>s.available),[false,true,false,false,false]);
+    assert.deepEqual(cabinet.map(s=>s.progress),[0,1,0,0,0]);
+    assert(cabinet.every(s=>s.remote===false && !s.blocked));
+    for (const s of cabinet) assert.deepEqual(s.pointCm,[1203,269,87]);
     assert.deepEqual(info.boiler[0][1].pointCm,[1135,197,137]);
-    assert.equal(cabinet[1].progress,1);
-    assert.equal(cabinet[3].progress,0);
     assert(report.exercised.includes('TECH-STORE'));
     info.cabinet=cabinet;
     console.log(cabinet.map(s=>[s.pointCm,s.progress,s.blocked]));
@@ -181,7 +215,7 @@ const options={
   stack:['boiler-stack',0],originalStack:['boiler-stack',1],
 };
 for(const id of modes.length?modes:['new','old','walk','controls','cabinet','shelf','facade','originalFacade']){
-  if(id==='walk') await verify('walk',['-BreziRenderProfile=performance','-BreziOutput=retina']);
+  if(id==='walk'||id==='walkDefault') await verify(id,['-BreziRenderProfile=performance','-BreziOutput=retina']);
   else if(id==='controls') await verify('controls',['-BreziGameplay','-BreziRenderProfile=performance','-BreziHomeQA']);
   else {
     assert(Object.hasOwn(options,id),'Unknown view: '+id);
