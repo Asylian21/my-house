@@ -2,9 +2,20 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R11 z 19. decembra 2026
+## Nainštalovaný Dom R12 z 19. decembra 2026
 
-[Dom R11](dom-macos-app.md) v `/Applications/Dom.app` vychádza z návrhu C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) aj [kontrola inštalácie](../output/unreal/dom-centered-20261219-r11/native-installed-review.json) sa vzťahujú na vydanie `dom-centered-20261219-r11`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+[Dom R12](dom-macos-app.md) v `/Applications/Dom.app` vychádza z návrhu C/B/B. [Výber editovateľnej scény](../unreal/current-release.json) aj [kontrola inštalácie](../output/unreal/dom-kitchen-20261219-r12/native-installed-review.json) sa vzťahujú na vydanie `dom-kitchen-20261219-r12`. Uličný a pravý kolmý odstup zostávajú 3 000 mm.
+
+* [Mapa po uložení a opätovnom otvorení](../output/unreal/dom-kitchen-20261219-r12/visual-import-report.json) má 6 870 objektov. Pribudlo šesť modelov a tri kamery. Desať dielov recirkulačnej mriežky v hornej skrinke je skrytých. Kolízie, 44 doterajších pohľadov aj kód aplikácie zostali nezmenené. Skúšobná obnova editovateľného projektu overila 6 192 súborov.
+* [Vnútorná klimatizácia](../output/unreal/dom-kitchen-20261219-r12/Nahlady/17-klimatizacia.png) je nad dverami v kuchyni vo výške 2 620 až 2 915 mm. Na opačnej strane steny vedie [potrubie s priemerom 150 mm](../output/unreal/dom-kitchen-20261219-r12/Nahlady/18-odtah.png) do [výustky nad vonkajšími jednotkami](../output/unreal/dom-kitchen-20261219-r12/Nahlady/19-vyustka.png). Po opätovnom načítaní mapy [meranie](../output/unreal/final-20261219-r12-audit/door-clearance.json) potvrdilo 561 mm od hornej jednotky po spodok výustky a 130 mm po bočný okraj dverného otvoru.
+* Klimatizácia začína 520 mm nad rámom, od skrinky ju delí 81 mm. Nad ňou zostáva 296 mm po šikmý strop. V technickej miestnosti je spodok odťahu aspoň 214 mm nad rámom a 304 mm nad pôvodným regálom. Skúška 38 kuchynských mechanizmov po 133 polohách neodhalila kolíziu s novými prvkami.
+* Potrubie a manžety znázorňujú trasu. Konštrukcie ostávajú v modeli súvislé. Pred realizáciou treba preveriť výrezy, prívod vzduchu, umiestnenie výustky a [súbeh spotrebičov](active-design.md).
+* Pri [prechode bez prepnutia](../output/unreal/dom-kitchen-20261219-r12/qa/HomeQA-Boiler-1ad1bb02-3e5a-4cb2-acf5-cbde132ad0b7/walkDefault/test.json) aj pri [prechode s prepnutím](../output/unreal/dom-kitchen-20261219-r12/qa/HomeQA-Boiler-1ad1bb02-3e5a-4cb2-acf5-cbde132ad0b7/walk/test.json) merala trasa z kuchyne von a späť 15,74 m. Každý beh obsahoval 14 krokov a 1 200 vzoriek. Postava sa v oboch smeroch zmestila do pásu širokého 60 cm. Po prepnutí na **Pôvodné** sa vonku panel skryl a pri návrate sa obnovilo rozloženie **V rade**.
+* [Kontrola vybavenia](../output/unreal/dom-kitchen-20261219-r12/qa/HomeQA-Boiler-1ad1bb02-3e5a-4cb2-acf5-cbde132ad0b7/controls/test.json) zahŕňala 215 prvkov, z toho 135 pohyblivých prvkov, 15 svetiel a 19 dverí. Pri šiestich prepnutiach sa overilo vybavenie v oboch rozloženiach. Pri bežnom štarte v režime Metal zostalo okno hry aktívne počas všetkých 240 vzoriek. Panel **Môj dom** dvakrát prešiel 17 automatizovanými krokmi na pozadí. Fyzické ovládanie panela ani výkon sa nehodnotili.
+
+## Predchádzajúci Dom R11 z 19. decembra 2026
+
+[Kontrola po inštalácii R11](../output/unreal/dom-centered-20261219-r11/native-installed-review.json) zachytáva vydanie s bojlerom v strede medzi nádržou a rekuperáciou.
 
 * Po opätovnom otvorení v editore obsahuje [mapa R11](../output/unreal/dom-centered-20261219-r11/visual-import-report.json) všetkých 6 864 objektov z R10. Zmenilo sa šesť modelov s časťami bojlera a jeho kolízna obálka. Prechody, kamery a kód aplikácie zostali rovnaké. Skúšobná obnova editovateľného projektu overila 6 185 súborov.
 * [Bojler medzi nádržou a rekuperáciou](../output/unreal/dom-centered-20261219-r11/Nahlady/07-stena-pri-wc.png) sa spolu s kotvami a piatimi vývodmi posunul o 190 mm ku kuchyni. [Meranie po načítaní](../output/unreal/final-20261219-r11-audit/door-clearance.json) potvrdilo **210 mm po oboch stranách** v pôdoryse. Po obruč nádrže je v priemete približne 209 mm. Pod bojlerom je voľných 540 × 520 × 1 200 mm.

@@ -166,7 +166,7 @@ const verify=async (id,extra,view,layout)=>{
     assert.equal(r.activeView,view);
     const ui=r.gameplayUI;
     info.ui=ui;
-    const inside=['boiler','boiler-cabinet','room-1-07','core-service','core-air'].includes(view);
+    const inside=['boiler','boiler-cabinet','room-1-07','core-service','core-air','hood-duct'].includes(view);
     assert.equal(ui.technicalLayoutCount,2);
     assert.equal(ui.technicalInRoom,inside);
     assert.equal(ui.technicalPanelVisible,inside);
@@ -217,6 +217,7 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  kitchenAir:['kitchen-air',0],hoodDuct:['hood-duct',0],hoodOutlet:['hood-outlet',0],
   service:['core-service',0],air:['core-air',0],originalService:['core-service',1],
   laundry:['core-laundry',0],wc:['core-wc',0],climate:['climate',0],
   row:['boiler',0],originalRow:['boiler',1],
