@@ -831,7 +831,9 @@ test('renders either heating size independently of the living layout and carries
     assert.match(html,new RegExp(`data-item="TECHNICAL-PLUS${kw}-DBOS${litres}-BOILER-FLUE"`));
     assert.match(html,new RegExp(`data-item="TECHNICAL-SHELVING-${id.toUpperCase()}-OPEN-SHELVING"`));
     assert.doesNotMatch(html,new RegExp(`data-item="TECHNICAL-SHELVING-${id==='a'?'B':'A'}-OPEN-SHELVING"`));
-    assert.match(html,/Vonkajšie dvere sú posunuté o 300 mm/);
+    assert.match(html,/Vonkajšie dvere sa otvárajú von\. Pri kuchyni zostáva 662 mm muriva\./);
+    assert.match(html,/otvorený oceľový regál 600 × 300 × 2 000 mm/);
+    assert.doesNotMatch(html,/Vonkajšie dvere sú posunuté o 300 mm/);
     assert.match(html,/čelom doprava do miestnosti/);
     assert.match(html,/Čelo kotla →/);
     assert.match(html,/Dvierka sú zatvorené/);
