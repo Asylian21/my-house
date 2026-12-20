@@ -80,7 +80,7 @@ async function checkSources(config, clone, report) {
   const product = 'lib/reading-corner.json', source = 'lib/babylon-office-comfort.ts';
   const file = resolve(config.output,'reading-corner.json');
   assert.equal(report.exportSha256,await hashFile(file));
-  assert.equal(report.equipmentSha256,await hashFile(resolve(ROOT,'lib/technical-equipment.json')));
+  assert.equal(report.equipmentSha256,await hashFile(resolve(ROOT,'lib/archive/technical-equipment-r18.json')));
   assert.equal(report.equipmentSha256,'dc48de10c8c58831ed0390019bbdc29f3fbb869bc1ee7722aca53f801beda8db');
   assert.equal(report.kitchenSha256,await hashFile(resolve(ROOT,'lib/kitchen-air.json')));
   assert.equal(report.kitchenSha256,'0098a6f7fd4759ca574396b339161f9f0595eba67321cdb94195cc1fa767d80b');

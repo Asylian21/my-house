@@ -1,10 +1,11 @@
-"""R15 regression tests against measured R14 donor vertices, in UE centimetres."""
+"""R19 alignment of the R18 side approach built from measured R14 donor vertices, in UE centimetres."""
 import json
 import math
 from types import SimpleNamespace
 import unittest
 
 import dom_side_approach as side
+import dom_rooms as rooms
 
 
 class SideApproach(unittest.TestCase):
@@ -13,7 +14,8 @@ class SideApproach(unittest.TestCase):
         cls.spec = json.loads(side.SOURCE.read_bytes())
 
     def project(self, name, point):
-        return side._adapt(name, point, self.spec)
+        before = side._adapt(name, point, rooms.OLD_SITE)
+        return rooms.outside(name, before, self.spec)
 
     def test_collinear_path_keeps_four_walkable_triangles(self):
         points = [(1898.409, -24.9, -10.991), (1899.009, 155., -11.), (1439.316, 154.9, -3.901),
@@ -36,16 +38,16 @@ class SideApproach(unittest.TestCase):
         vertices = buffers['vertices']
         self.assertEqual(len(vertices), 6)
         self.assertEqual(len(buffers['triangles']), 4)
-        self.assertEqual([p[1] for p in vertices], [15.]*3 + [195.]*3)
-        self.assertEqual(vertices[0], (1283.8, 15., -1.5))
-        self.assertEqual(vertices[3], (1283.8, 195., -1.5))
+        self.assertEqual([p[1] for p in vertices], [-5.]*3 + [175.]*3)
+        self.assertEqual(vertices[0], (1283.8, -5., -1.5))
+        self.assertEqual(vertices[3], (1283.8, 175., -1.5))
         area = 0.
         for i, j, k in buffers['triangles']:
             a, b, c = (vertices[n] for n in (i, j, k))
             cross = (b[0]-a[0])*(c[1]-a[1]) - (c[0]-a[0])*(b[1]-a[1])
             self.assertLess(cross, 0)
             area -= cross / 2
-        expected = 180. * ((1899.186037693422 + 1898.532923305368) / 2 - 1283.8)
+        expected = 180. * ((1899.1134694284314 + 1898.460355040029) / 2 - 1283.8)
         self.assertAlmostEqual(area, expected, places=5)
         for i in (0, 3):
             self.assertAlmostEqual(vertices[i+2][0]-vertices[i+1][0], 310.4)
@@ -58,7 +60,7 @@ class SideApproach(unittest.TestCase):
                (1283.8, 45., -6.5), (1430.54047, -25., -6.5)]
         for mesh in side.TERRAIN:
             pts = [self.project(mesh, p) for p in old]
-            for (x, y, z), orig, target in zip(pts, old, (15., 195., 194.9, 195., 15., 15.)):
+            for (x, y, z), orig, target in zip(pts, old, (-5., 175., 174.9, 175., -5., -5.)):
                 self.assertEqual((x, z), (orig[0], orig[2]))
                 self.assertAlmostEqual(y, target)
             a, b, c = (pts[i] for i in (3, 1, 2))
@@ -71,17 +73,19 @@ class SideApproach(unittest.TestCase):
         self.assertLess(lip[2], ramp[2])
 
     def test_grass_exclusion_is_limited_to_the_path_and_leaf_margin(self):
-        self.assertTrue(side._in_path(1284., 3.))
-        self.assertTrue(side._in_path(1900., 207.))
-        for x, y in ((1283., 105.), (1899., 208.), (1901., 19.), (1883., 2.)):
-            self.assertFalse(side._in_path(x, y))
+        def within(x, y):
+            return side._in_path(x, y-rooms.DOOR)
+        self.assertTrue(within(1284., -17.))
+        self.assertTrue(within(1900., 187.))
+        for x, y in ((1283., 85.), (1899., 188.), (1901., 19.), (1883., -18.)):
+            self.assertFalse(within(x, y))
 
     def test_wicket_and_supports_follow_the_same_fence_line(self):
         gate = self.spec['gate']
         edges = [self.project(name, v) for name, v in (
             (side.LOWER, (1578.1088, 5.0363, 0.)), (side.UPPER, (1578.5088, 125.0363, 0.)))]
         self.assertAlmostEqual(math.dist(*edges), gate['clearWidthMm']/10, delta=.002)
-        self.assertAlmostEqual((edges[0][1]+edges[1][1])/2, 105.)
+        self.assertAlmostEqual((edges[0][1]+edges[1][1])/2, 85.)
         self.assertEqual(gate['clearWidthMm']-gate['leafWidthMm'], 13)
         for src, post in zip(((1578.5288, 131.0363, 0.), (1578.0888, -.9637, 0.)), gate['supportPostCentersMm']):
             placed = self.project('VU_Clipped_DOM_01845', src)
@@ -92,15 +96,15 @@ class SideApproach(unittest.TestCase):
                 self.assertEqual(self.project(name, point), point)
 
     def test_road_shoulder_and_dropped_kerb_join_the_path(self):
-        for name, origin, y in (('DOM_00007', (1588.60866, 155., -2.), 195.),
-                                ('DOM_00008', (1588.00866, -25., -2.), 15.)):
+        for name, origin, y in (('DOM_00007', (1588.60866, 155., -2.), 175.),
+                                ('DOM_00008', (1588.00866, -25., -2.), -5.)):
             edge = self.project(name, origin)
             self.assertEqual(edge, self.project('verge_'+name, origin))
             self.assertEqual(edge[1], y)
             outer = self.project(name, (origin[0]+310.4, origin[1], origin[2]))
             road = self.project('DOM_00053', (origin[0]+310.4, origin[1], -11.))
             self.assertAlmostEqual(math.dist(outer[:2], road[:2]), 0.)
-        for old_y, old_x, end_y in ((-75., 1898.20866, -35.), (205., 1899.20866, 245.)):
+        for old_y, old_x, end_y in ((-75., 1898.20866, -55.), (205., 1899.20866, 225.)):
             p = (old_x, old_y, -1.5)
             self.assertEqual(self.project('DOM_00051', p), self.project('VU_Clipped_DOM_00052', p))
             self.assertEqual(self.project('DOM_00051', p)[1], end_y)

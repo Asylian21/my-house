@@ -1,4 +1,4 @@
-"""Verify R12 using the actual indexed mesh builder, without a running editor."""
+"""Verify R19 using the actual indexed mesh builder, without a running editor."""
 import json
 from math import hypot
 from pathlib import Path
@@ -55,7 +55,7 @@ class KitchenAir(unittest.TestCase):
         for y in (-21.2,0.,8.8):
             cross = list(section(sheet,1,y))
             self.assertGreaterEqual(len(cross),40)
-            z_axis = 241.4-(y+53.2)/88.2
+            z_axis = 241.4-(y+53.2)/78.6
             for x,_,z in cross:
                 self.assertAlmostEqual(hypot(x-1035,z-z_axis),7.5,delta=.025)
         for x in (1088.1,1120.,1168.1,1231.,1264.,1283.9):
@@ -63,25 +63,27 @@ class KitchenAir(unittest.TestCase):
             self.assertGreaterEqual(len(cross),40)
             z_axis = 240.4-(x-1035)*2.7/249
             for _,y,z in cross:
-                self.assertAlmostEqual(hypot(y-35,z-z_axis),7.5,delta=.025)
+                self.assertAlmostEqual(hypot(y-25.4,z-z_axis),7.5,delta=.025)
         utility = [(x,y,z) for x,y,z in self.points('Duct') if y>=8.8]
-        self.assertGreater(min(x for x,y,z in utility),999.1)  # outer edge of DRX collars
-        self.assertGreater(min(z for x,y,z in utility),210.)  # door trim and tiled wall
+        # The suspended water heater starts at Y 104 cm and ends at Z 225 cm.
+        # The terminal also remains short of the near jamb of the exterior door.
+        self.assertLess(max(y for x,y,z in utility),40.)
+        self.assertGreater(min(z for x,y,z in utility),225.)
         self.assertEqual(max(z for x,y,z in utility),260.)  # ceiling hangers
 
     def test_fan_base_and_side_terminal(self):
-        self.assertEqual(self.spec['exhaust']['bendRadiusMm'],180)
+        self.assertEqual(self.spec['exhaust']['bendRadiusMm'],135)
         points = self.points('Duct')
         base = [(x,y) for x,y,z in points if abs(z-160)<.0001]
         self.assertTrue(base)
         self.assertTrue(all(935.6<x<1023.6 and -67.85<y<-38.55 for x,y in base))
         hood = self.points('DuctCharcoal')
-        for axis,(lo,hi) in enumerate(((1284.,1298.),(23.,47.),(225.7,249.7))):
+        for axis,(lo,hi) in enumerate(((1284.,1298.),(13.4,37.4),(225.7,249.7))):
             self.assertAlmostEqual(min(v[axis] for v in hood),lo)
             self.assertAlmostEqual(max(v[axis] for v in hood),hi)
         # Six open horizontal blades seen at a plane parallel to the façade.
         front = list(section(self.parts['DuctCharcoal'].row,0,1287.))
-        levels = {round(z,3) for _,y,z in front if 26<y<44 and z<247}
+        levels = {round(z,3) for _,y,z in front if 16.4<y<34.4 and z<247}
         self.assertEqual(len(levels),12)
 
 

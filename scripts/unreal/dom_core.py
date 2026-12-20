@@ -8,7 +8,7 @@ import shutil
 
 from dom_boiler_walking import OFFSETS_CM
 
-EQUIPMENT = Path(__file__).resolve().parents[2] / 'lib/technical-equipment.json'
+EQUIPMENT = Path(__file__).resolve().parents[2] / 'lib/archive/technical-equipment-r18.json'
 SPEC = json.loads(EQUIPMENT.read_bytes())
 SHIFT = SPEC['partitionShiftMm']/10
 NEW_WEST = 962.1 - SHIFT

@@ -49,14 +49,14 @@ class SideAccess(unittest.TestCase):
     def test_door_gate_and_road_share_axis(self):
         import json
         spec = json.loads(side.SOURCE.read_bytes())
-        self.assertEqual(spec['axisYmm'],9750)
+        self.assertEqual(spec['axisYmm'],9950)
         gate = spec['gate']
         start, end = [side._plan(gate[key]) for key in ('physicalStartMm','physicalEndMm')]
         self.assertAlmostEqual(math.dist(start,end),120.)
-        self.assertAlmostEqual((start[1]+end[1])/2,105.)
+        self.assertAlmostEqual((start[1]+end[1])/2,85.)
         self.assertEqual(gate['clearWidthMm']-gate['leafWidthMm'],13)
-        for end,y,corners in [('Start',195.,[(1283.8,224.9),(1439.32,154.9),(1899.01,155.)]),
-                              ('End',15.,[(1283.8,45.),(1430.54,-25.),(1898.41,-24.9)])]:
+        for end,y,corners in [('Start',175.,[(1283.8,224.9),(1439.32,154.9),(1899.01,155.)]),
+                              ('End',-5.,[(1283.8,45.),(1430.54,-25.),(1898.41,-24.9)])]:
             edge = [side._adapt('DOM_00058',(x,y,-1.5),spec) for x,y in corners]
             self.assertEqual([p[1] for p in edge],[y]*3)
             self.assertAlmostEqual(edge[0][0],1283.8)

@@ -31,7 +31,7 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
   const cpp = readFileSync(resolve(source,'BreziHomeInventory.cpp'),'utf8');
   const shift = read(resolve(root,'lib/technical-equipment.json')).partitionShiftMm/10;
   const shower = read(resolve(root,'lib/shower-column.json'));
-  assert.equal(shift,15);
+  assert.equal(shift,-7);
   const westOffsets = {'WC-TAP':shift,'BATH-TAP':shift/2,WASHER:shift,DRYER:shift};
   const matches = [...cpp.matchAll(/\{TEXT\("([A-Z-]+)"\), TEXT\("[^"]+"\), TEXT\("[^"]+"\), TEXT\("(\w+)"\), TEXT\("(DOM_\d+)"\), \{([^}]+)\}, \{([^}]+)\}/g)];
   const ids = new Set();
@@ -40,9 +40,9 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
     ids.add(id);
     const world = point.split(',').map(Number);
     // Map the facade-side boiler back to the original regulator anchor.
-    // Account for the moved partition and the shorter vanity.
+    // Account for the moved partition and the longer vanity.
     const toOriginal = ([x,y,z], mouth=false) => {
-      if (kind==='boiler') return [1005.1-(y-266.9),200.5+(x-1205.5),z];
+      if (kind==='boiler') return [1005.1-(y-246),200.5+(x-1194.4),z];
       if (kind==='shower') {
         // The control and spray nozzle share a half-turn, each around its own centre.
         const newX = (shower.centerXmm-15200)/10;
@@ -126,6 +126,15 @@ test('the reading chair is additional to the 26 prior poses and has a dedicated 
   items.set('seat-reading',{id:'seat-reading',kind:'sit',pointCm:[1156,515,70]});
   assert.equal(verifyPoseInventory(items,access).length,27);
   assert.equal(verifyPoseInventory(items,canopy).length,27);
+  const largerBath = {baselinePackageReceiptSha256:'e05072a294dcde585d24f4fedfc0231a317a044a856978f696d3e7edca64f45c'};
+  assert.throws(()=>verifyPoseInventory(items,largerBath));
+  const gate = items.get('SIDE-GATE'), previous = gate.pointCm;
+  gate.pointCm = [1572.76683,46.9654,102];
+  assert.equal(verifyPoseInventory(items,largerBath).length,27);
+  assert.equal(verifyPoseInventory(items).length,27);
+  assert.throws(()=>verifyPoseInventory(items,access));
+  assert.throws(()=>verifyPoseInventory(items,old));
+  gate.pointCm = previous;
   assert.throws(()=>verifyPoseInventory(items,old));
   items.get('seat-reading').pointCm[2]=45;
   assert.throws(()=>verifyPoseInventory(items,access));

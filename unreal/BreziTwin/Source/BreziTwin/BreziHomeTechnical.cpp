@@ -49,7 +49,7 @@ void UBreziHome::BindTechnicalLayouts(const FBindings& Bindings)
     if (!Boiler || !Store || Units.Num()!=49 || Cabinets.Num()!=42 || Proxies.Num()!=4 ||
         CabinetBoxes.Num()!=1 || Items[*Store].bRemote ||
         Old.Num()!=27 || Wall.Num()!=9 || State[*Store].Parts.Num()!=18 ||
-        Buffer.Num()!=13 || Service.IsEmpty() || ServiceBoxes.Num()!=3)
+        Buffer.Num()!=13 || Service.IsEmpty() || ServiceBoxes.Num()!=1)
     {
         Problems.Add(TEXT("Incomplete technical room layouts"));
         return;
@@ -79,7 +79,7 @@ void UBreziHome::BindTechnicalLayouts(const FBindings& Bindings)
     for (const auto& Slat : Cabinet.Parts)
     {
         if (Slat.bBlocks || Cabinets.RemoveSingle(Slat.Mesh.Get()) != 1 ||
-            !Slat.Rest.Equals(FTransform::Identity,.01))
+            !Slat.Rest.Equals(FTransform(FVector(0, -26, 0)),.01))
         {
             Problems.Add(TEXT("Unbound technical cabinet shutter"));
             return;
@@ -120,15 +120,18 @@ void UBreziHome::BindTechnicalLayouts(const FBindings& Bindings)
         Problems.Add(TEXT("Missing original shelf collision"));
         return;
     }
-    // Keep the kitchen end at Y=10.8 cm. The 45 cm shelf ends 4.2 cm
-    // before the shifted EAST-03 reveal at Y=60 cm.
-    constexpr double ShelfScale = 45. / 75.;
+    // Keep the kitchen end at Y=10.8 cm. The 25 cm shelf ends 4.2 cm
+    // before the shifted EAST-03 reveal at Y=40 cm.
+    constexpr double ShelfScale = 25. / 75.;
     const FTransform ShelfPose(FQuat::Identity,FVector(0,10.8*(1.-ShelfScale),0),FVector(1,ShelfScale,1));
     Units.Append(Proxies);
     for (auto* Mesh : Buffer) Units.AddUnique(Mesh);
     for (auto* Mesh : Units)
     {
-        const FTransform& Original = Mesh==Shelf ? ShelfPose : FTransform::Identity;
+        // Preserve the original handedness while keeping the rear clear of both
+        // new partitions. The tank stays at the kitchen end of the room.
+        const FTransform Original = Mesh==Shelf ? ShelfPose :
+            FTransform(FVector(7, Buffer.Contains(Mesh) ? 0 : -26, 0));
         const FTransform WallPose = Mesh->GetComponentTransform();
         Layouts->Parts.Add({Mesh, WallPose, Original});
         if (Proxies.Contains(Mesh))
@@ -246,8 +249,8 @@ bool UBreziHome::SetTechnicalLayout(int32 Layout)
         Cabinet.Level = Cabinet.Actual = Cabinet.Initial;
         ApplyMotion(Store,0.f);
     }
-    Boiler.Point = bOld ? FVector(1075,200,137) : T.WallControl;
-    Boiler.EffectPoint = bOld ? FVector(1075.2,200.5,137) : T.WallEmitter;
+    Boiler.Point = bOld ? FVector(1082,174,137) : T.WallControl;
+    Boiler.EffectPoint = bOld ? FVector(1082.2,174.5,137) : T.WallEmitter;
     if (Effects && Boiler.Level>0.f)
         Effects->Apply(TEXT("BOILER"),TEXT("boiler"),Boiler.EffectPoint,Boiler.Level,true);
     ABreziDoubleGlassActor::InvalidateScene(Scene.Get());

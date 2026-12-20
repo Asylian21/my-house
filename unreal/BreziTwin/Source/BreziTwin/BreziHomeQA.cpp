@@ -51,7 +51,7 @@ namespace BreziDeviceQA
                 {{TEXT("KITCHEN-DISHWASHER"),1},{TEXT("KITCHEN-ISLAND-747-3"),1}}},
             {TEXT("faucet"), {934,-165,148},{919,-242,99}, 55, 14.,
                 {{TEXT("KITCHEN-TAP"),1},{TEXT("KITCHEN-DISHWASHER"),0},{TEXT("KITCHEN-ISLAND-747-3"),0}}},
-            {TEXT("shower"), {998,347,148},{1182,357.6,116}, 89, 14.,
+            {TEXT("shower"), {998,347,148},{1182,331.6,116}, 89, 14.,
                 {{TEXT("SHOWER"),1},{TEXT("KITCHEN-TAP"),0},{TEXT("ROOM-1-05"),1}}},
             {TEXT("bath"), {-130,590,150},{-150,691,68}, 82, 14.,
                 {{TEXT("SHOWER"),0},{TEXT("TUB-TAP"),1},{TEXT("ROOM-1-11"),1}}},
@@ -63,7 +63,7 @@ namespace BreziDeviceQA
                 {{TEXT("CURTAIN-EAST-04"),1}},2.3f},
             {TEXT("gate-closed"), {-1110,1192,157},{-1110,768,86}, 80, 16., {{TEXT("GARDEN-GATE"),0}}},
             {TEXT("gate-open"), {-1110,1192,157},{-1110,768,86}, 80, 16., {{TEXT("GARDEN-GATE"),1}},4.9f},
-            {TEXT("side-gate"), {1840.147,92.8865,156},{1566.15,102.9673,92}, 72, 16., {{TEXT("SIDE-GATE"),1}}},
+            {TEXT("side-gate"), {1840.07443,72.8865,156},{1566.07743,82.9673,92}, 72, 16., {{TEXT("SIDE-GATE"),1}}},
             {TEXT("greenhouse"), {-1282,-600,153},{-1362,-860,68}, 73, 16., {{TEXT("GREENHOUSE"),1}}},
             {TEXT("living-dawn"), {849,-340,165},{919,-734,105}, 79, 6.25, {{TEXT("TV"),1},{TEXT("STOVE"),1}},2.4f},
             {TEXT("living-dusk"), {849,-340,165},{919,-734,105}, 79, 19.5, {{TEXT("TV"),1},{TEXT("STOVE"),1}},2.4f},
@@ -229,7 +229,7 @@ void UBreziHome::TickQA(float Delta)
         if (!Contract.Load(Error)) { Q.Check(false,Error); return; }
         const auto& Store = State[*StoreId];
         const auto& Boiler = State[*BoilerId];
-        const FVector NewEmitter(1205.5,196.8,137), OldEmitter(1075.2,200.5,137);
+        const FVector NewEmitter(1194.4,175.9,137), OldEmitter(1082.2,174.5,137);
         const TCHAR* Stage = bPowered ? TEXT("devices") : TEXT("moved");
         // The movement test begins with an open shutter in the original room.
         // Returning to the main room must hide and reset it, including its blocker.
@@ -242,8 +242,8 @@ void UBreziHome::TickQA(float Delta)
             const int32 PriorFailures = Q.Failures.Num();
             if (Step > 0) Q.Check(SetTechnicalLayout(Layout),Label+TEXT("switch failed"));
             Q.Check(GetTechnicalLayout()==Layout,Label+TEXT("wrong selection"));
-            const FVector StorePoint(1203,269,87);
-            const FVector BoilerPoint = Layout ? FVector(1075,200,137) : FVector(1205,197,137);
+            const FVector StorePoint(1203,243,87);
+            const FVector BoilerPoint = Layout ? FVector(1082,174,137) : FVector(1193.9,176.1,137);
             const FVector Emit = Layout ? OldEmitter : NewEmitter;
             Q.Check(Store.Point.Equals(StorePoint,.01) && Store.EffectPoint.Equals(StorePoint,.01)
                 && Boiler.Point.Equals(BoilerPoint,.01) && Boiler.EffectPoint.Equals(Emit,.01),Label+TEXT("anchors"));
@@ -306,8 +306,8 @@ void UBreziHome::TickQA(float Delta)
                 }
             }
             Q.Check(MatchingCabinet==42 && MatchingBoxes==1,Label+TEXT("cabinet visibility and collision"));
-            Q.Check(SharedBlockers==1 && FMath::Abs(SharedMinY-(bOld ? 10.8 : 272.8))<.02
-                && FMath::Abs(SharedMaxY-(bOld ? 55.8 : 308.8))<.02,Label+TEXT("shelf or flue collision"));
+            Q.Check(SharedBlockers==1 && FMath::Abs(SharedMinY-(bOld ? 10.8 : 251.9))<.02
+                && FMath::Abs(SharedMaxY-(bOld ? 35.8 : 287.9))<.02,Label+TEXT("shelf or flue collision"));
             Q.Check(Leds.Num()==(bPowered ? 4 : 0) && LedMask==(bPowered ? 15 : 0) && !StaleLeds,
                 Label+TEXT("boiler LEDs"));
             TArray<FString> Errors;

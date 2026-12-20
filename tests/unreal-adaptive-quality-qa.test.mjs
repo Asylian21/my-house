@@ -90,6 +90,11 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
   };
   const canopy = {...reading,baselinePackageReceiptSha256:'cea8117b29d0e993af266808b7f954b15641dc21b6236bd28934334d9a2817bc'};
   const access = {...reading,baselinePackageReceiptSha256:'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4'};
+  const rooms = {
+    baselinePackageReceiptSha256:'e05072a294dcde585d24f4fedfc0231a317a044a856978f696d3e7edca64f45c',
+    changes:[{file:'Data/dom-fittings.json',beforeSha256:receipt.changes[0].afterSha256,
+      afterSha256:'c1287095ec4d8bfbfd2b1a780c2666cbcdff9a9f9e1b9e0009287b88aae651e0'}],
+  };
   for (const profile of ['automatic','performance','full','balanced']) {
     const r = profile==='full' ? runtime() : modern(profile==='performance');
     const check = (sample,source) => {
@@ -107,6 +112,9 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
     check(r,reading);
     check(r,access);
     check(r,canopy);
+    check(r,rooms);
+    assert.throws(()=>check(r,{...rooms,changes:[]}));
+    assert.throws(()=>check(r,{...rooms,changes:receipt.changes}));
     assert.throws(()=>check(r,{...canopy,changes:receipt.changes}));
     assert.throws(()=>check(r,{...reading,changes:receipt.changes}));
     assert.throws(()=>check(r,{...access,changes:receipt.changes}));
@@ -119,6 +127,7 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
       assert.throws(()=>check(bad,receipt));
       assert.throws(()=>check(bad,reading));
       assert.throws(()=>check(bad,access));
+      assert.throws(()=>check(bad,rooms));
     }
   }
 });

@@ -31,10 +31,11 @@ const kitchenImporter = script => script === resolve(import.meta.dirname, 'dom-k
 const officeImporter = script => script === resolve(import.meta.dirname, 'dom-office-import.py');
 const readingImporter = script => script === resolve(import.meta.dirname, 'dom-reading-import.py');
 const accessImporter = script => script === resolve(import.meta.dirname, 'dom-access-import.py');
+const roomsImporter = script => script === resolve(import.meta.dirname, 'dom-rooms-import.py');
 const pultImporter = script => script === resolve(import.meta.dirname, 'dom-pult-import.py');
 const drevnikImporter = script => script === resolve(import.meta.dirname, 'dom-drevnik-import.py');
 const woodcourtImporter = script => script === resolve(import.meta.dirname, 'dom-woodcourt-import.py');
-const dom2Importer = script => weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script)
+const dom2Importer = script => roomsImporter(script) || weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script)
   || readingImporter(script) || accessImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
 const workshopImporter = script => dom2Importer(script) || centeredImporter(script) || kitchenImporter(script) || officeImporter(script) || woodcourtImporter(script) || drevnikImporter(script)
   || pultImporter(script) || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
@@ -534,7 +535,15 @@ export async function validateContent(config = configuration()) {
   same(report.finalContentHashes, roomView ? { ...after, [roomView.file]: roomView.beforeSha256 } : after, 'Importer saved content hashes differ');
   const home = script === resolve(import.meta.dirname, 'dom2-import.py');
   await verifyReusedRuntime(config, clone, runtime, script);
-  if (accessImporter(script)) {
+  if (roomsImporter(script)) {
+    const { verifyEditor } = await import('./dom2-runtime.mjs');
+    const { verifyRoomsDelta, verifyRoomsContent } = await import('./dom-rooms-validation.mjs');
+    verifyRoomsDelta(clone, runtime.quality);
+    await verifyEditor(config);
+    same(await inventory(resolve(ROOT,'unreal/BreziTwin/Source'),{authoring:true}),runtime.quality.delta.sourceHashes,
+      'Room controller sources changed after staging');
+    await verifyRoomsContent(config, clone, changes, report);
+  } else if (accessImporter(script)) {
     const { verifyEditor } = await import('./dom2-runtime.mjs');
     const { verifyAccessDelta, verifyAccessContent } = await import('./dom-access-validation.mjs');
     verifyAccessDelta(clone, runtime.quality);
@@ -610,7 +619,8 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: pultImporter(script) ? 'Replace only the wood store canopy with a continuous L roof sloping towards both fences.'
+    scope: roomsImporter(script) ? 'Move EAST-03 and its approach, enlarge WC and bath, reconfigure heating, retire the ventilation unit and rack, and keep the independent hood outlet.'
+      : pultImporter(script) ? 'Replace only the wood store canopy with a continuous L roof sloping towards both fences.'
       : drevnikImporter(script) ? 'Extend to the wicket, unite the two bays under a folded L roof and pave the woodcourt up to the gravel strip.'
       : woodcourtImporter(script) ? 'Solid right front fence, perpendicular firewood bay and chopping block with axe. Side approach, chimney gap and reading chair preserved.'
       : accessImporter(script) ? 'The side entrance and path align with the existing EAST-03 door. The wood store ends before the chimney bracket. The office chair gains a seated pose with the footstool.'
@@ -705,7 +715,11 @@ export async function importVisuals(config, scriptName, { auditOnly = false } = 
   await verifyDonor(config, clone);
   const runtime = await verifyRuntimeAuthoring(config, clone, {editorImport: dom2Importer(script)});
   await verifyReusedRuntime(config, clone, runtime, script);
-  if (accessImporter(script)) {
+  if (roomsImporter(script)) {
+    const { roomsDonor, verifyRoomsDelta } = await import('./dom-rooms-validation.mjs');
+    assert.equal(clone.packageReceiptSha256,roomsDonor,'Expected the R18 wood store donor');
+    if (!auditOnly) verifyRoomsDelta(clone, runtime.quality, {editorImport:true});
+  } else if (accessImporter(script)) {
     assert.equal(clone.packageReceiptSha256,'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4','Expected the R14 reading corner donor');
     if (!auditOnly) {
       const { verifyAccessDelta } = await import('./dom-access-validation.mjs');
@@ -742,7 +756,7 @@ export async function importVisuals(config, scriptName, { auditOnly = false } = 
         resolve(import.meta.dirname, 'interior-review-surfaces.py'), config.output], 'interior-surface-preparation.log');
     }
   }
-  if (!auditOnly && (drevnikImporter(script) || pultImporter(script))) {
+  if (!auditOnly && (drevnikImporter(script) || pultImporter(script) || roomsImporter(script))) {
     await run(config, process.execPath, [resolve(import.meta.dirname, 'dom-drevnik-export.mjs')],
       'drevnik-geometry.log', { DOM_VISUAL_OUTPUT: config.output });
   }

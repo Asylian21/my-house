@@ -226,11 +226,11 @@ def _gate_transform(u, actor, row, gate):
     row['transform'] = component['transform'] = pose
 
 
-def _write(u, asset, name, spec):
+def _write(u, asset, name, spec, adapt=_adapt, namespace=NAMESPACE):
     # Duplicate before writing so that the source meshes, materials, UVs,
     # separate collision components and the rest of the site remain intact.
     library = u.EditorAssetLibrary
-    path = NAMESPACE + '/SM_' + name
+    path = namespace + '/SM_' + name
     if library.does_asset_exist(path):
         raise RuntimeError('Target already exists: ' + path)
     copy = library.duplicate_asset(asset.get_path_name(), path)
@@ -242,7 +242,7 @@ def _write(u, asset, name, spec):
         levels.append((0, True))
     for level, high in levels:
         dynamic, points = _mesh(u, asset, level, high)
-        adapted = [_adapt(name, p, spec) for p in points]
+        adapted = [adapt(name, p, spec) for p in points]
         if level == 0 and not any(math.dist(a, b) > .001 for a, b in zip(adapted, points)):
             raise RuntimeError('Unchanged access mesh: ' + name)
         if name == 'DOM_00058':

@@ -750,7 +750,7 @@ bool ABreziPlayerController::IsInTechnicalRoom() const
     if (!Pawn || !Pawn->HasViewpoints()) return false;
     // ROOM-1-07 in the C/B/B walking contract, in centimetres. The actor is
     // the walking capsule (even in third person) or the eye of a fixed view.
-    static const FBox Room(FVector(947.1, 8.8, 0), FVector(1231, 305.9, 260));
+    static const FBox Room(FVector(969.1, 8.8, 0), FVector(1231, 279.9, 260));
     const FVector Position = Pawn->GetActorLocation();
     if (Room.IsInsideOrOn(Position)) return true;
     // The clear floor stops at the inner wall face. Both door leaves sit
@@ -758,7 +758,7 @@ bool ABreziPlayerController::IsInTechnicalRoom() const
     // away is still the same visit. Use the door centres and a small deadband.
     if (Position.Z < Room.Min.Z || Position.Z > Room.Max.Z) return false;
     const double Margin = bInTechnicalRoom ? 3.0 : -3.0;
-    const bool bSideDoor = Position.Y >= 68.1 && Position.Y <= 141.9
+    const bool bSideDoor = Position.Y >= 48.1 && Position.Y <= 121.9
         && Position.X >= Room.Max.X && Position.X <= 1269.0 + Margin;
     const bool bKitchenDoor = Position.X >= 1092.1 && Position.X <= 1162.1
         && Position.Y <= Room.Min.Y && Position.Y >= -24.6 - Margin;
@@ -2303,7 +2303,7 @@ TSharedRef<SWidget> ABreziPlayerController::BuildTechnicalRoomPanel()
         TechnicalControls.Add(Choice);
     };
     AddChoice(0, LOCTEXT("TechnicalWall", "V rade"),
-        LOCTEXT("TechnicalWallAX", "Kotol, nádrž a pelety v rade. Rekuperácia a bojler pri priečke. Predvolené rozloženie."));
+        LOCTEXT("TechnicalWallAX", "Kotol, nádrž a pelety v rade. Závesný bojler na priečke pri WC. Predvolené rozloženie."));
     AddChoice(1, LOCTEXT("TechnicalOriginal", "Pôvodné"),
         LOCTEXT("TechnicalOriginalAX", "Pôvodné rozloženie kotla a zásobníka."));
 

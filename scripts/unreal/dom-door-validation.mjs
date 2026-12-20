@@ -94,7 +94,7 @@ function checkMesh(key,path,part,box,meta,added) {
 }
 
 export async function verifyDoorContent(c,clone,changes,report) {
-  assert.equal(report.productSha256,await hashFile(resolve(ROOT,'lib/technical-equipment.json')));
+  assert.equal(report.productSha256,await hashFile(resolve(ROOT,'lib/archive/technical-equipment-r18.json')));
   for (const file of ['dom-door-import.py','dom_door.py','dom_facade.py','dom-boiler-import.py','dom_boiler_walking.py'])
     assert(report.pipelineFiles[file]);
   same(report.passes.map(p=>p.kind),['facade-boiler']);

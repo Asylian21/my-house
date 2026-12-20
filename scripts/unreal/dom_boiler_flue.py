@@ -31,7 +31,7 @@ def elbow_rings(x=X):
     yield ((FACADE+1, Y, BRANCH), (0,0,-1), (0,1,0))
 
 
-def connector(h, p, x=X):
+def connector(h, p, x=X, trim=12.35):
     levels = []
     for c,u,v in elbow_rings(x):
         levels.append([h.plus(c,h.plus(h.scale(u,R*cos(tau*j/56)),h.scale(v,R*sin(tau*j/56))))
@@ -44,7 +44,7 @@ def connector(h, p, x=X):
     h.turned(p,(x,REAR[1]+10.,OUTLET),h.Y,band,56,cap=False)
     h.turned(p,(x+14.,Y,BRANCH),h.X,band,56,cap=False)
     h.turned(p,(TILE-1.6,Y,BRANCH),h.X,
-             [(0,R-.1),(.1,8.35),(.68,8.6),(.98,12.05),(1.12,12.35),(1.72,12.35)],64,cap=False)
+             [(0,R-.1),(.1,8.35),(.68,8.6),(.98,trim-.3),(1.12,trim),(1.72,trim)],64,cap=False)
 
 
 def gusset(part,y):

@@ -12,7 +12,7 @@ const map = 'Brezi/Maps/Brezi.umap';
 const folder = 'Brezi/VisualUpgrade/Dom2/Centered/';
 
 export async function verifyCenteredContent(config,clone,changes,report) {
-  const product = resolve(ROOT,'lib/technical-equipment.json');
+  const product = resolve(ROOT,'lib/archive/technical-equipment-r18.json');
   assert.equal(report.productSha256,await hashFile(product));
   const spec = await read(product);
   assert.equal(spec.dhw.centerYmm,9215);

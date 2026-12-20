@@ -11,8 +11,8 @@ BUFFER_DY = (10800-core.SPEC['buffer']['centerYmm'])/10-core.TANK[1]
 JACKET_KEYS = ('Steel','Graphite','Instruments')
 
 
-def hardware_parts(base, records):
-    """Preserve the R9 tank, change the feed side and shorten only the flue's horizontal run."""
+def hardware_parts(base, records, unit=(0.,0.), buffer=(0.,0.), trim=12.35):
+    """Bake tank and boiler at separate offsets in shared material batches."""
     h,boiler = base.hardware,base.boiler
     parts = {k:h.geometry.Part(k) for k in (*boiler.KEYS,'Brass')}
     atlas = base.visual.module('interior-textiles-utility-instruments.py').uv_rect
@@ -41,9 +41,13 @@ def hardware_parts(base, records):
         n = stops[k]
         if (len(vertices)>n) != (k in JACKET_KEYS):
             raise ValueError('Unexpected tank material '+k)
-        vertices[n:] = [(dx+.75**.5*x+.5*y,dy-.5*x+.75**.5*y+BUFFER_DY,z) for x,y,z in vertices[n:]]
+        vertices[:n] = [(x+unit[0],y+unit[1],z) for x,y,z in vertices[:n]]
+        vertices[n:] = [(dx+.75**.5*x+.5*y+buffer[0],dy-.5*x+.75**.5*y+BUFFER_DY+buffer[1],z)
+                        for x,y,z in vertices[n:]]
     parts['Connector'] = h.geometry.Part('Connector')
-    boiler.flue.connector(h,parts['Connector'],walking.REAR[0])
+    boiler.flue.connector(h,parts['Connector'],walking.REAR[0]+unit[0],trim)
+    tube = parts['Connector'].row['verticesCm']
+    tube[:] = [(x,y+unit[1],z) for x,y,z in tube]
     return parts
 
 

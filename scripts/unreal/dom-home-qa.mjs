@@ -14,7 +14,10 @@ const stableMap = (rows, label) => {
   return values;
 };
 
+const roomsDonor = 'e05072a294dcde585d24f4fedfc0231a317a044a856978f696d3e7edca64f45c';
+export const hasLargerBath = receipt => receipt?.baselinePackageReceiptSha256 === roomsDonor;
 const readingChairDonors = new Set([
+  roomsDonor,
   'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4',
   '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf',
   '013470b0429187523b5198aa73e92cbcf27e9acf594ffbe77e87b60f941f6925',
@@ -34,7 +37,11 @@ export function verifyPoseInventory(items, receipt) {
   // Standalone reports predate the package-aware CLI. The relocated side
   // gate distinguishes them without inferring the contract from a pose count.
   const gate = items.get('SIDE-GATE')?.pointCm;
-  const aligned = [1572.8394,66.9654,102].every((v,i)=>Math.abs(gate?.[i]-v)<.001);
+  const atGate = point => point.every((v,i)=>Math.abs(gate?.[i]-v)<.001);
+  const recent = atGate([1572.76683,46.9654,102]);
+  const earlier = atGate([1572.8394,66.9654,102]);
+  const aligned = receipt ? hasLargerBath(receipt) ? recent : earlier : recent || earlier;
+  if (receipt) assert.equal(recent,hasLargerBath(receipt),'Unexpected R19 gate location');
   const reading = receipt ? expectedPoseCount(receipt)===27 : aligned;
   assert.equal(aligned,reading,'Side gate does not match the pose inventory');
   if (reading) {

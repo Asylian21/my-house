@@ -175,7 +175,7 @@ export async function verifyCoreContent(c,clone,changes,report) {
     ['Brezi/Maps/Brezi.umap',...dataFiles.map(f=>'Data/'+f)].sort());
   assert(changes.every(x=>x.afterSha256 && (x.beforeSha256 ||
     (x.file.startsWith(ns) && /\.(uasset|ubulk|uexp)$/.test(x.file)))));
-  assert.equal(report.productSha256,await hashFile(resolve(ROOT,'lib/technical-equipment.json')));
+  assert.equal(report.productSha256,await hashFile(resolve(ROOT,'lib/archive/technical-equipment-r18.json')));
   assert.equal(report.activeDesign,'C/B/B');
   assert.equal(report.streetAndRightSetbackMm,3000);
   same(report.passes.map(p=>p.kind),['service-core']);
@@ -187,7 +187,7 @@ export async function verifyCoreContent(c,clone,changes,report) {
 // R6 changes just the six shared material meshes that include water-heater parts and the one pawn blocker.
 export async function verifyDhwContent(c,changes,report) {
   const file = name=>resolve(c.output,name);
-  const equipment = resolve(ROOT,'lib/technical-equipment.json');
+  const equipment = resolve(ROOT,'lib/archive/technical-equipment-r18.json');
   assert.equal(report.productSha256,await hashFile(equipment));
   assert(report.pipelineFiles['dom_core_service.py'] && report.pipelineFiles['dom-dhw-import.py']);
   same(report.passes.map(p=>p.kind),['wall-dhw']);

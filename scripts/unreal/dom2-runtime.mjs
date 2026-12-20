@@ -81,7 +81,11 @@ async function retryContent(c, clone, door = false) {
   const changes = contentChanges(clone.sourceHashes.Content,await authored(content));
   const boiler = !door && changes.find(row => row.file === 'Data/hidden-collision.json');
   if (boiler) await verifyBoilerWalking(c,clone,boiler);
-  if (door) verifyDoorChanges(clone,changes);
+  if (door) {
+    const { roomsDonor, verifyRoomsChanges } = await import('./dom-rooms-validation.mjs');
+    if (clone.packageReceiptSha256 === roomsDonor) verifyRoomsChanges(clone,changes,{complete:false});
+    else verifyDoorChanges(clone,changes);
+  }
   else for (const {file, afterSha256} of changes) {
     if (boiler && file === boiler.file) continue;
     assert(afterSha256 && (file==='Brezi/Maps/Brezi.umap' || file==='Data/viewpoints.json' || file.startsWith(ns) ||

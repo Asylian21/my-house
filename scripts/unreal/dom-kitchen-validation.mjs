@@ -102,7 +102,7 @@ export async function verifyKitchenContent(config, clone, changes, report) {
   const product = resolve(ROOT,'lib/kitchen-air.json');
   assert.equal(report.productSha256, await hashFile(product));
   assert.equal(report.productSha256, '0098a6f7fd4759ca574396b339161f9f0595eba67321cdb94195cc1fa767d80b');
-  assert.equal(report.equipmentSha256, await hashFile(resolve(ROOT,'lib/technical-equipment.json')));
+  assert.equal(report.equipmentSha256, await hashFile(resolve(ROOT,'lib/archive/technical-equipment-r18.json')));
   assert.equal(report.equipmentSha256, 'dc48de10c8c58831ed0390019bbdc29f3fbb869bc1ee7722aca53f801beda8db');
   for (const name of ['dom-kitchen-import.py','dom_kitchen_air.py','visual-upgrade-import.py','interior-textiles-utility.py']) {
     assert.equal(report.pipelineFiles[name], await hashFile(resolve(import.meta.dirname,name)), 'Unpinned input: '+name);

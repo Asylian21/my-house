@@ -264,7 +264,7 @@ void UBreziHome::AddGates(const FBindings& Bindings)
     };
     Gate(TEXT("GARDEN-GATE"),TEXT("Teleskopická brána"),{-1086,769,102},{},0.,
          {{TEXT("DomGateTrack0"),-174.16667},{TEXT("DomGateTrack1"),-311.},{TEXT("DomGateTrack2"),-447.83333}});
-    Gate(TEXT("SIDE-GATE"),TEXT("Bočná bránka"),{1572.8394,66.9654,102},{1575.66813,164.36453,80},-96.,{{TEXT("DomGatePedestrian"),0.}});
+    Gate(TEXT("SIDE-GATE"),TEXT("Bočná bránka"),{1572.76683,46.9654,102},{1575.59556,144.36453,80},-96.,{{TEXT("DomGatePedestrian"),0.}});
     Gate(TEXT("GREENHOUSE"),TEXT("Dvere skleníka"),{-1362,-855.4,50.8},{-1320.0348,-857.1245,50.8},84.,{{TEXT("DomGreenhouseDoor"),0.}},true);
     Add({TEXT("GARAGE-DOOR"),TEXT("Garáž"),TEXT("Garážová brána"),TEXT("garage"),true},{-661,783.6,122});
 }
@@ -323,18 +323,18 @@ void UBreziHome::AddEquipment(const FBindings& Bindings)
         {TEXT("DISHWASHER"), TEXT("Obývačka a kuchyňa"), TEXT("Umývací program"), TEXT("dishwasher"), TEXT("DOM_00752"), {1070,-208,84}, {1049,-207.8,84}, 7},
         {TEXT("TV"), TEXT("Obývačka a kuchyňa"), TEXT("Televízor"), TEXT("tv"), TEXT("DOM_01433"), {1069,-772,118}, {1069,-772,118}, 60},
         {TEXT("STOVE"), TEXT("Obývačka a kuchyňa"), TEXT("Krbové kachle"), TEXT("stove"), TEXT("DOM_00556"), {682,-766,76}, {675,-772,73}, 30},
-        {TEXT("WC-TAP"), TEXT("WC"), TEXT("Batéria"), TEXT("faucet"), TEXT("DOM_00902"), {920,55,103}, {914,55.5,102.4}, 12},
+        {TEXT("WC-TAP"), TEXT("WC"), TEXT("Batéria"), TEXT("faucet"), TEXT("DOM_00902"), {942,55,103}, {936,55.5,102.4}, 12},
         {TEXT("WC-FLUSH"), TEXT("WC"), TEXT("WC"), TEXT("flush"), TEXT("DOM_00891"), {853,176,90}, {853,157,46}, 14},
-        {TEXT("BATH-TAP"), TEXT("Kúpeľňa a práčovňa"), TEXT("Umývadlo"), TEXT("faucet"), TEXT("DOM_00933"), {811.5,221,115}, {811.45,220.8,111.5}, 14},
-        {TEXT("SHOWER"), TEXT("Kúpeľňa a práčovňa"), TEXT("Sprcha"), TEXT("shower"), TEXT("DOM_00923"), {1182,327.3,106.75}, {1182,357.6,202.3}, 23},
-        {TEXT("WASHER"), TEXT("Kúpeľňa a práčovňa"), TEXT("Prací program"), TEXT("washer"), TEXT("DOM_00939"), {913,272,85}, {912.7,272.3,85.5}, 12},
-        {TEXT("DRYER"), TEXT("Kúpeľňa a práčovňa"), TEXT("Sušenie"), TEXT("dryer"), TEXT("DOM_00945"), {913,272,174}, {912.7,272.3,174.5}, 12},
+        {TEXT("BATH-TAP"), TEXT("Kúpeľňa a práčovňa"), TEXT("Umývadlo"), TEXT("faucet"), TEXT("DOM_00933"), {822.5,221,115}, {822.45,220.8,111.5}, 14},
+        {TEXT("SHOWER"), TEXT("Kúpeľňa a práčovňa"), TEXT("Sprcha"), TEXT("shower"), TEXT("DOM_00923"), {1182,301.3,106.75}, {1182,331.6,202.3}, 23},
+        {TEXT("WASHER"), TEXT("Kúpeľňa a práčovňa"), TEXT("Prací program"), TEXT("washer"), TEXT("DOM_00939"), {935,272,85}, {934.7,272.3,85.5}, 12},
+        {TEXT("DRYER"), TEXT("Kúpeľňa a práčovňa"), TEXT("Sušenie"), TEXT("dryer"), TEXT("DOM_00945"), {935,272,174}, {934.7,272.3,174.5}, 12},
         {TEXT("VANITY-TAP"), TEXT("Kúpeľňa"), TEXT("Umývadlo"), TEXT("faucet"), TEXT("DOM_01001"), {-212,565,108}, {-205,564.6,107}, 16},
         {TEXT("VANITY-FLUSH"), TEXT("Kúpeľňa"), TEXT("WC"), TEXT("flush"), TEXT("DOM_00987"), {-46,580,89}, {-64,580,46}, 16},
         {TEXT("TUB-TAP"), TEXT("Kúpeľňa"), TEXT("Vaňová batéria"), TEXT("faucet"), TEXT("DOM_00984"), {-194,719,81}, {-193.8,710,80.2}, 12},
         {TEXT("TUB"), TEXT("Kúpeľňa"), TEXT("Vaňa"), TEXT("tub"), TEXT("DOM_00981"), {-199,692,59}, {-123.75,692.1,12.2}, 15},
         {TEXT("GARAGE-TAP"), TEXT("Garáž"), TEXT("Pracovné umývadlo"), TEXT("faucet"), TEXT("DOM_01037"), {-249,680,128}, {-259.2,679.6,127.6}, 18},
-        {TEXT("BOILER"), TEXT("Technická miestnosť"), TEXT("Regulátor kúrenia"), TEXT("boiler"), TEXT("DOM_00793"), {1205,197,137}, {1205.5,196.8,137}, 15},
+        {TEXT("BOILER"), TEXT("Technická miestnosť"), TEXT("Regulátor kúrenia"), TEXT("boiler"), TEXT("DOM_00793"), {1193.9,176.1,137}, {1194.4,175.9,137}, 15},
         {TEXT("POOL-FILTER"), TEXT("Záhrada"), TEXT("Filtrácia bazéna"), TEXT("pump"), TEXT("DOM_01940"), {-413,-665,-67}, {-219.5,-697.5,-186}, 24, true},
         {TEXT("POOL-JETS"), TEXT("Záhrada"), TEXT("Bazénové trysky"), TEXT("pool"), TEXT("DOM_01947"), {-447,-659,-111}, {-345.3,-343,-73.2}, 22, true}
     };

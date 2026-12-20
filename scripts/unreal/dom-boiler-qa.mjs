@@ -1,7 +1,7 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {expectedPoseCount,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {expectedPoseCount,hasLargerBath,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
 import {resolve} from 'node:path';
@@ -17,6 +17,10 @@ const installed=process.argv[2]==='--installed';
 const modes=process.argv.slice(installed?3:2);
 const target=await checkPackage(conf,{installed});
 const hasReadingChair=expectedPoseCount(target)===27;
+const rooms=hasLargerBath(target);
+const axis=rooms?85:105;
+const boilerPoint=rooms?[1193.9,176.1,137]:[1205,197,137];
+const cabinetPoint=rooms?[1203,243,87]:[1203,269,87];
 const launch=await resolveAppLaunch(target.appPath);
 assert.equal(launch.executableSha256,target.bundle.launch.executableSha256);
 const expectedApp=installed?'/Applications/Dom.app':resolve(conf.output,'package/Mac/BreziTwin.app');
@@ -58,11 +62,11 @@ const verify=async (id,extra,view,layout)=>{
     fixture.portals=fixture.portals.filter(p=>steps.some(s=>s.doorId===p.id));
     const side=fixture.portals.find(p=>p.id==='EAST-03');
     const east=steps.find(s=>s.doorId===side.id);
-    // R10: the 900 mm opening spans Y=60..150 cm in Unreal.
+    // Both door jambs leave a 73.8 cm captured leaf on the 90 cm rough opening.
     for (const point of [side.fromPointCm,side.toPointCm,east.targetCm,east.approachCm])
-      assert(Math.abs(point[1]-105)<.02,'EAST-03 approach is off centre');
+      assert(Math.abs(point[1]-axis)<.02,'EAST-03 approach is off centre');
     for (const bounds of [side.closedBoundsCm,east.closedBoundsCm]) {
-      assert(Math.abs(bounds.min[1]-68.1)<.02 && Math.abs(bounds.max[1]-141.9)<.02,'Stale EAST-03 leaf');
+      assert(Math.abs(bounds.min[1]-(axis-36.9))<.02 && Math.abs(bounds.max[1]-(axis+36.9))<.02,'Stale EAST-03 leaf');
     }
     fixture.counts={rooms:2,exteriorApproaches:1,doors:2,steps:steps.length};
     fixture.scope='Isolated continuous live crossing and return from the kitchen through 1.07 and EAST-03';
@@ -134,9 +138,9 @@ const verify=async (id,extra,view,layout)=>{
       assert(crossing.length>0,'Missing EAST-03 crossing on step '+step);
       const maxOffsetCm=Math.max(...crossing.map(s=>Math.abs(s.capsuleCenterCm[1]-(min[1]+max[1])/2)));
       assert(maxOffsetCm+radius<=30,'Walk left the 60 cm strip at EAST-03 on step '+step);
-      // The design drawing uses the clear passage centre (plan Y=9798 mm),
+      // The design drawing uses the clear passage centre,
       // 48 mm towards the kitchen from the centre of the captured leaf.
-      const clearAxisCm=(10800-9798)/10;
+      const clearAxisCm=axis-4.8;
       const maxClearOffsetCm=Math.max(...crossing.map(s=>Math.abs(s.capsuleCenterCm[1]-clearAxisCm)));
       assert(maxClearOffsetCm+radius<=30,'Walk left the 60 cm clear passage at EAST-03 on step '+step);
       return {step,samples:crossing.length,maxOffsetCm,clearAxisCm,maxClearOffsetCm};
@@ -203,7 +207,7 @@ const verify=async (id,extra,view,layout)=>{
         assert(chair?.available && !chair.remote && chair.kind==='sit');
         const gate=stage.items.find(item=>item.id==='SIDE-GATE');
         assert(gate?.available && gate.remote && gate.kind==='gate');
-        assert(gate.pointCm.every((v,i)=>Math.abs(v-[1572.8394,66.9654,102][i])<.001));
+        assert(gate.pointCm.every((v,i)=>Math.abs(v-(rooms?[1572.76683,46.9654,102]:[1572.8394,66.9654,102])[i])<.001));
       }
       assert(stage.items.every(item=>!item.id.includes('EAST-01') && !item.label.includes('EAST-01')));
       const retained=stage.items.filter(item=>item.id.includes('FRONT-07'));
@@ -224,7 +228,7 @@ const verify=async (id,extra,view,layout)=>{
       assert.deepEqual(shower.map(item=>item.level),[0,0,0,1,1]);
       for (const item of shower) {
         assert(item.available && !item.blocked && !item.remote);
-        assert(item.pointCm.every((value,i)=>Math.abs(value-[1182,327.3,106.75][i])<.001));
+        assert(item.pointCm.every((value,i)=>Math.abs(value-[1182,rooms?301.3:327.3,106.75][i])<.001));
       }
       info.shower=shower;
     }
@@ -236,11 +240,12 @@ const verify=async (id,extra,view,layout)=>{
       assert.equal(c.cabinetAvailable,c.layout===1);
       assert.equal(c.matchingCabinet,42);
       assert.equal(c.matchingBoxes,1);
-      assert(Math.abs(c.shelfOrFlueMinYcm-(c.layout===1?10.8:272.8))<.02);
-      assert(Math.abs(c.shelfOrFlueMaxYcm-(c.layout===1?55.8:308.8))<.02);
-      assert.deepEqual(c.cabinetCm,[1203,269,87]);
-      assert.deepEqual(c.boilerCm,c.layout===1?[1075,200,137]:[1205,197,137]);
-      assert.deepEqual(c.emitterCm,c.layout===1?[1075.2,200.5,137]:[1205.5,196.8,137]);
+      assert(Math.abs(c.shelfOrFlueMinYcm-(c.layout===1?10.8:rooms?251.9:272.8))<.02);
+      assert(Math.abs(c.shelfOrFlueMaxYcm-(rooms?(c.layout===1?35.8:287.9):(c.layout===1?55.8:308.8)))<.02);
+      assert.deepEqual(c.cabinetCm,cabinetPoint);
+      assert.deepEqual(c.boilerCm,c.layout===1?(rooms?[1082,174,137]:[1075,200,137]):boilerPoint);
+      assert.deepEqual(c.emitterCm,rooms ? (c.layout===1?[1082.2,174.5,137]:[1194.4,175.9,137])
+        : (c.layout===1?[1075.2,200.5,137]:[1205.5,196.8,137]));
     }
     info.boiler=report.stages.map(s=>[s.stage,s.items.find(i=>i.id==='BOILER')]);
     assert(report.exercised.includes('BOILER'));
@@ -251,8 +256,8 @@ const verify=async (id,extra,view,layout)=>{
     assert.deepEqual(cabinet.map(s=>s.available),[false,true,false,false,false]);
     assert.deepEqual(cabinet.map(s=>s.progress),[0,1,0,0,0]);
     assert(cabinet.every(s=>s.remote===false && !s.blocked));
-    for (const s of cabinet) assert.deepEqual(s.pointCm,[1203,269,87]);
-    assert.deepEqual(info.boiler[0][1].pointCm,[1205,197,137]);
+    for (const s of cabinet) assert.deepEqual(s.pointCm,cabinetPoint);
+    assert.deepEqual(info.boiler[0][1].pointCm,boilerPoint);
     assert(report.exercised.includes('TECH-STORE'));
     info.cabinet=cabinet;
     console.log(cabinet.map(s=>[s.pointCm,s.progress,s.blocked]));
