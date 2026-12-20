@@ -110,6 +110,7 @@ test('reading chair requires both evaluated feet on the ottoman and a return to 
 
 test('the reading chair is additional to the 26 prior poses and has a dedicated target',()=>{
   const old = {baselinePackageReceiptSha256:'65b8fc988b33f6791ca54b023bd9b5b7e97a0347e7bfd81590ee38ae61587799'};
+  const canopy = {baselinePackageReceiptSha256:'cea8117b29d0e993af266808b7f954b15641dc21b6236bd28934334d9a2817bc'};
   const access = {baselinePackageReceiptSha256:'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4'};
   const names = ['seat-entry','seat-office','seat-108','seat-109','seat-sofa-1','seat-sofa-2','lie-chaise',
     'dining-0','dining-1','dining-2','dining-3','dining-4','dining-5','lie-110-a','lie-110-b',
@@ -118,11 +119,13 @@ test('the reading chair is additional to the 26 prior poses and has a dedicated 
   const items = new Map(names.map(id=>[id,{id,kind:'sit'}]));
   items.set('SIDE-GATE',{id:'SIDE-GATE',kind:'gate',pointCm:[1572.7,27,102]});
   assert.equal(verifyPoseInventory(items,old).length,26);
+  assert.throws(()=>verifyPoseInventory(items,canopy));
   assert.throws(()=>verifyPoseInventory(items,access));
   items.get('SIDE-GATE').pointCm=[1572.8394,66.9654,102];
   assert.throws(()=>verifyPoseInventory(items));
   items.set('seat-reading',{id:'seat-reading',kind:'sit',pointCm:[1156,515,70]});
   assert.equal(verifyPoseInventory(items,access).length,27);
+  assert.equal(verifyPoseInventory(items,canopy).length,27);
   assert.throws(()=>verifyPoseInventory(items,old));
   items.get('seat-reading').pointCm[2]=45;
   assert.throws(()=>verifyPoseInventory(items,access));

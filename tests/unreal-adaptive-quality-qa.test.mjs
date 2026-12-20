@@ -88,6 +88,7 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
     baselinePackageReceiptSha256:'65b8fc988b33f6791ca54b023bd9b5b7e97a0347e7bfd81590ee38ae61587799',
     changes:[{file:'Data/viewpoints.json'}],
   };
+  const canopy = {...reading,baselinePackageReceiptSha256:'cea8117b29d0e993af266808b7f954b15641dc21b6236bd28934334d9a2817bc'};
   const access = {...reading,baselinePackageReceiptSha256:'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4'};
   for (const profile of ['automatic','performance','full','balanced']) {
     const r = profile==='full' ? runtime() : modern(profile==='performance');
@@ -105,6 +106,8 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
     check(r,receipt);
     check(r,reading);
     check(r,access);
+    check(r,canopy);
+    assert.throws(()=>check(r,{...canopy,changes:receipt.changes}));
     assert.throws(()=>check(r,{...reading,changes:receipt.changes}));
     assert.throws(()=>check(r,{...access,changes:receipt.changes}));
     assert.throws(()=>check(r));
