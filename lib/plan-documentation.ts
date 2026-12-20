@@ -86,6 +86,7 @@ function semantic(mesh:PlanMesh):[string,string,PlanCategory] {
     const base=n.replace(WALL_LAYER_SUFFIX,'');
     return [base,base.replace(/modřínový/gi,'smrekovcový').replace(/modřínové/gi,'Smrekovcové'),WALL_LAYER_SUFFIX.test(n)||/stena|pilier|podpor/.test(n)?'walls':'finishes'];
   }
+  if(prefix==='FIREPLACE-HEARTH')return [prefix,'Ochranné sklo pod krbom','finishes'];
   if(/FIREPLACE/.test(prefix))return [prefix,'Krbové kachle','equipment'];
   const wardrobe=HALLWAY_BUILT_IN_WARDROBES.find(w=>w.id===prefix);
   if(wardrobe)return [prefix,wardrobe.label.replace(/ · (posuvné|otváravé) dubové čelá$/,'')+(prefix==='C-DRESSING-0'?' · ľavá':prefix==='C-DRESSING-1'?' · pravá':''),'furniture'];
@@ -217,7 +218,20 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     if(item.id===`sofa${suffix}`)item.nominal=unionBounds([spec.fitout.sofa.mainRectMm,spec.fitout.sofa.chaiseRectMm]);
     if(item.id===`LIVING-103-TV-WALL${suffix}`)item.nominal=spec.fitout.tvWall.rectMm;
     if(item.id===`dining-table${suffix}`)item.nominal=diningTableRectMm(spec.fitout.dining);
-    if(item.id===spec.stove.id)item.nominal=spec.stove.footprintMm;
+    if(item.id===spec.stove.id){
+      item.nominal=spec.stove.footprintMm;
+      if(spec.stove.shape==='KYLIE_XTRA'){
+        const {label,width,depth,height,source,massKg,nominalKw}=spec.stove.product;
+        item.name='Krbové kachle · '+label;
+        item.product={label,dimensions:`${width} × ${depth} × ${formatMm(height)} (š × h × v)`,source};
+        item.note=`Rohové kachle pri pevnom presklení, ${numberSk(nominalKw)} kW a ${massKg} kg. Liatinové dvierka smerujú k sedačke. Nad hrdlom Ø130 mm je navrhnutý priamy prechod na zvislú rúru Ø150 mm. Kominár musí potvrdiť napojenie, odstupy, ochranu podlahy a prívod vzduchu pri zapnutom digestore. Treba overiť aj únosnosť podlahy.`;
+      }
+    }
+    if(item.id===spec.stove.flue.id && spec.stove.shape==='KYLIE_XTRA'){
+      item.name='Zvislý dymovod · obývačka';
+      item.note='Pôvodná os X 21 853 a Y 18 620 mm. Rúra Ø150 mm pokračuje priamo nad strechu do výšky 6 160 mm. Prechod z hrdla Ø130 mm je schematický a vyžaduje potvrdenie kominárom.';
+    }
+    if(item.id==='FIREPLACE-HEARTH-B')item.note='Číra podložka nad vinylom. Tvar, typ skla a hrúbka 8 mm sú návrhové. Pred realizáciou overiť požadovanú ochranu podlahy.';
     if(item.layout===layoutId)item.roomId='ROOM-1-03';
   }
   if(item.id==='kitchen-back'){

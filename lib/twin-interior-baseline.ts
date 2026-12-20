@@ -509,24 +509,17 @@ export interface BedroomFitout {
   readonly footAccessRectMm: RectMm;
 }
 
-export interface FireplaceStove {
+interface StovePlacement {
   readonly id: string;
   readonly sourceId: string;
   readonly status: "CLIENT_DESIGN_CONCEPT";
   readonly roomId: "ROOM-1-03";
-  /** Direction of the curved fire door; `facingAngleDeg` is the same direction as a plan angle (0° = east, 90° = garden). */
+  /** Direction of the fire door; `facingAngleDeg` is the same direction as a plan angle (0° = east, 90° = garden). */
   readonly facing: "EAST" | "SOUTH_EAST";
   readonly facingAngleDeg: number;
   readonly centerMm: Point2Mm;
   readonly footprintMm: RectMm;
-  readonly bodyDiameterMm: number;
   readonly bodyHeightMm: number;
-  readonly window: {
-    readonly bottomElevationMm: number;
-    readonly heightMm: number;
-    readonly arcDegrees: number;
-    readonly handleSide: "GARDEN" | "GLAZING";
-  };
   readonly flue: {
     readonly id: "FLUE-LIVING-103" | "FLUE-LIVING-103-B";
     readonly outerDiameterMm: number;
@@ -535,6 +528,24 @@ export interface FireplaceStove {
     readonly roofFace: "WING_INNER";
   };
 }
+
+export interface RoundStove extends StovePlacement {
+  readonly shape: "CYLINDRICAL";
+  readonly bodyDiameterMm: number;
+  readonly window: {
+    readonly bottomElevationMm: number;
+    readonly heightMm: number;
+    readonly arcDegrees: number;
+    readonly handleSide: "GARDEN" | "GLAZING";
+  };
+}
+
+export interface CornerStove extends StovePlacement {
+  readonly shape: "KYLIE_XTRA";
+  readonly product: typeof import("./kylie-xtra").KYLIE;
+}
+
+export type FireplaceStove = RoundStove | CornerStove;
 
 export type FurnitureFacing = "NORTH" | "SOUTH" | "EAST" | "WEST";
 
@@ -963,7 +974,8 @@ export const INTERIOR_WALLS: readonly InteriorWall[] = [
  * The 25. 8. follow-up shifts the complete coaxial assembly 200 mm toward the
  * TV wall while increasing the clear distance from the terrace door.
  */
-export const FIREPLACE_STOVE: FireplaceStove = Object.freeze({
+export const FIREPLACE_STOVE: RoundStove = Object.freeze({
+  shape: "CYLINDRICAL" as const,
   id: "FIREPLACE-STOVE-2026-08-24",
   sourceId: SOURCES.clientFireplacePositionRevision20260825.id,
   status: "CLIENT_DESIGN_CONCEPT",

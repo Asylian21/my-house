@@ -107,10 +107,16 @@ describe('living layout B built from the same builders',()=>{
   });
   afterAll(()=>{sceneA.dispose();sceneB.dispose();engine.dispose();});
 
-  it('produces the same set of parts for both layouts, with variant B turned into its own envelopes',()=>{
+  it('keeps the dining and TV pieces and fits the new stove within its own envelope',()=>{
     // Chair rows S/N (A) correspond to W/E (B): kitchen or wall side first.
-    const names=(scene:Scene)=>scene.meshes.map(m=>m.name.replace(LIVING_LAYOUTS.A.stove.id,'STOVE').replace(LIVING_LAYOUTS.B.stove.id,'STOVE').replace(/pri krbe|pri presklení terasy/,'tower-0').replace(/pri zadnom okne|pri východnej stene/,'tower-1').replace(/DINING-CHAIR-[SW](\d)/,'CHAIR-ROW0-$1').replace(/DINING-CHAIR-[NE](\d)/,'CHAIR-ROW1-$1')).sort();
+    const names=(scene:Scene)=>scene.meshes.filter(m=>!m.name.startsWith('FIREPLACE-')).map(m=>m.name.replace(/pri krbe|pri presklení terasy/,'tower-0').replace(/pri zadnom okne|pri východnej stene/,'tower-1').replace(/DINING-CHAIR-[SW](\d)/,'CHAIR-ROW0-$1').replace(/DINING-CHAIR-[NE](\d)/,'CHAIR-ROW1-$1')).sort();
     expect(names(sceneB)).toEqual(names(sceneA));
+    expect(sceneA.meshes.filter(m=>m.name.startsWith('FIREPLACE-'))).toHaveLength(19);
+    const stoveB=sceneB.meshes.filter(m=>m.name.startsWith('FIREPLACE-'));
+    expect(stoveB).toHaveLength(24);
+    expect(stoveB.filter(m=>m.checkCollisions).map(m=>m.metadata.kyliePart)).toEqual(['Guard']);
+    expect(stoveB.every(m=>m.metadata.fireplaceShape==='KYLIE_XTRA')).toBe(true);
+    expect(stoveB.find(m=>m.metadata.kyliePart==='Hearth')!.isVisible).toBe(true);
     const B=LIVING_LAYOUTS.B, {sofa,tvWall,dining}=B.fitout;
     const visible=sceneB.meshes.filter(m=>m.isVisible&&!m.metadata?.walkCollisionOnly&&!m.metadata?.navigationGuard);
     const sofaEnvelope:RectMm={x0:Math.min(sofa.mainRectMm.x0,sofa.chaiseRectMm.x0),x1:Math.max(sofa.mainRectMm.x1,sofa.chaiseRectMm.x1),y0:sofa.mainRectMm.y0,y1:Math.max(sofa.mainRectMm.y1,sofa.chaiseRectMm.y1)};
@@ -140,8 +146,8 @@ describe('living layout B built from the same builders',()=>{
     const shadesA=sceneA.meshes.filter(m=>/závesné svietidlo \d · klasické tienidlo$/.test(m.name)).map(planBounds);
     expect(shadesA).toHaveLength(2);
     expect(Math.abs((shadesA[0].x0+shadesA[0].x1)/2-(shadesA[1].x0+shadesA[1].x1)/2)).toBeCloseTo(LIVING_LAYOUTS.A.fitout.dining.tableLengthMm/2,0);
-    // The stove is turned 45° toward the room: the curved glass door looks south-east from the centre.
-    const glass=planBounds(visible.find(m=>m.name.startsWith(B.stove.id)&&m.name.includes('CURVED-GLASS'))!);
+    // Both layouts face the room. Kylie has a flat pane and the archive keeps its curved one.
+    const glass=planBounds(visible.find(m=>m.name.startsWith(B.stove.id)&&m.metadata?.kyliePart==='Glass')!);
     expect((glass.x0+glass.x1)/2).toBeGreaterThan(B.stove.centerMm.x+60);
     expect((glass.y0+glass.y1)/2).toBeLessThan(B.stove.centerMm.y-60);
     const glassA=planBounds(sceneA.meshes.find(m=>m.name.startsWith(LIVING_LAYOUTS.A.stove.id)&&m.name.includes('CURVED-GLASS'))!);

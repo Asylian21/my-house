@@ -81,7 +81,7 @@ interface BabylonViewportProps {
   readonly archive?: boolean;
   readonly exitHref?: string;
   readonly initialRoomId?: string;
-  readonly initialSiteView?: "side-entry" | "firewood";
+  readonly initialSiteView?: "side-entry" | "firewood" | "kylie";
   readonly onReady?: () => void;
   readonly foundations: readonly FoundationStrip[];
   readonly selectionId: string | null;
@@ -154,6 +154,7 @@ export const BabylonViewport = forwardRef<
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [archvizUnavailable, setArchvizUnavailable] = useState(false);
   const [quality, setQuality] = useState<RenderQualityProfile | null>(null);
+  const [showingKylie, setShowingKylie] = useState(initialSiteView === "kylie");
   const [walkRoom, setWalkRoom] = useState("");
   const [walkRoomId, setWalkRoomId] = useState<string | null>(null);
   const [garageParkingState, setGarageParkingState] =
@@ -180,6 +181,7 @@ export const BabylonViewport = forwardRef<
   const enterRoom = (roomId?: string) => {
     const controller=controllerRef.current;
     if (!controller || controller.isGarageCinematicActive()) return;
+    setShowingKylie(false);
     controller.enterWalkthrough(roomId);
     const room=controller.getWalkRoom();
     setWalkRoom(room ? `${room.number} · ${room.name}` : 'Exteriér · terasa a záhrada');
@@ -216,6 +218,7 @@ export const BabylonViewport = forwardRef<
 
   useImperativeHandle(ref, () => ({
     setCameraPreset(preset) {
+      setShowingKylie(false);
       controllerRef.current?.setCameraPreset(preset);
     },
     setNavigationMode(mode) {
@@ -392,10 +395,11 @@ export const BabylonViewport = forwardRef<
     return true;
   };
 
-  const applyPreset = (preset: CameraPreset | "side-entry" | "firewood") => {
+  const applyPreset = (preset: CameraPreset | "side-entry" | "firewood" | "kylie") => {
     if (controllerRef.current?.isGarageCinematicActive()) return;
     if (preset === "parcels") onParcelOverviewRequest();
     if (!setMode("orbit")) return;
+    setShowingKylie(preset === "kylie");
     controllerRef.current?.setCameraPreset(preset);
   };
 
@@ -530,9 +534,11 @@ export const BabylonViewport = forwardRef<
       {exitHref && <PreviewToolbar
         exitHref={exitHref}
         roomId={navigationMode === "walk" ? walkRoomId : null}
+        showingKylie={showingKylie && navigationMode === "orbit"}
         ready={status === "ready"}
         busy={sceneBusy}
         onRoomChange={enterRoom}
+        onKylie={design && !archive ? () => applyPreset("kylie") : undefined}
         onFirewood={design && !archive ? () => applyPreset("firewood") : undefined}
         onSideEntry={design && !archive ? () => applyPreset("side-entry") : undefined}
         onDocumentation={() => onWorkspaceChange("documentation")}

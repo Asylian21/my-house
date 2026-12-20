@@ -13,6 +13,7 @@ import kitchenAir from '../../lib/kitchen-air.json';
 import { cooling, formerOpening } from '../../lib/office-comfort.json';
 import readingCorner from '../../lib/reading-corner.json';
 import showerColumn from '../../lib/shower-column.json';
+import { kyliePlan, kylieProfile } from '../../lib/kylie-xtra';
 import { LIVING_LAYOUTS } from '../../lib/twin-living-layouts';
 import h200Junction from '../../lib/h200-junction.json';
 import { DECK_BOARD_LAYOUT } from '../../lib/deck-boards';
@@ -80,6 +81,7 @@ export function drawingSource() {
     terraces:TERRACES,acousticAssemblies:ACOUSTIC_ASSEMBLIES,acousticWalls:ACOUSTIC_WALL_SPECS,h200Junction,
     kitchenAir,officeComfort:{cooling,formerOpening,...readingCorner},roof:deriveJoinedRoofGeometry(),roofParameters:ACTIVE_JOINED_ROOF_PARAMETERS,
     heating:HEATING_MODELS[heatingKey],serviceProjection,living:LIVING_LAYOUTS[ACTIVE_DESIGN.livingLayout],deck:DECK_BOARD_LAYOUT,renderTerrain:EXTERIOR_RENDER_STABILITY,
+    stoveCasingMm:kylieProfile.map(([x,depth])=>kyliePlan(x,depth)),
     livingFlueRoofMm:roofHeightMm('WING_INNER',LIVING_LAYOUTS.B.stove.centerMm.x,LIVING_LAYOUTS.B.stove.centerMm.y),
   };
 }

@@ -156,7 +156,7 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
     const shower=scene.meshes.slice(beforeBathroom).filter(mesh=>mesh.name.includes(' · WALK-IN-1250 · '));
     for(const mesh of scene.meshes.slice(beforeWall))heatingOf.set(mesh,'B-wall');
     const meshes = [...scene.meshes.slice(0,beforeShell),...officeWall,...shower].filter(mesh=>
-      mesh.isVisible && mesh.visibility>0 && !mesh.metadata?.walkCollisionOnly && !mesh.metadata?.navigationGuard &&
+      mesh.isVisible && mesh.visibility>0 && !mesh.metadata?.walkCollisionOnly && !mesh.metadata?.navigationGuard && !mesh.metadata?.insideFirebox &&
       !/^OFFICE-(?:CHAIR|FOOTSTOOL) · (?:lem|prešitie) · /.test(mesh.name) && mesh.getTotalVertices()>0
     ).map((mesh,index)=>{
       const matrix = mesh.computeWorldMatrix(true);

@@ -275,8 +275,16 @@ function RoomLabels({pal,level,heatingLayout}:{pal:Palette;level:ExportLevel;hea
 function Items({pal,items}:{pal:Palette;items:PlanItem[]}) {
   const parts=items.flatMap(item=>item.meshes.map(mesh=>projectPlanPart(item,mesh)))
     .filter(part=>!part.tiny).sort((a,b)=>a.elevation-b.elevation);
-  const polygon=({mesh,showerPart}:ReturnType<typeof projectPlanPart>)=>{
+  const polygon=({mesh,showerPart,kylie,hearth,flue}:ReturnType<typeof projectPlanPart>)=>{
     const overhead=mesh.z0>=CUT_PLANE_MM;
+    // At sheet scale draw the visible body, fire door, handle and stack.
+    // The thin glass plate has a separate outline below the stove.
+    if(hearth)return <polygon key={mesh.id} points={mesh.polygon} fill="none" stroke={pal.glass} strokeWidth={T(.12)}/>;
+    if(flue)return <polygon key={mesh.id} points={mesh.polygon} fill={pal.ink}/>;
+    if(kylie){
+      if(!/ · (LID|HANDLE|RIM|COLLAR) · /.test(mesh.name))return null;
+      return <polygon key={mesh.id} points={mesh.polygon} fill={mesh.name.includes(' · LID · ')?'#eceff1':'#fff'} stroke={pal.ink} strokeWidth={T(.14)}/>;
+    }
     if(showerPart){
       const ink=showerPart==='glass'?pal.glass:pal.ink;
       return <polygon key={mesh.id} data-shower-part={showerPart} points={mesh.polygon} fill={overhead?'#fff':ink}

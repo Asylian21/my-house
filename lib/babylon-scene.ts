@@ -1,5 +1,5 @@
 import { SERVICE_CORE_REVISION, DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, heatingModelFor, type HeatingModelId } from './technical-design';
-import { DEFAULT_LIVING_LAYOUT_ID, houseFluesForLiving, livingWalkArrival, type LivingLayoutId } from './twin-living-layouts';
+import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, houseFluesForLiving, livingWalkArrival, type LivingLayoutId } from './twin-living-layouts';
 import type { TwinDesignSelection } from './twin-design-selection';
 import showerColumn from './shower-column.json';
 
@@ -2130,7 +2130,7 @@ export class TwinSceneController {
     const pending = this.orbitZoomActive
       ? this.orbitZoomTargetM
       : this.orbitCamera.radius;
-    this.orbitZoomTargetM = clampOrbitRadius(pending * multiplier);
+    this.orbitZoomTargetM = clampOrbitRadius(pending * multiplier, this.orbitCamera.lowerRadiusLimit ?? undefined);
     this.orbitZoomActive =
       Math.abs(this.orbitZoomTargetM - this.orbitCamera.radius) >
       ORBIT_ZOOM.settleEpsilonM;
@@ -2148,6 +2148,7 @@ export class TwinSceneController {
       this.orbitCamera.radius,
       this.orbitZoomTargetM,
       this.engine.getDeltaTime(),
+      this.orbitCamera.lowerRadiusLimit ?? undefined,
     );
     this.orbitCamera.radius = step.radiusM;
     this.orbitZoomActive = !step.settled;
@@ -4267,8 +4268,8 @@ export class TwinSceneController {
       this.register(flashing, "building", flueSpec.id);
 
       // One coaxial matte-black pipe replaces the former 347 × 500 masonry
-      // column. It starts at the stove top and runs without an elbow through
-      // the vaulted ceiling and roof to its documented termination.
+      // column. It runs from the top connection (including the straight
+      // reducer on Kylie) through the vaulted ceiling and roof.
       const pipeHeightM =
         (flueSpec.terminationElevationMm - flueSpec.baseElevationMm) * MM_TO_M;
       const flue = CreateCylinder(
@@ -7863,7 +7864,7 @@ export class TwinSceneController {
     setKitchenTaskLightingNightAlpha(this.scene, alpha);
   }
 
-  setCameraPreset(preset: CameraPreset | "side-entry" | "firewood") {
+  setCameraPreset(preset: CameraPreset | "side-entry" | "firewood" | "kylie") {
     if (this.garageCinematicActive) return;
     this.setNavigationMode("orbit");
     this.resetOrbitInertia();
@@ -7873,7 +7874,19 @@ export class TwinSceneController {
     this.cancelOrbitZoomGlide();
   }
 
-  private applyCameraPreset(preset: CameraPreset | "side-entry" | "firewood") {
+  private applyCameraPreset(preset: CameraPreset | "side-entry" | "firewood" | "kylie") {
+    // Interior inspection uses a shorter lens distance than a site overview.
+    this.orbitCamera.lowerRadiusLimit = preset === "kylie" ? 0.85 : ORBIT_ZOOM.lowerRadiusLimitM;
+    if (preset === "kylie") {
+      const portrait = this.canvas.clientWidth < this.canvas.clientHeight;
+      const { centerMm } = LIVING_LAYOUTS.B.stove;
+      this.orbitCamera.alpha = portrait ? .76 : .74;
+      this.orbitCamera.beta = 1.45;
+      this.orbitCamera.radius = 2.03;
+      this.orbitCamera.fov = portrait ? 1.12 : 1.01;
+      this.orbitCamera.target.set(xM(centerMm.x + (portrait ? 181 : 310)), .89, zM(centerMm.y - 115));
+      return;
+    }
     if (preset === "firewood") {
       const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight);
       const { centerMm } = CHOPPING_BLOCK;

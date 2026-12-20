@@ -19,6 +19,7 @@ import {
   LIVING_DINING_FITOUT,
   type RectMm,
 } from "../lib/twin-interior-baseline";
+import { kyliePlan, kylieProfile } from "../lib/kylie-xtra";
 import { HOUSE, SOURCES } from "../lib/twin-site";
 
 const overlaps = (a: RectMm, b: RectMm) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
@@ -181,9 +182,21 @@ describe("switchable living-room layouts of room 1.03", () => {
     // Stove in the north-west corner, turned to the room, clear of the fixed pane and the gable pier.
     expect(B.stove.facing).toBe("SOUTH_EAST");
     expect(B.stove.facingAngleDeg).toBe(-45);
-    expect(B.stove.footprintMm.x0 - livingMain.x0).toBe(FIREPLACE_STOVE.footprintMm.x0 - livingMain.x0);
-    expect(gableInnerFaceYmm - B.stove.footprintMm.y1).toBe(160);
-    expect(B.stove.footprintMm.x1).toBeLessThan(glazing.startXmm + 100);
+    expect(B.stove.shape).toBe("KYLIE_XTRA");
+    expect(B.stove.centerMm).toEqual({x:21853,y:18620});
+    expect(B.stove.footprintMm.x0 - livingMain.x0).toBe(113);
+    expect(gableInnerFaceYmm - B.stove.footprintMm.y1).toBe(218);
+    // The projected x interval overlaps the pane, but the sloping side
+    // stays clear. Measure the shortest segment to the near jamb.
+    const corners = kylieProfile.map(([x, depth]) => kyliePlan(x, depth));
+    const gap = Math.min(...corners.map((a, i) => {
+      const b = corners[(i + 1) % corners.length];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const x = glazing.startXmm - a.x, y = gableInnerFaceYmm - a.y;
+      const t = Math.max(0, Math.min(1, (x * dx + y * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(x - dx * t, y - dy * t);
+    }));
+    expect(gap).toBeGreaterThan(260);
     expect(B.stove.flue.id).not.toBe(FIREPLACE_STOVE.flue.id);
     expect(B.stove.flue.terminationElevationMm).toBe(FIREPLACE_STOVE.flue.terminationElevationMm);
 

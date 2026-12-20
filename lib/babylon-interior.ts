@@ -3,6 +3,7 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector";
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
+import { buildKylie } from "./babylon-kylie";
 import { buildKitchenDesign } from "./babylon-kitchen";
 import { buildKitchenExhaust, exhaustOpening, wallWithCircularOpening, type Exhaust } from "./babylon-kitchen-air";
 import { buildWallSplit } from "./babylon-wall-split";
@@ -832,8 +833,8 @@ function buildWalls(context: InteriorBuildContext, materials: InteriorMaterials)
 }
 
 /**
- * Slender cylindrical stove based on the client's visual reference. The dark
- * shell stays collision-authoritative while the curved glass, embers, trim and
+ * The archive keeps the original cylindrical stove. The dark
+ * shell stays collision-authoritative while the glass, embers, trim and
  * handle remain non-colliding visual detail. The continuous flue itself is
  * rendered by the exterior scene from this body's top to its roof termination.
  */
@@ -842,6 +843,10 @@ export function buildLivingFireplace(
   materials: InteriorMaterials,
   stove: FireplaceStove = FIREPLACE_STOVE,
 ) {
+  if (stove.shape === "KYLIE_XTRA") {
+    return buildKylie(context.scene, stove, (mesh, material, guard, shadow) =>
+      finish(context, mesh, material, { collide: guard, pickable: !guard, cameraOccluder: guard, shadow }));
+  }
   const center = stove.centerMm;
   const diameterM = stove.bodyDiameterMm * MM_TO_M;
   const radiusMm = stove.bodyDiameterMm / 2;

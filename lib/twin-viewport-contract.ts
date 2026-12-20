@@ -79,9 +79,9 @@ export function orbitZoomMultiplier(
   );
 }
 
-export function clampOrbitRadius(radiusM: number): number {
+export function clampOrbitRadius(radiusM: number, lower: number = ORBIT_ZOOM.lowerRadiusLimitM): number {
   return Math.max(
-    ORBIT_ZOOM.lowerRadiusLimitM,
+    lower,
     Math.min(ORBIT_ZOOM.upperRadiusLimitM, radiusM),
   );
 }
@@ -113,8 +113,9 @@ export function stepOrbitZoom(
   currentM: number,
   targetM: number,
   deltaMs: number,
+  lower: number = ORBIT_ZOOM.lowerRadiusLimitM,
 ): OrbitZoomStep {
-  const target = clampOrbitRadius(targetM);
+  const target = clampOrbitRadius(targetM, lower);
   const radius = easeOrbitRadius(currentM, target, deltaMs);
   if (Math.abs(target - radius) <= ORBIT_ZOOM.settleEpsilonM) {
     return { radiusM: target, settled: true };

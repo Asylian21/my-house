@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
-import { CUTS, openingRows,sectionRoof,sectionGarageGable,sectionRoomSpans,sectionDimensionPoints,terraceIntervals,sectionPorchEnvelope } from './render.mjs';
+import { CUTS, stoveSection, openingRows,sectionRoof,sectionGarageGable,sectionRoomSpans,sectionDimensionPoints,terraceIntervals,sectionPorchEnvelope } from './render.mjs';
 import { foundationViewPoint } from './foundation-axon.mjs';
 import { derivePartitionLoads,verifyPartitionLoads } from './partition-loads.mjs';
 
@@ -12,6 +12,11 @@ const d=JSON.parse(await readFile(resolve(out,'model-snapshot.json'),'utf8'));
 const register=JSON.parse(await readFile(resolve(out,'drawing-register.json'),'utf8'));
 for(const [file,hash] of Object.entries(d.provenance.files))assert.equal(createHash('sha256').update(await readFile(resolve(import.meta.dirname,'../..',file))).digest('hex'),hash,`Changed source after export: ${file}`);
 assert.equal(CUTS.length,3);
+const k1=stoveSection(d,CUTS.find(c=>c.id==='B-B'));
+assert.deepEqual([d.living.stove.product.article,k1.x,k1.base,k1.top,k1.outlet,k1.pipe,k1.joint,k1.end],
+  ['077101',21853,8,1409,130,150,1550,6160]);
+assert(k1.left>21543 && k1.left<k1.x-k1.outlet/2 && k1.right>k1.x+k1.outlet/2);
+assert(k1.joint>k1.top && k1.joint<d.livingFlueRoofMm && d.livingFlueRoofMm<k1.end);
 assert.equal(new Set(register.map(s=>s.id)).size,register.length);
 assert(register.every(s=>s.status==='NOT_FOR_CONSTRUCTION'));
 assert(!('foundations' in d),'Archived foundation solids must not be current design input');

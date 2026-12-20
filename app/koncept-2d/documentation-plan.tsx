@@ -4,7 +4,7 @@ import { OUTDOOR_UNITS, SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_L
 import { BATHROOM_FITOUT, INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
 import { ACTIVE_SHOWER_ID, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
-import { DEFAULT_LIVING_LAYOUT_ID, type LivingLayoutId } from '@/lib/twin-living-layouts';
+import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import type { RectMm } from '@/lib/twin-interior';
 import { Box, Door, Label } from './plan-svg';
 import { KitchenAir, exhaustEdgeY, isKitchenAir } from './kitchen-air';
@@ -30,13 +30,19 @@ export function projectPlanPart(item:PlanItem,mesh:PlanMesh) {
   const bowl=vanity&&mesh.name.endsWith('vnútorná čierna misa');
   const showerPart=item.id===ACTIVE_SHOWER_ID?showerPartFor(mesh.name):undefined;
   const glass=showerPart==='glass';
+  const hearth=item.id==='FIREPLACE-HEARTH-B';
+  const kylie=item.id===LIVING_LAYOUTS.B.stove.id;
+  const flue=item.id===LIVING_LAYOUTS.B.stove.flue.id;
+  const stoveFill=hearth?'#d8e6e9':flue?'#1f262c':kylie?(
+    / · (LID|UPPER|SHELL) · /.test(mesh.name)?'#68696b':
+    / · (HANDLE|DIAL|PLINTH) · /.test(mesh.name)?'#c39467':'#292e31'):undefined;
   return {
-    item,mesh,showerPart,
+    item,mesh,showerPart,kylie,hearth,flue,
     elevation:basin?BATHROOM_FITOUT.builtIn.counterHeightMm:mesh.z0,
     upperCabinet:vanity&&mesh.z0>=BATHROOM_FITOUT.builtIn.overheadCabinetBottomMm,
     tiny:!tap&&!showerPart&&Math.min(mesh.rect.x1-mesh.rect.x0,mesh.rect.y1-mesh.rect.y0)<35,
-    fill:glass?'#9cccd1':showerPart||basin?'#232d35':bowl?'#52616b':drain?'#d8e3e7':mesh.color,
-    stroke:glass?'#317d89':tap||bowl||showerPart==='arm'?'#afc0c9':drain||showerPart?'#202d36':undefined,
+    fill:stoveFill??(glass?'#9cccd1':showerPart||basin?'#232d35':bowl?'#52616b':drain?'#d8e3e7':mesh.color),
+    stroke:hearth?'#81a5af':glass?'#317d89':tap||bowl||showerPart==='arm'?'#afc0c9':drain||showerPart?'#202d36':undefined,
   };
 }
 const SORTED_PARTS=PLAN_ITEMS_ALL.flatMap(item=>item.meshes.map(mesh=>projectPlanPart(item,mesh)))
@@ -140,7 +146,7 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
         fill={component?'#3974eb':outline?'none':selected&&showerPart?'#3468be':selected&&!acoustic?'#b4cdfb':fill}
         stroke={component?'#1449bd':selected?'#2a65d4':item.category==='walls'?'#343e49':stroke??'#63707b'}
         strokeWidth={component?1.5:selected||outline?1:.45} strokeDasharray={outline?'4 3':undefined}
-        vectorEffect="non-scaling-stroke" opacity={roomId&&item.roomId!==roomId&&!acoustic?.rooms.some(id=>id===roomId)&&!selected?0.25:overheadMesh&&!component?0.4:1}>
+        vectorEffect="non-scaling-stroke" fillOpacity={item.id==='FIREPLACE-HEARTH-B' && !selected ? .42 : 1} opacity={roomId&&item.roomId!==roomId&&!acoustic?.rooms.some(id=>id===roomId)&&!selected?0.25:overheadMesh&&!component?0.4:1}>
         <title>{`${item.name} · ${mesh.name.split(' · ').slice(-1)[0]}`}</title>
       </MeshSilhouette>;
     })}</g>

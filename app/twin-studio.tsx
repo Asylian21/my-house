@@ -534,7 +534,7 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
   readonly archive?: boolean;
   readonly initialWorkspace?: WorkspaceMode;
   readonly initialRoomId?: string;
-  readonly initialSiteView?: "side-entry" | "firewood";
+  readonly initialSiteView?: "side-entry" | "firewood" | "kylie";
 } = {}) {
   const viewportRef = useRef<BabylonViewportHandle>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -1126,7 +1126,7 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
           ref={viewportRef}
           design={design}
           archive={archive}
-          exitHref={immersivePreview && design ? designHref('/podorys', design, archive)+(initialSiteView?'&site=1&view=side-entry':'') : undefined}
+          exitHref={immersivePreview && design ? designHref('/podorys', design, archive)+(initialSiteView==='kylie'?'&room=1.03':initialSiteView?'&site=1&view=side-entry':'') : undefined}
           initialRoomId={design&&initialWorkspace==='experience'&&!initialSiteView ? initialRoomId ?? 'ROOM-1-03' : undefined}
           initialSiteView={initialSiteView}
           onReady={()=>setPreviewReady(true)}

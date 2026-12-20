@@ -349,6 +349,46 @@ export function sectionGarageGable(d,cut){
   }
   return null;
 }
+// Intersect the actual rotated casing with the cut. The pipe axis is
+// offset from the geometric centre of the appliance.
+export function stoveSection(d,cut) {
+  const {centerMm,product,flue}=d.living.stove;
+  if(cut.axis!=='x'||cut.at!==centerMm.y)throw Error('Section must pass through the vertical outlet');
+  const hits=[];
+  for(const [i,p] of d.stoveCasingMm.entries()){
+    const q=d.stoveCasingMm[(i+1)%d.stoveCasingMm.length];
+    if((p.y>cut.at)!==(q.y>cut.at))hits.push(p.x+(q.x-p.x)*(cut.at-p.y)/(q.y-p.y));
+  }
+  if(hits.length!==2)throw Error('Expected two intersections at the stove');
+  return {left:Math.min(...hits),right:Math.max(...hits),x:centerMm.x,
+    base:product.hearth.thickness,top:product.hearth.thickness+product.height,
+    outlet:product.outlet.diameter,pipe:flue.outerDiameterMm,
+    joint:flue.startElevationMm,end:flue.terminationElevationMm};
+}
+
+function drawStove(d,cut,u,v){
+  const k=stoveSection(d,cut), p=d.living.stove.product;
+  const x=u(k.x),left=u(k.left),right=u(k.right);
+  let out=rect(left,v(k.top),right-left,(k.top-k.base)/50,'medium','#d9dcdf');
+  out+=line(left,v(k.base),right,v(k.base),'medium');
+  out+=poly([[x-k.outlet/100,v(k.top)],[x+k.outlet/100,v(k.top)],
+    [x+k.pipe/100,v(k.joint)],[x-k.pipe/100,v(k.joint)]],'thin','#e1e4e6');
+  out+=rect(x-k.pipe/100,v(k.end),k.pipe/50,(k.end-k.joint)/50,'thin','white');
+  out+=spot(x+5,v(k.end),k.end,'K1');
+  out+=line(right,v(710),right+6,v(710),'thin')+text(right+8,v(710)+1,'K1 · Kylie Xtra 2.0',2.8,'bold halo');
+  out+=text(345,94,'K1 · KRBOVÉ KACHLE PRI PRESKLENÍ · 1.03',3.6,'bold');
+  out+=table(345,102,205,[['Prvok',.38],['Návrh',.62]],[
+    ['Model',p.label+' · '+p.article],
+    ['Šírka × hĺbka × výška',p.width+' × '+p.depth+' × '+mm(p.height)+' mm'],
+    ['Hmotnosť / výkon',p.massKg+' kg / '+String(p.nominalKw).replace('.',',')+' kW'],
+    ['Os K1 v pôdoryse','X '+mm(k.x)+' mm, Y '+mm(cut.at)+' mm'],
+    ['Horné pripojenie','Ø'+k.outlet+' mm na Ø'+k.pipe+' mm zvislo bez kolena'],
+    ['Vrchol dymovodu',level(k.end)]
+  ]).svg;
+  out+=paragraph(345,185,'Rez vedie osou hrdla a zobrazuje obal natočeného plášťa. Priemer prechodu a celú spalinovú cestu musí overiť kominár. Pred realizáciou preveriť odstupy, únosnosť a ochranu podlahy aj prívod vzduchu pri chode digestora.',200,3).svg;
+  return out;
+}
+
 function sectionSheet(d,cut,index){
   const start=cut.from,end=cut.to,u=x=>40+(x-start)/50,v=z=>220-z/50;
   let out=text(12,48,`${cut.axis==='x'?'Y':'X'} = ${mm(cut.at)} mm · stopa na D1.1.002-C-RE · ${cut.why}`,3);
@@ -383,7 +423,7 @@ function sectionSheet(d,cut,index){
     const left=f.outer<(start+end)/2,labelX=u(f.outer)+(left?-5:5),anchor=left?'end':'start';
     out+=line(u(f.outer),v(o.sill),u(f.outer),v(o.sill+o.height),'medium')+text(labelX,v(o.sill+o.height/2),o.code,2.8,'bold halo',anchor)+text(labelX,v(o.sill+o.height/2)+5,`${level(o.sill)} / ${level(o.sill+o.height)}`,2.5,'dim halo',anchor);
   }
-  if(cut.id==='B-B'){const stove=d.living.stove;out+=rect(u(stove.centerMm.x)-stove.flue.outerDiameterMm/100,v(stove.flue.terminationElevationMm),stove.flue.outerDiameterMm/50,(stove.flue.terminationElevationMm-stove.flue.startElevationMm)/50,'thin','white')+spot(u(stove.centerMm.x)+5,v(stove.flue.terminationElevationMm),stove.flue.terminationElevationMm,'dymovod B');}
+  if(cut.id==='B-B')out+=drawStove(d,cut,u,v);
   const top=Math.max(...roof.flatMap(s=>[s.a[1],s.b[1]]));
   out+=spot(17,v(0),0)+spot(40+(end-start)/50+3,v(top),top,'strecha v reze');
   if(cut.id==='B-B')out+=spot(u(d.roofParameters.wingRidgeXmm)+3,v(4850),4850,'podhľad')+spot(u(d.footprint.x1)+3,v(d.house.eavesElevationMm),d.house.eavesElevationMm,'hrana strechy');
@@ -423,7 +463,7 @@ function roofSheet(d){
   out+=table(530,52,295,[['Bod',.09],['X [mm]',.25],['Y [mm]',.25],['Z [mm]',.25],['Ref.',.16]],d.roof.vertices.map((p,i)=>[String(i+1),mm(p.xMm),mm(p.yMm),mm(p.elevationMm),'ST'])).svg;
   out+=text(530,173,'GEOMETRIA STRECHY Z MODELOVÝCH VRCHOLOV',3.3,'bold');
   out+=paragraph(530,183,`Hlavný trakt: atan((${p.ridgeElevationMm} − ${p.eavesElevationMm}) / ${(p.mainRidgeYmm-p.frontEaveYmm)}) = ${(Math.atan((p.ridgeElevationMm-p.eavesElevationMm)/(p.mainRidgeYmm-p.frontEaveYmm))*180/Math.PI).toFixed(6)}°. Krídlo: ${(Math.atan((p.ridgeElevationMm-p.eavesElevationMm)/(p.wingRidgeXmm-p.wingInnerEaveXmm))*180/Math.PI).toFixed(6)}°. Pôvodné štítky 30°/34° nie sú presným sklonom tejto geometrie. Obal sa nemení.`,287,3).svg;
-  out+=paragraph(530,227,`K1 · ${flue.flue.id} · X ${mm(flue.centerMm.x)}, Y ${mm(flue.centerMm.y)}, Ø ${flue.flue.outerDiameterMm} mm, ukončenie ${level(flue.flue.terminationElevationMm)}. K2 · technická 1.07 · X ${mm(k2.centerMm.x)}, Y ${mm(k2.centerMm.y)}, Ø ${k2.diameterMm} mm, ukončenie ${level(k2.topElevationMm)}. Priamy dymovod Ø ${d.heating.flue.diameterMm} mm vedie cez východnú stenu vo výške ${level(k2.branchElevationMm)} podľa TZ-01.`,287,3).svg;
+  out+=paragraph(530,227,`K1 · ${flue.product.label} · ${flue.flue.id} · X ${mm(flue.centerMm.x)}, Y ${mm(flue.centerMm.y)}, Ø ${flue.flue.outerDiameterMm} mm, ukončenie ${level(flue.flue.terminationElevationMm)}. K2 · technická 1.07 · X ${mm(k2.centerMm.x)}, Y ${mm(k2.centerMm.y)}, Ø ${k2.diameterMm} mm, ukončenie ${level(k2.topElevationMm)}. Priamy dymovod Ø ${d.heating.flue.diameterMm} mm vedie cez východnú stenu vo výške ${level(k2.branchElevationMm)} podľa TZ-01.`,287,3).svg;
   out+=paragraph(530,267,'Falcové línie zobrazujú existujúci modelový raster krytiny. Nie sú rozmiestnením krokiev. Úžľabie, nárožie, hrebeň a odkvapné hrany sú z tej istej geometrie ako 3D.',287,3).svg;
   out+=paragraph(530,309,'Nové zadanie: falcovaný plech, nulový architektonický presah. Krytá terasa je zapustená hmota, nie presah. Koncová rovina strechy sa viaže na líce čela terasy; lemovanie a žľab potrebujú finálny detail.',287,3).svg;
   out+=paragraph(530,360,'Povala iba na odkladanie vecí. Drevené pôdne väzníky v pravidelnom trakte, samostatné drevené polia pri uzle L a osobitná katedrála. Bez betónového stropu a nadbetonávky. Prierezy, skladovacie zaťaženie, spoje a kotvenie vyžadujú výpočet.',287,3).svg;

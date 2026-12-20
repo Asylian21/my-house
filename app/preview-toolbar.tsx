@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Axe, BookOpen, ChevronDown, CircleHelp, DoorOpen, Fullscreen, MapPin, MoreHorizontal, X } from "lucide-react";
+import { Axe, BookOpen, ChevronDown, CircleHelp, DoorOpen, Flame, Fullscreen, MapPin, MoreHorizontal, X } from "lucide-react";
 import { INTERIOR_ROOMS } from "@/lib/twin-interior";
 
 interface PreviewToolbarProps {
@@ -11,12 +11,14 @@ interface PreviewToolbarProps {
   readonly busy: boolean;
   readonly onRoomChange: (roomId: string) => void;
   readonly onDocumentation: () => void;
+  readonly showingKylie?: boolean;
+  readonly onKylie?: () => void;
   readonly onFirewood?: () => void;
   readonly onSideEntry?: () => void;
   readonly onHelp: () => void;
 }
 
-export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, onDocumentation, onSideEntry, onFirewood, onHelp }: PreviewToolbarProps) {
+export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, onDocumentation, onSideEntry, onFirewood, onKylie, showingKylie, onHelp }: PreviewToolbarProps) {
   const optionsRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -54,7 +56,7 @@ export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, on
         <MapPin size={17} aria-hidden="true" />
         <span className="sr-only">Prejsť do miestnosti</span>
         <select value={roomId ?? ""} disabled={!ready || busy} onChange={event => onRoomChange(event.target.value)}>
-          <option value="" disabled>{ready ? "Dom a záhrada" : "Načítavam 3D…"}</option>
+          <option value="" disabled>{!ready ? "Načítavam 3D…" : showingKylie ? "Krb · Kylie Xtra" : "Dom a záhrada"}</option>
           {INTERIOR_ROOMS.map(room => <option key={room.id} value={room.id}>{room.number} · {room.name}</option>)}
         </select>
         <ChevronDown size={15} aria-hidden="true" />
@@ -65,6 +67,7 @@ export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, on
         }}>
           <summary className="preview-more glass" aria-label="Ďalšie možnosti 3D" title="Ďalšie možnosti 3D"><MoreHorizontal size={21} aria-hidden="true" /></summary>
           <div className="preview-options-panel glass">
+            {onKylie && <button type="button" disabled={!ready || busy} onClick={() => chooseOption(onKylie)}><Flame size={18} aria-hidden="true" />Krb · Kylie Xtra</button>}
             {onSideEntry && <button type="button" disabled={!ready || busy} onClick={() => chooseOption(onSideEntry)}><DoorOpen size={18} aria-hidden="true" />Bočný vstup</button>}
             {onFirewood && <button type="button" disabled={!ready || busy} onClick={() => chooseOption(onFirewood)}><Axe size={18} aria-hidden="true" />Drevník</button>}
             <button type="button" disabled={!ready || busy} onClick={() => chooseOption(onDocumentation)}><BookOpen size={18} aria-hidden="true" />Dokumentácia</button>

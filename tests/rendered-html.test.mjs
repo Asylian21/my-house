@@ -804,14 +804,14 @@ test("renders active C as a measured model manual while retaining the editable s
   assert.match(html,/aria-pressed="true"[^>]*><b>A<\/b><span>TV stena pri západnej stene/);
   assert.match(html,/aria-pressed="false"[^>]*><b>B<\/b><span>TV stena pri záhradnom štíte/);
   assert.match(html,/data-item="sofa"/);
-  assert.doesNotMatch(html,/data-item="sofa-B"|data-item="FIREPLACE-STOVE-B-2026-09-11"/);
+  assert.doesNotMatch(html,/data-item="sofa-B"|data-item="FIREPLACE-STOVE-B-KYLIE-XTRA"/);
   const livingB=await render('/archiv/podorys?variant=c&living=b&heating=a');
   assert.equal(livingB.status,200);
   const livingBHtml=await livingB.text();
   assert.match(livingBHtml,/aria-pressed="true"[^>]*><b>B<\/b>/);
   assert.match(livingBHtml,/data-item="sofa-B"/);
   assert.match(livingBHtml,/data-item="LIVING-103-TV-WALL-B"/);
-  assert.match(livingBHtml,/data-item="FIREPLACE-STOVE-B-2026-09-11"/);
+  assert.match(livingBHtml,/data-item="FIREPLACE-STOVE-B-KYLIE-XTRA"/);
   assert.doesNotMatch(livingBHtml,/data-item="sofa"|data-item="FIREPLACE-STOVE-2026-08-24"/);
   assert.doesNotMatch(livingBHtml,/3D model zatiaľ ukazuje variant A/);
   assert.match(livingBHtml,/href="\/archiv\/3d\?variant=c&amp;heating=a&amp;living=b"/);
@@ -923,6 +923,23 @@ test('links the main side entry plan and exterior view without changing room or 
   const archived=await markup('/archiv'+scene);
   assert.ok(!archived.includes('href="'+detailedPlan+'"'));
   assert.doesNotMatch(archived,/Bočný vstup/);
+});
+
+test('the living room stove view returns to 1.03 and does not replace room or archive views', async () => {
+  const design='?variant=c&heating=b&living=b';
+  const room='/podorys'+design+'&room=1.03';
+  const view='/3d'+design+'&view=kylie';
+  const markup=async path=>(await (await render(path)).text()).replaceAll('&amp;','&');
+  const plan=await markup(room);
+  for (const id of ['FIREPLACE-STOVE-B-KYLIE-XTRA','FIREPLACE-HEARTH-B','FLUE-LIVING-103-B'])
+    assert.ok(plan.includes('data-item="'+id+'"'),id);
+  assert.ok(plan.includes('Austroflamm Kylie Xtra 2.0'));
+  assert.ok(!plan.includes('FIREPLACE-STOVE-B-2026-09-11'));
+  const detail=await markup(view);
+  assert.ok(detail.includes('href="'+room+'"'));
+  assert.ok(detail.includes('Krb · Kylie Xtra'));
+  assert.ok(!(await markup(view+'&room=1.04')).includes('href="'+room+'"'));
+  assert.ok(!(await markup('/archiv'+view)).includes('Krb · Kylie Xtra'));
 });
 
 test('links the R21 and R20 comparison from the archive and opens the approved layout', async () => {

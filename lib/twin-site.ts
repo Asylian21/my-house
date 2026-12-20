@@ -196,7 +196,7 @@ export const SOURCES = {
     id: "SRC-CLIENT-LIVING-VARIANT-B-20260911",
     title: "Návrh stavebníka · variant B obývacej zóny",
     detail:
-      "Alternatívne rozloženie obývacieho priestoru 1.03 podľa náčrtu stavebníka: TV zostava na plnej časti záhradného štítu, L-sedačka chrbtom ku kuchyni s ležadlom pri východnej stene, jedálenský stôl pozdĺž západnej steny a valcové kachle v severozápadnom rohu pri pevnom presklení. Kuchyňa a polostrov zostávajú bez zmeny; variant sa prepína v dokumentácii, aktívny 3D model zostáva na variante A.",
+      "Septembrový náčrt pre miestnosť 1.03 umiestnil TV zostavu na plnú časť záhradného štítu, L-sedačku chrbtom ku kuchyni, jedálenský stôl pozdĺž západnej steny a kachle k pevnému preskleniu. Neskoršia revízia z 20. 12. 2026 určuje v tomto rohu model Austroflamm Kylie Xtra 2.0.",
     date: "11. 9. 2026",
     kind: "CLIENT_REVISION",
   },
@@ -230,6 +230,13 @@ export const SOURCES = {
     detail:
       "Posunúť celú zostavu valcových krbových kachlí aj priameho dymovodu o 200 mm smerom k TV stene. Zachovať spoločnú os kachlí a rúry, voľný priechod pri terasových dverách a murovaný komínový pilier naďalej odstránený.",
     date: "25. 8. 2026",
+    kind: "CLIENT_REVISION",
+  },
+  clientKylieXtra20261220: {
+    id: "SRC-CLIENT-KYLIE-XTRA-20261220",
+    title: "Obývačka · Austroflamm Kylie Xtra",
+    detail: "Rohové kachle podľa dvoch referenčných pohľadov. Dymovod ostáva zvislý v pôvodnej osi až nad strechu.",
+    date: "20. 12. 2026",
     kind: "CLIENT_REVISION",
   },
   clientKitchenRevision20260823: {

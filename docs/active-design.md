@@ -14,6 +14,16 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
+### Obývačka 1.03 · R22
+
+V [pôdoryse](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03), [3D pri okne](http://localhost:5173/3d?variant=c&heating=b&living=b&view=kylie), manuáli aj Dome je v severozápadnom rohu **[Austroflamm Kylie Xtra 2.0](https://www.austroflamm.com/en/our-stoves/stoves/kylie-xtra-2-0-196264)**. Antracitový plášť so skosenými bokmi má pri podlahe drevený sokel. Zaoblené liatinové dvierka smerujú pod uhlom 45° k sedačke. Drevená rukoväť je vpravo, regulátor pod sklom. Tvar detailov vychádza z dvoch referenčných pohľadov stavebníka z 20. 12. 2026. Archívna obývačka A si ponecháva valcové kachle.
+
+[Technický list 077101](https://www.austroflamm.com/products/Kylie-Xtra-2.0-IT/technical-data/Kylie-Xtra-2.0-Productdatasheet-077101-en.pdf) udáva šírku 604 mm, hĺbku 406 mm, výšku 1 401 mm, hmotnosť 276 kg a menovitý výkon 7,4 kW. [Spoločný model](../lib/kylie-xtra.ts) kotví os horného hrdla 126 mm od chrbta kachlí na pôvodný bod **X 21 853 mm, Y 18 620 mm**. Dymovod K1 zostáva zvislý bez kolena až do výšky 6 160 mm. Na hrdlo Ø130 mm nadväzuje v modeli priamy súosový prechod na pôvodnú rúru Ø150 mm. Prestup strechou aj výška nad strechou sú bez zmeny. Rez B–B pretína os hrdla.
+
+Obrys plášťa po natočení zaberá približne 563 × 563 mm. Od rovín stien v modeli zostáva na západe 113 mm a pri štíte 218 mm. Rozmery sú pred započítaním miestnych výstupkov a povrchov. Číra podložka hrubá 8 mm je návrh pre vizualizáciu. [Návod, kapitola 7](https://www.austroflamm.com/products/Kylie-Xtra/technical-data/Kylie-Xtra-Operating-manual-en-077101-945047-V7.0.pdf#page=19) je podkladom na kontrolu odstupov a napojenia. Zmenu priemeru a návrh celej spalinovej cesty musí posúdiť kominár. Pred realizáciou preveriť ochranu podlahy, jej únosnosť, odstupy od vybavenia a presklenia aj prívod vzduchu pri chode digestora.
+
+### Technická miestnosť 1.07 a bočný dvor
+
 Od 20. 12. 2026 platí pre [technickú miestnosť 1.07](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) **R21 · Čelom k bojleru**. Priečky zostali podľa R19 a bočný vstup podľa R20. V porovnaní s R18 je priečka pri WC a práčovni o 220 mm bližšie ku kotlu, priečka pri sprche o 260 mm bližšie ku kuchyni. Hrúbky 139 a 140 mm sa zachovali. Technická miestnosť má 2 619 × 2 711 mm (7,10 m²), WC 1 969 × 1 800 mm (3,54 m²) a kúpeľňa v tvare L 8,02 m². V kúpeľni má zostava s umývadlom šírku 1 283 mm a veža s práčkou a sušičkou 686 mm.
 
 **Rozmiestnenie v R21** vychádza zo [spoločných rozmerov pre web a Dom](../lib/technical-equipment.json). V pôdoryse rastie X smerom k východnej fasáde a Y smerom k obývačke.

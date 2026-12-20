@@ -4,19 +4,21 @@
  * Variant A is the client concept of 23. 8. 2026. The current 3D preview
  * defaults to B, following the client's sketch of 11. 9. 2026: the TV wall
  * moves onto the solid part of the garden gable, the L sofa turns its back to
- * the kitchen, the dining table stands along the west wall and the cylindrical
+ * the kitchen, the dining table stands along the west wall and the tapered
  * stove sits in the north-west corner beside the fixed glazing. The kitchen,
  * peninsula and east return are shared by both variants; since 11. 9. 2026 the
  * peninsula worktop edge sits at 13 800 (flush with the terrace-door reveal)
  * and both variants seat six at a 2 000 × 900 mm table. All values are plan
  * millimetres in the house frame (x east, y toward the garden).
  */
+import { KYLIE, kylieFootprint } from "./kylie-xtra";
 import { HOUSE as SOURCE_HOUSE, SOURCES, type Point2Mm } from "./twin-site";
 import {
   FIREPLACE_STOVE,
   KITCHEN_RUN as SOURCE_KITCHEN_RUN,
   LIVING_DINING_FITOUT,
   type FireplaceStove,
+  type CornerStove,
   type LivingDiningFitout,
   type RectMm,
 } from "./twin-interior-baseline";
@@ -68,6 +70,9 @@ export function houseFluesForLiving(layout: LivingLayoutId) {
     id: stove.flue.id,
     sourceId: stove.sourceId,
     centerMm: stove.centerMm,
+    outerDiameterMm: stove.flue.outerDiameterMm,
+    baseElevationMm: stove.flue.startElevationMm,
+    terminationElevationMm: stove.flue.terminationElevationMm,
   }));
 }
 
@@ -171,21 +176,27 @@ export const LIVING_DINING_FITOUT_B: LivingDiningFitout = Object.freeze({
   },
 });
 
-/**
- * Variant B stove: the same Ø510 cylinder 55 mm off the west wall, moved into
- * the north-west corner 160 mm short of the gable pier. The door turns to the
- * south-east so the fire is seen from the sofa, the table and the terrace.
- */
-export const FIREPLACE_STOVE_B: FireplaceStove = Object.freeze({
-  ...FIREPLACE_STOVE,
-  id: "FIREPLACE-STOVE-B-2026-09-11",
-  sourceId: SOURCES.clientLivingVariantB20260911.id,
+/** R22 retains the existing vertical pipe. Its axis, not the centre of
+ * the tapered casing, is the placement datum in all three renderers. */
+export const FIREPLACE_STOVE_B: CornerStove = Object.freeze({
+  shape: "KYLIE_XTRA" as const,
+  product: KYLIE,
+  id: "FIREPLACE-STOVE-B-KYLIE-XTRA",
+  sourceId: SOURCES.clientKylieXtra20261220.id,
+  status: "CLIENT_DESIGN_CONCEPT" as const,
+  roomId: "ROOM-1-03" as const,
   facing: "SOUTH_EAST" as const,
-  facingAngleDeg: -45,
-  centerMm: { x: 21853, y: 18620 },
-  footprintMm: { x0: 21598, y0: 18365, x1: 22108, y1: 18875 },
-  window: { ...FIREPLACE_STOVE.window, handleSide: "GLAZING" as const },
-  flue: { ...FIREPLACE_STOVE.flue, id: "FLUE-LIVING-103-B" as const },
+  facingAngleDeg: KYLIE.facingAngleDeg,
+  centerMm: KYLIE.axis,
+  footprintMm: kylieFootprint,
+  bodyHeightMm: KYLIE.height,
+  flue: {
+    id: "FLUE-LIVING-103-B" as const,
+    outerDiameterMm: KYLIE.pipe.diameter,
+    startElevationMm: KYLIE.pipe.start,
+    terminationElevationMm: KYLIE.pipe.end,
+    roofFace: "WING_INNER" as const,
+  },
 });
 
 const mm = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
@@ -227,7 +238,7 @@ const B: LivingLayout = {
   sourceId: SOURCES.clientLivingVariantB20260911.id,
   label: "TV stena pri záhradnom štíte",
   summary:
-    "TV zostava na plnej časti severnej steny, L-sedačka chrbtom ku kuchyni s ležadlom pri východnej stene, jedálenský stôl pre šesť pozdĺž západnej steny a kachle v severozápadnom rohu pri presklení.",
+    "TV zostava na plnej časti severnej steny, L-sedačka chrbtom ku kuchyni s ležadlom pri východnej stene, jedálenský stôl pre šesť pozdĺž západnej steny a kachle Austroflamm Kylie Xtra 2.0 v severozápadnom rohu pri presklení.",
   fitout: LIVING_DINING_FITOUT_B,
   stove: FIREPLACE_STOVE_B,
   rugRectMm: { x0: 24241, y0: 14900, x1: 27391, y1: 18300 },
@@ -240,7 +251,8 @@ const B: LivingLayout = {
     "TV zostava 3 401 × 437 mm stojí na plnej časti záhradného štítu (24 140–27 541 mm), 100 mm od rámu pevného presklenia. Stred 98″ televízora leží na osi sedačky; od čela hlavného modulu je 2 768 mm, od očí sediaceho približne 3,4 m, čo dáva zorný uhol ≈ 35° (odporúčaných 30–40°).",
     "L-sedačka 2 900 × 1 230 mm s ležadlom 1 100 × 2 750 mm je otočená chrbtom ku kuchyni a stojí 200 mm od východnej steny. Na požiadavku stavebníka z 13. 9. 2026 je posunutá o 200 mm ku kuchynskému drezu. Medzi operadlom (14 600 mm) a hranou pracovnej dosky ostrovčeka (13 800 mm) zostáva priechod 800 mm k jeho obslužnej strane; koberec 3 150 × 3 400 mm spája sedačku s TV stenou a dva oválne stolíky sú v rohu L.",
     "Jedálenský stôl 900 × 2 000 mm pre šesť osôb stojí pozdĺž západnej steny (22 500–23 400 × 15 400–17 400 mm) s tromi stoličkami na každej dlhšej strane: pri stene ostáva 957 mm na odsunutie stoličky, na východ 1 041 mm k sedačke (911 mm za sediacim). Terasové posuvné dvere, nástup z chodby aj pás 1 838 mm pri ostrovčeku zostávajú voľné.",
-    "Krbové kachle Ø510 mm sú v severozápadnom rohu 55 mm od západnej steny a 160 mm od piliera štítu; oheň je natočený na juhovýchod, takže ho vidno zo sedačky, od stola aj z terasy cez presklenie. Dymovod stúpa zvislo v osi kachlí (21 853; 18 620 mm), 415 mm pred rovinou štítu.",
+    "Austroflamm Kylie Xtra 2.0 stoja pri pevnom presklení. Dvierka smerujú šikmo k sedačke. Nad horným vývodom Ø130 mm je navrhnutý priamy prechod na pôvodný zvislý dymovod Ø150 mm bez kolena. Os prestupu zostáva na X 21 853 a Y 18 620 mm.",
+    "Pred montážou treba potvrdiť napojenie s kominárom, prívod vzduchu pri zapnutom digestore, odstupy, ochranu podlahy a únosnosť podkladu pre 276 kg.",
     "Kuchynská linka, ostrovček s varnou doskou aj bočné rameno pri východnej stene sú v oboch variantoch rovnaké; mení sa len obývacia a jedálenská zóna.",
     KITCHEN_NOTE,
     BEARING_WALL_NOTE,

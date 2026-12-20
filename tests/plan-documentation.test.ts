@@ -82,8 +82,16 @@ describe('Documentation of the active 3D model',()=>{
     expect(PLAN_ITEMS).toEqual(A);
     const livingA=A.filter(item=>item.layout),livingB=B.filter(item=>item.layout);
     expect(livingA.length).toBeGreaterThanOrEqual(10);
-    expect(livingB).toHaveLength(livingA.length);
-    expect(A.length).toBe(B.length);
+    const hearth=PLAN_ITEM_BY_ID.get('FIREPLACE-HEARTH-B');
+    expect(hearth?.name).toBe('Ochranné sklo pod krbom');
+    expect(livingB).toContain(hearth);
+    expect(livingB.filter(i=>i!==hearth)).toHaveLength(livingA.length);
+    expect(B.length).toBe(A.length+1);
+    const item=PLAN_ITEM_BY_ID.get(LIVING_LAYOUTS.B.stove.id)!;
+    expect(item.product?.label).toBe('Austroflamm Kylie Xtra 2.0');
+    expect(item.note).toMatch(/Ø130 mm.*Ø150 mm/);
+    expect(A).not.toContain(hearth);
+    expect(A).not.toContain(item);
     expect(A.filter(item=>!item.layout)).toEqual(B.filter(item=>!item.layout));
     expect(livingA.every(item=>item.layout==='A'&&item.roomId==='ROOM-1-03')).toBe(true);
     expect(livingB.every(item=>item.layout==='B'&&item.roomId==='ROOM-1-03'&&(item.id.endsWith('-B')||item.id.includes('-B-')))).toBe(true);

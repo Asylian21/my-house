@@ -39,7 +39,7 @@ describe('current C / B / B web preview', () => {
     expect(standing.y-KITCHEN_RUN.peninsulaRectMm.y1-KITCHEN_RUN.peninsulaOverhangMm).toBeGreaterThan(300);
   });
 
-  it('matches every current interior part to the measured 2D B/B geometry within 0.02 mm', () => {
+  it('matches measured B/B parts within 0.02 mm and keeps fire effects inside their appliance', () => {
     const engine=new NullEngine();
     const scene=new Scene(engine);
     scene.useRightHandedSystem=true;
@@ -50,15 +50,29 @@ describe('current C / B / B web preview', () => {
       const plan=generated.meshes.filter(m=>(!m.layout||m.layout==='B')&&(!m.heatingLayout||m.heatingLayout==='B'));
       const byName=new Map<string,typeof plan>();
       for(const part of plan) byName.set(part.name,[...(byName.get(part.name)??[]),part]);
+      const stove=LIVING_LAYOUTS.B.stove;
+      const enclosed:string[]=[];
       let checked=0;
       for(const mesh of scene.meshes.filter(m=>m.isVisible&&m.visibility>0&&!m.metadata?.walkCollisionOnly&&!m.metadata?.navigationGuard&&m.getTotalVertices()>0)) {
         const {minimum:min,maximum:max}=sourceRestBounds(mesh);
         const actual=[min.x*1000+15200,10800-max.z*1000,max.x*1000+15200,10800-min.z*1000,min.y*1000,max.y*1000];
         const candidates=byName.get(mesh.name)??[];
+        // The lining, fuel and fire have no independent footprint in a
+        // furnished plan. Each must still fit inside its measured casing.
+        if(mesh.metadata?.insideFirebox){
+          expect(mesh.name.startsWith(stove.id+' · ')).toBe(true);
+          expect(candidates).toHaveLength(0);
+          const {x0,y0,x1,y1}=stove.footprintMm;
+          expect(actual[0]>=x0 && actual[1]>=y0 && actual[2]<=x1 && actual[3]<=y1,mesh.name).toBe(true);
+          expect(actual[4]>0 && actual[5]<stove.bodyHeightMm,mesh.name).toBe(true);
+          enclosed.push(mesh.metadata.kyliePart);
+          continue;
+        }
         const matches=candidates.some(p=>[p.rect.x0,p.rect.y0,p.rect.x1,p.rect.y1,p.z0,p.z1].every((n,i)=>Math.abs(n-actual[i])<.02));
         expect(matches,`${mesh.name}: ${actual.join(', ')}`).toBe(true);
         checked++;
       }
+      expect(enclosed.sort()).toEqual(['Chamber','Embers','Flames','Logs']);
       expect(checked).toBeGreaterThan(1000);
       expect(scene.meshes.some(m=>m.name.startsWith('TECHNICAL-PLUS19-'))).toBe(false);
       expect(scene.meshes.some(m=>m.name.startsWith(LIVING_LAYOUTS.A.stove.id))).toBe(false);
