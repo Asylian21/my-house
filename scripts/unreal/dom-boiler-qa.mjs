@@ -1,7 +1,7 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {expectedPoseCount,hasLargerBath,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {expectedPoseCount,hasLargerBath,hasNorthHinges,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
 import {resolve} from 'node:path';
@@ -139,8 +139,8 @@ const verify=async (id,extra,view,layout)=>{
       const maxOffsetCm=Math.max(...crossing.map(s=>Math.abs(s.capsuleCenterCm[1]-(min[1]+max[1])/2)));
       assert(maxOffsetCm+radius<=30,'Walk left the 60 cm strip at EAST-03 on step '+step);
       // The design drawing uses the clear passage centre,
-      // 48 mm towards the kitchen from the centre of the captured leaf.
-      const clearAxisCm=axis-4.8;
+      // 48 mm away from the open leaf on its current hinge side.
+      const clearAxisCm=axis+(hasNorthHinges(target)?4.8:-4.8);
       const maxClearOffsetCm=Math.max(...crossing.map(s=>Math.abs(s.capsuleCenterCm[1]-clearAxisCm)));
       assert(maxClearOffsetCm+radius<=30,'Walk left the 60 cm clear passage at EAST-03 on step '+step);
       return {step,samples:crossing.length,maxOffsetCm,clearAxisCm,maxClearOffsetCm};
@@ -207,7 +207,7 @@ const verify=async (id,extra,view,layout)=>{
         assert(chair?.available && !chair.remote && chair.kind==='sit');
         const gate=stage.items.find(item=>item.id==='SIDE-GATE');
         assert(gate?.available && gate.remote && gate.kind==='gate');
-        assert(gate.pointCm.every((v,i)=>Math.abs(v-(rooms?[1572.76683,46.9654,102]:[1572.8394,66.9654,102])[i])<.001));
+        assert(gate.pointCm.every((v,i)=>Math.abs(v-(hasNorthHinges(target)?northGatePoint:rooms?[1572.76683,46.9654,102]:[1572.8394,66.9654,102])[i])<.001));
       }
       assert(stage.items.every(item=>!item.id.includes('EAST-01') && !item.label.includes('EAST-01')));
       const retained=stage.items.filter(item=>item.id.includes('FRONT-07'));

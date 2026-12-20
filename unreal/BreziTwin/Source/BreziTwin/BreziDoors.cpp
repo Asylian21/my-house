@@ -170,6 +170,8 @@ bool UBreziDoors::Initialize(UWorld* InWorld)
         const FVector HingeOffset = bLaundry ? FVector(7, 0, 0)
             : Door.Id == TEXT("EAST-03") ? FVector(0, -50, 0) : FVector::ZeroVector;
         Door.InteractionPoint += HingeOffset;
+        const bool bNorthHinge = Door.Id == TEXT("EAST-03");
+        const double DoorCentreY = Door.InteractionPoint.Y;
         Door.SelectionTag = FName(*FString(TEXT("BreziDoorId=") + Door.Id));
         Door.OpenPrompt = FText::FromString(FString(TEXT("E · Otvoriť ")) + Door.Label);
         Door.ClosePrompt = FText::FromString(FString(TEXT("E · Zavrieť ")) + Door.Label);
@@ -214,6 +216,25 @@ bool UBreziDoors::Initialize(UWorld* InWorld)
                 };
                 for (auto& Pose : Member.Poses) MoveHinge(Pose);
                 for (auto& Pose : Member.HandlePoses) MoveHinge(Pose);
+            }
+            if (bNorthHinge)
+            {
+                // Mirror each captured delta about the relocated centre plane.
+                // S * pose * S reverses yaw while leaving rest and scale intact.
+                const FVector Offset(0, 2. * DoorCentreY, 0);
+                const double OldMinY = Min.Y;
+                Min.Y = Offset.Y - Max.Y;
+                Max.Y = Offset.Y - OldMinY;
+                const auto Reflect = [&Offset](FTransform& Pose)
+                {
+                    const FQuat Rotation = Pose.GetRotation();
+                    Pose.SetRotation(FQuat(-Rotation.X, Rotation.Y, -Rotation.Z, Rotation.W));
+                    FVector Translation = Pose.GetTranslation();
+                    Translation.Y = -Translation.Y;
+                    Pose.SetTranslation(Translation + Offset - Pose.TransformVector(Offset));
+                };
+                for (auto& Pose : Member.Poses) Reflect(Pose);
+                for (auto& Pose : Member.HandlePoses) Reflect(Pose);
             }
             Member.ClosedBounds = FBox(Min, Max);
             const FBox Actual = Component->Bounds.GetBox();

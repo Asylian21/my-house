@@ -96,28 +96,39 @@ export function doorApproaches(middle, normalAxis, passage, radiusCm, fromClear,
   return [];
 }
 
-// R7 keeps the original door capture. Plan against the translated EAST-03
-// leaf, swept bounds and adjacent masonry in the native walking contract.
-function eastDoorPlacement(walking) {
+// The captured motion predates the changes to EAST-03. Resolve the common
+// rigid placement from the leaf and its off-centre handles. R20 also mirrors
+// the swing, so reflection must swap the Y extrema of every pose.
+export function eastDoorPlacement(walking) {
   const members = walking.capturedClosedBlockers.filter(r => r.doorId === 'EAST-03');
   const moved = new Map();
-  const dy = members.length ? members[0].nativeBoundsCm.min[1] - cmBounds(members[0].sourceBoundsMm).min[1] : 0;
-  if (Math.abs(dy) > .001) {
-    for (const row of members) {
-      const source = cmBounds(row.sourceBoundsMm);
-      for (const side of ['min', 'max']) assert(Math.abs(row.nativeBoundsCm[side][1] - source[side][1] - dy) < .001,
-        'Inconsistent EAST-03 leaf or handle translation');
-      moved.set(row.objectId, row.nativeBoundsCm);
-    }
+  const leaf = members.find(row => row.objectId === 'DOM_00384') ?? members[0];
+  const start = leaf ? midpoint(cmBounds(leaf.sourceBoundsMm))[1] : 0;
+  const end = leaf ? midpoint(leaf.nativeBoundsCm)[1] : 0;
+  const matches = sign => members.every(row => {
+    const source = cmBounds(row.sourceBoundsMm);
+    return ['min', 'max'].every(side => {
+      const key = sign === 1 ? side : side === 'min' ? 'max' : 'min';
+      return Math.abs(row.nativeBoundsCm[side][1] - (end + sign * (source[key][1] - start))) < .001;
+    });
+  });
+  const direction = matches(1) ? 1 : -1;
+  assert(direction === 1 || matches(-1), 'Inconsistent EAST-03 leaf or handle placement');
+  if (direction < 0 || Math.abs(end - start) > .001) {
+    for (const row of members) moved.set(row.objectId, row.nativeBoundsCm);
     for (const row of walking.staticBlockers) if (/^DOM_0013[2-7]$/.test(row.objectId)) moved.set(row.objectId, row.nativeBoundsCm);
   }
-  const shift = ([x, y, z]) => [x, y + dy, z];
-  const shiftBounds = b => ({ min: shift(b.min), max: shift(b.max) });
+  const along = y => end + direction * (y - start);
+  const place = ([x, y, z]) => [x, along(y), z];
+  const placeBounds = b => ({
+    min: [b.min[0], along(direction === 1 ? b.min[1] : b.max[1]), b.min[2]],
+    max: [b.max[0], along(direction === 1 ? b.max[1] : b.min[1]), b.max[2]],
+  });
   return {
     box: o => moved.get(o.id) ?? cmBounds(o.boundsMm),
-    motion: d => d.id !== 'EAST-03' || !moved.size ? d : { ...d, interactionPointCm: shift(d.interactionPointCm),
-      passage: { ...d.passage, center: { ...d.passage.center, z: d.passage.center.z + dy / 100 } },
-      closed: d.closed.map(shiftBounds), open: d.open.map(shiftBounds), sweep: d.sweep.map(shiftBounds) },
+    motion: d => d.id !== 'EAST-03' || !moved.size ? d : { ...d, interactionPointCm: place(d.interactionPointCm),
+      passage: { ...d.passage, center: { ...d.passage.center, z: along(d.passage.center.z * 100) / 100 } },
+      closed: d.closed.map(placeBounds), open: d.open.map(placeBounds), sweep: d.sweep.map(placeBounds) },
   };
 }
 

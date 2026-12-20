@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planWalkPath, transformBounds, insidePolygon, doorApproaches } from '../scripts/unreal/walkthrough-contract.mjs';
+import { planWalkPath, transformBounds, insidePolygon, doorApproaches, eastDoorPlacement } from '../scripts/unreal/walkthrough-contract.mjs';
 import { inspectWalkthrough, inspectWalkthroughPng, inspectWalkthroughScreenshots } from '../scripts/unreal/walkthrough-qa.mjs';
 import { crc32, deflateSync } from 'node:zlib';
 
@@ -15,6 +15,28 @@ test('planning goes around a source furniture blocker with capsule clearance and
   }
   assert.throws(() => planWalkPath([10, 10], [90, 10], { contains: p => p[0] >= 0 && p[0] <= 100 && p[1] >= 0 && p[1] <= 75,
     obstacles: [obstacle], radiusCm: 10, gridCm: 5 }), /No conservative source path/);
+});
+
+test('EAST-03 reflects the latch, clear lane and entire sweep together and preserves older hinges', () => {
+  const box = (low, high) => ({min:[10,low,5],max:[20,high,205]});
+  const blocker = (id,low,high,y0,y1) => ({doorId:'EAST-03', objectId:id,
+    sourceBoundsMm:box(-high * 10,-low * 10), nativeBoundsCm:box(y0,y1)});
+  const leaf = blocker('DOM_00384',98,172,48,122);
+  const oldLatch = blocker('DOM_00385',104,108,54,58);
+  const latch = blocker('DOM_00385',104,108,112,116);
+  const placement = (...rows) => eastDoorPlacement({capturedClosedBlockers:rows,staticBlockers:[]});
+  const door = {id:'EAST-03', interactionPointCm:[15,135,125], passage:{center:{z:1.302}},
+    closed:[box(98,172),box(104,108)], open:[box(164,172)], sweep:[box(120,169)]};
+  const moved = placement(latch,leaf).motion(door);
+  assert.deepEqual(moved.interactionPointCm,[15,85,125]);
+  assert.deepEqual(moved.closed,[leaf.nativeBoundsCm,latch.nativeBoundsCm]);
+  assert.deepEqual(moved.open,[box(48,56)]);
+  assert.deepEqual(moved.sweep,[box(51,100)]);
+  assert.ok(Math.abs(moved.passage.center.z - .898) < .00001);
+  const prior = placement(leaf,oldLatch).motion(door);
+  assert.deepEqual(prior.open,[box(114,122)]);
+  assert.ok(Math.abs(prior.passage.center.z - .802) < .00001);
+  assert.throws(() => placement(leaf,oldLatch,latch), /Inconsistent EAST-03/);
 });
 
 test('east service door uses the clear passage when the burner blocks the leaf centreline', () => {

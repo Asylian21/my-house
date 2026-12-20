@@ -11,7 +11,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { verifyPackagedPayload } from './package-verify.mjs';
 import { resolveAppLaunch, requireIdleApp, inspectLauncherExecution } from './app-launch.mjs';
-import { hasLargerBath, inheritsReadingChair } from './dom-home-qa.mjs';
+import { hasLargerBath, hasNorthHinges, inheritsReadingChair } from './dom-home-qa.mjs';
 import { prepareRealtimeWalk } from './realtime-walk-contract.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -187,6 +187,8 @@ export function assertGlassInventory(runtime, receipt) {
     const fittings = receipt.changes.find(change=>change.file==='Data/dom-fittings.json');
     assert.equal(fittings?.afterSha256,'f758c47775d647ff14c660a6ab473574540f556bbca93408379f7ee0f680904d',
       'Expected the office controls without EAST-01');
+  } else if (hasNorthHinges(receipt)) {
+    assert(!receipt.changes.some(change=>change.file==='Data/dom-fittings.json'),'R20 retains the R19 control inventory');
   } else if (hasLargerBath(receipt)) {
     // R19 relocates furniture controls and the side gate. No window is added or removed.
     assert.deepEqual(receipt.changes.filter(change=>change.file==='Data/dom-fittings.json'),[{

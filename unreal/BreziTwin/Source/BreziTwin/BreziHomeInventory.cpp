@@ -264,7 +264,7 @@ void UBreziHome::AddGates(const FBindings& Bindings)
     };
     Gate(TEXT("GARDEN-GATE"),TEXT("Teleskopická brána"),{-1086,769,102},{},0.,
          {{TEXT("DomGateTrack0"),-174.16667},{TEXT("DomGateTrack1"),-311.},{TEXT("DomGateTrack2"),-447.83333}});
-    Gate(TEXT("SIDE-GATE"),TEXT("Bočná bránka"),{1572.76683,46.9654,102},{1575.59556,144.36453,80},-96.,{{TEXT("DomGatePedestrian"),0.}});
+    Gate(TEXT("SIDE-GATE"),TEXT("Bočná bránka"),{1573.04298,123.07438,102},{1575.16484,25.65729,80},96.,{{TEXT("DomGatePedestrian"),0.}});
     Gate(TEXT("GREENHOUSE"),TEXT("Dvere skleníka"),{-1362,-855.4,50.8},{-1320.0348,-857.1245,50.8},84.,{{TEXT("DomGreenhouseDoor"),0.}},true);
     Add({TEXT("GARAGE-DOOR"),TEXT("Garáž"),TEXT("Garážová brána"),TEXT("garage"),true},{-661,783.6,122});
 }

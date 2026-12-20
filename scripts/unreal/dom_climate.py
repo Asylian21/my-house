@@ -187,21 +187,32 @@ def cabinet(parts):
         bar(trim,(23.9,-42.78,z+.35),(42.1,-42.78,z+.35),.63,.37)
 
 
-def hardware(parts):
+def hardware(parts, ground_mm=None):
     steel,rubber,trim=parts['zinc'],parts['seal'],parts['rim']
     for y in (-26.,26.):
-        # Wall rails, channel arms, two bolts per bracket and diagonal brace.
-        bar(trim,(.86,y,-50.),(.86,y,-17.),1.69,5.45,X)
-        bar(trim,(1.6,y,-34.54),(51.,y,-34.54),5.43,2.84)
-        bar(trim,(1.48,y,-48.39),(41.,y,-35.55),2.48,2.44)
-        for z in (-46.,-20.):
-            tube(steel,(1.5,y,z),(1.99,y,z),1.38,12)
-            tube(steel,(1.94,y,z),(2.76,y,z),.83,6)
-        for x in (21.5,46.6):
-            bar(steel,(x-3.,y,-30.83),(x+3.,y,-30.83),4.98,.67)
-            tube(rubber,(x,y,-33.16),(x,y,-31.06),1.99,12)
-            tube(steel,(x,y,-36.49),(x,y,-35.91),.81,6)
-        bar(rubber,(50.88,y,-34.54),(51.45,y,-34.54),5.38,2.79)
+        if ground_mm is not None:
+            # Individual plinths with replaceable rubber strips and galvanised channels.
+            base = ground_mm / 10.
+            require(base < -35.4, 'Unit is too low for the pads')
+            bar(trim,(13.5,y,(base-35.4)/2),(54.5,y,(base-35.4)/2),10.6,-35.4-base)
+            bar(rubber,(14.5,y,-34.4),(53.5,y,-34.4),8.8,2.)
+            bar(steel,(14.5,y,-32.25),(53.5,y,-32.25),5.8,2.3)
+            for x in (21.5,46.6):
+                bar(steel,(x-3.,y,-30.83),(x+3.,y,-30.83),4.98,.67)
+                tube(steel,(x,y,-30.6),(x,y,-29.9),.84,6)
+        else:
+            # Wall rails, channel arms, two bolts per bracket and diagonal brace.
+            bar(trim,(.86,y,-50.),(.86,y,-17.),1.69,5.45,X)
+            bar(trim,(1.6,y,-34.54),(51.,y,-34.54),5.43,2.84)
+            bar(trim,(1.48,y,-48.39),(41.,y,-35.55),2.48,2.44)
+            for z in (-46.,-20.):
+                tube(steel,(1.5,y,z),(1.99,y,z),1.38,12)
+                tube(steel,(1.94,y,z),(2.76,y,z),.83,6)
+            for x in (21.5,46.6):
+                bar(steel,(x-3.,y,-30.83),(x+3.,y,-30.83),4.98,.67)
+                tube(rubber,(x,y,-33.16),(x,y,-31.06),1.99,12)
+                tube(steel,(x,y,-36.49),(x,y,-35.91),.81,6)
+            bar(rubber,(50.88,y,-34.54),(51.45,y,-34.54),5.38,2.79)
     # Pair of insulated refrigerant lines at the service end. Elbow joints
     # terminate at the pipe boots on the wall. Keep inside the sill reveal.
     for j in range(2):
@@ -219,11 +230,12 @@ def hardware(parts):
         tube(steel,(32.46,-44.1,z),(32.46,-44.69,z),.43,8)
 
 
-def build():
+def build(ground_mm=None):
     """Pack every finish into UV1, retaining UV0 metric tangent derivatives."""
     parts=defaultdict(shell.Surface)
-    for section in (cabinet,face_and_vent,impeller,guard,hardware):
+    for section in (cabinet,face_and_vent,impeller,guard):
         section(parts)
+    hardware(parts,ground_mm)
     require(set(parts)==set(PALETTE),'Incomplete condenser material assignment')
     mesh=shell.Surface()
     ranges={}
@@ -299,10 +311,10 @@ def spawn(u,actors,mesh,location,label):
     return actor,c
 
 
-def collision(u,actors,box):
+def collision(u,actors,box,label='Outdoor condensers / walking clearance'):
     from dom_exterior import CUBE, _invisible
     cube=u.EditorAssetLibrary.load_asset(CUBE)
-    actor,c=spawn(u,actors,cube,box['centerCm'],'Outdoor condensers / walking clearance')
+    actor,c=spawn(u,actors,cube,box['centerCm'],label)
     _invisible(actor,c)
     actor.set_actor_scale3d(u.Vector(*(v/100. for v in box['sizeCm'])))
     c.set_collision_profile_name('Custom')

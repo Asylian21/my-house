@@ -1,21 +1,57 @@
-"""R19 alignment of the R18 side approach built from measured R14 donor vertices, in UE centimetres."""
-import json
+"""Rebuild the R19 approach, then check R20 against that donor, in UE centimetres."""
 import math
 from types import SimpleNamespace
 import unittest
 
 import dom_side_approach as side
 import dom_rooms as rooms
+import dom_entrance as entrance
 
 
 class SideApproach(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.spec = json.loads(side.SOURCE.read_bytes())
+    spec = rooms.SITE
 
     def project(self, name, point):
         before = side._adapt(name, point, rooms.OLD_SITE)
         return rooms.outside(name, before, self.spec)
+
+    def test_narrower_approach_shares_edges_with_verges_kerb_and_paving(self):
+        spec = entrance.SITE
+        self.assertEqual(self.spec, entrance.OLD_SITE)
+        self.assertEqual(spec['widthMm'], 1600)
+        self.assertEqual(spec['woodcourtPaving']['y1'], spec['boundaryStartMm']['y'])
+        rack = spec['firewoodRack']
+        self.assertEqual(rack['centerMm']['y'] + rack['widthMm']/2, spec['woodcourtPaving']['y1'])
+        for suffix, verge, y in [('Start', 'DOM_00007', 165.), ('End', 'DOM_00008', 5.)]:
+            origin = side._plan(self.spec['boundary'+suffix+'Mm'])
+            target = side._plan(spec['boundary'+suffix+'Mm'])
+            for mesh in (verge, 'verge_'+verge, 'DOM_00058', 'DOM_00059'):
+                p = entrance.reshape(mesh, (*origin, -5.), spec)
+                self.assertAlmostEqual(math.dist(p[:2], target), 0., places=4)
+                self.assertEqual(p[1], y)
+            old_curb = side._plan(self.spec['curb']['gate'+suffix])
+            new_curb = side._plan(spec['curb']['gate'+suffix])
+            for mesh in ('DOM_00053', 'VU_Clipped_DOM_00051', 'DOM_00058'):
+                edge = entrance.reshape(mesh, (*old_curb, -11.), spec)
+                self.assertAlmostEqual(math.dist(edge[:2], new_curb), 0., places=4)
+            self.assertEqual(entrance.reshape('DOM_00001', (*origin, -5.), spec)[1], y)
+
+    def test_office_condenser_is_clear_of_the_block_and_stands_on_the_ground(self):
+        self.assertEqual(entrance.STUMP_MOVE, [25., 60.])
+        self.assertEqual(entrance.STUMP, (1400., 634.))
+        ac = entrance.AC
+        unit = (ac['wallXmm'] + ac['depthMm'], entrance.OFFICE['cooling']['centerYmm'] - ac['widthMm']/2)
+        block = entrance.SITE['choppingBlock']
+        centre = (block['centerMm']['x'], block['centerMm']['y'])
+        self.assertGreater(math.dist(centre, unit) - block['diameterMm']/2, 750.)
+        self.assertEqual(ac['centerYmm'] - ac['widthMm']/2 - 10400, 406)
+        feet = [-.1, -44., -46.5]
+        top = [54.7, 44., 30.61]
+        origin, guard = entrance.unit_pose(True, (feet, top))
+        self.assertAlmostEqual(origin[2]+feet[2], -4.5)
+        self.assertAlmostEqual(guard['centerCm'][1], 508.8)
+        with self.assertRaisesRegex(ValueError, 'feet'):
+            entrance.unit_pose(True, ([0., -44., -36.], top))
 
     def test_collinear_path_keeps_four_walkable_triangles(self):
         points = [(1898.409, -24.9, -10.991), (1899.009, 155., -11.), (1439.316, 154.9, -3.901),

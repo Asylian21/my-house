@@ -8,8 +8,8 @@ import dom_side_approach as side
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCES = ['lib/technical-equipment.json', 'lib/archive/technical-equipment-r18.json',
-           'lib/side-access.json', 'lib/archive/side-access-r18.json', 'lib/shower-column.json',
+SOURCES = ['lib/archive/technical-equipment-r19.json', 'lib/archive/technical-equipment-r18.json',
+           'lib/archive/side-access-r19.json', 'lib/archive/side-access-r18.json', 'lib/shower-column.json',
            'lib/archive/shower-column-r18.json', 'lib/kitchen-air.json']
 PRODUCT, DONOR, SITE, OLD_SITE, SHOWER, OLD_SHOWER, AIR = [
     json.loads((ROOT / path).read_bytes()) for path in SOURCES]

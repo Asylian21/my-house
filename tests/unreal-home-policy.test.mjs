@@ -134,6 +134,11 @@ test('the reading chair is additional to the 26 prior poses and has a dedicated 
   assert.equal(verifyPoseInventory(items).length,27);
   assert.throws(()=>verifyPoseInventory(items,access));
   assert.throws(()=>verifyPoseInventory(items,old));
+  const north = {baselinePackageReceiptSha256:'78d4b08dc7871b99e4b5f5e73e9e888558bc2281f083662d2fe5d304901dfb55'};
+  assert.throws(()=>verifyPoseInventory(items,north));
+  gate.pointCm = [1573.04298,123.07438,102];
+  assert.equal(verifyPoseInventory(items,north).length,27);
+  assert.throws(()=>verifyPoseInventory(items,largerBath));
   gate.pointCm = previous;
   assert.throws(()=>verifyPoseInventory(items,old));
   items.get('seat-reading').pointCm[2]=45;
