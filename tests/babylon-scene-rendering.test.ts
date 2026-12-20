@@ -9,6 +9,7 @@ import {
   createFlatPolygonWithHoles,
   createRoofFace,
   createTwinRenderScene,
+  createRenderedWoodcourtPaving,
   setSelectionHighlightForNavigation,
 } from "../lib/babylon-scene";
 import {
@@ -24,6 +25,30 @@ import {
   type JoinedRoofGeometry,
 } from "../lib/twin-roof";
 import { HOUSE } from "../lib/twin-active-house";
+
+it("lights every paving slab up to the sloped side path in the right-handed browser scene", () => {
+  const engine = new NullEngine();
+  const scene = createTwinRenderScene(engine);
+  scene.useRightHandedSystem = true;
+  try {
+    const [, ...slabs] = createRenderedWoodcourtPaving(scene);
+    const topNormals: number[] = [];
+    for (const mesh of slabs) {
+      const positions = mesh.getVerticesData(VertexBuffer.PositionKind)!;
+      const normals = mesh.getVerticesData(VertexBuffer.NormalKind)!;
+      const indices = mesh.getIndices()!;
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = indices[i] * 3, b = indices[i+1] * 3, c = indices[i+2] * 3;
+        // Project each box face onto XZ. A positive signed area identifies the top.
+        const area = (positions[b]-positions[a]) * (positions[c+2]-positions[a+2])
+          - (positions[b+2]-positions[a+2]) * (positions[c]-positions[a]);
+        if (area > 0) topNormals.push(normals[a+1], normals[b+1], normals[c+1]);
+      }
+    }
+    expect(topNormals).toHaveLength(3 * 7 * 2 * 3);
+    expect(Math.min(...topNormals)).toBeGreaterThan(.99);
+  } finally { scene.dispose(); engine.dispose(); }
+});
 
 describe("active and archived roof mesh bounds", () => {
   for(const [label,archiveRoof,overhang] of [

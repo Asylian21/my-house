@@ -48,7 +48,7 @@
     "lib/babylon-office-comfort.ts": "4dd1e3c19ba6210fbc83cd47267760b315a95acefcaa9b76d22356bde677487b",
     "lib/babylon-openings.ts": "3c7f29471929ea1f9e0a9dd36c1f8c87267ab56735bc4364cef2fe16f0e84960",
     "lib/babylon-reading-pose.ts": "e97bee0511bb0342ae61bb8258af01273dbf369b9535a79301e3d722af8ad26a",
-    "lib/babylon-scene.ts": "1787072466e94486862cc07a07ba840f58d784253c961f4312d17fe70b43394b",
+    "lib/babylon-scene.ts": "0e3409bf3796bf97186b7e13fa04a58158a8b60064a9eb2f1ef2cb621422c3f0",
     "lib/babylon-side-gate.ts": "93586ff837c87df2d6b890f6e5de97c72d98264c47d0669ca58ca9b4eb2bd7ce",
     "lib/babylon-surface-cleanup.ts": "31820d9f5fcb35711eeffaca00e8f4996c9255a720608fbc5e80475c19f1619b",
     "lib/babylon-vehicle-lettering.ts": "1266ccc070b880ee79258e30f787985e2d6f950d879753d1e775f83c41880852",

@@ -282,6 +282,21 @@ export function createTwinRenderScene(engine: AbstractEngine) {
   return scene;
 }
 
+export function createRenderedWoodcourtPaving(scene: Scene) {
+  const paving = createWoodcourtPaving(scene);
+  if (scene.useRightHandedSystem) {
+    // Merged boxes keep their original winding. Recompute the lighting normals
+    // of the sloped row in that same frame, just like the adjoining graded path.
+    for (const mesh of paving) {
+      const positions = mesh.getVerticesData("position")!;
+      const normals = new Float32Array(positions.length);
+      VertexData.ComputeNormals(positions, mesh.getIndices()!, normals);
+      mesh.setVerticesData("normal", normals);
+    }
+  }
+  return paving;
+}
+
 export function setSelectionHighlightForNavigation(
   highlight: Pick<HighlightLayer, "isEnabled">,
   mode: NavigationMode,
@@ -7721,7 +7736,7 @@ export class TwinSceneController {
     this.buildVisualizationBackground();
     if (this.showFirewoodRack && !this.entityMeshes.has(FIREWOOD_RACK.id)) {
       const {long, short, roof} = createWoodcourtRack(this.scene);
-      const pavement = createWoodcourtPaving(this.scene);
+      const pavement = createRenderedWoodcourtPaving(this.scene);
       markWalkSurface(pavement[0], "exterior", "woodcourt");
       for (const mesh of pavement) this.register(mesh, "street", FIREWOOD_RACK.id);
       const block = createChoppingBlock(this.scene);
