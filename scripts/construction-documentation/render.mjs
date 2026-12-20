@@ -134,14 +134,15 @@ function technicalStackElevation(d,def,u,v){
   if(!profile)out+=rect(x-1.48,v(856),2.96,5.44,'thin','white');
   return out+spot(x+r,top,stack.topElevationMm,'K2 · technická 1.07');
 }
-// The pair is one footprint in plan. In elevation, keep the separate heights
-// and the gap for the brackets behind the casing. Draw the nearer object last.
+// The office plinths and the living room brackets project onto the same
+// line in the end elevations. Paint the unit nearest the viewer last.
 function condenserElevation(d,def,u,v){
   if(!['E','S','NN'].includes(def.id))return '';
-  const ac=d.heating.equipment.condensers, front=def.id==='E';
-  const x=ac.footprintMm.x1, y=ac.centerYmm;
-  const a=front?u(y-435):u(x-396),b=front?u(y+435):u(x-32);
-  return ac.centerHeightsMm.map(z=>{
+  const front=def.id==='E', units=[...d.heating.equipment.outdoorUnits];
+  if(def.id==='NN')units.reverse();
+  return units.map(ac=>{
+    const {centerYmm:y,centerHeightMm:z,mount}=ac, x=ac.footprintMm.x1;
+    const a=front?u(y-435):u(x-396),b=front?u(y+435):u(x-32);
     let panel=rect(Math.min(a,b),v(z+300),Math.abs(b-a),12,'medium','white');
     if(front){
       const cx=u(y-105),cy=v(z);
@@ -151,12 +152,19 @@ function condenserElevation(d,def,u,v){
         const dx=5.17*Math.cos(i*Math.PI/6),dy=5.17*Math.sin(i*Math.PI/6);
         panel+=line(cx-dx,cy-dy,cx+dx,cy+dy,'thin');
       }
-      for(const side of [-1,1])panel+=rect(u(y+side*321-22),v(z-300),.88,1.04,'thin','#eee');
+      for(const side of [-1,1]){
+        const ground=mount==='ground';
+        const half=ground?53:22, center=y+side*(ground?260:321);
+        panel+=rect(Math.min(u(center-half),u(center+half)),v(z-300),half*2/50,
+          ground?v(d.sideAccess.paving.topMm)-v(z-300):1.04,'thin','#eee');
+      }
+    }else if(mount==='ground'){
+      panel+=rect(Math.min(u(x-412),u(x-2)),v(z-300),8.2,v(d.sideAccess.paving.topMm)-v(z-300),'thin','#eee');
     }else{
       panel+=line(u(ac.wallXmm),v(z-335),u(x-37),v(z-335),'medium');
       panel+=line(u(ac.wallXmm),v(z-500),u(x-245),v(z-335),'thin');
     }
-    return '<g data-outdoor-ac="'+def.id+'">'+panel+'</g>';
+    return '<g data-outdoor-ac="'+def.id+'" data-mount="'+mount+'">'+panel+'</g>';
   }).join('');
 }
 function facadeSheet(d,f,index){
@@ -456,7 +464,7 @@ function sideAccessDrawing(d,u,v){
   const radius=Math.hypot(leaf.endMm.x-leaf.hingeMm.x,leaf.endMm.y-leaf.hingeMm.y)/50;
   const angle=Math.atan2(leaf.endMm.x-leaf.startMm.x,leaf.endMm.y-leaf.startMm.y)*180/Math.PI;
   const post=gate.postSizeMm/50;
-  const x=u(entry.facade.outer),y=v(door.y0),r=(door.y1-door.y0)/50;
+  const x=u(entry.facade.outer),y=v(door.y1),r=(door.y1-door.y0)/50;
   const {x0,x1,y0,y1,columns,rows}=paving;
   const wallX=u(d.house.facades.east.faceXmm);
   let out='<defs><pattern id="side-gravel" width="2.1" height="2.5" patternUnits="userSpaceOnUse"><circle cx=".4" cy=".6" r=".22" fill="#777"/><circle cx="1.5" cy="1.7" r=".3" fill="#777"/></pattern></defs>';
@@ -475,9 +483,9 @@ function sideAccessDrawing(d,u,v){
   out+=line(x-8,v(axis),u(curb.gateStart.x),v(axis),'axis');
   out+=text(x-11,v(axis)+1,entry.code,3,'bold','end');
   out+=line(x,v(entry.item.rect.y0),x,v(entry.item.rect.y1),'heavy')+line(x,y,x+r,y,'medium');
-  out+=`<path d="M${x} ${y-r} A${r} ${r} 0 0 1 ${x+r} ${y}" class="thin" fill="none"/>`;
+  out+=`<path d="M${x} ${y+r} A${r} ${r} 0 0 0 ${x+r} ${y}" class="thin" fill="none"/>`;
   out+=segment(leaf.startMm,leaf.endMm,'axis')+segment(leaf.openStartMm,leaf.openEndMm,'heavy');
-  out+=`<path d="M${point(leaf.endMm).join(' ')} A${radius} ${radius} 0 0 0 ${point(leaf.openEndMm).join(' ')}" class="thin" fill="none"/>`;
+  out+=`<path d="M${point(leaf.endMm).join(' ')} A${radius} ${radius} 0 0 ${leaf.swingSign<0?1:0} ${point(leaf.openEndMm).join(' ')}" class="thin" fill="none"/>`;
   for(const p of gate.supportPostCentersMm)out+=`<g transform="translate(${point(p).join(' ')}) rotate(${angle})">${rect(-post/2,-post/2,post,post,'thin','black')}</g>`;
   out+=dimV(v(gate.physicalEndMm.y),v(gate.physicalStartMm.y),u(leaf.startMm.x)+12,u(leaf.startMm.x),mm(gate.clearWidthMm));
   out+=dimV(v(curb.gateEnd.y),v(curb.gateStart.y),u(curb.gateStart.x)-9,u(curb.gateStart.x));
@@ -486,6 +494,16 @@ function sideAccessDrawing(d,u,v){
   out+=rect(u(bracket.x0),v(bracket.y1),(bracket.x1-bracket.x0)/50,(bracket.y1-bracket.y0)/50,'medium','#eee');
   out+=`<circle cx="${u(stack.centerMm.x)}" cy="${v(stack.centerMm.y)}" r="${stack.diameterMm/100}" class="medium" fill="white"/>`;
   out+=text(x-4,v(stack.centerMm.y)+1,'K2',3,'bold','end');
+  for(const unit of d.heating.equipment.outdoorUnits){
+    const y=unit.centerYmm, right=unit.footprintMm.x1;
+    out+=rect(u(right-396),v(y+435),364/50,870/50,'medium','#fff');
+    out+=line(u(right-90),v(y-375),u(right-90),v(y+375),'thin');
+    for(const side of [-1,1]){
+      const ground=unit.mount==='ground', location=y+side*(ground?260:321);
+      out+=line(u(ground?right-412:unit.wallXmm),v(location),u(right-396),v(location),'medium');
+    }
+    out+=text(u(right-235),v(y)+.9,unit.mount==='ground'?'K4':'K3',2.45,'bold','middle');
+  }
   const [west,corner,end,,inner]=roof;
   const fallArrow=(direction,x,y,depth)=>{
     const tip=depth*.34/50;
@@ -552,7 +570,7 @@ function siteSheets(d){
       out+=paragraph(706,323,'Schod je pred podestou. Jeho výška sa meria od miestneho prístupu; neznamená podlahu 150 mm nad ulicou R0.',119,3).svg;
       const {leaf,rack,arm,block}=d.sideAccess;
       out+=text(706,363,'D3 · VSTUP DO TECHNICKEJ MIESTNOSTI',3.2,'bold');
-      out+=paragraph(706,374,`Chodník, bránka a dvere majú spoločnú os. Krídlo bránky ${mm(leaf.widthMm)} mm sa otvára o ${leaf.openingDeg}° k domu. Napojenie pri obrubníku je návrh.`,119,3).svg;
+      out+=paragraph(706,374,`Chodník 1 600 mm lícuje s drevníkom. Dvere aj bránka (${leaf.openingDeg}°) sa otvárajú do dvora k obývačke. K3 na konzolách je 406 mm od dverí, K4 na pätkách pri pracovni. Napojenie na cestu preveriť.`,119,3).svg;
       out+=paragraph(706,402,`Drevník do L vedie od bránky po štrkový pás pri dome. Bočné rameno má ${mm(rack.widthMm)} × ${mm(rack.depthMm)} mm, čelné bez rohu ${mm(arm.widthMm)} × ${mm(arm.depthMm)} mm. Obe plochy pultovej strechy klesajú od otvorenej strany k plotu o ${mm(rack.roofDropMm)} mm. V rohu sa spájajú šikmo. Pod drevníkom aj klátom Ø ${mm(block.diameterMm)} mm je betónová dlažba s úzkymi škárami. Odvodnenie a požiarny odstup od komína K2 preverí projektant.`,119,3).svg;
     }
     if(index===1){
