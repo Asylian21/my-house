@@ -178,7 +178,7 @@ export function assertRecipeReadback(runtime, recipe, { softwareLumen = false } 
   }
 }
 
-// R13 removes only EAST-01 (DOM_00353). R14 through R16 inherit the same fittings.
+// R13 removes only EAST-01 (DOM_00353). R14 through R17 inherit the same fittings.
 // Select the inventory from the verified lineage, never from the observed count.
 export function assertGlassInventory(runtime, receipt) {
   const donor = receipt?.baselinePackageReceiptSha256;
@@ -188,7 +188,8 @@ export function assertGlassInventory(runtime, receipt) {
       'Expected the office controls without EAST-01');
   } else if (donor === '65b8fc988b33f6791ca54b023bd9b5b7e97a0347e7bfd81590ee38ae61587799'
     || donor === 'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4'
-    || donor === '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf') {
+    || donor === '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf'
+    || donor === '013470b0429187523b5198aa73e92cbcf27e9acf594ffbe77e87b60f941f6925') {
     assert(!receipt.changes.some(change=>change.file==='Data/dom-fittings.json'),'Preserve the R13 window controls');
   } else {
     assert.equal(runtime.doubleGlass?.length, 19, 'Expected every source double-glass panel');

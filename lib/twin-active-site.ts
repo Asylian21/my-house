@@ -85,7 +85,8 @@ export const ARCHIVED_SITE_FENCE = Object.freeze({
   },
 });
 
-const { centerMm:rackCenter, along, ...rackSize } = access.firewoodRack;
+// The gate follows the angled property line. The covered store is square to the house.
+const { along } = gate;
 const inward = { x: -along.y, y: along.x };
 const move = (p:Point2Mm, distance:number, offset=0):Point2Mm=>({
   x:p.x+along.x*distance+inward.x*offset,
@@ -126,9 +127,16 @@ export const SIDE_GATE_LEAF=Object.freeze({
   openStartMm:rotateSideGatePoint(startMm),openEndMm:rotateSideGatePoint(endMm),
 });
 
+const { centerMm:rackCenter, along:rackAxis, ...rackSize } = access.firewoodRack;
+const rackInward = {x:-rackAxis.y, y:rackAxis.x};
+export const WOODCOURT_PAVING=Object.freeze(access.woodcourtPaving);
+
 /** Millimetres from rack center. Positive inward faces the house, positive along faces the wicket. */
 export function firewoodRackPoint(alongMm: number, inwardMm: number): Point2Mm {
-  return move(rackCenter,alongMm,inwardMm);
+  return {
+    x:rackCenter.x+rackAxis.x*alongMm+rackInward.x*inwardMm,
+    y:rackCenter.y+rackAxis.y*alongMm+rackInward.y*inwardMm,
+  };
 }
 
 export const FIREWOOD_RACK = Object.freeze({
@@ -137,8 +145,8 @@ export const FIREWOOD_RACK = Object.freeze({
   rows: 2,
   ...rackSize,
   centerMm: rackCenter,
-  along,
-  inward,
+  along:rackAxis,
+  inward:rackInward,
   footprintMm: [
     firewoodRackPoint(-rackSize.widthMm / 2, -rackSize.depthMm / 2),
     firewoodRackPoint( rackSize.widthMm / 2, -rackSize.depthMm / 2),
@@ -160,6 +168,11 @@ export const RETURN_RACK = Object.freeze({
     y:arm.centerMm.y + y*arm.depthMm/2,
   })),
 });
+
+export const WOODCOURT_ROOF_MM = Object.freeze([
+  RETURN_RACK.footprintMm[0], ...FIREWOOD_RACK.footprintMm.slice(0,3),
+  RETURN_RACK.footprintMm[2], RETURN_RACK.footprintMm[3],
+]);
 
 export const CHOPPING_BLOCK = Object.freeze({
   ...access.choppingBlock,

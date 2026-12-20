@@ -72,7 +72,7 @@ import earcut from "earcut";
 import {
   CADASTRAL_PARCELS,
   FIREWOOD_RACK,
-  RETURN_RACK,
+  WOODCOURT_PAVING,
   CHOPPING_BLOCK,
   GARDEN_POOL,
   LAYERS,
@@ -156,7 +156,8 @@ import { cleanCoplanarSceneSurfaces, retainOriginalSurfaceCollider } from "./bab
 import { buildGarageSuperbVehicle } from "./babylon-garage-vehicle";
 import { carriesKitchenExhaust, exhaustOpening } from "./babylon-kitchen-air";
 import { createChoppingBlock } from "./babylon-chopping-block";
-import { createFirewoodRack } from "./babylon-firewood-rack";
+import { createWoodcourtPaving } from "./babylon-woodcourt-paving";
+import { createWoodcourtRack } from "./babylon-firewood-rack";
 import { createSideGate } from "./babylon-side-gate";
 import {
   INTERIOR_ROOMS,
@@ -1793,6 +1794,11 @@ export class TwinSceneController {
     this.archviz = options.loadArchviz === false ? null : new ArchvizPresentation({
       scene: this.scene,
       layers: this.layerMeshes,
+      // Archviz grass is streamed after the paving. Exclude its roots on the
+      // private side of the solid fences, including the gravel maintenance strip.
+      excludeGrass: this.showFirewoodRack ? (x,z) =>
+        x >= xM(HOUSE.facades.east.faceXmm) && x <= xM(ACTIVE_SITE_FENCE.sidePedestrianGate.physicalStartMm.x) &&
+        z >= zM(WOODCOURT_PAVING.y1) && z <= zM(ACTIVE_SITE_FENCE.houseClosure.endMm.y) : undefined,
       compact: window.matchMedia("(pointer: coarse)").matches,
       technicalVisibility: (mesh) => this.realisticOnlyMeshes.includes(mesh) ? 0 : mesh.visibility,
       realisticMaterial: (mesh) => this.appearances.get(mesh)?.realistic ?? mesh.material,
@@ -7149,7 +7155,7 @@ export class TwinSceneController {
     // Gravel maintenance strip along the plastered facades.
     for (const [index, strip] of [
       { name: "Kačírek · južná fasáda", x0: 6440, x1: 21040, y0: 2550, y1: 3000 },
-      { name: "Kačírek · východná fasáda", x0: 28040, x1: 28490, y0: 3000, y1: 22035 },
+      { name: "Kačírek · východná fasáda", x0: 28040, x1: WOODCOURT_PAVING.x0, y0: 3000, y1: 22035 },
       { name: "Kačírek · severný štít", x0: 21040, x1: 28040, y0: 22035, y1: 22485 },
     ].entries()) {
       const gravel = boxAtPlan(
@@ -7713,10 +7719,12 @@ export class TwinSceneController {
     // Append after the first foundation update so existing export IDs stay in order.
     this.buildVisualizationBackground();
     if (this.showFirewoodRack && !this.entityMeshes.has(FIREWOOD_RACK.id)) {
-      const long = createFirewoodRack(this.scene);
-      const short = createFirewoodRack(this.scene, RETURN_RACK);
+      const {long, short, roof} = createWoodcourtRack(this.scene);
+      const pavement = createWoodcourtPaving(this.scene);
+      markWalkSurface(pavement[0], "exterior", "woodcourt");
+      for (const mesh of pavement) this.register(mesh, "street", FIREWOOD_RACK.id);
       const block = createChoppingBlock(this.scene);
-      for (const mesh of [long.frame, ...long.firewood, short.frame, ...short.firewood, ...block.parts]) {
+      for (const mesh of [roof, long.frame, ...long.firewood, short.frame, ...short.firewood, ...block.parts]) {
         this.castShadow(mesh);
         this.register(mesh, "street", FIREWOOD_RACK.id);
       }
@@ -7852,10 +7860,10 @@ export class TwinSceneController {
       const { centerMm } = CHOPPING_BLOCK;
       const portrait = aspect < 1;
       this.orbitCamera.alpha = portrait ? -1.7 : -1.69;
-      this.orbitCamera.beta = portrait ? 0.63 : 1.02;
-      this.orbitCamera.radius = Math.max(4.5, 2.45 / Math.max(.32, aspect));
-      this.orbitCamera.fov = portrait ? 1.04 : .62;
-      this.orbitCamera.target.set(xM(centerMm.x + 325), .68, zM(centerMm.y - 570));
+      this.orbitCamera.beta = portrait ? 0.53 : 0.84;
+      this.orbitCamera.radius = Math.max(5.15, 2.45 / Math.max(.32, aspect));
+      this.orbitCamera.fov = portrait ? 1.04 : .71;
+      this.orbitCamera.target.set(xM(centerMm.x + 395), .68, zM(centerMm.y - 345));
       return;
     }
     if (preset === "side-entry") {

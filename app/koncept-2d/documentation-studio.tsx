@@ -395,7 +395,8 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
             <div><dt>Chodník</dt><dd>{formatMm(sideAccess.widthMm,unit)}</dd></div>
           </dl>
           <h3>Drevník do L</h3>
-          <p className="pd-object-note">Dlhé rameno má {formatMm(Math.round(FIREWOOD_RACK.widthMm),unit)}. Dve polia pri plnom čelnom plote pridávajú {formatMm(RETURN_RACK.widthMm,unit)}. Pred nimi stojí klát so sekerou. Koniec pri bránke je {formatMm(sideAccess.firewoodRack.chimneyGapMm,unit)} pred úrovňou konzoly komína.</p>
+          <p className="pd-object-note">Od bránky po roh má drevník {formatMm(FIREWOOD_RACK.widthMm,unit)}. Pod spoločnou strechou pokračuje pri čelnom plote ďalších {formatMm(RETURN_RACK.widthMm,unit)} až po okraj štrkového pásu pri dome.</p>
+          <p className="pd-object-note">Pod drevníkom aj okolo kláta so sekerou je veľkoformátová betónová dlažba s úzkymi škárami.</p>
           <Link className="pd-focus-item" href={`${designHref('/3d')}&view=firewood`}>Drevník v 3D<ArrowUpRight size={15} aria-hidden="true"/></Link>
           <Link className="pd-focus-item" href={`${designHref('/podorys')}&site=1`}>Celá parcela<ChevronRight size={16} aria-hidden="true"/></Link>
         </>:<div className="pd-selection-empty">

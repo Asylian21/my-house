@@ -877,7 +877,7 @@ test('links the main side entry plan and exterior view without changing room or 
   assert.match(plan,/Bočný vstup v 3D/);
   const firewood='/3d'+query+'&view=firewood';
   assert.ok(plan.includes('href="'+firewood+'"'));
-  for (const id of ['SITE-FIREWOOD-RETURN','SITE-CHOPPING-BLOCK','FENCE-PHYSICAL-FRONT-RIGHT'])
+  for (const id of ['SITE-WOODCOURT-PAVING','SITE-WOODCOURT-ROOF','SITE-FIREWOOD-RETURN','SITE-CHOPPING-BLOCK','FENCE-PHYSICAL-FRONT-RIGHT'])
     assert.ok(plan.includes('data-site-object="'+id+'"'));
   const wood=await markup(firewood);
   assert.ok(wood.includes('href="'+detailedPlan+'"'));

@@ -7,10 +7,12 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { FIREWOOD_RACK, RETURN_RACK } from "./twin-active-site";
 import { MM_TO_M, sceneXM, sceneZM } from "./twin-render-frame";
+import { deriveJoinedRoofGeometry, type RoofPointMm } from "./twin-roof";
 
 type Rack = typeof FIREWOOD_RACK | typeof RETURN_RACK;
 const postMm = 37;
 const deckTopMm = 155;
+const soffitMm = FIREWOOD_RACK.heightMm - 110;
 function spans({ widthMm, bays }: Rack) {
   const endPostX = widthMm / 2 - 40;
   return { endPostX, bayWidth: 2 * endPostX / bays };
@@ -25,7 +27,7 @@ function finish(scene: Scene, name: string, hex: string, roughness: number, meta
 }
 
 // Rack-local +X follows the fence toward the wicket. The open front is at -Z.
-function createFrame(scene: Scene, rack: Rack) {
+function createFrame(scene: Scene, rack: Rack, joined: boolean) {
   const { widthMm, depthMm, heightMm, bays, rows, label } = rack;
   const { endPostX, bayWidth } = spans(rack);
   const parts: Mesh[] = [];
@@ -36,14 +38,29 @@ function createFrame(scene: Scene, rack: Rack) {
     parts.push(mesh);
   }
   const railZ = depthMm / 2 - 43;
-  const roofRise = depthMm * .074;
+  const roofRise = joined ? 0 : depthMm * .074;
   const slope = roofRise / depthMm;
   const pitch = -Math.atan(slope);
-  const roofY = (z: number) => heightMm - 13 - roofRise / 2 + z * slope;
+  const roofY = (z: number) => joined ? soffitMm + 6 : heightMm - 13 - roofRise / 2 + z * slope;
+
+  // Both arms meet in a 60 × 50 post at the re-entrant corner. Each half
+  // stays inside its own collision hull. No blank infill over the cut ends.
+  const isReturn = joined && rows === 1;
+  if (joined && rows === 2) {
+    for (const y of [43, RETURN_RACK.depthMm - 43]) {
+      box(y - widthMm / 2, soffitMm / 2, 15 - depthMm / 2, 50, soffitMm, 30);
+    }
+  }
 
   for (let index=0;index<=bays;index++) {
-    const x=-endPostX+index*bayWidth;
+    const shared = isReturn && index === bays;
+    const x = shared ? widthMm/2 - 15 : -endPostX+index*bayWidth;
     for (const z of rows === 1 ? [-railZ,railZ] : [-railZ,0,railZ]) {
+      if (joined && rows === 2 && index === 0 && z === -railZ) continue;
+      if (shared) {
+        box(x, soffitMm / 2, z, 30, soffitMm, 50);
+        continue;
+      }
       const uprightHeight = roofY(z) - 12;
       box(x, uprightHeight / 2, z, postMm, uprightHeight, postMm);
       box(x, 5, z, 73, 10, 73);
@@ -52,27 +69,30 @@ function createFrame(scene: Scene, rack: Rack) {
       if (rows === 1) box(x, y, 0, 28, 28, 2 * railZ - postMm);
       else for (const side of [-1,1])box(x, y, side * railZ / 2, 28, 28, railZ - postMm);
     }
-    box(x, roofY(0) - 19, 0, postMm, 26, 2 * railZ - postMm, pitch);
+    box(x, roofY(0) - 19, 0, shared ? 30 : postMm, 26, 2 * railZ - postMm, pitch);
   }
+  const extension = isReturn ? 25 : 0;
   for(let i=0;i<=3*rows;i++){
-    box(0,deckTopMm-22,-railZ+i*2*railZ/(3*rows),2*endPostX,44,36);
+    box(extension/2,deckTopMm-22,-railZ+i*2*railZ/(3*rows),2*endPostX+extension,44,36);
   }
   for (const z of [-railZ, railZ]) {
-    box(0, roofY(z) - 25, z, 2 * endPostX, 36, 26);
+    box(extension/2, roofY(z) - 25, z, 2 * endPostX+extension, 36, 26);
   }
-  for(const height of [325,765,1195])box(0,height,railZ,2*endPostX,25,30);
-  // Folded eaves and standing seams on the shallow sheet canopy.
-  box(0, roofY(0), 0, widthMm, 8, depthMm - 3, pitch);
-  for (const z of [-depthMm / 2 + 3, depthMm / 2 - 3]) {
-    box(0, roofY(z) - 10, z, widthMm, 24, 4);
-  }
-  const seams=Math.ceil(widthMm/300);
-  for(let i=0;i<=seams;i++){
-    const x=-widthMm/2+6+i*(widthMm-12)/seams;
-    box(x, roofY(0) + 7, 0, 7, 9, depthMm - 14, pitch);
+  for(const height of [325,765,1195])box(extension/2,height,railZ,2*endPostX+extension,25,30);
+  if (!joined) {
+    // Standalone racks have an independent lean-to cover.
+    box(0, roofY(0), 0, widthMm, 8, depthMm - 3, pitch);
+    for (const z of [-depthMm / 2 + 3, depthMm / 2 - 3]) {
+      box(0, roofY(z) - 10, z, widthMm, 24, 4);
+    }
+    const seams=Math.ceil(widthMm/300);
+    for(let i=0;i<=seams;i++){
+      const x=-widthMm/2+6+i*(widthMm-12)/seams;
+      box(x, roofY(0) + 7, 0, 7, 9, depthMm - 14, pitch);
+    }
   }
   const mesh = Mesh.MergeMeshes(parts, true)!;
-  mesh.name = `${label} · oceľový rám a strieška`;
+  mesh.name = `${label} · oceľový rám${joined ? "" : " a strieška"}`;
   mesh.material = finish(scene, "Stojan · antracitová oceľ", "#464b4b", 0.64, 0.35);
   return mesh;
 }
@@ -164,9 +184,9 @@ function createSplitLogs(scene: Scene, rack: Rack) {
   });
 }
 
-export function createFirewoodRack(scene: Scene, rack: Rack = FIREWOOD_RACK) {
+export function createFirewoodRack(scene: Scene, rack: Rack = FIREWOOD_RACK, joined = false) {
   const { widthMm, depthMm, heightMm, label, centerMm, along, baseMm } = rack;
-  const frame = createFrame(scene, rack);
+  const frame = createFrame(scene, rack, joined);
   const firewood = createSplitLogs(scene, rack);
   const collider = CreateBox(`${label} · kolízia`, {
     width: widthMm * MM_TO_M, height: heightMm * MM_TO_M, depth: depthMm * MM_TO_M,
@@ -181,4 +201,85 @@ export function createFirewoodRack(scene: Scene, rack: Rack = FIREWOOD_RACK) {
   }
   collider.position.y += heightMm * MM_TO_M / 2;
   return { frame, firewood, collider };
+}
+
+function createJoinedCanopy(scene: Scene) {
+  const { centerMm, baseMm, heightMm, footprintMm } = FIREWOOD_RACK;
+  const [west, , valley] = RETURN_RACK.footprintMm;
+  // Use the house's four roof planes, with meeting ridges and seams clipped
+  // against the hip and valley. The two spans have different pitches.
+  const roof = deriveJoinedRoofGeometry({
+    minXmm: west.x, maxXmm: footprintMm[0].x,
+    frontEaveYmm: west.y, mainRidgeYmm: RETURN_RACK.centerMm.y, gardenEaveYmm: valley.y,
+    wingInnerEaveXmm: valley.x, wingRidgeXmm: centerMm.x, wingEndYmm: footprintMm[1].y,
+    eavesElevationMm: soffitMm + 25, ridgeElevationMm: heightMm - 14,
+    mainSeamInsetMm: 130, mainSeamSpacingMm: 270,
+    wingSeamInsetMm: 100, wingSeamSpacingMm: 270,
+  });
+  const positions: number[] = [], indices: number[] = [];
+  function face(points: readonly RoofPointMm[]) {
+    const start = positions.length / 3;
+    for (const p of points) {
+      positions.push((p.xMm-centerMm.x)*MM_TO_M, p.elevationMm*MM_TO_M, (centerMm.y-p.yMm)*MM_TO_M);
+    }
+    for (let i=2;i<points.length;i++) indices.push(start, start+i-1, start+i);
+  }
+  const lower = (p: RoofPointMm) => ({...p, elevationMm: soffitMm});
+  const rim = new Map<string, [RoofPointMm,RoofPointMm]>();
+  for (const {vertexIndices} of roof.faces) {
+    const points = vertexIndices.map(i => roof.vertices[i]);
+    face(points.map(lower));
+    face([...points].reverse());
+    // Cancel shared edges. A single fascia follows the outside contour.
+    points.forEach((a,i)=>{
+      const b = points[(i+1)%points.length];
+      if (!rim.delete(b.id+'/'+a.id)) rim.set(a.id+'/'+b.id,[a,b]);
+    });
+  }
+  for (const [a,b] of rim.values()) face([a,b,lower(b),lower(a)]);
+
+  // Raised folds and broader ridge flashings. The feet extend into the sheet
+  // so even the diagonal trim sits flush against both neighbouring pitches.
+  function trim(a: RoofPointMm, b: RoofPointMm, width: number, rise: number, start: number, end: number) {
+    const x = b.xMm-a.xMm, y = b.yMm-a.yMm, length = Math.hypot(x,y);
+    if (length <= start+end) return;
+    const point = (at: number, side: number): RoofPointMm => ({
+      xMm: a.xMm+(x*at-y*side*width/2)/length,
+      yMm: a.yMm+(y*at+x*side*width/2)/length,
+      elevationMm: a.elevationMm+(b.elevationMm-a.elevationMm)*at/length+rise,
+    });
+    const top = [point(start,-1),point(length-end,-1),point(length-end,1),point(start,1)];
+    const bottom = top.map(p=>({...p, elevationMm: p.elevationMm-rise-10}));
+    face([...top].reverse());
+    face(bottom);
+    top.forEach((p,i)=>{
+      const j = (i+1)%top.length;
+      face([p,top[j],bottom[j],bottom[i]]);
+    });
+  }
+  for (const {start,end} of roof.seamSegments) trim(start,end,7,9,22,22);
+  const [main,wing] = roof.ridges;
+  const v = roof.vertices;
+  trim(v[main.startVertexIndex],v[main.endVertexIndex],44,14,2,22);
+  trim(v[wing.startVertexIndex],v[wing.endVertexIndex],44,14,-22,2);
+  trim(v[roof.hip.startVertexIndex],v[roof.hip.endVertexIndex],36,12,24,38);
+  trim(v[roof.valley.startVertexIndex],v[roof.valley.endVertexIndex],24,5,26,24);
+
+  const mesh = new Mesh("Drevník do L · spojená sedlová strecha",scene);
+  const data = new VertexData(), normals: number[] = [];
+  VertexData.ComputeNormals(positions,indices,normals);
+  data.positions=positions;
+  data.indices=indices;
+  data.normals=normals;
+  data.applyToMesh(mesh);
+  mesh.position.set(sceneXM(centerMm.x),baseMm*MM_TO_M,sceneZM(centerMm.y));
+  mesh.material=finish(scene,"Drevník · falcovaná krytina","#414950",.52,.42);
+  mesh.receiveShadows=true;
+  return mesh;
+}
+
+export function createWoodcourtRack(scene: Scene) {
+  const long = createFirewoodRack(scene,FIREWOOD_RACK,true);
+  const short = createFirewoodRack(scene,RETURN_RACK,true);
+  return { long, short, roof: createJoinedCanopy(scene) };
 }

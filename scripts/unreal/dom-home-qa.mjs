@@ -17,6 +17,7 @@ const stableMap = (rows, label) => {
 const readingChairDonors = new Set([
   'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4',
   '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf',
+  '013470b0429187523b5198aa73e92cbcf27e9acf594ffbe77e87b60f941f6925',
 ]);
 export const expectedPoseCount = receipt => readingChairDonors.has(receipt.baselinePackageReceiptSha256) ? 27 : 26;
 const poseKinds = new Set(['sit','lie','swim','ladder']);

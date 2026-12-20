@@ -61,6 +61,7 @@ interface ArchvizHost {
   unregister: (mesh: AbstractMesh) => void;
   onStatus: (status: ArchvizStatus) => void;
   compact: boolean;
+  excludeGrass?: (x: number, z: number) => boolean;
 }
 
 /** Babylon DOUBLESIDE appends the same vertices with opposite normals. */
@@ -476,6 +477,7 @@ export class ArchvizPresentation {
     const patches = new Map<string, number[][]>();
     for (let i = 0; i < count; i++) {
       const placement = this.grass.placements.slice(i * 5, i * 5 + 5);
+      if (this.host.excludeGrass?.(placement[0], placement[2])) continue;
       const key = `${Math.floor(placement[0] / 6)},${Math.floor(placement[2] / 6)}`;
       const patch = patches.get(key) ?? [];
       patch.push(placement);

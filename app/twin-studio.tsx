@@ -63,6 +63,7 @@ import {
   FIREWOOD_RACK,
   RETURN_RACK,
   CHOPPING_BLOCK,
+  WOODCOURT_PAVING,
   FOUNDATIONS,
   GARDEN_POOL,
   LAYERS,
@@ -224,14 +225,14 @@ function getEntityDetail(
       statusTone: "design",
       rows: [
         { label: "Pozdĺž bočného plota", value: fmt(FIREWOOD_RACK.widthMm), unit: "mm" },
-        { label: "Pri čelnom plote", value: fmt(RETURN_RACK.widthMm), unit: "mm" },
+        { label: "Čelné rameno bez rohu", value: fmt(RETURN_RACK.widthMm), unit: "mm" },
         { label: "Priemer kláta", value: fmt(CHOPPING_BLOCK.diameterMm), unit: "mm" },
         { label: "Hĺbka dlhého ramena", value: fmt(FIREWOOD_RACK.depthMm), unit: "mm" },
         { label: "Výška", value: fmt(FIREWOOD_RACK.heightMm), unit: "mm" },
-        { label: "Medzera po úroveň konzoly komína", value: fmt(FIREWOOD_RACK.chimneyGapMm), unit: "mm" },
+        { label: "Betónová dlažba", value: fmt((WOODCOURT_PAVING.x1 - WOODCOURT_PAVING.x0) * (WOODCOURT_PAVING.y1 - WOODCOURT_PAVING.y0) / 1e6), unit: "m²" },
       ],
       sourceIds: [SOURCES.clientFirewoodRack.id],
-      note: "Pozdĺž domu sú štyri dvojradové polia. Pri plnom čelnom plote sú dve jednoradové polia. Pred nimi je klát so zaseknutou sekerou. Strieška aj rám sa končia 10 cm pred úrovňou konzoly komína.",
+      note: "Spoločná strecha vedie od bránky cez roh až po štrkový pás pri dome. Pod drevníkom aj okolo kláta so zaseknutou sekerou sú veľké betónové platne s úzkymi škárami, aby sa piliny dali ľahko zamiesť.",
     };
   }
 
@@ -1046,7 +1047,7 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
                   <span className="entity-token house">OP</span><span><strong>Oplotenie záhrady</strong><small>náčrt stavebníka · návrh</small></span>
                 </button>
               )}
-              {showFirewoodRack && matches(`${FIREWOOD_RACK.label} drevník palivové drevo polená krb klát sekera`) && (
+              {showFirewoodRack && matches(`${FIREWOOD_RACK.label} drevník palivové drevo polená krb klát sekera betónová dlažba`) && (
                 <button role="treeitem" aria-selected={selectionId === FIREWOOD_RACK.id} className="tree-item" onClick={() => select(FIREWOOD_RACK.id)}>
                   <span className="entity-token house">DR</span><span><strong>{FIREWOOD_RACK.label}</strong><small>pri technickej miestnosti</small></span>
                 </button>

@@ -11,6 +11,7 @@
     "transitionEnd": { "x": 34183.515026420195, "y": 11150 }
   },
   "gate": {
+    "along": { "x": -0.0036283893824784466, "y": 0.999993417373579 },
     "physicalStartMm": { "x": 30986.771180356463, "y": 9150.003949575852 },
     "physicalEndMm": { "x": 30982.41711309749, "y": 10349.996050424148 },
     "supportPostCentersMm": [
@@ -27,10 +28,11 @@
     "postSizeMm": 120,
     "heightMm": 1600
   },
+  "woodcourtPaving": { "x0": 28490, "x1": 30960, "y0": 3040, "y1": 8850, "columns": 3, "rows": 7, "topMm": -45 },
   "returnRack": {
-    "centerMm": { "x": 29060, "y": 3322.5 },
+    "centerMm": { "x": 29215, "y": 3322.5 },
     "along": { "x": 1, "y": 0 },
-    "widthMm": 1760,
+    "widthMm": 1450,
     "depthMm": 485,
     "bays": 2
   },
@@ -43,13 +45,12 @@
     "axeLiftDeg": 29
   },
   "firewoodRack": {
-    "centerMm": { "x": 30434.797415155444, "y": 5558.915215 },
-    "along": { "x": -0.0036283893824784466, "y": 0.999993417373579 },
-    "widthMm": 4122.677170342662,
+    "centerMm": { "x": 30425, "y": 6015 },
+    "along": { "x": 0, "y": 1 },
+    "widthMm": 5870,
     "depthMm": 970,
     "heightMm": 1600,
-    "baseMm": -65,
-    "bays": 4,
-    "chimneyGapMm": 100
+    "baseMm": -45,
+    "bays": 6
   }
 }

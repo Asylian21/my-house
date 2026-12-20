@@ -4,9 +4,10 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { describe, expect, it } from 'vitest';
-import { createFirewoodRack } from '../lib/babylon-firewood-rack';
+import { createWoodcourtRack } from '../lib/babylon-firewood-rack';
+import { createWoodcourtPaving } from '../lib/babylon-woodcourt-paving';
 import { createChoppingBlock } from '../lib/babylon-chopping-block';
-import { CHOPPING_BLOCK, RETURN_RACK, WOODCOURT_FENCE } from '../lib/twin-active-site';
+import { CHOPPING_BLOCK, RETURN_RACK, WOODCOURT_FENCE, WOODCOURT_PAVING, WOODCOURT_ROOF_MM } from '../lib/twin-active-site';
 import { createSideGate } from '../lib/babylon-side-gate';
 import { buildOpening, type OpeningBuildContext } from '../lib/babylon-openings';
 import type { AnimatedDoorRegistration } from '../lib/babylon-doors';
@@ -39,11 +40,12 @@ function projection(p:Point2Mm,origin:Point2Mm,unit:Point2Mm){
 // outside. Check separating axes of both the post and the rotating leaf.
 function clearance(points:Point2Mm[],post:Point2Mm,radians:number){
   const c=Math.cos(radians),s=Math.sin(radians);
-  const axes=[rack.along,rack.inward].flatMap(a=>[a,{x:a.x*c-a.y*s,y:a.x*s+a.y*c}]);
+  const {along}=gate,inward={x:-along.y,y:along.x};
+  const axes=[along,inward].flatMap(a=>[a,{x:a.x*c-a.y*s,y:a.x*s+a.y*c}]);
   return Math.max(...axes.map(unit=>{
     const projected=points.map(p=>projection(p,post,unit));
-    const radius=gate.postSizeMm/2*(Math.abs(unit.x*rack.along.x+unit.y*rack.along.y)+
-      Math.abs(unit.x*rack.inward.x+unit.y*rack.inward.y));
+    const radius=gate.postSizeMm/2*(Math.abs(unit.x*along.x+unit.y*along.y)+
+      Math.abs(unit.x*inward.x+unit.y*inward.y));
     return Math.max(Math.min(...projected),-Math.max(...projected))-radius;
   }));
 }
@@ -58,25 +60,107 @@ describe('EAST-03 side approach',()=>{
     expect(ARCHIVED_SITE_FENCE.physicalFixedRuns.find(r=>r.id===front.id)!.treatment).toBe('SLATTED_ALUMINIUM');
   });
 
-  it('joins the single-row return at right angles and leaves the end bay accessible',()=>{
+  it('joins both frames at the inside corner and keeps the full 450 mm gravel strip clear',()=>{
     const engine=new NullEngine(),scene=new Scene(engine);
     try {
-      const {frame,firewood,collider}=createFirewoodRack(scene,RETURN_RACK);
-      const [a,,c]=RETURN_RACK.footprintMm;
+      const {long, short}=createWoodcourtRack(scene);
+      const [a,b,c]=RETURN_RACK.footprintMm;
       expect(a.y-WOODCOURT_FENCE.pointsMm[0].y-SITE_FENCE.visualProposal.curbDepthMm/2).toBe(20);
-      expect(a.x-HOUSE.facades.east.faceXmm).toBe(140);
-      expect(RETURN_RACK.bays).toBe(2);
-      expect(RETURN_RACK.rows).toBe(1);
-      const corner=rack.footprintMm[3];
-      expect(corner.x-c.x).toBeGreaterThan(0);
-      expect(corner.x-c.x).toBeLessThan(25);
-      expect(c.y-corner.y).toBeGreaterThan(0);
-      expect(c.y-corner.y).toBeLessThan(75);
-      expect(collider.checkCollisions && !collider.isVisible).toBe(true);
-      for (const mesh of [frame,...firewood,collider]) {
-        expect(vertices(mesh).every(p=>p.x>=a.x-.01 && p.x<=c.x+.01 && p.y>=a.y-.01 && p.y<=c.y+.01
-          && p.z>=rack.baseMm-.01 && p.z<=rack.baseMm+rack.heightMm+.01)).toBe(true);
+      expect(a.x-HOUSE.facades.east.faceXmm).toBe(450);
+      expect(RETURN_RACK).toMatchObject({widthMm:1450,depthMm:485,bays:2,rows:1});
+      expect(rack).toMatchObject({widthMm:5870,heightMm:1600,depthMm:970,bays:6,rows:2});
+      expect(b).toEqual(rack.footprintMm[3]);
+      expect(c.x).toBe(rack.footprintMm[2].x);
+      expect(Math.max(...vertices(short.frame).map(p=>p.x))).toBeCloseTo(c.x,2);
+      expect(Math.min(...vertices(long.frame).map(p=>p.x))).toBeCloseTo(c.x,2);
+      for (const [arm,model] of [[long,rack],[short,RETURN_RACK]] as const) {
+        expect(arm.collider.checkCollisions && !arm.collider.isVisible).toBe(true);
+        const {centerMm,depthMm,widthMm,baseMm,heightMm,along}=model;
+        const inward={x:-along.y,y:along.x};
+        for (const mesh of [arm.frame,...arm.firewood,arm.collider]) {
+          expect(vertices(mesh).every(p=>Math.abs(projection(p,centerMm,along))<=widthMm/2+.01 &&
+            Math.abs(projection(p,centerMm,inward))<=depthMm/2+.01 &&
+            p.z>=baseMm-.01 && p.z<=baseMm+heightMm+.01)).toBe(true);
+        }
       }
+      const offsets=long.firewood.flatMap(m=>vertices(m).map(p=>projection(p,rack.centerMm,rack.inward)));
+      expect(offsets.some(d=>d>420)).toBe(true);
+      expect(offsets.some(d=>d< -380)).toBe(true);
+    } finally {scene.dispose();engine.dispose();}
+  });
+
+  it('covers both arms with one L roof whose slopes share the hip, valley and ridge junction',()=>{
+    const engine=new NullEngine(),scene=new Scene(engine);
+    scene.useRightHandedSystem=true;
+    try {
+      const {roof}=createWoodcourtRack(scene);
+      const points=vertices(roof),indices=roof.getIndices()!;
+      const [west,east,,end,corner]=WOODCOURT_ROOF_MM;
+      expect(west).toEqual({x:28490,y:3080});
+      expect(east).toEqual({x:30910,y:3080});
+      expect(end).toEqual({x:29940,y:8950});
+      expect(corner).toEqual({x:29940,y:3565});
+      expect(points.every(p=>p.x>=west.x-.01 && p.x<=east.x+.01 && p.y>=west.y-.01 && p.y<=end.y+.01
+        && (p.x>=corner.x-.01 || p.y<=corner.y+.01))).toBe(true);
+      expect(Math.max(...points.map(p=>p.z))).toBeCloseTo(rack.baseMm+rack.heightMm,2);
+      const joint={x:rack.centerMm.x,y:RETURN_RACK.centerMm.y};
+      const nodes=[...WOODCOURT_ROOF_MM,joint,{x:west.x,y:joint.y},{x:joint.x,y:end.y}];
+      // The four slopes meet the nine plan vertices. Exclude trim strips and the flat soffit.
+      const soffit=Math.min(...points.map(p=>p.z));
+      const skin=points.map(p=>p.z<=soffit+.01?-1:nodes.findIndex(n=>Math.hypot(n.x-p.x,n.y-p.y)<.01));
+      let area=0, hip=0, valley=0;
+      for(let i=0;i<indices.length;i+=3){
+        const ids=[indices[i],indices[i+1],indices[i+2]];
+        const face=ids.map(id=>skin[id]);
+        if(face.includes(-1))continue;
+        const [a,b,c]=ids.map(id=>points[id]);
+        const projected=((c.x-a.x)*(b.y-a.y)-(b.x-a.x)*(c.y-a.y))/2;
+        expect(projected).toBeGreaterThan(0);
+        area+=projected;
+        if(face.includes(nodes.indexOf(joint))){
+          if(face.includes(nodes.indexOf(east)))hip++;
+          if(face.includes(nodes.indexOf(corner)))valley++;
+        }
+      }
+      expect(hip).toBe(2);
+      expect(valley).toBe(2);
+      expect(area).toBeCloseTo(rack.widthMm*rack.depthMm+RETURN_RACK.widthMm*RETURN_RACK.depthMm,0);
+    } finally {scene.dispose();engine.dispose();}
+  });
+
+  it('paves the entire work area up to the side path with a continuous bed below the joints',()=>{
+    const engine=new NullEngine(),scene=new Scene(engine);
+    try {
+      const [bed,...slabs]=createWoodcourtPaving(scene);
+      const {x0,y0,x1,y1,topMm,columns,rows}=WOODCOURT_PAVING;
+      expect([x0,y0,x1,y1,topMm]).toEqual([28490,3040,30960,8850,-45]);
+      expect(x0).toBe(RETURN_RACK.footprintMm[0].x);
+      expect(y1).toBe(Math.min(...SIDE_ENTRY_APPROACH.privatePolygonMm.map(p=>p.y)));
+      const base=vertices(bed),pavers=slabs.flatMap(vertices);
+      const [,outer,inner]=rack.footprintMm;
+      // The final 100 mm below the gate-end feet continues past the slab grid.
+      const extension=base.filter(p=>p.y>y1+.01);
+      expect(extension.length).toBeGreaterThan(0);
+      expect(extension.every(p=>Math.abs(p.y-outer.y)<.01 && p.x>=inner.x-.01 && p.x<=x1+.01)).toBe(true);
+      expect(Math.max(...extension.map(p=>p.z))).toBeCloseTo(topMm,2);
+      const grid=base.filter(p=>p.y<=y1+.01);
+      for (const [points,inset] of [[grid,0],[pavers,2]] as const) {
+        const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+        expect(Math.min(...xs)).toBeCloseTo(x0+inset,2);
+        expect(Math.max(...xs)).toBeCloseTo(x1-inset,2);
+        expect(Math.min(...ys)).toBeCloseTo(y0+inset,2);
+        expect(Math.max(...ys)).toBeCloseTo(y1-inset,2);
+        // Only the walking edge rises slightly to meet the sloped entrance path.
+        const level=points.filter(p=>p.y<y1-3);
+        expect(Math.max(...level.map(p=>p.z))).toBeCloseTo(topMm-2+inset,2);
+      }
+      expect(Math.max(...pavers.filter(p=>p.x>=inner.x).map(p=>p.z))).toBeCloseTo(topMm,2);
+      expect(Math.max(...pavers.filter(p=>p.x<inner.x).map(p=>p.z))).toBeGreaterThan(topMm);
+      const corners=new Set(pavers.map(p=>[Math.round(p.x),Math.round(p.y)].join(',')));
+      expect(corners.size).toBe(columns*rows*4);
+      for(const fixture of [rack,RETURN_RACK,CHOPPING_BLOCK])expect(fixture.baseMm).toBe(topMm);
+      const {centerMm,diameterMm}=CHOPPING_BLOCK;
+      expect(Math.min(centerMm.x-x0,x1-centerMm.x,centerMm.y-y0,y1-centerMm.y)).toBeGreaterThan(diameterMm/2);
     } finally {scene.dispose();engine.dispose();}
   });
 
@@ -121,34 +205,6 @@ describe('EAST-03 side approach',()=>{
     expect(ARCHIVED_SIDE_ENTRY_APPROACH.polygonMm.map(p=>p.y)).toEqual([11049,9250,9251,8851,10650,11050,11049]);
   });
 
-  it('keeps the original street end, and clears the nearest part of the stack by 100 mm including the roof',()=>{
-    const engine=new NullEngine(),scene=new Scene(engine);
-    scene.useRightHandedSystem=true;
-    try{
-      const {frame,firewood,collider}=createFirewoodRack(scene);
-      const chimney=equipment.find(item=>item.id.endsWith('-CHIMNEY'))!;
-      expect(chimney.rect.y0).toBe(7722);
-      expect(rack).toMatchObject({heightMm:1600,depthMm:970,bays:4,chimneyGapMm:100});
-      for(const mesh of [frame,collider]){
-        const points=vertices(mesh);
-        const ys=points.map(p=>p.y);
-        expect(Math.min(...ys)).toBeCloseTo(3495.83,0);
-        expect(chimney.rect.y0-Math.max(...ys)).toBeCloseTo(rack.chimneyGapMm,0);
-        expect(Math.max(...points.map(p=>p.z))).toBeLessThanOrEqual(rack.baseMm+rack.heightMm+.01);
-      }
-      let inner=-Infinity,outer=Infinity;
-      for(const mesh of firewood)for(const p of vertices(mesh)){
-        const offset=projection(p,rack.centerMm,rack.inward);
-        inner=Math.max(inner,offset);
-        outer=Math.min(outer,offset);
-        if(Math.abs(projection(p,rack.centerMm,rack.along))>=rack.widthMm/2)throw new Error('Log outside the end of the canopy');
-      }
-      expect(inner).toBeGreaterThan(420);
-      expect(outer).toBeLessThan(-380);
-      expect(Math.max(inner,-outer)).toBeLessThan(rack.depthMm/2);
-    } finally {scene.dispose();engine.dispose();}
-  });
-
   it('checks both moving leaves, handles, supports, approach and access to the condensers through their full sweeps',()=>{
     const engine=new NullEngine(),scene=new Scene(engine);
     scene.useRightHandedSystem=true;
@@ -168,7 +224,7 @@ describe('EAST-03 side approach',()=>{
       expect(condensers).toHaveLength(2);
       const acX=Math.max(...condensers.map(i=>i.rect.x1)),acY=Math.min(...condensers.map(i=>i.rect.y0));
       let maxDoorX=-Infinity,maxDoorY=-Infinity,minGateX=Infinity,minGateY=Infinity,maxGateY=-Infinity;
-      let postGap=Infinity;
+      let postGap=Infinity,nearestX=Infinity,frameMinY=Infinity,handleMinY=Infinity;
       for(let step=0;step<=384;step++){
         const progress=step/384;
         doors[0].apply(progress,0);
@@ -181,7 +237,9 @@ describe('EAST-03 side approach',()=>{
           const points=vertices(m);
           for(const p of points){
             minGateX=Math.min(minGateX,p.x);
-            minGateY=Math.min(minGateY,p.y);
+            if(p.y<minGateY){minGateY=p.y;nearestX=p.x;}
+            if(handles.includes(m))handleMinY=Math.min(handleMinY,p.y);
+            else frameMinY=Math.min(frameMinY,p.y);
             maxGateY=Math.max(maxGateY,p.y);
           }
           const angle=progress*SIDE_GATE_LEAF.openingDeg*Math.PI/180;
@@ -189,6 +247,14 @@ describe('EAST-03 side approach',()=>{
         }
       }
       expect(postGap).toBeGreaterThan(0);
+      // The handle with the lowest Y is directly over the end span. Its
+      // separation along Y is the minimum plan distance to the rack envelope.
+      const [,outer,inner]=rack.footprintMm;
+      expect(nearestX).toBeGreaterThan(inner.x);
+      expect(nearestX).toBeLessThan(outer.x);
+      expect(minGateY).toBe(handleMinY);
+      expect(minGateY-inner.y).toBeCloseTo(49.43,1);
+      expect(frameMinY-inner.y).toBeGreaterThan(78);
       expect(minGateY).toBeGreaterThan(midY-900);
       expect(maxGateY).toBeLessThan(midY+900);
       expect(minGateX-maxDoorX).toBeGreaterThan(900);

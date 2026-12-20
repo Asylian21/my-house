@@ -262,7 +262,7 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
-  woodcourt:['woodcourt',0],axe:['chopping-block',0],privacy:['front-privacy',0],
+  woodcourt:['woodcourt',0],roof:['woodcourt-roof',0],axe:['chopping-block',0],privacy:['front-privacy',0],
   sideEntry:['side-entry',0],shortenedRack:['shortened-rack',0],
   showerFixture:['shower-fixture',0],
   officeComfort:['office-comfort',0],officeEast:['office-east',0],

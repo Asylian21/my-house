@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ExportSheet } from '../../app/koncept-2d/export-sheet';
 import { HOUSE, SIDE_ENTRY_APPROACH } from '../../lib/twin-active-house';
 import { ACTIVE_DESIGN } from '../../lib/twin-design-selection';
-import { SITE_SURFACES, SITE_AXIS, ACTIVE_HOUSE_PLACEMENT, ACTIVE_LOCAL_ORIGIN_SJTSK_MM, ROAD_CONTEXT, SITE_FENCE, SIDE_GATE_LEAF, FIREWOOD_RACK, RETURN_RACK, CHOPPING_BLOCK, WOODCOURT_FENCE } from '../../lib/twin-active-site';
+import { SITE_SURFACES, SITE_AXIS, ACTIVE_HOUSE_PLACEMENT, ACTIVE_LOCAL_ORIGIN_SJTSK_MM, ROAD_CONTEXT, SITE_FENCE, SIDE_GATE_LEAF, FIREWOOD_RACK, RETURN_RACK, CHOPPING_BLOCK, WOODCOURT_FENCE, WOODCOURT_ROOF_MM, WOODCOURT_PAVING } from '../../lib/twin-active-site';
 import { INTERIOR_ROOMS, INTERIOR_DOORS, INTERIOR_WALLS, BATHROOM_FITOUT, ceilingElevationMm, WING_RIDGE_XMM } from '../../lib/twin-interior';
 import { ACOUSTIC_ASSEMBLIES, ACOUSTIC_WALL_SPECS } from '../../lib/acoustic-walls';
 import { CODED_OPENINGS, FACADES, GRID_X, GRID_Y, FOOTPRINT, SITE_BOUNDARY, SHELL_WALL_MESHES, INTERIOR_WALL_MESHES, MATERIAL_LEGEND, PLAN_EXTENT, TERRACES } from '../../lib/plan-export';
@@ -60,7 +60,7 @@ export function drawingSource() {
     facades:FACADES,openings:CODED_OPENINGS,gridX:GRID_X,gridY:GRID_Y,footprint:FOOTPRINT,siteBoundary:SITE_BOUNDARY,
     siteAxis:SITE_AXIS,placement:ACTIVE_HOUSE_PLACEMENT,originSjtsk:ACTIVE_LOCAL_ORIGIN_SJTSK_MM,surfaces:{...SITE_SURFACES,sideEntryApproach:SIDE_ENTRY_APPROACH},
     sideAccess:{gate:SITE_FENCE.sidePedestrianGate,leaf:SIDE_GATE_LEAF,curb:ROAD_CONTEXT.sideCurbAccessMm,
-      rack:FIREWOOD_RACK,arm:RETURN_RACK,block:CHOPPING_BLOCK,front:WOODCOURT_FENCE,
+      rack:FIREWOOD_RACK,arm:RETURN_RACK,block:CHOPPING_BLOCK,front:WOODCOURT_FENCE,roof:WOODCOURT_ROOF_MM,paving:WOODCOURT_PAVING,
       side:SITE_FENCE.physicalFixedRuns.find(r=>r.id.endsWith('EAST-UPPER')),bracket:chimneyBracket.rect},
     shellMeshes:SHELL_WALL_MESHES,interiorMeshes:INTERIOR_WALL_MESHES,materials:MATERIAL_LEGEND,planExtent:PLAN_EXTENT,
     terraces:TERRACES,acousticAssemblies:ACOUSTIC_ASSEMBLIES,acousticWalls:ACOUSTIC_WALL_SPECS,h200Junction,

@@ -446,7 +446,7 @@ function foundationSheet(d){
   return sheet(d,'D1.1.ZA-01','Základy · nosné línie a ťažké priečky',out,'NEHOTOVÝ LIST. Hmotnosť SM30 čaká na výber výrobku. Základy, existujúca doska, podložie a konečné zaťaženia vyžadujú nový statický návrh.');
 }
 function sideAccessDrawing(d,u,v){
-  const {gate,leaf,curb,rack,arm,block,front,side,bracket}=d.sideAccess;
+  const {gate,leaf,curb,rack,arm,block,front,side,bracket,roof,paving}=d.sideAccess;
   const approach=d.surfaces.sideEntryApproach, stack=d.heating.flue.stack;
   const entry=d.openings.find(o=>o.item.id.endsWith(approach.accessOpeningId));
   const door=entry.item.meshes.find(m=>m.name.includes('krídlo otvárané von')).rect;
@@ -457,7 +457,20 @@ function sideAccessDrawing(d,u,v){
   const angle=Math.atan2(leaf.endMm.x-leaf.startMm.x,leaf.endMm.y-leaf.startMm.y)*180/Math.PI;
   const post=gate.postSizeMm/50;
   const x=u(entry.facade.outer),y=v(door.y0),r=(door.y1-door.y0)/50;
-  let out=poly(approach.polygonMm.map(point),'medium','#f4f4f4');
+  const {x0,x1,y0,y1,columns,rows}=paving;
+  const wallX=u(d.house.facades.east.faceXmm);
+  let out='<defs><pattern id="side-gravel" width="2.1" height="2.5" patternUnits="userSpaceOnUse"><circle cx=".4" cy=".6" r=".22" fill="#777"/><circle cx="1.5" cy="1.7" r=".3" fill="#777"/></pattern></defs>';
+  out+=rect(wallX,v(y1),u(x0)-wallX,v(y0)-v(y1),'thin','url(#side-gravel)');
+  out+='<g data-woodcourt="paving">'+rect(u(x0),v(y1),u(x1)-u(x0),v(y0)-v(y1),'thin','#f5f5f5');
+  for(let i=1;i<columns;i++){
+    const px=u(x0+(x1-x0)*i/columns);
+    out+=line(px,v(y1),px,v(y0),'hair');
+  }
+  for(let i=1;i<rows;i++){
+    const py=v(y0+(y1-y0)*i/rows);
+    out+=line(u(x0),py,u(x1),py,'hair');
+  }
+  out+='</g>'+poly(approach.polygonMm.map(point),'medium','#f4f4f4');
   out+=segment(curb.transitionStart,curb.gateStart,'heavy')+segment(curb.gateStart,curb.gateEnd,'medium')+segment(curb.gateEnd,curb.transitionEnd,'heavy');
   out+=line(x-8,v(axis),u(curb.gateStart.x),v(axis),'axis');
   out+=text(x-11,v(axis)+1,entry.code,3,'bold','end');
@@ -473,29 +486,23 @@ function sideAccessDrawing(d,u,v){
   out+=rect(u(bracket.x0),v(bracket.y1),(bracket.x1-bracket.x0)/50,(bracket.y1-bracket.y0)/50,'medium','#eee');
   out+=`<circle cx="${u(stack.centerMm.x)}" cy="${v(stack.centerMm.y)}" r="${stack.diameterMm/100}" class="medium" fill="white"/>`;
   out+=text(x-4,v(stack.centerMm.y)+1,'K2',3,'bold','end');
-  const [a,b,c,e]=rack.footprintMm;
+  const [west,corner,end,,valley]=roof;
+  const ridgeX=u(rack.centerMm.x),ridgeY=v(arm.centerMm.y);
   out+=segment(...front.pointsMm,'heavy')+segment(...side.pointsMm,'heavy');
-  out+=poly(arm.footprintMm.map(point),'medium','url(#timber)');
-  out+=line(u(arm.centerMm.x),v(arm.footprintMm[0].y),u(arm.centerMm.x),v(arm.footprintMm[2].y),'medium');
+  out+='<g data-woodcourt="roof">'+poly(roof.map(point),'medium','url(#timber)')+
+    segment(corner,valley,'medium')+line(u(west.x),ridgeY,ridgeX,ridgeY,'medium')+
+    line(ridgeX,ridgeY,ridgeX,v(end.y),'medium')+'</g>';
+  out+=dimV(v(end.y),v(corner.y),u(end.x)+8,u(end.x),mm(rack.widthMm));
+  out+=dimH(wallX,u(west.x),v(west.y)+11,v(west.y)+5);
+  out+=dimH(u(west.x),u(valley.x),v(west.y)+11,v(west.y),mm(arm.widthMm));
+  out+=dimH(u(valley.x),u(corner.x),v(west.y)+11,v(west.y),mm(rack.depthMm));
+  out+=`<g transform="translate(${point(rack.centerMm).join(' ')}) rotate(-90)">`+
+    text(0,1,'DREVNÍK',3,'bold halo','middle')+'</g>';
   const reach=block.axeLengthMm*Math.cos(block.axeLiftDeg*Math.PI/180)/50;
   out+=`<g transform="translate(${point(block.centerMm).join(' ')}) rotate(${-block.axeYawDeg})">
     <circle r="${block.diameterMm/100}" class="medium" fill="url(#timber)"/>
     <circle r="${block.diameterMm/120}" class="thin" fill="none"/>
     <path d="M-1.6 -.8 H1 V.8 H-1.6 Z" fill="black"/>${line(0,0,reach,0,'heavy')}</g>`;
-  out+=text(u(arm.centerMm.x),v(arm.centerMm.y)+1,mm(arm.widthMm),2.6,'bold halo','middle');
-  out+=poly(rack.footprintMm.map(point),'medium','url(#timber)');
-  const split=(a,b,i)=>({x:a.x+(b.x-a.x)*i/rack.bays,y:a.y+(b.y-a.y)*i/rack.bays});
-  for(let i=1;i<rack.bays;i++)out+=segment(split(a,b,i),split(e,c,i),'medium');
-  const length=rack.widthMm/50,depth=rack.depthMm/50;
-  out+=`<g transform="translate(${point(rack.centerMm).join(' ')}) rotate(${angle-90})">`+
-    line(-length/2,0,length/2,0,'thin')+text(0,1,'DREVNÍK',3,'bold halo','middle')+
-    dimH(-length/2,length/2,-depth/2-7,-depth/2,mm(Math.round(rack.widthMm)))+'</g>';
-  // Show the longitudinal difference, not a physical clearance across the yard.
-  const gapX=u(b.x)+11,gapY=v(b.y);
-  out+=line(u(bracket.x1),v(bracket.y0),gapX+2,v(bracket.y0),'extension')+line(u(b.x),gapY,gapX+2,gapY,'extension');
-  out+=line(gapX,v(bracket.y0)-1,gapX,gapY+1,'dim');
-  for(const yy of [gapY,v(bracket.y0)])out+=line(gapX-.8,yy+.8,gapX+.8,yy-.8,'dim');
-  out+=text(gapX+3,gapY,`ΔY ${mm(rack.chimneyGapMm)}`,2.7,'dim halo');
   return `<g data-side-access="${approach.accessOpeningId}">${out}</g>`;
 }
 function siteSheets(d){
@@ -542,7 +549,7 @@ function siteSheets(d){
       const {leaf,rack,arm,block}=d.sideAccess;
       out+=text(706,363,'D3 · VSTUP DO TECHNICKEJ MIESTNOSTI',3.2,'bold');
       out+=paragraph(706,374,`Chodník, bránka a dvere majú spoločnú os. Krídlo bránky ${mm(leaf.widthMm)} mm sa otvára o ${leaf.openingDeg}° k domu. Napojenie pri obrubníku je návrh.`,119,3).svg;
-      out+=paragraph(706,402,`Drevník do L má výšku ${mm(rack.heightMm)} mm. Pozdĺž domu sú štyri dvojradové polia. Pri plnom čelnom plote sú dve polia v jednom rade (${mm(arm.widthMm)} × ${mm(arm.depthMm)} mm). Pred nimi je klát Ø ${mm(block.diameterMm)} mm so sekerou. Strecha končí v smere Y ${mm(rack.chimneyGapMm)} mm pred konzolou K2. Požiarny odstup preverí projektant.`,119,3).svg;
+      out+=paragraph(706,402,`Drevník do L so spoločnou strechou vedie od bránky po štrkový pás pri dome. Bočné rameno má ${mm(rack.widthMm)} × ${mm(rack.depthMm)} mm, čelné bez rohu ${mm(arm.widthMm)} × ${mm(arm.depthMm)} mm. Pod drevníkom aj klátom Ø ${mm(block.diameterMm)} mm je betónová dlažba s úzkymi škárami. Odvodnenie a požiarny odstup od komína K2 preverí projektant.`,119,3).svg;
     }
     if(index===1){
       out+=table(12,260,450,[['Bod',.14],['X [mm]',.28],['Y [mm]',.28],['Prvok',.30]],h.slice(0,-1).map((p,i)=>[`H${i+1}`,mm(p.x),mm(p.y),'vonkajšie líce'])).svg;

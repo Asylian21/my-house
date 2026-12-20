@@ -58,19 +58,25 @@ describe('client placement: street and right boundary at 3 m', () => {
     samePoint(site.SITE_FENCE.physicalFixedRuns.find(r => r.id.endsWith('EAST-LOWER'))!.pointsMm[0], gate.physicalEndMm);
   });
 
-  it('keeps the firewood rack against the physical east fence and clear of the side entrance', () => {
+  it('squares the L to the house without touching the angled fence curb or gatepost', () => {
     const rack = site.FIREWOOD_RACK;
     const fence = site.SITE_FENCE.physicalFixedRuns.find(run => run.id === 'FENCE-PHYSICAL-EAST-UPPER')!;
     const [start, end] = fence.pointsMm;
     const curbInset = site.SITE_FENCE.visualProposal.curbDepthMm / 2;
     for (const corner of rack.footprintMm.slice(0, 2)) {
-      expect(distanceToLine(corner, start, end)).toBeCloseTo(curbInset+20, 5);
+      const gap=distanceToLine(corner,start,end)-curbInset;
+      expect(gap).toBeGreaterThan(15);
+      expect(gap).toBeLessThan(40);
     }
     const housewardEdge = rack.footprintMm.slice(2);
     const houseClearance = Math.min(...housewardEdge.map(p => p.x - HOUSE.facades.east.faceXmm));
-    expect(houseClearance).toBeGreaterThan(1900);
+    expect(houseClearance).toBe(1900);
     const approach = SIDE_ENTRY_APPROACH.privatePolygonMm;
-    expect(Math.max(...rack.footprintMm.map(p => p.y))).toBeLessThan(Math.min(...approach.map(p => p.y)));
+    const rackEnd = Math.max(...rack.footprintMm.map(p => p.y));
+    const gate = site.SITE_FENCE.sidePedestrianGate;
+    expect(gate.supportPostCentersMm[0].y-gate.postSizeMm/2-rackEnd).toBeCloseTo(80,1);
+    expect(rackEnd - Math.min(...approach.map(p => p.y))).toBe(100);
+    expect(Math.max(...approach.map(p => p.y))-rackEnd).toBe(1700);
   });
 
   it('keeps the entire side access on the centre of EAST-03, including the gate and dropped kerb', () => {
