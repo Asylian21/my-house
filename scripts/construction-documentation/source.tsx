@@ -42,8 +42,22 @@ export function drawingSource() {
   const garageGable={source:'lib/babylon-scene.ts:buildGables',planeMm:HOUSE.originMm.x-8,vertices:[[HOUSE.originMm.y,HOUSE.eavesElevationMm],[HOUSE.originMm.y+HOUSE.lowerBar.depthMm/2,HOUSE.ridgeElevationMm],[HOUSE.originMm.y+HOUSE.lowerBar.depthMm,HOUSE.eavesElevationMm]]};
   const h200Joints=h200Junction.joints;
   const entry=SITE_SURFACES.entry;
-  const chimneyBracket=generated.meshes.find(m=>m.heatingLayout==='B-wall'&&m.name.endsWith(' · CHIMNEY · nástenná konzola'));
-  if(!chimneyBracket)throw new Error('Missing K2 wall bracket in the active projection');
+  const heatingKey=heatingModelFor(ACTIVE_DESIGN.heatingLayout);
+  const services=generated.meshes.filter(m=>m.heatingLayout===heatingKey);
+  const chimneyBracket=services.find(m=>m.name.endsWith(' · CHIMNEY · nástenná konzola'));
+  const branch=services.find(m=>m.name.endsWith(' · CHIMNEY · odbočka'));
+  const cleanout=services.find(m=>m.name.endsWith(' · CHIMNEY · čistiace dvierka'));
+  if(!chimneyBracket||!branch||!cleanout)throw new Error('Missing K2 components in the active projection');
+  // Use the web plan silhouettes for the handed auger and the oblique tank ports.
+  // Several ports at different heights share one top-view outline.
+  const outlines=(tag:string)=>[...new Set(services.filter(m=>m.name.includes(tag)).map(m=>m.polygon))];
+  const serviceProjection={
+    auger:outlines(' · PELLET-AUGER · '), hose:outlines(' · PELLET-FEED-HOSE · '),
+    tankPorts:outlines(' · hydraulické hrdlo '),
+    jointElevationsMm:services.filter(m=>m.name.endsWith(' · CHIMNEY · spoj plášťa')).map(m=>(m.z0+m.z1)/2),
+    branch:{z0:branch.z0,z1:branch.z1},
+    cleanout:{z0:cleanout.z0,z1:cleanout.z1,widthMm:cleanout.rect.y1-cleanout.rect.y0},
+  };
   const entryOpening=CODED_OPENINGS.find(o=>o.item.id.endsWith(` ${entry.accessOpeningId}`));
   if(!entryOpening?.facade)throw new Error('Main entry opening is missing from the canonical plan');
   const entryProposal={status:CLIENT_BRIEF.entrance.designStatus,doorCode:entryOpening.code,sourceId:entry.id,
@@ -65,7 +79,7 @@ export function drawingSource() {
     shellMeshes:SHELL_WALL_MESHES,interiorMeshes:INTERIOR_WALL_MESHES,materials:MATERIAL_LEGEND,planExtent:PLAN_EXTENT,
     terraces:TERRACES,acousticAssemblies:ACOUSTIC_ASSEMBLIES,acousticWalls:ACOUSTIC_WALL_SPECS,h200Junction,
     kitchenAir,officeComfort:{cooling,formerOpening,...readingCorner},roof:deriveJoinedRoofGeometry(),roofParameters:ACTIVE_JOINED_ROOF_PARAMETERS,
-    heating:HEATING_MODELS[heatingModelFor(ACTIVE_DESIGN.heatingLayout)],living:LIVING_LAYOUTS[ACTIVE_DESIGN.livingLayout],deck:DECK_BOARD_LAYOUT,renderTerrain:EXTERIOR_RENDER_STABILITY,
+    heating:HEATING_MODELS[heatingKey],serviceProjection,living:LIVING_LAYOUTS[ACTIVE_DESIGN.livingLayout],deck:DECK_BOARD_LAYOUT,renderTerrain:EXTERIOR_RENDER_STABILITY,
     livingFlueRoofMm:roofHeightMm('WING_INNER',LIVING_LAYOUTS.B.stove.centerMm.x,LIVING_LAYOUTS.B.stove.centerMm.y),
   };
 }

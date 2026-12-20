@@ -11,7 +11,6 @@ import { DEFAULT_LIVING_LAYOUT_ID, normalizeLivingLayout, LIVING_LAYOUTS, LIVING
 import type { RectMm } from '@/lib/twin-interior';
 import { HEATING_SOURCES, normalizeHeatingLayout, HEATING_LAYOUTS, HEATING_LAYOUT_IDS, HEATING_MODELS, SERVICE_CORE_REVISION, heatingModelFor, type HeatingModelId, type HeatingLayoutId } from '@/lib/technical-design';
 import { Box } from './plan-svg';
-import { HeaterGaps } from './heater-gaps';
 import { ItemMiniature, PlanDimensions, PlanGeometry, ROOM_COLORS, StaticPlan, TechnicalClearances, TechnicalLegend } from './documentation-plan';
 import { isKitchenAir } from './kitchen-air';
 import { isOfficeComfort } from './office-comfort';
@@ -324,9 +323,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
           }}>
             {siteVisible&&<ParcelGeometry dimensions={dimensions} showFirewood={!archive}/>}
             <PlanGeometry siteVisible={siteVisible&&!archive} layers={layers} details={details||zoom>250} overhead={overhead} selectedId={selectedId} componentId={componentId} roomId={roomId} labels={zoom<600&&!(roomId==='ROOM-1-07'&&clearances)} dimensions={dimensions} unit={unit} unitsPerPixel={view.width/canvasWidth} livingLayout={livingLayout} heatingLayout={heatingModel}/>
-            {roomId==='ROOM-1-07'&&clearances&&<TechnicalClearances heatingLayout={heatingModel}/>}
-            {roomId==='ROOM-1-07'&&clearances&&dimensions&&!selected&&heatingModel==='B-wall'&&
-              <HeaterGaps heating={HEATING_MODELS[heatingModel]} format={mm=>formatMm(mm,unit)}/>}
+            {roomId==='ROOM-1-07'&&clearances&&<TechnicalClearances heatingLayout={heatingModel} unit={unit} dimensions={dimensions&&!selected}/>}
             {selected&&!isKitchenAir(selected.id)&&<g pointerEvents="none">
               <Box r={component?.rect??selected.nominal??selected.rect} fill="none" stroke="#2763d5" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeDasharray="5 3"/>
               <PlanDimensions rect={component?.rect??selected.nominal??selected.rect} unit={unit} size={view.width/canvasWidth*12} left={kitchenCamera==='duct'}/>
@@ -458,9 +455,9 @@ function LivingLayoutSwitch({value,onChange,allowChanges}:{value:LivingLayoutId;
 function BoilerClearance({unit}:{unit:Units}){
   const b=HEATING_MODELS['B-wall'].boiler;
   const rows=[
-    ['Pred kotlom',b.frontServiceClearanceMm,b.manufacturerFrontRecommendationMm],
-    ['Pri fasáde',b.sideClearancesMm.east,500],
-    ['Vzadu',b.modeledRearClearanceMm,500],
+    ['Čelo po bojler',b.frontServiceClearanceMm,b.manufacturerFrontRecommendationMm],
+    ['Bok pri sprche',b.modeledSideClearanceMm,500],
+    ['Vzadu pri fasáde',b.modeledRearClearanceMm,500],
   ] as const;
   return <details className="pd-boiler-clearance">
     <summary>Odstupy kotla sú príliš malé</summary>

@@ -87,6 +87,8 @@ Všetko v mm v pôvodnom lokálnom rámci domu. Označenia **K-01 až K-09 sú i
 
 Geometria bola overená živým exportom `drawingSource()` z [source.tsx](../scripts/construction-documentation/source.tsx); autoritatívne polohy sú v [plan-export.ts](../lib/plan-export.ts), [floor-plan-concept.ts](../lib/floor-plan-concept.ts), [twin-active-house.ts](../lib/twin-active-house.ts), [twin-interior.ts](../lib/twin-interior.ts) a [twin-roof.ts](../lib/twin-roof.ts). Nenosnú klasifikáciu akustických priečok dokladajú [active-design.md](active-design.md) a [acoustic-walls.ts](../lib/acoustic-walls.ts).
 
+**K-04 a technická miestnosť po [zmene R21](active-design.md).** Priamy dymovod z kotla prechádza východnou stenou na Y 8 471 mm vo výške 1 014 mm nad podlahou. Pre túto polohu treba posúdiť otvor a kotvenie vonkajšieho komína K2. Na západnej 139 mm priečke pri práčovni treba overiť kotvenie a zaťaženie od závesného bojlera s objemom 115 l. Pre návrh dosky treba prevziať nové polohy podpier kotla, zásobníka peliet a 800 l nádrže pri kuchyni a doplniť skutočné prevádzkové hmotnosti aj kontaktné plochy.
+
 ## SM30 — vlastná hmotnosť a kandidátne podopretie R7
 
 Revízia 16. 9. 2026 nahrádza dvojplášťovú SA30 jedným 300 mm murivom z bežnej obvodovej tehly. Dôvod odhlučnenia zostáva. **R7 je kandidátny spojitý podporný pás na výpočet**, nie potvrdené existujúce rebro. Rola `PARTITION` zostáva; strecha a drevený strop vyžadujú samostatné posúdenie nosnej sústavy.

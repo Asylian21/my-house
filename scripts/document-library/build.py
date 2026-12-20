@@ -34,7 +34,7 @@ ARCHIVE = 'Historická alternatíva 274 mm. Nie je aktívnou skladbou H200 ani r
 
 FOLDERS = [
     ('drawings', 'Výkresy', None, 'Výkresová sada C/B/B: 25 listov vo farebnej a čiernobielej verzii.'),
-    ('plan', 'Pôdorys', 'drawings', 'Pôvodný pôdorys so stopami rezov.'),
+    ('plan', 'Pôdorys', 'drawings', 'Aktuálny pôdorys C/B/B so stopami rezov.'),
     ('elevations', 'Pohľady', 'drawings', 'Všetky fasády a zalomené časti domu.'),
     ('sections', 'Rezy', 'drawings', 'Pozdĺžny a priečne rezy A-A, B-B, C-C.'),
     ('foundations', 'Základy', 'drawings', 'Nosné línie, monolitické založenie a priestorové zobrazenie.'),
@@ -42,7 +42,7 @@ FOLDERS = [
     ('site', 'Osadenie', 'drawings', 'Situácia a územný plán.'),
     ('openings', 'Okná a dvere', 'drawings', 'Výpisy otvorov a ich pôvodné kódy.'),
     ('assemblies', 'Skladby a detaily', 'drawings', 'Konštrukčné skladby, H200 a SM30.'),
-    ('services', 'Technické zariadenia', 'drawings', 'Vykurovanie a rozsah povaly.'),
+    ('services', 'Technické zariadenia', 'drawings', 'Technická miestnosť 1.07 v mierke 1 : 20, vykurovanie a rozsah povaly.'),
     ('reports', 'Správy a rozhodnutia', None, 'Aktuálne textové podklady projektu.'),
     ('construction-reports', 'Konštrukčné podklady', 'reports', 'Otvorené stavebné, výškové a statické súvislosti.'),
     ('acoustics', 'Akustika', 'reports', 'Aktívne SM30 a H200 vrátane napojení.'),

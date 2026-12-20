@@ -1,6 +1,6 @@
 # Výkresová dokumentácia C/B/B
 
-
+**20. 12. 2026 · Technická miestnosť 1.07 v [R21 · Čelom k bojleru](active-design.md).** Kotol pri východnej fasáde smeruje na západ k závesnému bojleru pri práčovni. Medzi kotlom a bočnými dverami stojí zásobník peliet. Akumulačná nádrž je v kúte pri kuchyni. Priečky a dvere zostávajú na mieste. Modelované odstupy kotla nevyhovujú návodu výrobcu.
 
 Revízia **16. 9. 2026**: [vnútorná priečka garáže SP14](construction-garage-partition.md) má 140 mm namiesto 301 mm; plocha garáže po zarovnaní zuba pri regáli je 25,151355 m². Regál má 1 839 × 500 mm a kosačka je o 161 mm bližšie k stene, s medzerou 20 mm. Všetky aktuálne listy, farebné aj čiernobiele exporty, výkazy, model a knižnica sa obnovujú z tejto geometrie. Vonkajší úsek pri lodžii a osi základov zostávajú.
 Zadanie zo 14.09.2026: pôdorys sa nemení. Nové pohľady, rezy, základové a strešné výkresy, situácia, výpisy a detaily majú vychádzať z aktuálneho modelu. Pôvodná dokumentácia projektanta a statika je podľa následného výslovného zadania stavebníka iba orientačný archív; nový nosný návrh ani skladby sa z nej nepreberajú.
@@ -39,7 +39,7 @@ Následná obrazová požiadavka stavebníka dopĺňa **D1.1.ZA-03: priestorový
 - Voda a odpad sa vedú **nad nosnou doskou** v novej podlahovej skladbe. Žiadne dodatočné vrty do dosky. Nový návrh musí určiť priemery, trasy, spády, križovania, celkovú hrúbku vrstiev a presné vývody cez obvod.
 - Nové základy, doska, vence, preklady, krov, oceľové rámy a spoje vyžadujú koordinovaný statický výpočet aktuálneho domu. Geotechnické parametre založenia domu ani nový statický výpočet nie sú doložené.
 - H200 a SM30 zostávajú vo zvolenej geometrii. Ich pôvodnú nosnú funkciu, stabilitu, kotvenie a napojenia treba vyriešiť v novom návrhu.
-- Technická miestnosť B má v modeli bočný dymovod cez východnú stenu do vonkajšieho komína K2. Umiestnenie a výška sú študijné. Prestup, kotvenie a odstupy zostávajú otvorené v R08.
+- V 1.07 ide dymovod Ø159 mm priamo cez východnú stenu na osi Y 8 471 mm, vo výške 1 014 mm nad podlahou. Vonkajší komín K2 má os X 28 315 mm a Y 8 471 mm. Je oddelený od komína K1 v obývačke aj od výduchu digestora V1. Prestup, výška, kotvenie a odstupy zostávajú otvorené v R08.
 
 ### Doplnenie stavebníka 14.09.2026: výšky, kúrenie, povala a rozostavané základy
 

@@ -1,0 +1,73 @@
+.turn-study {
+  --teal:#165f57;
+  --line:#d8e1e5;
+  margin:0 auto;
+  padding:clamp(16px,2.4vw,36px);
+  max-width:1370px;
+  color:#18323d;
+  font:15px/1.5 var(--font-geist-sans,system-ui),sans-serif;
+}
+.turn-study * { box-sizing:border-box }
+.turn-study :is(h1,h2,p,dl,dd) {margin:0}
+.turn-study header,.turn-tools,.turn-study dl>div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.turn-study header {margin-bottom:20px;align-items:flex-end}
+.turn-study h1 {font-size:clamp(25px,2.6vw,36px);line-height:1.2;font-weight:630;letter-spacing:-.04em}
+.turn-kicker {display:block;text-transform:uppercase;letter-spacing:.11em;font-size:12px;font-weight:680;color:var(--teal);margin-bottom:6px}
+.turn-size {color:#516878;font-size:14px;font-variant-numeric:tabular-nums}
+.turn-board {display:grid;grid-template-columns:minmax(0,1fr) clamp(333px,30vw,388px);background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.turn-board section {min-width:0;background:#f8fafb}
+.turn-tools {padding:13px 16px;background:white;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap}
+.turn-tools label {display:flex;align-items:center;justify-content:center;gap:7px;position:relative;cursor:pointer;min-height:37px;padding:6px 12px;color:#516878;border-radius:8px;font-size:14px;font-weight:590}
+.turn-switch {display:flex;margin-right:auto;background:#edf2f4;border-radius:10px;padding:3px}
+.turn-switch label {min-width:82px}
+.turn-tools>label {border:1px solid var(--line)}
+.turn-tools input {position:absolute;width:100%;height:100%;inset:0;cursor:pointer;margin:0;opacity:0}
+.turn-tools label:hover {background:#e8f2f1}
+.turn-tools label:has(:focus-visible) {outline:3px solid #377ec2;outline-offset:2px}
+.turn-tools label:has(:checked) {background:#e5f3f0;color:var(--teal);border-color:#9acbc1}
+.turn-switch label:has(:checked) {background:var(--teal);color:white}
+.turn-plan {display:block;width:100%;height:auto;overflow:hidden;user-select:none;font-family:Arial,sans-serif}
+.turn-plan .pd-doors .fp-door path {fill:none;stroke:#51687e;stroke-width:12}
+.turn-plan .pd-doors .fp-door-gap {fill:#f5f7f9;stroke:none}
+.turn-study:has([value="new"]:checked) [data-layout="r20"],
+.turn-study:has([value="r20"]:checked) [data-layout="proposal"],
+.turn-study:has([name="names"]:not(:checked)) .turn-names,
+.turn-study:has([name="gaps"]:not(:checked)) .turn-measures {display:none}
+.turn-study aside {border-left:1px solid var(--line);padding:clamp(19px,2.1vw,29px);color:#516878}
+.turn-study h2 {font-size:23px;line-height:1.25;color:#173440;font-weight:640;letter-spacing:-.035em}
+.turn-study p {margin-top:13px;line-height:1.55}
+.turn-study dl {margin-top:19px;border-top:1px solid var(--line);font-size:14px}
+.turn-study dl>div {padding:11px 0;border-bottom:1px solid var(--line)}
+.turn-study dd {font-size:16px;color:#173440;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.turn-study small {display:block;line-height:1.5;margin-top:18px;font-size:13px;color:#795331}
+@media(min-width:951px) {
+  .turn-study {max-width:clamp(980px,calc(130dvh + 8vw + 26px),1370px)}
+}
+@media(min-width:951px) and (max-height:980px) {
+  .turn-study {padding-block:14px}
+  .turn-study header {margin-bottom:13px}
+  .turn-study aside {padding:20px}
+  .turn-tools {padding-block:9px}
+}
+@media(max-width:950px) {
+  .turn-board {grid-template-columns:1fr}
+  .turn-study aside {border-left:none;border-top:1px solid var(--line)}
+  .turn-study header {flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:14px}
+}
+@media(max-width:550px) {
+  .turn-study {padding:15px 10px}
+  .turn-study header {padding-left:6px}
+  .turn-tools {gap:5px;padding:9px}
+  .turn-tools label {font-size:13px;padding:6px 8px;gap:4px;min-width:52px}
+  .turn-board {border-radius:10px}
+  .turn-caption text:first-child,.turn-measures text {font-size:102px}
+  .turn-caption text:last-child {font-size:94px}
+}
+@media(max-width:375px) { .turn-tools svg {display:none} }
+@media print {
+  .project-app:has(.turn-study) {height:auto;overflow:visible}
+  .turn-tools {display:none}
+  .turn-study {padding:0}
+  .turn-board {grid-template-columns:1fr}
+  .turn-study aside {border:0}
+}

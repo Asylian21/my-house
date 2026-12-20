@@ -6,7 +6,7 @@ import { HOUSE } from '@/lib/twin-active-house';
 import { ACTIVE_SHOWER_ID, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
 import { DEFAULT_LIVING_LAYOUT_ID, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import type { RectMm } from '@/lib/twin-interior';
-import { Box, Door } from './plan-svg';
+import { Box, Door, Label } from './plan-svg';
 import { KitchenAir, exhaustEdgeY, isKitchenAir } from './kitchen-air';
 import { OfficeComfort, isOfficeComfort } from './office-comfort';
 import { acousticMeshInfo } from '@/lib/acoustic-walls';
@@ -64,6 +64,29 @@ interface PlanDrawing {
   meshOffsetsYMm?: ReadonlyMap<string,number>;
   meshOverrides?: ReadonlyMap<string,{rect:RectMm;transform?:string;path?:string}>;
   overlay?: ReactNode;
+}
+
+// The same free space between the tank, hopper and hood duct serves the
+// interactive view, the manual and the furnished paper plans.
+export function utilityStampCenter(room:typeof PLAN_ROOMS[number]) {
+  const {accumulator:t,boiler:b}=HEATING_MODELS['B-wall'];
+  const x=(t.centerMm.x+t.outerDiameterMm/2+room.bounds.x1)/2;
+  const y=(b.hopper.footprintMm.y1+exhaustEdgeY)/2;
+  return {x,y};
+}
+
+function UtilityRoomStamp({room,size}:{room:typeof PLAN_ROOMS[number];size:number}) {
+  const {x,y}=utilityStampCenter(room);
+  const words=size>225?[]:size>115?room.name.split(' '):[room.name];
+  const fs=Math.min(size,words.length?190:300);
+  const lines=[room.number,...words,`${numberSk(room.area,2)} m²`];
+  return <g data-stamp={room.number} fill="#506376" stroke="#fafbfc" paintOrder="stroke" strokeWidth={fs*.23}>
+    {lines.map((text,i)=>{
+      const name=i>0&&i<lines.length-1;
+      return <Label key={text} x={x} y={y+((lines.length-1)/2-i)*fs*1.22-fs*.32}
+        fontSize={name?fs:fs*.86} fontWeight={name?600:400} fill={name?'#25354a':undefined}>{text}</Label>;
+    })}
+  </g>;
 }
 
 export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,selectedId,componentId,roomId,labels=true,dimensions=false,siteVisible=false,unit='mm',clipRect,unitsPerPixel=17,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID,drawing}:{layers:Record<PlanCategory,boolean>;details:boolean;overhead:boolean;selectedId:string|null;componentId:string|null;roomId:string;labels?:boolean;dimensions?:boolean;siteVisible?:boolean;unit?:'mm'|'cm'|'m';clipRect?:RectMm;unitsPerPixel?:number;livingLayout?:LivingLayoutId;heatingLayout?:HeatingModelId;drawing?:PlanDrawing}) {
@@ -171,6 +194,7 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       // needs its label away from the dining/sofa cluster.
       const r=[...room.rectsMm].sort((a,b)=>(b.x1-b.x0)*(b.y1-b.y0)-(a.x1-a.x0)*(a.y1-a.y0))[0];
       const fs=Math.min(300,unitsPerPixel*12),showName=(r.x1-r.x0)/unitsPerPixel>90;
+      if(room.number==='1.07'&&airVisible&&!drawing)return <UtilityRoomStamp key={room.id} room={room} size={fs}/>;
       // At house scale, keep the office label clear of the separate footstool.
       const officeShift=room.number==='1.04'&&heatingLayout==='B-wall'&&layers.furniture?Math.max(0,fs-170)*2.6:0;
       const x=room.standingPointMm.x-officeShift;
@@ -205,58 +229,88 @@ export function ItemMiniature({item,componentId}:{item:PlanItem;componentId?:str
   </svg>;
 }
 
-export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heatingLayout?:HeatingModelId}){
+function UtilityClearances({unit,dimensions}:{unit:'mm'|'cm'|'m';dimensions:boolean}) {
+  const {boiler:b,accumulator:t,flue:{stack},equipment:{dhw}}=HEATING_MODELS['B-wall'];
+  const door=SERVICE_CORE_REVISION.exteriorDoor;
+  const body=b.body.footprintMm, hopper=b.hopper.footprintMm;
+  const burner=b.burner.footprintMm, heater=dhw.footprintMm;
+  const center=(r:RectMm)=>(r.x0+r.x1)/2;
+  const middle=(r:RectMm)=>(r.y0+r.y1)/2;
+  const end=door.startYmm, x=hopper.x1-85;
+  const axis=stack.centerMm.y;
+  const frontLabelY=body.y1+280;
+  const gap=(mm:number)=>formatMm(mm,unit);
+  return <g className="pd-clearances" aria-label="Obslužné priestory · technická B" pointerEvents="none"
+    fontSize="86" fontWeight="600" fill="#263f53" stroke="#fff" strokeWidth="23" paintOrder="stroke" strokeLinejoin="round">
+    <g fill="#18756e">
+      <Label x={t.centerMm.x} y={t.centerMm.y+55}>Akumulácia</Label>
+      <Label x={t.centerMm.x} y={t.centerMm.y-60}>{t.nominalVolumeL} l · Ø{t.outerDiameterMm}</Label>
+      <Label x={t.centerMm.x} y={t.centerMm.y-165} fontSize="73">bez izolácie Ø{t.transportDiameterWithoutInsulationMm}</Label>
+    </g>
+    <g aria-label={`${dhw.model} · na priečke pri kúpeľni`} fill="#80501b">
+      <Box r={dhw.caseMm} rx="78" fill="#ffebbf" fillOpacity=".42" stroke="#996222" strokeWidth="1.25" strokeDasharray="5 3" vectorEffect="non-scaling-stroke"/>
+      <Label x={dhw.centerMm.x} y={dhw.centerMm.y+80}>Bojler</Label>
+      <Label x={dhw.centerMm.x} y={dhw.centerMm.y-30}>{dhw.capacityL} l</Label>
+      <Label x={dhw.centerMm.x} y={dhw.centerMm.y-137} fontSize="75">+{numberSk(dhw.bottomMm/10)} cm</Label>
+    </g>
+    <Label x={center(hopper)} y={middle(hopper)+20}>Pelety</Label>
+    <Label x={center(hopper)} y={middle(hopper)-95}>{b.hopper.nominalPelletCapacityKg} kg</Label>
+    <Label x={center(body)+40} y={middle(body)+20}>← Kotol</Label>
+    <Label x={center(body)+40} y={middle(body)-95}>{b.referenceOutputKw} kW</Label>
+    <Label x={(stack.facadeXmm+SERVICE_CORE_REVISION.technicalFacadeInsideMm)/2} y={axis+141} fontSize="75">Dymovod →</Label>
+    <circle cx={stack.centerMm.x} cy={-axis} r={stack.diameterMm/2} fill="none" stroke="#cad3dc" strokeWidth="9"/>
+    <Label x={stack.centerMm.x} y={axis+244} fontSize="76">Komín Ø{stack.diameterMm}</Label>
+    <Label x={stack.facadeXmm+289} y={door.startYmm+door.widthMm/2+68} fontSize="74">{door.id} · {door.widthMm}</Label>
+    <g fill="#145d9e">
+      <Box r={b.serviceRectMm} fillOpacity=".09" stroke="#256eaa" strokeWidth="1.25" strokeDasharray="6 4" vectorEffect="non-scaling-stroke"/>
+      <Label x={center(b.serviceRectMm)} y={frontLabelY}>Pred čelom kotla</Label>
+      <Label x={center(b.serviceRectMm)} y={frontLabelY-110}>{gap(b.frontServiceClearanceMm)}</Label>
+      {dimensions&&<>
+        <g stroke="#145d9e" strokeWidth="7" fill="none">
+          <path d={`M${heater.x1} ${-axis}H${burner.x0} M${heater.x1} ${-axis-43}v86 M${burner.x0} ${-axis-43}v86`}/>
+          <path d={`M${x} ${-hopper.y1}V${-end}m-54 0h54H${SERVICE_CORE_REVISION.technicalFacadeInsideMm} M${x-54} ${-hopper.y1}h108 M${x} ${-end}l-119 -153h-345`}/>
+        </g>
+        <Label x={(heater.x1+burner.x0)/2} y={axis+50} data-gap="burner-heater">{gap(b.clearFloorBeyondBurnerMm)}</Label>
+        <Label x={x-289} y={end+195} data-gap="hopper-opening">{gap(b.hopper.openingGapMm)}</Label>
+      </>}
+    </g>
+  </g>;
+}
+
+export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID,unit='mm',dimensions=true}:{
+  heatingLayout?:HeatingModelId;unit?:'mm'|'cm'|'m';dimensions?:boolean;
+}){
+  if(heatingLayout==='B-wall')return <UtilityClearances unit={unit} dimensions={dimensions}/>;
   const h=HEATING_MODELS[heatingLayout],b=h.boiler,t=h.accumulator,door=SERVICE_CORE_REVISION.exteriorDoor;
-  const service='equipment' in h ? h.equipment : null;
   const zones=[{rect:b.serviceRectMm,color:'#256eaa',label:`Pred kotlom ${numberSk(b.frontServiceClearanceMm)} mm`},
-    {rect:t.serviceRectMm,color:'#187c75',label:service?`${numberSk(t.serviceRectMm.x1-t.serviceRectMm.x0)} mm`:'Prípojky · 600'},
-    ...(h.storage?[{rect:h.storage.frontClearanceRectMm,color:'#93602a',label:'Skriňa · 600'}]:[]),
-    ...(h.shelving?[{rect:h.shelving.frontClearanceRectMm,color:'#7b664c',label:'Police · 600'}]:[])];
+    {rect:t.serviceRectMm,color:'#187c75',label:'Prípojky · 600'},
+    {rect:h.storage.frontClearanceRectMm,color:'#93602a',label:'Skriňa · 600'},
+    {rect:h.shelving.frontClearanceRectMm,color:'#7b664c',label:'Police · 600'}];
   return <g pointerEvents="none" aria-label={`Obslužné priestory · technická ${h.layout}`} className="pd-clearances">
-    {service && <g textAnchor="middle" fill="#254860" fontSize="76" fontWeight="600" stroke="white" strokeWidth="23" paintOrder="stroke">
-      <g aria-label={`${service.dhw.model} · ${service.dhw.mountWall==='wc'?'na priečke s WC':'na stene vpravo od dverí do kuchyne'}`}>
-        <Box r={service.dhw.caseMm} rx="78" fill="#ffebbf" fillOpacity=".5" stroke="#996222" strokeWidth="1.25" strokeDasharray="5 3" vectorEffect="non-scaling-stroke"/>
-        <text x={service.dhw.centerMm.x} y={-service.dhw.centerMm.y-70} fill="#603a14" stroke="#fff9ee">
-          Bojler<tspan x={service.dhw.centerMm.x} dy="98">{service.dhw.capacityL} l</tspan>
-          <tspan x={service.dhw.centerMm.x} dy="98">+{numberSk(service.dhw.bottomMm/10)} cm</tspan>
-        </text>
-      </g>
-    </g>}
     {zones.map(({rect:r,color,label})=><g key={color}>
       <Box r={r} fill={color} fillOpacity=".08" stroke={color} strokeWidth="1.25" strokeDasharray="6 4" vectorEffect="non-scaling-stroke"/>
-      {!h.shelving&&r===b.serviceRectMm?
-        <text x={(r.x0+r.x1)/2} y={-r.y1+589} fontSize="70" fill={color} stroke="white" strokeWidth="21" paintOrder="stroke" textAnchor="middle">
-          Pred kotlom<tspan x={(r.x0+r.x1)/2} dy="94">{numberSk(b.frontServiceClearanceMm)} mm</tspan>
-          {b.frontServiceClearanceMm<b.manufacturerFrontRecommendationMm&&
-            <tspan x={(r.x0+r.x1)/2} dy="96" fill="#9b4518" fontWeight="650">chýba {b.manufacturerFrontRecommendationMm-b.frontServiceClearanceMm} mm</tspan>}
-        </text>:
-        <text x={(r.x0+r.x1)/2} y={-(r.y0+r.y1)/2} fontSize="75" fill={color} stroke="white" strokeWidth="24" paintOrder="stroke" textAnchor="middle">{label}</text>}
+      <text x={(r.x0+r.x1)/2} y={-(r.y0+r.y1)/2} fontSize="75" fill={color} stroke="white" strokeWidth="24" paintOrder="stroke" textAnchor="middle">{label}</text>
     </g>)}
     <text x={t.centerMm.x} y={-t.centerMm.y-35} textAnchor="middle" fontSize="90" fill="#187c75" stroke="white" strokeWidth="28" paintOrder="stroke">{numberSk(t.nominalVolumeL)} l · Ø{numberSk(t.outerDiameterMm)}</text>
     <text x={t.centerMm.x} y={-t.centerMm.y+85} textAnchor="middle" fontSize="70" fill="#187c75" stroke="white" strokeWidth="22" paintOrder="stroke">bez izolácie Ø{t.transportDiameterWithoutInsulationMm}</text>
     <text x={HOUSE.facades.east.faceXmm+320} y={-(door.startYmm+door.widthMm/2)+30} textAnchor="middle" fontSize="80" fill="#45596e" stroke="white" strokeWidth="24" paintOrder="stroke">{door.id} · {door.widthMm}</text>
     <text x={(h.boiler.hopper.footprintMm.x0+h.boiler.hopper.footprintMm.x1)/2} y={-h.boiler.hopper.footprintMm.y0-100} textAnchor="middle" fontSize="65" fill="#45596e" stroke="white" strokeWidth="22" paintOrder="stroke">Zásobník · 180 kg</text>
-    {h.shelving?<><text x={b.body.footprintMm.x1+90} y={-b.body.footprintMm.y0+120} fontSize="80" fill="#256eaa" stroke="white" strokeWidth="24" paintOrder="stroke">Čelo kotla →</text>
+    <text x={b.body.footprintMm.x1+90} y={-b.body.footprintMm.y0+120} fontSize="80" fill="#256eaa" stroke="white" strokeWidth="24" paintOrder="stroke">Čelo kotla →</text>
     <text x={h.flue.centerMm.x} y={-h.flue.centerMm.y+175} textAnchor="middle" fontSize="65" fill="#45596e" stroke="white" strokeWidth="22" paintOrder="stroke">Dymovod ↑</text>
-    <text x={h.shelving.footprintMm.x0-40} y={-h.shelving.footprintMm.y1+80} textAnchor="end" fontSize="70" fill="#7b664c" stroke="white" strokeWidth="22" paintOrder="stroke">Regál {h.shelving.footprintMm.y1-h.shelving.footprintMm.y0} × {h.shelving.footprintMm.x1-h.shelving.footprintMm.x0}</text></>:<>
-      <text x={h.flue.centerMm.x} y={-b.body.footprintMm.y1+300} textAnchor="middle" fontSize="67" fontWeight="600" fill="#256eaa" stroke="white" strokeWidth="22" paintOrder="stroke">Kotol ↑</text>
-      <text x={h.flue.centerMm.x-130} y={-h.flue.centerMm.y+20} textAnchor="end" fontSize="67" fill="#45596e" stroke="white" strokeWidth="20" paintOrder="stroke">Dymovod →</text>
-      {'stack' in h.flue&&<>
-        <circle cx={h.flue.stack.centerMm.x} cy={-h.flue.stack.centerMm.y} r={h.flue.stack.diameterMm/2} fill="none" stroke="#cad3dc" strokeWidth="9"/>
-        <text x={h.flue.stack.centerMm.x} y={-h.flue.stack.centerMm.y-230} textAnchor="middle" fontSize="70" fill="#45596e" stroke="white" strokeWidth="22" paintOrder="stroke">Komín Ø{h.flue.stack.diameterMm}</text>
-      </>}
-    </>}
+    <text x={h.shelving.footprintMm.x0-40} y={-h.shelving.footprintMm.y1+80} textAnchor="end" fontSize="70" fill="#7b664c" stroke="white" strokeWidth="22" paintOrder="stroke">Regál {h.shelving.footprintMm.y1-h.shelving.footprintMm.y0} × {h.shelving.footprintMm.x1-h.shelving.footprintMm.x0}</text>
   </g>;
 }
 export function TechnicalLegend({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heatingLayout?:HeatingModelId}){
+  if(heatingLayout==='B-wall'){
+    const {boiler,flue,equipment:{dhw}}=HEATING_MODELS[heatingLayout];
+    return <p className="pd-clearance-legend">
+      <span>Modrá · obsluha kotla</span><span>Zelená · akumulačná nádrž</span>
+      <small>Zásobník peliet končí {boiler.hopper.openingGapMm} mm pred otvorom dverí na dvor. Pod bojlerom je vyhradených {dhw.serviceBelowMm} mm na servis.</small>
+      <strong style={{color:'#aa6021',flexBasis:'100%'}}>Od čela kotla po bojler je v pôdoryse {numberSk(boiler.frontServiceClearanceMm)} mm, od horáka {numberSk(boiler.clearFloorBeyondBurnerMm)} mm.</strong>
+      <small>Dymovod vedie vo výške {numberSk(flue.stack.branchElevationMm)} mm priamo cez fasádu. Za kotlom je {boiler.modeledRearClearanceMm} mm, z toho hrdlo zaberá {flue.stockRearProjectionMm} mm. Odstupy a pripojenie komína treba pred montážou prepracovať.</small>
+    </p>;
+  }
   const h=HEATING_MODELS[heatingLayout],b=h.boiler;
-  const service='equipment' in h ? h.equipment : null;
-  if('stack' in h.flue)return <p className="pd-clearance-legend">
-    <span>Modrá · obsluha kotla</span><span>Zelená · prípojky nádrže</span>
-    {service&&<small>Medzi nádržou a bojlerom je {numberSk(service.dhw.footprintMm.y0-h.accumulator.centerMm.y-h.accumulator.outerDiameterMm/2)} mm. Pod bojlerom nechajte {service.dhw.serviceBelowMm} mm na servis.</small>}
-    <strong style={{color:'#aa6021',flexBasis:'100%'}}>Od čela kotla po protiľahlú stenu je {numberSk(b.frontServiceClearanceMm)} mm. Pred horákom zostáva {numberSk(b.clearFloorBeyondBurnerMm)} mm.</strong>
-    <small>Bočný dymovod vo výške {numberSk(h.flue.stack.branchElevationMm)} mm ústi do komína na fasáde. Medzi {b.hopper.side==='WEST'?'kotlom':'zásobníkom peliet'} a obvodovou stenou zostáva len {b.sideClearancesMm.east} mm. Odstupy a pripojenie komína treba pred montážou prepracovať.</small>
-  </p>;
   return <p className="pd-clearance-legend"><span>Modrá: obsluha kotla</span><span>Zelená: prípojky nádrže</span><span>Hnedá: skriňa a police</span><strong style={{color:'#aa6021',flexBasis:'100%'}}>Nádrž vľavo hore, kotol pod ňou, zásobník dole. Dvierka zatvorené, čelo doprava. Pred telesom {numberSk(b.frontServiceClearanceMm)} mm, pred horákom {numberSk(b.clearFloorBeyondBurnerMm)} mm. Návod uvádza vpredu 2 000 mm; odstupy musí vyriešiť dodávateľ.</strong><small>Za telesom je {b.modeledRearClearanceMm} mm k ľavej stene, zvislý dymovod je {numberSk(h.flue.wallClearanceMm)} mm od nej. Rozmerový obal zahŕňa kotol, násypku a podávač so zatvorenými dvierkami. Koleno, podávač a servisné otváranie treba potvrdiť. Napravo zostáva voľná plocha spoločná pre obsluhu a priechod k vonkajším dverám. Servisné plochy ponechať voľné.</small></p>;
 }
 

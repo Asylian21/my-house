@@ -38,6 +38,82 @@ export function clientFoundationSheet(d,draw){
   return sheet(d,'D1.1.ZA-02','Monolitické založenie · rozmery a väzby',out,'Rozmery 350/600/150–200 mm pochádzajú zo zadania stavebníka. Zameranie a statické overenie chýbajú. Nejde o výkres výstuže ani pokyn na pokračovanie betonáže.','1 : 10');
 }
 
+// The open corner of the L-shaped floor plan holds a larger, separately
+// calibrated detail. All dimensions below are model mm, converted at 1:20.
+function technicalRoomDetail(d,{text,line,rect,poly,paragraph,dimH,dimV,mm}){
+  const {accumulator:tank,boiler,flue,equipment:{dhw}}=d.heating;
+  const {stack}=flue, {tankPorts,auger,hose}=d.serviceProjection;
+  const room=d.rooms.find(r=>r.id===d.heating.roomId).rectsMm[0];
+  const kitchen=d.doors.find(door=>door.toRoomId===d.heating.roomId);
+  const courtyard=d.house.facades.east.openings.find(o=>o.id===d.heating.exteriorAccessOpeningId);
+  const leaf=d.openings.find(o=>o.item.id.endsWith(courtyard.id)).item.meshes.find(m=>m.name.includes('krídlo otvárané von')).rect;
+  const west=d.walls.find(w=>w.id==='IW-BATH-105-EAST').rectMm.x0;
+  const south=d.walls.find(w=>w.id==='IW-BATH-105-SOUTH-E').rectMm.y0;
+  const [north,kitchenWall]=kitchen.wallSpanMm;
+  const scale=20, x=a=>41+(a-room.x0)/scale, y=b=>81+(room.y1-b)/scale;
+  const box=(r,fill='white',cls='medium')=>rect(x(r.x0),y(r.y1),(r.x1-r.x0)/scale,(r.y1-r.y0)/scale,cls,fill);
+  const shape=points=>poly(points.split(' ').map(p=>p.split(',').map(Number)).map(([a,b])=>[x(a),y(-b)]),'thin','#bcbcbc');
+  const body=boiler.body.footprintMm, hopper=boiler.hopper.footprintMm, burner=boiler.burner.footprintMm;
+  const part=(r,label,value,fill)=>{
+    const cx=x((r.x0+r.x1)/2),cy=y((r.y0+r.y1)/2);
+    return box(r,fill)+text(cx,cy-.7,label,3,'bold','middle')+text(cx,cy+4,value,2.7,'','middle');
+  };
+  let out='<g data-detail="technical-room" data-scale="20">';
+  out+=rect(15,44,299,202,'rule','white');
+  out+=text(21,54,'1.07 · TECHNICKÁ MIESTNOSŤ · ČELOM K BOJLERU',3.9,'bold');
+  out+=text(307,54,'DETAIL 1 : 20 · ROZMERY V mm',3.1,'bold','end');
+  out+=line(21,59,308,59,'rule');
+  for(const r of [
+    {x0:west,x1:room.x0,y0:room.y0,y1:north},
+    {x0:west,x1:room.x1,y0:south,y1:room.y0},
+    {x0:west,x1:kitchen.startMm,y0:north,y1:kitchenWall},
+    {x0:kitchen.startMm+kitchen.widthMm,x1:room.x1,y0:north,y1:kitchenWall},
+  ])out+=box(r,'url(#murivo)');
+  for(const m of d.shellMeshes){
+    const r=m.rect;
+    if(m.z0>0||r.x0<room.x1||r.x1>stack.facadeXmm||r.y1<=south||r.y0>=kitchenWall)continue;
+    out+=box({...r,y0:Math.max(south,r.y0),y1:Math.min(kitchenWall,r.y1)},m.name.endsWith('izolácia')?'url(#insulation)':'url(#murivo)');
+  }
+  out+=text(x(kitchen.startMm+kitchen.widthMm/2),y(north)-6,'KUCHYŇA',2.8,'bold','middle');
+  const a=x(stack.facadeXmm), b=y(leaf.y1), radius=(leaf.y1-leaf.y0)/scale;
+  out+=line(a,b,a+radius,b,'heavy')+`<path d="M${a} ${b+radius} A${radius} ${radius} 0 0 0 ${a+radius} ${b}" class="thin" fill="none"/>`;
+  out+=text(a+13,b+17,'DVOR',3,'bold','middle');
+  const c=tank.centerMm, r=tank.outerDiameterMm/(2*scale);
+  out+=tankPorts.map(shape).join('')+`<circle cx="${x(c.x)}" cy="${y(c.y)}" r="${r}" fill="#efefef" class="medium"/>`;
+  out+=text(x(c.x),y(c.y)-2,'Akumulačná nádrž',3,'bold','middle');
+  out+=text(x(c.x),y(c.y)+3,`${tank.nominalVolumeL} l · Ø ${tank.outerDiameterMm}`,2.9,'','middle');
+  out+=part(dhw.footprintMm,'Bojler',`${dhw.capacityL} l`,'white');
+  out+=auger.map(shape).join('')+box(burner,'#bcbcbc')+hose.map(shape).join('');
+  out+=part(hopper,'Pelety',`${boiler.hopper.nominalPelletCapacityKg} kg`,'#efefef');
+  out+=part(body,'Kotol',`${boiler.referenceOutputKw} kW`,'#efefef');
+  const k=stack.centerMm;
+  out+=box(d.sideAccess.bracket,'#efefef','thin');
+  out+=`<g data-flue="K2">${rect(x(body.x1),y(k.y+flue.diameterMm/2),x(k.x)-x(body.x1),flue.diameterMm/scale,'medium','white')}`;
+  out+=line(x(body.x1),y(k.y),x(k.x),y(k.y),'axis');
+  out+=`<circle cx="${x(k.x)}" cy="${y(k.y)}" r="${stack.diameterMm/(2*scale)}" fill="white" class="medium"/></g>`;
+  out+=text(x(k.x),y(k.y)+1,'K2',3,'bold','middle');
+  const {axisMm,diameterMm,bendRadiusMm}=d.kitchenAir.exhaust;
+  const [, , ,[turnX,turnY],[endX]]=axisMm, bend=bendRadiusMm/scale;
+  const path=`M${x(turnX)} ${y(kitchenWall)}V${y(turnY)-bend}a${bend} ${bend} 0 0 0 ${bend} ${bend}H${x(endX)}`;
+  out+=`<path d="${path}" fill="none" stroke="white" stroke-width="${diameterMm/scale}" stroke-opacity=".85"/><path d="${path}" fill="none" class="axis"/>`;
+  out+=text(x(endX)+2,y(turnY)+1,'V1',2.8,'bold');
+  out+=text(x(kitchen.startMm),y(turnY)+1,`Odťah Ø ${diameterMm} pod stropom`,2.8,'halo');
+  out+=dimH(x(room.x0),x(room.x1),233,y(south),mm(room.x1-room.x0));
+  out+=dimV(y(north),y(room.y0),25,x(west),mm(north-room.y0));
+  out+=dimH(x(dhw.footprintMm.x1),x(burner.x0),y(k.y)+4,y(k.y),mm(burner.x0-dhw.footprintMm.x1));
+  out+=dimV(y(courtyard.startYmm),y(hopper.y1),x(hopper.x1)-6,x(room.x1),mm(courtyard.startYmm-hopper.y1));
+  out+=dimV(y(body.y0),y(body.y0-boiler.modeledSideClearanceMm),x(body.x0)+5,x(body.x0),mm(boiler.modeledSideClearanceMm));
+  out+=dimH(x(body.x1),x(body.x1+boiler.modeledRearClearanceMm),y(body.y0)+6,y(body.y0),mm(boiler.modeledRearClearanceMm));
+  out+=text(243,71,'OSADENIE',3.2,'bold');
+  out+=paragraph(243,79,`Nádrž pri kuchyni má vývody otočené o ${tank.connectionAzimuthDegrees}° od osi +X. Závesný bojler je na priečke pri kúpeľni, spodná hrana ${mm(dhw.bottomMm)} mm nad podlahou. Overiť kotvenie aj prípojky.`,65,2.9).svg;
+  out+=text(243,122,'PRÍSTUP',3.2,'bold');
+  out+=paragraph(243,130,`Od zásobníka po ostenie zostáva ${mm(courtyard.startYmm-hopper.y1)} mm. Nádrž bez izolácie má Ø ${tank.transportDiameterWithoutInsulationMm} mm. Voľný priechod je ${tank.transport.clearWidthMm} mm. Vyriešiť dopravu a výmenu.`,65,2.9).svg;
+  out+=text(243,171,'PRIAMY DYMOVOD · K2',3.2,'bold');
+  out+=paragraph(243,179,`Ø ${flue.diameterMm} mm, os Y ${mm(k.y)} mm vo výške ${mm(stack.branchElevationMm)} mm nad podlahou. Za hrdlom dĺžky ${flue.stockRearProjectionMm} mm ostáva k stene ${mm(flue.wallClearanceMm)} mm. Prestup treba navrhnúť.`,65,2.9).svg;
+  out+=line(243,223,243+1000/scale,223,'heavy')+line(243,221,243,225)+line(293,221,293,225)+text(243,231,'1 : 20 · 1 m = 50 mm na papieri',2.7);
+  return out+'</g>';
+}
+
 export function clientServicesSheet(d,draw){
   const {text,rect,paragraph,table,sheet,planMap,mm}=draw;
   const {svg,u,v}=planMap(d,35,48), excluded=d.clientBrief.services.heatedRoomExclusions;
@@ -45,7 +121,7 @@ export function clientServicesSheet(d,draw){
   for(const room of d.rooms)for(const r of room.rectsMm)out+=rect(u(r.x0),v(r.y1),(r.x1-r.x0)/50,(r.y1-r.y0)/50,'hair',excluded.includes(room.number)?'url(#no-heat)':'url(#heat-area)');
   const s=d.showerFootprint;
   out+=rect(u(s.x0),v(s.y1),(s.x1-s.x0)/50,(s.y1-s.y0)/50,'unknown','url(#no-heat)');
-  out+=svg;
+  out+=svg+technicalRoomDetail(d,draw);
   out+=text(535,50,'ROZSAH PODLAHOVÉHO VYKUROVANIA',3.7,'bold');
   out+=table(535,60,290,[['Miestnosť',.2],['Rozsah zadania',.8]],d.rooms.map(r=>[r.number,excluded.includes(r.number)?'Bez podlahového vykurovania':r.number==='1.05'?'Áno; okrem sprchovej plochy':'Podlahové vykurovanie']),10).svg;
   out+=rect(535,226,12,7,'thin','url(#heat-area)')+text(553,231,'Priestor s požadovaným vykurovaním',2.7);
@@ -57,7 +133,7 @@ export function clientServicesSheet(d,draw){
   out+=paragraph(535,310,'Bodkovaná plocha znamená požadovaný rozsah vykurovania, nie kladačský plán rúrok. Nábytok, steny a zariadenia, tepelné straty, okruhy, rozstupy a regulácia musia vstúpiť do samostatného výpočtu.',290,3).svg;
   const {boiler}=d.heating;
   out+=text(535,330,'1.07 · NEDOSTATOČNÉ ODSTUPY KOTLA · PRIESTOROVÁ ŠTÚDIA',3.3,'bold');
-  out+=paragraph(535,338,`Od čela kotla po stenu je ${mm(boiler.frontServiceClearanceMm)} mm, pri fasáde ${mm(boiler.sideClearancesMm.east)} mm a vzadu ${mm(boiler.modeledRearClearanceMm)} mm. DEFRO Firewood Duo Plus, návod II/2024, s. 16, obr. 7 požaduje aspoň 2 000 mm pred kotlom a 500 mm po bokoch aj vzadu. Pred montážou prepracovať rozloženie a preveriť prívod vzduchu aj komín.`,290,3).svg;
+  out+=paragraph(535,338,`Od čela kotla po bojler je v pôdoryse ${mm(boiler.frontServiceClearanceMm)} mm, k priečke sprchy zboku ${mm(boiler.modeledSideClearanceMm)} mm a k fasáde vzadu ${mm(boiler.modeledRearClearanceMm)} mm. DEFRO Firewood Duo Plus, návod II/2024, s. 16, obr. 7 požaduje aspoň 2 000 mm pred kotlom a 500 mm po bokoch aj vzadu. Pred montážou prepracovať osadenie a preveriť prívod vzduchu aj komín.`,290,3).svg;
   out+=paragraph(535,360,'POVALA: potvrdená iba na odkladanie vecí. Drevené stropy a záklop, bez betónovej stropnej dosky a nadbetonávky. Rozsah zahŕňa garáž aj technickú; nad 1.03 zostáva otvorená katedrála. Skladovacie a bodové zaťaženia ešte treba navrhnúť.',290,3.1,'bold').svg;
   const {cooling:ac,exhaust}=d.kitchenAir;
   out+=text(535,400,'VZDUCHOTECHNIKA · 1.03, 1.04 A 1.07',3.5,'bold');
@@ -66,5 +142,5 @@ export function clientServicesSheet(d,draw){
   out+=paragraph(535,430,`Pracovňa 1.04 · ${office.model} na východnej stene, os Y ${mm(office.centerYmm)} mm, spodná hrana ${mm(office.bottomMm)} mm. Pri pevnom okne O4 navrhnúť prívod čerstvého vzduchu aj jeho odvod. Overiť chladenie a odtok kondenzátu.`,290,3).svg;
   out+=text(12,445,'VODA A ODPAD NAD NOSNOU DOSKOU · ŽIADNE DODATOČNÉ VRTY DO DOSKY',3.5,'bold');
   out+=paragraph(12,456,'Výšky trasovania, priemery, spády, izolačné hrúbky, vývody cez obvod a skladby vykurovaných aj nevykurovaných podláh zostávajú súčasťou nového profesijného návrhu.',800,3).svg;
-  return sheet(d,'D1.1.TZ-01','Podlahové vykurovanie a rozsah povaly',out,'Koordinačný podklad pre vykurovanie, klimatizáciu a povalu. Výpočty tepelných záťaží, návrh rozvodov a statické posúdenie pochôdzneho stropu treba dopracovať.');
+  return sheet(d,'D1.1.TZ-01','Technická miestnosť, podlahové vykurovanie a rozsah povaly',out,'Hlavný pôdorys 1 : 50, detail technickej miestnosti 1.07 v mierke 1 : 20. Výpočty tepelných záťaží, návrh rozvodov a statické posúdenie pochôdzneho stropu treba dopracovať.');
 }

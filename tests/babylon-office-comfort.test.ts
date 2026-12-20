@@ -1,52 +1,19 @@
+import { buildHouse as build, bounds } from './babylon-house-fixture';
 import { Ray } from '@babylonjs/core/Culling/ray';
-import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
-import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import { Scene } from '@babylonjs/core/scene';
 import { describe, expect, it } from 'vitest';
-import { buildInterior, buildOfficeComfort, buildOfficeSkirting } from '../lib/babylon-interior';
-import { TwinSceneController } from '../lib/babylon-scene';
+import { buildOfficeComfort, buildOfficeSkirting } from '../lib/babylon-interior';
 import { cooling, formerOpening } from '../lib/office-comfort.json';
 import { armchair, footstool } from '../lib/reading-corner.json';
 import { swingHits } from './floor-plan-geometry';
 import { INTERIOR_DOORS, INTERIOR_ROOMS, OFFICE_FITOUT } from '../lib/twin-interior';
-import { SCENE_CENTER_MM, sceneXM, sceneZM } from '../lib/twin-render-frame';
-import type { HeatingModelId } from '../lib/technical-design';
+import { sceneXM, sceneZM } from '../lib/twin-render-frame';
 
 const room=INTERIOR_ROOMS.find(room=>room.id===OFFICE_FITOUT.roomId)!;
-const identity=(mesh:AbstractMesh)=>mesh;
 const chair='OFFICE-CHAIR · ', stool='OFFICE-FOOTSTOOL · ', split='OFFICE-AIR · ';
 const skirts=room.number+' · soklová lišta východ';
-
-function build(heatingLayout:HeatingModelId){
-  const engine=new NullEngine(), scene=new Scene(engine);
-  scene.useRightHandedSystem=true;
-  const wall=new PBRMaterial('office test',scene);
-  const context={scene,anisotropy:1,wall,soffit:wall,glassFrame:wall,chimneyMetal:wall,timber:wall,
-    register:identity,realisticOnly:identity,castShadow:identity,heatingLayout,livingLayout:'B' as const};
-  const materials=buildInterior(context);
-  const shell=Object.assign(Object.create(TwinSceneController.prototype),context,{
-    materials:new Proxy({},{get:()=>wall}),realisticMaterials:new Proxy({},{get:()=>wall}),
-    appearance:identity,larchFor:()=>wall,doors:{register:()=>{}},renderQuality:{anisotropy:1},
-  });
-  shell.buildRealisticHouseShell();
-  for(const mesh of scene.meshes) mesh.computeWorldMatrix(true);
-  return {scene,context,materials,dispose:()=>{scene.dispose();engine.dispose();}};
-}
-
-function bounds(meshes:AbstractMesh[]){
-  expect(meshes.length).toBeGreaterThan(0);
-  const boxes=meshes.map(m=>m.getBoundingInfo().boundingBox);
-  return {
-    x0:SCENE_CENTER_MM.x+1000*Math.min(...boxes.map(b=>b.minimumWorld.x)),
-    x1:SCENE_CENTER_MM.x+1000*Math.max(...boxes.map(b=>b.maximumWorld.x)),
-    y0:SCENE_CENTER_MM.y-1000*Math.max(...boxes.map(b=>b.maximumWorld.z)),
-    y1:SCENE_CENTER_MM.y-1000*Math.min(...boxes.map(b=>b.minimumWorld.z)),
-    bottom:1000*Math.min(...boxes.map(b=>b.minimumWorld.y)),
-    top:1000*Math.max(...boxes.map(b=>b.maximumWorld.y)),
-  };
-}
 
 describe('Office corner in the rendered house',()=>{
   it.each(['A','B','B-wall'] as const)('builds the matching facade, skirting and furniture in %s',layout=>{

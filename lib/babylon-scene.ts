@@ -132,7 +132,7 @@ import {
   type RoofVertexMm,
 } from "./twin-roof";
 import { slatCenterDistancesMm } from "./twin-fence";
-import { buildInterior, createUpholsteredBox } from "./babylon-interior";
+import { boilerWallOpening, buildInterior, createUpholsteredBox } from "./babylon-interior";
 import { AvatarController } from "./babylon-avatar";
 import { READING_CHAIR } from "./babylon-reading-pose";
 import { WalkDestination, easeWalkHeading, turnWalkHeading, type WalkTurn } from "./twin-walk-navigation";
@@ -6078,13 +6078,15 @@ export class TwinSceneController {
     for (const [index, segment] of segmentFacadeMm(startYmm, endYmm, heightMm, openings).entries()) {
       for (const layer of exteriorWallLayers(segment, options)) {
         const label = `${name} · úsek ${index + 1} · ${WALL_LAYER_LABEL[layer.kind]}`;
-        const perforated = this.heatingLayout === 'B-wall'
-          && carriesKitchenExhaust(faceXmm, layer.startMm, layer.endMm, layer.bottomMm, layer.topMm);
-        const x1 = faceXmm - layer.offsetMm;
-        const mesh = perforated
-          ? exhaustOpening(this.scene, label, { x0:x1-layer.depthMm, x1, y0:layer.startMm, y1:layer.endMm },
-            layer.bottomMm, layer.topMm, 'east')
-          : boxAtPlan(
+        let opening = null;
+        if (this.heatingLayout === 'B-wall' && faceXmm === HEATING_MODELS['B-wall'].flue.stack.facadeXmm) {
+          const x1 = faceXmm - layer.offsetMm;
+          const r = { x0:x1-layer.depthMm, x1, y0:layer.startMm, y1:layer.endMm };
+          opening = carriesKitchenExhaust(faceXmm, r.y0, r.y1, layer.bottomMm, layer.topMm)
+            ? exhaustOpening(this.scene, label, r, layer.bottomMm, layer.topMm, 'east')
+            : boilerWallOpening(this.scene, label, r, layer.bottomMm, layer.topMm);
+        }
+        const mesh = opening ?? boxAtPlan(
           this.scene, label,
           {
             x: faceXmm - outwardX * (layer.offsetMm + layer.depthMm / 2),
@@ -8115,8 +8117,9 @@ export class TwinSceneController {
       // On the dry side of the glass, looking towards the utility-room wall.
       : shower ? {standing:{x:25520,y:6900},look:{x:showerColumn.centerXmm,y:showerColumn.headYmm}}
       : office ? {standing:{x:23870,y:5860},look:{x:26760,y:portraitOffice ? 5510 : 5010}}
-      // Look down the row from the kitchen doorway, clear of the feeder motor.
-      : utility ? {standing:{x:26420,y:10420},look:{x:portrait ? 26430 : 26220,y:8470}} : null;
+      // Stand between the heater and buffer ports to see the front of the boiler,
+      // its hopper and the door to the yard together.
+      : utility ? {standing:{x:25560,y:9120},look:{x:26900,y:8710}} : null;
     // The revised bath is viewed from its clear central aisle. The old arrival
     // framed only the window above the newly moved tub.
     const standing = arrival?.standing ?? (room.id === 'ROOM-1-11' ? {x:13900,y:5250} : room.standingPointMm);
@@ -8137,7 +8140,7 @@ export class TwinSceneController {
     avatar.place(xM(standing.x), zM(standing.y), yaw);
     this.flightHeading = { x: Math.sin(yaw), z: Math.cos(yaw) };
     // Keep about 68° of horizontal view on narrow phones without stretching tablet views.
-    const utilityFov = Math.max(1.24, Math.min(1.94, 2 * Math.atan2(.68 * this.canvas.clientHeight, this.canvas.clientWidth)));
+    const utilityFov = Math.max(1.4, Math.min(1.94, 2 * Math.atan2(.68 * this.canvas.clientHeight, this.canvas.clientWidth)));
     this.flightCamera.fov = utility ? utilityFov : portraitOffice ? 1.38 : office ? 1.2 : 1.05;
     this.scene.collisionsEnabled = true;
     this.navigationMode = "walk";
@@ -8146,7 +8149,7 @@ export class TwinSceneController {
       this.navigationMode,
     );
     this.walkRoomId = room.id;
-    const downwardSlope = room.id === 'ROOM-1-11' ? -.72 : utility ? -.29 : room.id === 'ROOM-1-07' ? -.38
+    const downwardSlope = room.id === 'ROOM-1-11' ? -.72 : utility ? (portrait ? -.8 : -.65) : room.id === 'ROOM-1-07' ? -.38
       : shower ? -.12 : portraitOffice ? -.33 : office ? -.26 : -.20;
     this.applyWalkView(new Vector3(Math.sin(yaw), downwardSlope, Math.cos(yaw)));
     // Once the glTF arrives, hand over to the chase camera.

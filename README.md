@@ -11,12 +11,13 @@ Staré hlavné odkazy s inými variantovými parametrami sa upravia na C/B/B.
 Otvorenie archívnej zostavy nemení hlavný návrh projektu.
 
 [Technická miestnosť 1.07](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) má **7,10 m²**. Dvere na dvor sa v R19 posunuli o 20 cm k obývačke, WC má **3,54 m²** a kúpeľňa **8,02 m²**.
-Pri priečke so sprchou sú v jednom rade akumulačná nádrž, zásobník peliet a kotol pri fasáde. Na priečke s WC visí bojler. Rekuperácia a malý regál sú zrušené.
-V R20 sa [dvere aj bočná bránka](http://localhost:5173/podorys?variant=c&heating=b&living=b&site=1&view=side-entry) otvárajú do dvora k obývačke. Chodník široký 1,60 m lícuje s koncom drevníka a jeho dlažby. Vonkajšia jednotka obývačky je 40,6 cm od dverí, druhá stojí na pätkách pod stenou pracovne. [Peň so sekerou](http://localhost:5173/3d?variant=c&heating=b&living=b&view=firewood) delí od jednotky pracovne približne 75 cm.
+**R21 · Čelom k bojleru** je hlavné rozloženie v pôdoryse, 3D aj v Dome. Kotol DEFRO 15 kW pri sprche smeruje na západ k závesnému bojleru na priečke pri práčovni. Medzi kotlom a bočnými dverami stojí zásobník peliet. Akumulačná nádrž 800 l je v kúte pri kuchyni, s vývodmi šikmo k bojleru. Dymovod ide priamo cez východnú stenu ku komínu, ktorý sa posunul o 37 cm k dverám. Rekuperácia a malý regál sú zrušené.
+Od R20 sa [dvere aj bočná bránka](http://localhost:5173/podorys?variant=c&heating=b&living=b&site=1&view=side-entry) otvárajú do dvora k obývačke. Chodník široký 1,60 m lícuje s koncom drevníka a jeho dlažby. Vonkajšia jednotka obývačky je 40,6 cm od dverí, druhá stojí na pätkách pod stenou pracovne. [Peň so sekerou](http://localhost:5173/3d?variant=c&heating=b&living=b&view=firewood) delí od jednotky pracovne približne 75 cm.
 [Odstupy kotla](docs/active-design.md) nevyhovujú návodu výrobcu. Ide o priestorovú štúdiu.
+[Porovnanie R21 a R20](http://localhost:5173/archiv/podorys/technicka/otocenie) ukazuje zmenu polohy kotla, nádrže, bojlera a komína s kótami.
 [Staršie porovnanie dispozícií R18](http://localhost:5173/archiv/podorys/technicka) zachováva vtedajšiu zostavu.
 [Pôvodné kúrenie](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zostáva vo webovom archíve.
-V [Dome pre macOS](docs/dom-macos-app.md) prepína kláves **K** priamo v miestnosti medzi voľbami **V rade** a **Pôvodné**.
+V [Dome pre macOS](docs/dom-macos-app.md) prepína kláves **K** priamo v miestnosti medzi voľbami **Čelom k bojleru** a **Pôvodné**.
 
 Pre nainštalovanú aplikáciu **Dom na Macu** je k dispozícii
 [návod na prechádzku, ovládanie vybavenia, vlastné scény a nastavenie grafiky](docs/dom-prechadzka.md)
@@ -251,6 +252,11 @@ tlakové potrubia, podlahová vpusť, servisné svietidlo a IP65 rozvádzač s �
 ističmi. Rozmery, hydroizolácia, vetranie, odvodnenie, elektrická ochrana,
 pospájanie aj napojenie bazénovej technológie sú klientskym vizualizačným
 návrhom a vyžadujú realizačnú koordináciu ZTI, elektro a statiky.
+
+### Historický návrh z augusta 2026
+
+Nasledujúci opis kuchyne, kúrenia, WC a kúpeľne zachytáva staršiu geometriu.
+Pre aktuálne polohy, kapacity a odstupy platí [hlavný návrh R21](docs/active-design.md).
 
 Revízia stavebníka z 22. 8. 2026 (`SOURCES.clientRevision20260822`) mení tri
 veci v obytnom priestore 1.03: kachle s komínom sú menšie a stoja hneď vedľa

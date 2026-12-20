@@ -236,6 +236,22 @@ describe('generated document library and downloadable files', () => {
     expect(axons.map(doc => doc.color).sort()).toEqual(['color', 'mono']);
   });
 
+  it('indexes the approved boiler layout and shows the direct K2 connection on both TZ-01 sheets', () => {
+    const found = searchLibraryDocuments(catalog, {
+      query: 'K2 bojler dymovod', format: 'PDF', status: 'coordination',
+    });
+    const details = found.filter(doc => doc.code === 'D1.1.TZ-01');
+    expect(details.map(doc => doc.color).sort()).toEqual(['color', 'mono']);
+    for (const doc of details) {
+      const svg = readFileSync(publicFile(doc.previewUrl!), 'utf8');
+      expect(svg).toContain('data-detail="technical-room" data-scale="20"');
+      expect(svg).toContain('data-flue="K2"');
+      expect(svg).toContain('ČELOM K BOJLERU');
+      expect(svg).toMatch(/Y 8\s*471 mm/);
+      expect(svg).toContain('NEDOSTATOČNÉ ODSTUPY KOTLA');
+    }
+  });
+
   it('keeps current construction reports available and the rejected 274 mm study explicitly archived', () => {
     for (const filename of [
       'construction-drawings.md', 'construction-entry-basis.md', 'construction-foundation-axon.md',

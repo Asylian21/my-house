@@ -129,7 +129,9 @@ Tabuľka používa aritmetický súčet aktuálnych metadátových obdĺžnikov 
 | 1.14 Šatník | 4,195400 | 4,195400 | zahrnúť |
 | **Spolu** | **180,484361** | **146,782897** | metadátové obaly pred orezaním stenami a ďalšími prekážkami |
 
-V R19 má [sprcha v 1.05](../lib/technical-design.ts) obrys **X 26 291 až 27 541 mm, Y 6 652 až 7 812 mm** a rozmery **1 250 × 1 160 mm**. Z podlahového vykurovania sa vynechá celých 1,450000 m². Žľab má 80 × 700 mm a je na X 27 391 až 27 471 mm, Y 6 882 až 7 582 mm. Vývody zostávajú na priečke pri technickej miestnosti. Zmenu pri WC a kúpeľni zahŕňa aj výkaz vyššie.
+Od R19 má [sprcha v 1.05](../lib/technical-design.ts) obrys **X 26 291 až 27 541 mm, Y 6 652 až 7 812 mm** a rozmery **1 250 × 1 160 mm**. Z podlahového vykurovania sa vynechá celých 1,450000 m². Žľab má 80 × 700 mm a je na X 27 391 až 27 471 mm, Y 6 882 až 7 582 mm. Vývody zostávajú na priečke pri technickej miestnosti. Zmenu pri WC a kúpeľni zahŕňa aj výkaz vyššie.
+
+[R21 · Čelom k bojleru](active-design.md) mení polohy zariadení v 1.07. Rozsah podlahového vykurovania v tabuľke zostáva rovnaký. Z kotla vedie dymovod Ø159 mm priamo východnou stenou na osi Y 8 471 mm vo výške 1 014 mm nad podlahou. Komín K2 stúpa zvonka na X 28 315 mm a Y 8 471 mm. Strecha nad 1.07 zostáva bez vnútorného komínového prieduchu. Výšku ústia, odstup od strechy, prestup stenou a kotvenie musí potvrdiť odborný návrh. Odstupy kotla v modeli sú nedostatočné.
 
 Starý text [HEATING_OPERATION_NOTES](../lib/technical-design.ts#L111) vymenúva iba časť izieb s podlahovkou a hovorí o samotných rebríkoch v kúpeľniach. **Nový pokyn ho v rozsahu podlahového kúrenia nahrádza:** zahŕňa obe kúpeľne mimo sprchy, chodby, zádverie a šatník. Pôvodné rebríky nie sú týmto auditom odstránené. Samostatné teleso v garáži a vykurovanie technickej miestnosti sa týmto zoznamom podlahových okruhov neurčujú.
 

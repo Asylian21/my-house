@@ -15,7 +15,7 @@ export const GAPS=[
   {id:'R05',title:'Spoločná nula a vstup',need:'R0 = 184,200 m pri ulici. Podlahu navrhne projekt podľa nivelácie hotového pásu a terénu; aspoň jeden vstupný stupeň. Návrh podesty pri D2 na SI-01. Potvrdiť Bpv a bod XY.',sheets:'SI, PO, RE'},
   {id:'R06',title:'Sokel, ETICS, otvory',need:'Nové detaily hydroizolácie a sokla, založenia ETICS, parapetov, prahov, nadpraží a napojenia tesniacich vrstiev. Výpis otvorov nie je výrobný rozmer rámu.',sheets:'PO, OT, DT'},
   {id:'R07',title:'Akustické priečky',need:'Vlastná hmotnosť AK-01/02/03 a jej prenos do základov, stabilita muriva a predsteny, kotvy a obvodové spoje. SM30 zaťažuje dosku aj ako nenosná priečka. Strecha a strop potrebujú samostatné nosné riešenie.',sheets:'ZA, RE, SK, DT'},
-  {id:'R08',title:'Dymovody a odvodnenie',need:'Odstupy kotla v 1.07 sú nedostatočné. Prepracovať osadenie, overiť dymovody, prestup a kotvenie K2. Navrhnúť žľaby, zvody a dažďovú kanalizáciu.',sheets:'ST, PO, RE'},
+  {id:'R08',title:'Dymovody a odvodnenie',need:'Odstupy kotla v 1.07 sú nedostatočné. Prepracovať osadenie, overiť dymovody, prestup a kotvenie K2. Navrhnúť žľaby, zvody a dažďovú kanalizáciu.',sheets:'ST, PO, RE, TZ'},
   {id:'R09',title:'Dodávateľský výpis otvorov',need:'Profily, zasklenie, bezpečnostné/tepelné/akustické vlastnosti, montážne škáry, kovanie a prahy. Trojuholníkový svetlík doplnený O11 bez prečíslovania O1-O10/D1-D16.',sheets:'OT'},
 ];
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -121,18 +121,18 @@ function technicalStackElevation(d,def,u,v){
   const stack=d.heating.flue.stack, profile=def.axis==='x';
   const x=u(profile?stack.centerMm.x:stack.centerMm.y);
   const r=stack.diameterMm/100,top=v(stack.topElevationMm),bottom=v(stack.baseElevationMm);
-  const wall=u(stack.facadeXmm),branch=v(stack.branchElevationMm);
-  let out='';
+  const wall=u(stack.facadeXmm),{branch,cleanout,jointElevationsMm}=d.serviceProjection;
+  let out=`<g data-stack="${def.id}" data-center-y-mm="${stack.centerMm.y}" data-branch-z-mm="${stack.branchElevationMm}">`;
   if(profile){
-    out+=rect(Math.min(x,wall),branch-2.19,Math.abs(wall-x),4.38,'thin','#eee');
+    out+=rect(Math.min(x,wall),v(branch.z1),Math.abs(wall-x),(branch.z1-branch.z0)/50,'thin','#eee');
     for(const z of [2470,2930])out+=line(wall,v(z),x,v(z),'medium');
     out+=poly([[wall,bottom],[x,bottom],[wall,bottom+5.2]],'thin','white');
   }
   out+=rect(x-r,top+2.4,2*r,bottom-top-2.4,'medium','#eee');
   out+=poly([[x-2.96,top+2.4],[x,top],[x+2.96,top+2.4]],'medium','white');
-  for(const z of [940,1500,2130,2820,3760,4700,5640])out+=line(x-r,v(z),x+r,v(z),'thin');
-  if(!profile)out+=rect(x-1.48,v(856),2.96,5.44,'thin','white');
-  return out+spot(x+r,top,stack.topElevationMm,'K2 · technická 1.07');
+  for(const z of jointElevationsMm)if(z>stack.baseElevationMm+50&&z<stack.topElevationMm-200)out+=line(x-r,v(z),x+r,v(z),'thin');
+  if(!profile)out+=rect(x-cleanout.widthMm/100,v(cleanout.z1),cleanout.widthMm/50,(cleanout.z1-cleanout.z0)/50,'thin','white');
+  return out+spot(x+r,top,stack.topElevationMm,'K2 · technická 1.07')+'</g>';
 }
 // The office plinths and the living room brackets project onto the same
 // line in the end elevations. Paint the unit nearest the viewer last.
@@ -223,7 +223,7 @@ function facadeSheet(d,f,index){
     out+=spot(right,v(3125),3125,'hrana strechy')+spot(right,v(5560),5560,'hrebeň rovín');
   }
   const chimney=technicalStackElevation(d,def,u,v), ac=condenserElevation(d,def,u,v);
-  out+=def.id==='S'?ac+chimney:chimney+ac;
+  out+=chimney+ac;
   const flue=d.living.stove;
   if(['S','E','N','WW'].includes(def.id)){
     const a=def.axis==='x'?flue.centerMm.x:flue.centerMm.y;
@@ -259,10 +259,10 @@ function facadeSheet(d,f,index){
     const stack=d.heating.flue.stack;
     out+=text(592,440,'K2 · KOMÍN TECHNICKEJ MIESTNOSTI',3.3,'bold');
     out+=text(592,476,'KLIMATIZÁCIA · VONKAJŠIE JEDNOTKY',3.3,'bold');
-    out+=paragraph(592,484,'Vedľa dverí 1.07 sú dve rezervy pre jednotky obývačky a pracovne. Preveriť párovanie, konzoly, servis, kondenzát a prúdenie pri výduchu digestora V1.',222,3).svg;
+    out+=paragraph(592,484,'K3 pri obývačke je na konzolách, K4 pri pracovni na pätkách. Preveriť párovanie, kotvenie, servis, kondenzát a prúdenie pri výduchu digestora V1.',222,3).svg;
     out+=text(12,412,'PRACOVŇA 1.04 · PLNÁ BOČNÁ STENA',3.3,'bold');
     out+=paragraph(12,420,'Otvor O5 sa ruší vrátane parapetu a tienenia. Na východnej fasáde pokračuje murivo aj izolácia. Jediné okno pracovne O4 je na uličnej fasáde.',325,3).svg;
-    out+=paragraph(592,448,`Os komína je ${mm(stack.centerMm.x-stack.facadeXmm)} mm od fasády. Odbočka vo výške ${level(stack.branchElevationMm)}, ukončenie ${level(stack.topElevationMm)}. Prestup, kotvenie a odstupy sú predmetom návrhu R08.`,222,3).svg;
+    out+=paragraph(592,448,`Os K2 je na Y ${mm(stack.centerMm.y)} mm, ${mm(stack.centerMm.x-stack.facadeXmm)} mm od fasády. Priamy dymovod Ø ${d.heating.flue.diameterMm} mm vedie od kotla vo výške ${level(stack.branchElevationMm)}. Komín končí na ${level(stack.topElevationMm)}. Prestup, kotvenie a odstupy treba doriešiť v R08. Pôdorys je na TZ-01.`,222,3).svg;
   }
   if(def.id==='L')out+=paragraph(592,448,`Bočná stena lodžie: X ${mm(d.house.porches.gardenLoggia.eastInnerXmm)}, Y ${mm(def.outer)}–${mm(d.footprint.gardenY)}; bez otvorov.`,222,3).svg;
   // Draw after dimension extensions so the datum explanation remains readable.
@@ -423,7 +423,7 @@ function roofSheet(d){
   out+=table(530,52,295,[['Bod',.09],['X [mm]',.25],['Y [mm]',.25],['Z [mm]',.25],['Ref.',.16]],d.roof.vertices.map((p,i)=>[String(i+1),mm(p.xMm),mm(p.yMm),mm(p.elevationMm),'ST'])).svg;
   out+=text(530,173,'GEOMETRIA STRECHY Z MODELOVÝCH VRCHOLOV',3.3,'bold');
   out+=paragraph(530,183,`Hlavný trakt: atan((${p.ridgeElevationMm} − ${p.eavesElevationMm}) / ${(p.mainRidgeYmm-p.frontEaveYmm)}) = ${(Math.atan((p.ridgeElevationMm-p.eavesElevationMm)/(p.mainRidgeYmm-p.frontEaveYmm))*180/Math.PI).toFixed(6)}°. Krídlo: ${(Math.atan((p.ridgeElevationMm-p.eavesElevationMm)/(p.wingRidgeXmm-p.wingInnerEaveXmm))*180/Math.PI).toFixed(6)}°. Pôvodné štítky 30°/34° nie sú presným sklonom tejto geometrie. Obal sa nemení.`,287,3).svg;
-  out+=paragraph(530,227,`K1 · ${flue.flue.id} · X ${mm(flue.centerMm.x)}, Y ${mm(flue.centerMm.y)}, Ø ${flue.flue.outerDiameterMm} mm, ukončenie ${level(flue.flue.terminationElevationMm)}. K2 · technická 1.07 · X ${mm(k2.centerMm.x)}, Y ${mm(k2.centerMm.y)}, Ø ${k2.diameterMm} mm, ukončenie ${level(k2.topElevationMm)}. Dymovod vedie cez východnú stenu do vonkajšieho komína.`,287,3).svg;
+  out+=paragraph(530,227,`K1 · ${flue.flue.id} · X ${mm(flue.centerMm.x)}, Y ${mm(flue.centerMm.y)}, Ø ${flue.flue.outerDiameterMm} mm, ukončenie ${level(flue.flue.terminationElevationMm)}. K2 · technická 1.07 · X ${mm(k2.centerMm.x)}, Y ${mm(k2.centerMm.y)}, Ø ${k2.diameterMm} mm, ukončenie ${level(k2.topElevationMm)}. Priamy dymovod Ø ${d.heating.flue.diameterMm} mm vedie cez východnú stenu vo výške ${level(k2.branchElevationMm)} podľa TZ-01.`,287,3).svg;
   out+=paragraph(530,267,'Falcové línie zobrazujú existujúci modelový raster krytiny. Nie sú rozmiestnením krokiev. Úžľabie, nárožie, hrebeň a odkvapné hrany sú z tej istej geometrie ako 3D.',287,3).svg;
   out+=paragraph(530,309,'Nové zadanie: falcovaný plech, nulový architektonický presah. Krytá terasa je zapustená hmota, nie presah. Koncová rovina strechy sa viaže na líce čela terasy; lemovanie a žľab potrebujú finálny detail.',287,3).svg;
   out+=paragraph(530,360,'Povala iba na odkladanie vecí. Drevené pôdne väzníky v pravidelnom trakte, samostatné drevené polia pri uzle L a osobitná katedrála. Bez betónového stropu a nadbetonávky. Prierezy, skladovacie zaťaženie, spoje a kotvenie vyžadujú výpočet.',287,3).svg;
@@ -493,7 +493,7 @@ function sideAccessDrawing(d,u,v){
   out+=text(u(leaf.startMm.x)+19,v(axis)+5,'BOČNÝ VSTUP',2.6,'bold');
   out+=rect(u(bracket.x0),v(bracket.y1),(bracket.x1-bracket.x0)/50,(bracket.y1-bracket.y0)/50,'medium','#eee');
   out+=`<circle cx="${u(stack.centerMm.x)}" cy="${v(stack.centerMm.y)}" r="${stack.diameterMm/100}" class="medium" fill="white"/>`;
-  out+=text(x-4,v(stack.centerMm.y)+1,'K2',3,'bold','end');
+  out+=text(x-4,v(stack.centerMm.y)+1,`K2 · Y ${mm(stack.centerMm.y)}`,3,'bold','end');
   for(const unit of d.heating.equipment.outdoorUnits){
     const y=unit.centerYmm, right=unit.footprintMm.x1;
     out+=rect(u(right-396),v(y+435),364/50,870/50,'medium','#fff');
@@ -689,7 +689,7 @@ function indexSheet(d,register){
   let y=91;
   for(const g of GAPS){out+=text(420,y,`${g.id} · ${g.title}`,3.3,'bold');const p=paragraph(420,y+6,g.need,403,2.8);out+=p.svg;y+=p.height+15;}
   out+=text(12,467,'PODMIENKA VYDANIA: uzavreté R01-R09 + koordinácia všetkých profesií + kontrola všetkých listov.',3.2,'bold');
-  return sheet(d,'D1.1.000-C','Register výkresov a otvorených bodov',out,'Požiadavka stavebníka 14.09.2026: nový projekt od začiatku; pôvodná statika orientačná. Pôdorys a hlavný návrh C/B/B bez zmeny.','register');
+  return sheet(d,'D1.1.000-C','Register výkresov a otvorených bodov',out,'Hlavný návrh C/B/B. Detail technickej miestnosti 1.07 je na TZ-01. Podľa zadania zo 14.09.2026 treba statiku vypracovať nanovo.','register');
 }
 export function renderDrawingSet(d,originalSvg,color){
   const draw={text,line,rect,poly,paragraph,dimH,dimV,table,sheet,planMap,mm};

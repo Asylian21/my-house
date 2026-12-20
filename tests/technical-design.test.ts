@@ -10,7 +10,7 @@ import { HOUSE, SIDE_ENTRY_APPROACH } from '../lib/twin-active-house';
 import { SITE_SURFACES } from '../lib/twin-active-site';
 import { SCENE_CENTER_MM } from '../lib/twin-render-frame';
 import { INTERIOR_DOORS, INTERIOR_ROOMS, INTERIOR_WALLS, roomAreaM2 } from '../lib/twin-interior';
-import { BATHROOM_FITOUT, HEATING_LAYOUT_IDS, HEATING_LAYOUTS, HEATING_MODELS, heatingModelFor, PASSAGE_WIDTH_MM, PREVIOUS_SERVICE_CORE, SERVICE_CORE_REVISION, sidePassage, TECHNICAL_HEATING_FITOUT as heating, WC_FITOUT } from '../lib/technical-design';
+import { BATHROOM_FITOUT, HEATING_LAYOUT_IDS, HEATING_LAYOUTS, HEATING_MODELS, heatingModelFor, PASSAGE_WIDTH_MM, PREVIOUS_SERVICE_CORE, SERVICE_CORE_REVISION, sidePassage, straightPassage, TECHNICAL_HEATING_FITOUT as heating, WC_FITOUT } from '../lib/technical-design';
 import { ACTIVE_DESIGN } from '../lib/twin-design-selection';
 import { planItemsFor, searchPlanItems, unionBounds, type PlanMesh } from '../lib/plan-documentation';
 import { codedItems, drawnItems } from '../lib/plan-export';
@@ -116,83 +116,91 @@ describe('Service core dimensional and access contracts',()=>{
     for(const id of HEATING_LAYOUT_IDS)expect(heatingModelFor(id,true)).toBe(id);
     const h=HEATING_MODELS['B-wall'],b=h.boiler;
     expect(h.layout).toBe('B');
-    expect(h.accumulator.centerMm).toEqual({x:25430,y:8540});
-    expect(h.accumulator.connectionAzimuthDegrees).toBe(0);
+    expect(h.accumulator.centerMm).toEqual({x:25560,y:10135});
+    expect(h.accumulator.connectionAzimuthDegrees).toBe(240);
     expect(h.equipment?.dhw.code).toBe('140370602');
-    expect(b.modeledRearClearanceMm).toBe(329);
+    expect(b.modeledRearClearanceMm).toBe(150);
     expect(h.shelving).toBeNull();
-    expect(b.front).toBe('NORTH');
-    expect(b.hopper.side).toBe('WEST');
-    expect(b.modeledSideClearanceMm).toBe(112);
-    expect(b.frontServiceClearanceMm).toBe(1706);
-    expect(b.clearFloorBeyondBurnerMm).toBe(1277);
+    expect(b.front).toBe('WEST');
+    expect(b.hopper.side).toBe('NORTH');
+    expect(b.modeledSideClearanceMm).toBe(216);
+    expect(b.frontServiceClearanceMm).toBe(1253);
+    expect(b.clearFloorBeyondBurnerMm).toBe(824);
     expect(b.professionalInstallationReviewRequired).toBe(true);
-    // R19 native bounds in cm, in the same scene frame as the web model.
+    // R21 native bounds in cm, in the same scene frame as the web model.
     const fromUnreal=(x0:number,y0:number,x1:number,y1:number)=>({
       x0:15200+x0*10,y0:10800-y1*10,x1:15200+x1*10,y1:10800-y0*10,
     });
     const meshes=generated.meshes.filter(m=>m.heatingLayout==='B-wall');
     const part=(name:string)=>meshes.find(m=>m.name.endsWith(name))!;
     const body=part('kombinované teleso drevo alebo pelety'),hopper=part('zásobník peliet približne 180 kg');
-    expect(body.rect).toEqual(fromUnreal(1170,180.4,1218.8,246));
-    expect(hopper.rect).toEqual(fromUnreal(1100,191.6,1161.4,253));
-    expect(body.rect.x0-hopper.rect.x1).toBe(86);
-    expect(27500-body.rect.x1).toBe(b.modeledSideClearanceMm);
-    expect(h.flue.stack.centerMm.x-h.flue.centerMm.x).toBe(1171);
+    expect(body.rect).toEqual(fromUnreal(1149.4,208.5,1215,257.3));
+    expect(hopper.rect).toEqual(fromUnreal(1160.6,138.5,1222,199.9));
+    expect(hopper.rect.y0-body.rect.y1).toBe(86);
+    expect(27500-body.rect.x1).toBe(b.modeledRearClearanceMm);
+    expect(h.flue.stack.centerMm.x-h.flue.centerMm.x).toBe(826);
     expect(h.storage).toBeNull();
     expect(h.hydraulicReserve).toBeNull();
     expect(meshes.filter(m=>/STORAGE-CABINET|PELLET-BAG|VACUUM|HYDRAULIC-RESERVE|SAFETY-GROUP|SERVICE-RACK|HRV/.test(m.name))).toEqual([]);
     const {dhw,ventilation,rack}=h.equipment!;
-    expect(dhw.footprintMm).toEqual(fromUnreal(970.1,104,1024.1,156));
+    expect(dhw.footprintMm).toEqual(fromUnreal(970.1,206.9,1024.1,258.9));
     expect(ventilation).toBeNull();
     expect(rack).toBeNull();
     expect(meshes.filter(m=>/ · (HRV|SERVICE-RACK) · /.test(m.name))).toEqual([]);
     const heater=meshes.filter(m=>m.name.includes(' · DHW · '));
     expect(unionBounds(heater.map(m=>m.rect))).toEqual(dhw.footprintMm);
     const tank=part('akumulačná nádrž 800 l').rect;
-    expect(tank).toEqual(fromUnreal(975.1,178.1,1070.9,273.9));
+    expect(tank).toEqual(fromUnreal(988.1,18.6,1083.9,114.4));
     const ports=meshes.filter(m=>m.name.includes('BUFFER-TANK') && m.name.includes('hydraulické hrdlo'));
     expect(ports).toHaveLength(4);
-    for (const port of ports) expect(hopper.rect.x0-port.rect.x1).toBe(111);
-    expect(tank.y0-8011).toBe(50);
-    expect(dhw.footprintMm.y0-tank.y1).toBe(221);
-    expect(10702-dhw.footprintMm.y1).toBe(942);
-    const passageEdge=sidePassage().axisY-PASSAGE_WIDTH_MM/2;
-    expect(passageEdge-part('motor s prevodovkou').rect.y1).toBe(105);
-    expect(passageEdge-part('automaticky čistený peletový horák').rect.y1).toBe(177);
-    expect(h.flue.wallClearanceMm).toBe(10.5);
+    for (const port of ports) {
+      expect(port.rect.y1).toBeLessThan(h.accumulator.centerMm.y);
+      expect(port.rect.x0).toBeGreaterThan(dhw.wallXmm);
+    }
+    expect(tank.x0-dhw.wallXmm).toBe(180);
+    expect(10702-tank.y1).toBe(88);
+    expect(tank.y0-dhw.footprintMm.y1).toBe(925);
+    const passage=straightPassage(h,sidePassage().axisY);
+    expect(passage.motor).toEqual(part('motor s prevodovkou').rect);
+    expect(passage.hopperMarginMm).toBe(187);
+    expect(SERVICE_CORE_REVISION.exteriorDoor.startYmm-hopper.rect.y1).toBe(85);
+    expect(h.flue.wallClearanceMm).toBe(11);
     const ac=h.equipment!.condensers;
     expect(ac.centerYmm).toBe(11250);
     expect(ac.footprintMm.y0-(SERVICE_CORE_REVISION.exteriorDoor.startYmm+SERVICE_CORE_REVISION.exteriorDoor.widthMm)).toBe(406);
     expect(HOUSE.facades.east.openings.find(o=>o.id==='EAST-04')!.startYmm-ac.footprintMm.y1).toBe(106);
-    expect(part('stredné spaľovacie dvierka').rect.y0).toBeGreaterThan(body.rect.y1);
+    expect(part('stredné spaľovacie dvierka').rect.x1).toBeLessThan(body.rect.x0);
     for(const m of meshes.filter(m=>/PELLET-AUGER|PELLET-FEED-HOSE/.test(m.name))){
       expect(contains(b.assemblyFootprintMm,m.rect),m.name).toBe(true);
       expect(polysOverlap(polygon(m),polygon(body)),m.name).toBe(false);
     }
-    const pipe=part('bočné koleno a prestup stenou'),branch=part('odbočka'),stack=part('čierny plášť');
+    const pipe=part('priamy prestup stenou'),branch=part('odbočka'),stack=part('čierny plášť');
+    expect(pipe.rect.x0).toBe(part('výrobné zadné hrdlo 139 mm · Ø159').rect.x1);
     expect(pipe.rect.x1).toBe(HOUSE.facades.east.faceXmm);
+    expect((pipe.rect.y0+pipe.rect.y1)/2).toBe(8471);
+    expect((pipe.z0+pipe.z1)/2).toBe(1014);
     expect(branch.rect.x0).toBe(pipe.rect.x1);
-    expect((branch.z0+branch.z1)/2).toBe(1870);
+    expect((branch.z0+branch.z1)/2).toBe(1014);
     expect((stack.rect.x0+stack.rect.x1)/2).toBe(branch.rect.x1);
-    expect(stack.rect).toEqual(fromUnreal(1300,258.4,1323,281.4));
+    expect(stack.rect).toEqual(fromUnreal(1300,221.4,1323,244.4));
     expect(part('hlavica').z1).toBe(6160);
     expect(meshes.some(m=>m.name.includes('OPEN-SHELVING'))).toBe(false);
   });
-  it('positions the suspended heater beside the tank, with both anchors on the WC partition',()=>{
+  it('positions the suspended heater opposite the boiler, with both anchors on the laundry partition',()=>{
     const active=heatingModelFor(ACTIVE_DESIGN.heatingLayout);
     const {dhw}=HEATING_MODELS['B-wall'].equipment!;
     const parts=generated.meshes.filter(m=>(!m.heatingLayout||m.heatingLayout===active)
       && (!m.layout||m.layout===ACTIVE_DESIGN.livingLayout));
     const heater=parts.filter(m=>m.name.includes(' · DHW · '));
-    expect(dhw.centerMm.y).toBe(9500);
-    const wcWall=INTERIOR_WALLS.find(w=>w.id==='IW-WC-EAST')!.rectMm;
+    expect(dhw.centerMm.y).toBe(8471);
+    const wall=INTERIOR_WALLS.find(w=>w.id==='IW-BATH-105-EAST')!.rectMm;
     const anchors=heater.filter(m=>m.name.endsWith('kotvenie')).map(m=>m.rect).sort((a,b)=>a.y0-b.y0);
-    expect(anchors.map(r=>(r.y0+r.y1)/2)).toEqual([9275,9725]);
-    expect(anchors[0].y0-wcWall.y0).toBe(342);
+    expect(anchors.map(r=>(r.y0+r.y1)/2)).toEqual([8246,8696]);
+    expect(wall.y1-anchors[1].y1).toBe(55);
     for (const r of anchors) {
-      expect(r.x0).toBe(wcWall.x1+10);
-      expect(r.y1).toBeLessThan(wcWall.y1);
+      expect(r.x0).toBe(wall.x1+10);
+      expect(r.y0).toBeGreaterThan(wall.y0);
+      expect(r.y1).toBeLessThan(wall.y1);
     }
     const ports=heater.filter(m=>m.name.includes('spodná prípojka')).map(m=>m.rect).sort((a,b)=>a.y0-b.y0);
     expect(ports.map(r=>({x:(r.x0+r.x1)/2,y:(r.y0+r.y1)/2}))).toEqual(dhw.ports);
@@ -204,19 +212,19 @@ describe('Service core dimensional and access contracts',()=>{
       const shape=polygon(parts.find(m=>m.name.endsWith(name))!);
       return Math.min(...jacket.map(p=>polygonDistance(p,shape)),...shape.map(p=>polygonDistance(p,jacket)));
     };
-    expect(gapTo('akumulačná nádrž 800 l')).toBeGreaterThanOrEqual(221);
+    expect(gapTo('akumulačná nádrž 800 l')).toBeGreaterThanOrEqual(925);
     // Include the free floor below the wall-mounted heater.
     const intrusions=parts.filter(m=>!m.name.includes(' · DHW · ') && m.z1>0
       && m.z0<dhw.topMm && intersects(m.rect,dhw.footprintMm));
     expect(intrusions.map(m=>m.name)).toEqual([]);
   });
-  it('reaches the west hopper from the straight passage and keeps its filling lid clear overhead',()=>{
+  it('reaches the north hopper from the straight passage and keeps its filling lid clear overhead',()=>{
     const {hopper}=HEATING_MODELS['B-wall'].boiler;
     const {x,y}=hopper.fillingStandingPointMm;
     const {axisY}=sidePassage();
-    expect(x).toBeGreaterThan(hopper.footprintMm.x0);
-    expect(x).toBeLessThan(hopper.footprintMm.x1);
-    expect(y).toBeGreaterThan(hopper.footprintMm.y1);
+    expect(x).toBeLessThan(hopper.footprintMm.x0);
+    expect(y).toBeGreaterThan(hopper.footprintMm.y0);
+    expect(y).toBeLessThan(hopper.footprintMm.y1);
     expect(y).toBeLessThan(axisY);
     const active=heatingModelFor(ACTIVE_DESIGN.heatingLayout);
     const parts=generated.meshes.filter(m=>(!m.heatingLayout||m.heatingLayout===active)

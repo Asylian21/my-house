@@ -1,7 +1,7 @@
-import type { wallHeatingFitout, HEATING_MODELS } from '@/lib/technical-design';
+import type { wallHeatingFitout } from '@/lib/technical-design';
 import { Label } from './plan-svg';
 
-type WallRow = Pick<ReturnType<typeof wallHeatingFitout>|typeof HEATING_MODELS['B-wall'], 'accumulator' | 'equipment'>;
+type WallRow = Pick<ReturnType<typeof wallHeatingFitout>, 'accumulator' | 'equipment'>;
 
 /** Measure along the WC wall, including the controls only in the R18 study. */
 export function HeaterGaps({ heating, format }: { heating: WallRow; format: (mm: number) => string }) {

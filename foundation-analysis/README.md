@@ -1,5 +1,7 @@
 # Základy a doska C16/20 - C/B/B
 
+**Technická miestnosť 1.07 po [zmene R21](../docs/active-design.md).** Výpočty a správy nižšie pracujú so staršími polohami kotla, zásobníka peliet a akumulačnej nádrže. Ich vzdialenosti od rebier sa na R21 neprenášajú. Pri novom posúdení treba zohľadniť aj zaťaženie priečky pri práčovni závesným bojlerom. Prepočet pre R21 zatiaľ chýba.
+
 **Revízia AK-01/AK-02, 16. 9. 2026:** aktuálne je SM30, jedna 300 mm obvodová tehla so zachovaným účelom odhlučnenia. Táto štúdia používa zmrazené pôvodné zaťaženia SA30; výsledky pre stenové zaťaženia a R7 sa nepovažujú za prepočet SM30. Konkrétny výrobok a nový prepočet zostávajú otvorené. Samostatné geometrické kóty a výpočty bez stenového zaťaženia týmto nie sú prerátané. Pozri [záznam revízie](/Users/davidzita/www/dom/foundation-analysis/inputs/wall-revision-sm30-20260916.md).
 
 **Stav: podmienená výpočtová štúdia na nezávislé odborné preverenie. Žiadny variant nie je pripravený na realizáciu.**

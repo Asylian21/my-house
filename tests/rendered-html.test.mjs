@@ -925,6 +925,19 @@ test('links the main side entry plan and exterior view without changing room or 
   assert.doesNotMatch(archived,/Bočný vstup/);
 });
 
+test('links the R21 and R20 comparison from the archive and opens the approved layout', async () => {
+  const path = '/archiv/podorys/technicka/otocenie';
+  const archive = await (await render('/archiv')).text();
+  assert.ok(archive.includes('href="' + path + '"'));
+  const response = await render(path);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<input(?=[^>]*name="placement")(?=[^>]*value="new")(?=[^>]*checked)/);
+  assert.match(html, /R21 · teraz/);
+  assert.match(html, /Predchádzajúce rozloženie · R20/);
+  assert.match(html, /82,4 cm/);
+});
+
 test('opens the boiler comparison at the archived R8 position without adding alternatives to the main plan', async () => {
   const path='/archiv/podorys/technicka/bojler';
   const archive=await (await render('/archiv')).text();
@@ -1133,6 +1146,9 @@ test('separates project sections and defaults the current floor plan to C/B/B',a
   const room=await(await render('/podorys?variant=c&heating=b&living=b&room=1.07')).text();
   assert.match(room,/Komín Ø/);
   assert.match(room,/Dymovod →/);
+  assert.match(room,/← Kotol/);
+  assert.match(room,/data-gap="burner-heater">82,4 cm</);
+  assert.match(room,/data-gap="hopper-opening">8,5 cm</);
   assert.match(room,/data-item="TECHNICAL-SERVICE-DHW"/);
   assert.doesNotMatch(room,/data-item="TECHNICAL-[^"]*(?:HRV|SERVICE-RACK)"|DRX 300 V/);
   assert.match(room,/Odstupy kotla sú príliš malé/);

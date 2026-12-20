@@ -2,6 +2,17 @@
 
 Interaktívny pôdorys hlavného návrhu C/B/B je na `/podorys?variant=c&heating=b&living=b`. Alternatívy sú na `/archiv/podorys`. Aktuálne pravidlá výberu modelu opisuje [hlavný návrh](../../docs/active-design.md). Staršie záznamy o prepínačoch na hlavnej stránke patria k histórii projektu.
 
+## R21 · Čelom k bojleru v technickej miestnosti 1.07
+
+Hlavný pôdorys a manuál používajú `planItemsFor('B','B-wall')`. Rozmery sú v [technickom vybavení](../../lib/technical-equipment.json), zostavu určuje [model kúrenia](../../lib/technical-design.ts). Pri exporte skontrolovať tieto body v súradniciach domu.
+
+- Čelo kotla a horák smerujú na západ k závesnému bojleru pri práčovni. Bojler, kotol, priamy dymovod a vonkajší komín K2 majú spoločnú os Y 8 471 mm. Os komína je na X 28 315 mm, os dymovodu vo výške 1 014 mm nad podlahou.
+- Zásobník peliet stojí severne od kotla a končí 85 mm pred ostením EAST-03. K okraju priameho pásu prechodu ostáva 187 mm.
+- Nádrž 800 l má v kúte pri kuchyni stred X 25 560 mm a Y 10 135 mm. Vývody smerujú šikmo k bojleru pod uhlom 240° od kladnej osi X.
+- Od čela kotla po priemet bojlera je 1 253 mm, po stenu 1 793 mm. [Nedostatočné odstupy](../../docs/active-design.md) musia zostať v dokumentácii viditeľné.
+
+Voľba `heating=b` na hlavnej ceste naďalej znamená C/B/B. Pôvodné kúrenie je na webe v archíve. Septembrové záznamy nižšie opisujú rozmery, umiestnenie a ovládanie z vtedajších revízií.
+
 ## R14 · Pracovňa 1.04 a sprcha 1.05
 
 Hlavná zostava používa `planItemsFor('B','B-wall')`. Geometriu ušiaka a podnožky určuje [čitateľský kút](../../lib/reading-corner.json). Stredy a natočenie oboch kusov nábytku sú spoločné pre Babylon a značky v SVG. Zoznam dielov zahŕňa drevené nohy, podrúčky aj krídla. Ozdobné švy a lemovanie sú v pôdoryse schematické. Jediné okno pracovne je pevné uličné zasklenie O4.
@@ -34,7 +45,7 @@ Dokumentácia pokrýva prízemie, stavebné otvory, obvodové steny a sedenie na
 
 `tests/plan-documentation.test.ts` porovnáva uložený export s čerstvým výpočtom celého pokrytého modelu. Kontroluje jedinečnosť a úplnosť dielov, súlad stien a dverí, samostatné kusy nábytku, mierku, súradnicový systém a vyhľadávanie. Kontroly stránok sú v `tests/rendered-html.test.mjs`. Celý projekt overuje `npm test`.
 
-## Aktuálne dve veľkosti technickej · 12. 9. 2026
+## Archív · Dve veľkosti technickej miestnosti · 12. 9. 2026
 
 Pravé menu ponúka technickú A (DEFRO Firewood Duo Plus 19 kW + DBO-S 1 000 l) a B (15 kW + 800 l). Parameter `heating=a|b` je nezávislý od `living=a|b`. Prepínač mení skutočnú projekciu, súpis, detaily, kóty, SVG, CSV, PNG aj tlačený manuál. Odkaz do 3D prenáša vybranú technickú zostavu. Staršie poznámky nižšie sú história, nie aktuálna poloha zariadení ani pokyn na transport.
 

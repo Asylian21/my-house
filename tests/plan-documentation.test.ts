@@ -166,6 +166,26 @@ describe('Documentation of the active 3D model',()=>{
     expect(planItemsFor('B','A').filter(i=>!i.heatingLayout)).toEqual(planItemsFor('B','B').filter(i=>!i.heatingLayout));
     expect(normalizeHeatingLayout('b')).toBe('B');expect(normalizeHeatingLayout('B')).toBe('B');expect(normalizeHeatingLayout('invalid')).toBe('A');
   });
+  it('documents the west-facing boiler and its new clearances in the current inventory and furnished exports',()=>{
+    const items=planItemsFor('B','B-wall');
+    const get=(suffix:string)=>items.find(i=>i.heatingLayout==='B-wall'&&i.id.endsWith(suffix))!;
+    const boiler=get('-WOOD-PELLET-BOILER'),dhw=get('SERVICE-DHW'),hopper=get('-PELLET-HOPPER');
+    const tank=get('-BUFFER-TANK-800L'),flue=get('-BOILER-FLUE'),stack=get('-WALL-CHIMNEY');
+    expect(boiler.nominal).toEqual({x0:26694,y0:8227,x1:27350,y1:8715});
+    expect(dhw.nominal).toEqual({x0:24901,y0:8211,x1:25441,y1:8731});
+    expect(dhw.note).toContain('priečke pri kúpeľni');
+    expect(dhw.note).toContain('824 mm');
+    expect(hopper.note).toContain('85 mm');
+    expect(tank.note).toContain('pri kuchyni');
+    expect(tank.note).toContain('88 mm');
+    expect(flue.name).toBe('Dymovod cez východnú stenu');
+    for(const item of [flue,stack])expect((item.rect.y0+item.rect.y1)/2).toBe(8471);
+    for(const level of [4,5] as const){
+      const expected=[boiler,dhw,hopper,tank,flue,stack];
+      expect(drawnItems(level,'B','B-wall')).toEqual(expect.arrayContaining(expected));
+      expect(codedItems(level,'B','B-wall').map(c=>c.item)).toEqual(expect.arrayContaining(expected));
+    }
+  });
   it('keeps every current interior wall and door, without treating vaulted ceilings as openings',()=>{
     for(const wall of INTERIOR_RENDER_WALLS){
       const meshes=generated.meshes.filter(m=>m.name.startsWith(`Vnútorná stena ${wall.id} · `));

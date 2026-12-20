@@ -244,7 +244,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     const duct=air.exhaust;
     item.roomId='ROOM-1-07';
     item.product={label:duct.model+' · samostatný odťah',dimensions:`Ø ${duct.diameterMm} mm`,source:duct.source};
-    item.note='Potrubie prejde z horných skriniek cez stenu, nad dverami v technickej miestnosti sa tiahne až k fasáde. Výduch medzi bočnými dverami a jednotkou obývačky smeruje von. Rozmery v pôdoryse označujú obálku trasy. Treba preveriť prestupy, čistenie, prúdenie pri vonkajších jednotkách a prívod vzduchu pri kúrení.';
+    item.note='Potrubie prechádza z horných skriniek cez stenu, pod stropom nad akumulačnou nádržou sa stáča a pokračuje k fasáde. Výduch medzi bočnými dverami a jednotkou obývačky smeruje von. Rozmery v pôdoryse označujú obálku trasy. Treba preveriť prístup k nádrži, prestupy, čistenie, prúdenie pri vonkajších jednotkách a prívod vzduchu pri kúrení.';
   }
   if(item.id==='kitchen-island'){
     item.nominal=KITCHEN_ISLAND.worktopRectMm;
@@ -276,9 +276,9 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     if(item.id===`${h.id}-BUFFER-TANK-${t.nominalVolumeL}L`){
       item.name=`DEFRO DBO-S ${numberSk(t.nominalVolumeL)} l`;
       item.product={label:'Nádrž s izoláciou · priemer × výška',dimensions:`Ø${numberSk(t.outerDiameterMm)} × ${numberSk(t.heightMm)} mm`,source:HEATING_SOURCES.accumulator};
-      item.note=(wall?'Nádrž stojí pri priečke so sprchou. Za plášťom zostáva 50 mm a po obálku bojlera '+(t.placementZoneMm.y1-t.centerMm.y-t.outerDiameterMm/2)+' mm. Pred montážou preveriť izoláciu aj prístup na servis. Štyri vývody smerujú k zásobníku peliet. Potrubie ku kotlu musí obísť zásobník. ':'Vľavo hore nad kotlom, 30 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
+      item.note=(wall?`Nádrž stojí vľavo pri kuchyni pod odťahom digestora. Štyri vývody smerujú šikmo k závesnému bojleru. Od plášťa po stenu kuchyne zostáva ${t.wallClearanceMm} mm. Pred montážou treba preveriť prístup k prípojkám, izolácii a odvzdušneniu. `:'Vľavo hore nad kotlom, 30 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
     }
-    if(item.id.endsWith('-PELLET-HOPPER'))item.note=wall?'Zásobník peliet na 180 kg stojí medzi nádržou a kotlom. Od koncov vývodov nádrže ho delí 111 mm. Podávač vedie šikmo k horáku. Rozmery a prevádzkové odstupy treba preveriť.':'Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
+    if(item.id.endsWith('-PELLET-HOPPER'))item.note='openingGapMm' in b.hopper?`Zásobník peliet na ${b.hopper.nominalPelletCapacityKg} kg stojí medzi kotlom a dverami na dvor. Po okraj dverného otvoru zostáva ${b.hopper.openingGapMm} mm. Šikmý podávač vedie k horáku. Prístup na plnenie a polohu podávača musí potvrdiť dodávateľ.`:'Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
     if(item.id.endsWith('-PELLET-BURNER'))item.note='Úzky horák na zatvorených dvierkach. Celkový predný presah J = 429 mm je z výrobného výkresu. Šírka 220 mm, výška 260 mm a delenie na teleso 350 mm + krčok 79 mm sú zaokrúhlené proporcie odvodené z výkresu; detailné montážne rozmery treba potvrdiť.';
     if(wall&&item.id.endsWith('-WALL-CHIMNEY')){
       item.name='Vonkajší komín na fasáde';
@@ -298,7 +298,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
         item.name='Závesný bojler '+dhw.model;
         item.nominal=dhw.footprintMm;
         item.product={label:'Zásobník teplej vody · '+dhw.code,dimensions:`${dhw.widthMm} × ${dhw.depthMm} × ${numberSk(dhw.heightMm).replaceAll('\u00a0',' ')} mm`,source:dhw.source};
-        item.note=`Nepriamy ohrev vody, ${dhw.capacityL} l. Bojler visí na priečke s WC vo výške od ${dhw.bottomMm/10} do ${dhw.topMm/10} cm nad podlahou. V pôdoryse je od nádrže vzdialený ${(dhw.footprintMm.y0-t.centerMm.y-t.outerDiameterMm/2)} mm. Projektant navrhne prívod a spiatočku od výmenníka ku susednej nádrži. Pod bojlerom treba ponechať aspoň ${dhw.serviceBelowMm/10} cm na servis a prístup k spodným prípojkám. Únosnosť steny a kotvenie musí potvrdiť statik.`;
+        item.note=`Nepriamy ohrev vody, ${dhw.capacityL} l. Bojler visí na priečke pri kúpeľni oproti kotlu vo výške od ${dhw.bottomMm/10} do ${dhw.topMm/10} cm nad podlahou. V pôdoryse zostáva medzi horákom a bojlerom ${b.clearFloorBeyondBurnerMm} mm. Projektant navrhne prívod a spiatočku k nádrži pri kuchyni. Pod bojlerom je vyhradených ${dhw.serviceBelowMm/10} cm na servis a prístup k spodným prípojkám. Únosnosť steny a kotvenie musí potvrdiť statik.`;
       }
       if(item.id.startsWith('TECHNICAL-SERVICE-OUTDOOR-AC-')){
         const office=item.id.endsWith('-2');

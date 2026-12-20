@@ -4,7 +4,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector";
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
 import { buildKitchenDesign } from "./babylon-kitchen";
-import { buildKitchenExhaust, exhaustOpening, type Exhaust } from "./babylon-kitchen-air";
+import { buildKitchenExhaust, exhaustOpening, wallWithCircularOpening, type Exhaust } from "./babylon-kitchen-air";
 import { buildWallSplit } from "./babylon-wall-split";
 import { buildReadingChair, furnitureYaw } from "./babylon-office-comfort";
 import showerColumn from "./shower-column.json";
@@ -1444,6 +1444,8 @@ export function buildTechnicalHeatingFitout(
 ) {
   const boilerMeshStart=context.scene.meshes.length;
   const installed = fitout.boiler;
+  const direct = installed.front === 'WEST';
+  const flue = fitout.flue;
   const boiler = {...installed, assemblyFootprintMm:installed.model.assemblyFootprintMm,
     body:{...installed.body,footprintMm:installed.model.body}, hopper:{...installed.hopper,footprintMm:installed.model.hopper},
     burner:{footprintMm:installed.model.burner}};
@@ -1675,7 +1677,7 @@ export function buildTechnicalHeatingFitout(
     { path: augerPath, radius: 0.055, tessellation: 22, cap: Mesh.CAP_ALL },
     context.scene,
   );
-  finish(context, auger, materials.steel, { shadow: true, pickable: true });
+  finish(context, auger, materials.steel, { shadow: true, pickable: true, collide: direct });
   const augerMotor = texturedBox(
     context.scene,
     `${fitout.id} · PELLET-AUGER · motor s prevodovkou`,
@@ -1686,7 +1688,7 @@ export function buildTechnicalHeatingFitout(
     0.98,
     1,
   );
-  finish(context, augerMotor, materials.fireplace, { shadow: true, pickable: true });
+  finish(context, augerMotor, materials.fireplace, { shadow: true, pickable: true, collide: direct });
 
   const burnerRect = boiler.burner.footprintMm;
   const burnerSpec=fitout.boiler.burner;
@@ -1747,7 +1749,7 @@ export function buildTechnicalHeatingFitout(
   // A convex hull fills the inside of this bend and looks like an open door in plan.
   // Preserve its actual projected triangles while retaining the hull for conservative bounds.
   feedHose.metadata={...feedHose.metadata,planProjection:'TRIANGLE_SILHOUETTE'};
-  finish(context, feedHose, materials.pelletFeedHose, { shadow: true, pickable: true });
+  finish(context, feedHose, materials.pelletFeedHose, { shadow: true, pickable: true, collide: direct });
 
   const flueCollar = CreateCylinder(
     `${fitout.id} · WOOD-PELLET-BOILER · dymovodné hrdlo`,
@@ -1755,7 +1757,7 @@ export function buildTechnicalHeatingFitout(
     context.scene,
   );
   flueCollar.rotation.x=Math.PI/2;
-  flueCollar.position.set(xM(bodyCenter.x), .964, zM(bodyRect.y0-30));
+  flueCollar.position.set(xM(bodyCenter.x), flue.outletElevationMm * MM_TO_M, zM(bodyRect.y0-30));
   finish(context, flueCollar, materials.fireplace);
   const flueStub = CreateCylinder(
     `${fitout.id} · WOOD-PELLET-BOILER · výrobné zadné hrdlo 139 mm · Ø${boiler.flueOutletDiameterMm}`,
@@ -1763,23 +1765,24 @@ export function buildTechnicalHeatingFitout(
     context.scene,
   );
   flueStub.rotation.x=Math.PI/2;
-  flueStub.position.set(xM(bodyCenter.x), .964, zM((bodyRect.y0+assemblyRect.y0)/2));
+  flueStub.position.set(xM(bodyCenter.x), flue.outletElevationMm * MM_TO_M, zM((bodyRect.y0+assemblyRect.y0)/2));
   finish(context, flueStub, materials.fireplace);
 
-  // Retain the factory outlet in both placements. Split the two bends at
-  // the vertical run so the two projected silhouettes do not fill the corner.
-  const flue=fitout.flue,fluePath=Array.from({length:25},(_,index)=>{
-    const angle=index/24*Math.PI/2;
-    return new Vector3(xM(bodyCenter.x),
-      (flue.outletElevationMm+flue.elbowCenterlineRadiusMm*(1-Math.cos(angle)))*MM_TO_M,
-      zM(-flue.stockRearProjectionMm-flue.elbowCenterlineRadiusMm*Math.sin(angle)));
-  });
-  const riseTop='stack' in flue?flue.stack.branchElevationMm-flue.stack.upperElbowRadiusMm:flue.topElevationMm;
-  fluePath.push(new Vector3(xM(bodyCenter.x),(riseTop-boiler.baseElevationMm)*MM_TO_M,
-    zM(-flue.stockRearProjectionMm-flue.elbowCenterlineRadiusMm)));
-  const flueRise=CreateTube(`${fitout.id} · BOILER-FLUE · koleno nahor a zvislý dymovod · montážny návrh`,
-    {path:fluePath,radius:flue.diameterMm/2*MM_TO_M,tessellation:32,cap:Mesh.CAP_START},context.scene);
-  finish(context,flueRise,materials.fireplace,{shadow:true,pickable:true});
+  // Only the archived orientations turn upwards at the factory outlet.
+  if (!direct) {
+    const fluePath=Array.from({length:25},(_,index)=>{
+      const angle=index/24*Math.PI/2;
+      return new Vector3(xM(bodyCenter.x),
+        (flue.outletElevationMm+flue.elbowCenterlineRadiusMm*(1-Math.cos(angle)))*MM_TO_M,
+        zM(-flue.stockRearProjectionMm-flue.elbowCenterlineRadiusMm*Math.sin(angle)));
+    });
+    const riseTop='stack' in flue?flue.stack.branchElevationMm-flue.stack.upperElbowRadiusMm:flue.topElevationMm;
+    fluePath.push(new Vector3(xM(bodyCenter.x),(riseTop-boiler.baseElevationMm)*MM_TO_M,
+      zM(-flue.stockRearProjectionMm-flue.elbowCenterlineRadiusMm)));
+    const flueRise=CreateTube(`${fitout.id} · BOILER-FLUE · koleno nahor a zvislý dymovod · montážny návrh`,
+      {path:fluePath,radius:flue.diameterMm/2*MM_TO_M,tessellation:32,cap:Mesh.CAP_START},context.scene);
+    finish(context,flueRise,materials.fireplace,{shadow:true,pickable:true});
+  }
 
   for(const [name,r] of [['teleso',bodyRect],['zásobník',hopper.footprintMm],['horák',burnerRect]] as const)
     navigationGuard(context,materials,`${fitout.id} · WOOD-PELLET-ASSEMBLY · navigačný obrys ${name}`,r);
@@ -1795,7 +1798,7 @@ export function buildTechnicalHeatingFitout(
   boilerRoot.scaling.x=installed.mirrorX?-1:1;
   boilerRoot.rotation.y=installed.rotationDegrees*Math.PI/180;
   boilerRoot.position.set(xM(installed.originMm.x),0,zM(installed.originMm.y));
-  if ('stack' in flue) buildWallChimney(context, materials, fitout.id, flue);
+  if ('stack' in flue) buildWallChimney(context, materials, fitout.id, flue, direct);
 
   const tank = fitout.accumulator;
   const tankRadiusMm = tank.outerDiameterMm / 2;
@@ -1863,7 +1866,7 @@ export function buildTechnicalHeatingFitout(
       elevationM,
       zM(tank.centerMm.y + yOffsetMm),
     );
-    finish(context, nozzle, materials.copperPipe);
+    finish(context, nozzle, materials.copperPipe, { collide: direct });
   }
   const airVent = CreateCylinder(
     `${fitout.id} · BUFFER-TANK-${tank.nominalVolumeL}L · automatický odvzdušňovač`,
@@ -1896,7 +1899,7 @@ export function buildTechnicalHeatingFitout(
     zM(tank.centerMm.y),
   );
   finish(context, gaugeFace, materials.kitchenUpper);
-  // Turn the connection bank into the right service aisle, clear of the kitchen entrance.
+  // Rotate the connection bank and its gauge together around the new tank centre.
   // Keep the circular jacket independent so its exported diameter stays exact.
   const connectionRoot = new TransformNode(`${fitout.id} · orientácia prípojok nádrže`, context.scene);
   connectionRoot.position.set(xM(tank.centerMm.x), 0, zM(tank.centerMm.y));
@@ -1930,7 +1933,7 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
     mesh.position.y=(bottom+top)/2000;
     mesh.scaling.y=(top-bottom)/6000;
   };
-  // The heater faces east (+X) from the WC partition. The thermometer
+  // The heater faces east (+X) from the west partition. The thermometer
   // and hanger fit within the installed depth shown on the floor plan.
   const tank='DHW · ', {y}=dhw.centerMm, {bottomMm:low,topMm:high,bracketElevationMm:rail}=dhw;
   const {x0:back,x1:front}=dhw.caseMm, face=front-7.4;
@@ -2052,8 +2055,18 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
 }
 
 
+/** Align the cut-outs in tile, masonry and insulation with the active east-wall flue. */
+export function boilerWallOpening(scene: Scene, name: string, r: RectMm, bottom: number, top: number, tileM?: number) {
+  const { stack, diameterMm } = HEATING_MODELS['B-wall'].flue;
+  const { y } = stack.centerMm;
+  const elevation = stack.branchElevationMm;
+  if (y <= r.y0 || y >= r.y1 || elevation <= bottom || elevation >= top) return null;
+  return wallWithCircularOpening(scene, name, r, bottom, top, 'east',
+    { along: y, elevation, radius: diameterMm / 2 + 8 }, tileM);
+}
+
 function buildWallChimney(context: InteriorBuildContext, materials: InteriorMaterials, id: string,
-  flue: typeof HEATING_MODELS['B-wall']['flue']) {
+  flue: Extract<TechnicalHeatingFitout['flue'], {stack:unknown}>, direct: boolean) {
   const { stack, centerMm } = flue;
   const { x, y } = stack.centerMm;
   const { branchElevationMm: branch, upperElbowRadiusMm: radius, facadeXmm: facade,
@@ -2061,16 +2074,35 @@ function buildWallChimney(context: InteriorBuildContext, materials: InteriorMate
   const dark = materials.fireplace;
   const trim = pbr(context.scene, "real-technical-flue-trim", "#33383d", .42, .48);
   const attach = (mesh: Mesh, material = dark) => finish(context, mesh, material, { shadow: true, pickable: true });
-  const path = Array.from({ length: 25 }, (_, i) => {
-    const angle = Math.PI * i / 48;
-    return new Vector3(xM(centerMm.x + radius * (1 - Math.cos(angle))),
-      (branch - radius + radius * Math.sin(angle)) * MM_TO_M, zM(y));
-  });
-  // A straight first segment keeps the end ring level at the vertical joint.
-  path.unshift(new Vector3(xM(centerMm.x), (branch - radius - 8) * MM_TO_M, zM(y)));
-  path.push(new Vector3(xM(facade), branch * MM_TO_M, zM(y)));
-  attach(CreateTube(`${id} · BOILER-FLUE · bočné koleno a prestup stenou`,
-    { path, radius: flue.diameterMm / 2 * MM_TO_M, tessellation: 32 }, context.scene));
+  if (direct) {
+    const level = branch * MM_TO_M;
+    const path = [centerMm.x, facade].map(cx => new Vector3(xM(cx), level, zM(y)));
+    attach(CreateTube(`${id} · BOILER-FLUE · priamy prestup stenou`,
+      { path, radius: flue.diameterMm / 2 * MM_TO_M, tessellation: 32 }, context.scene));
+    // The thin collar fits between the end of the spigot and the finished tile.
+    const circle = (diameter: number) => Array.from({length:48}, (_, i) => {
+      const a = i * Math.PI / 24;
+      return new Vector3(Math.cos(a), 0, Math.sin(a)).scale(diameter / 2 * MM_TO_M);
+    });
+    const collar = ExtrudePolygon(`${id} · BOILER-FLUE · vnútorná rozeta`, {
+      shape: circle(245), holes: [circle(flue.diameterMm + 2).reverse()], depth: .008,
+      sideOrientation: Mesh.DOUBLESIDE,
+    }, context.scene, earcut);
+    collar.rotationQuaternion = Quaternion.RotationYawPitchRoll(Math.PI / 2, -Math.PI / 2, 0);
+    collar.position.set(xM(centerMm.x + flue.wallClearanceMm - 8), level, zM(y));
+    attach(collar, trim);
+  } else {
+    const path = Array.from({ length: 25 }, (_, i) => {
+      const angle = Math.PI * i / 48;
+      return new Vector3(xM(centerMm.x + radius * (1 - Math.cos(angle))),
+        (branch - radius + radius * Math.sin(angle)) * MM_TO_M, zM(y));
+    });
+    // A straight first segment keeps the end ring level at the vertical joint.
+    path.unshift(new Vector3(xM(centerMm.x), (branch - radius - 8) * MM_TO_M, zM(y)));
+    path.push(new Vector3(xM(facade), branch * MM_TO_M, zM(y)));
+    attach(CreateTube(`${id} · BOILER-FLUE · bočné koleno a prestup stenou`,
+      { path, radius: flue.diameterMm / 2 * MM_TO_M, tessellation: 32 }, context.scene));
+  }
   const name = `${id} · CHIMNEY · `;
   const round = (label: string, cx: number, z: number, diameter: number, height: number, cross = false, material = dark) => {
     const part = CreateCylinder(name + label, { diameter: diameter * MM_TO_M, height: height * MM_TO_M, tessellation: 48 }, context.scene);
@@ -2083,7 +2115,7 @@ function buildWallChimney(context: InteriorBuildContext, materials: InteriorMate
   round('nástenná rozeta', facade + 5, branch, 335, 14, true);
   round('odbočka', (facade + x) / 2, branch, 219, x - facade, true);
   round('čierny plášť', x, (base + top - 120) / 2, stack.diameterMm, top - 120 - base);
-  for (const z of [base + 14, 940, 1500, 2130, 2820, 3760, 4700, 5640, top - 150])
+  for (const z of [base + 14, direct ? 1220 : 940, 1500, 2130, 2820, 3760, 4700, 5640, top - 150])
     round('spoj plášťa', x, z, 235, 25, false, trim);
   for (const z of [2470, 2930]) {
     round('objímka', x, z, 240, 34, false, trim);
@@ -5913,9 +5945,15 @@ function buildWallBands(context: InteriorBuildContext, spec: WallBandSpec) {
             edge.axis === "X"
               ? { x: (piece.start + piece.end) / 2, y: edge.at + edge.inward * inset }
               : { x: face + edge.inward * inset, y: (piece.start + piece.end) / 2 };
-          const band = texturedBox(
+          const label = `${room.number} · ${spec.label} ${edge.label} ${index + 1}`;
+          const opening = context.heatingLayout === 'B-wall' && room.id === 'ROOM-1-07' && edge.label === 'východ'
+            ? boilerWallOpening(context.scene, label,
+              { x0: face - spec.thicknessMm, x1: face, y0: piece.start, y1: piece.end },
+              FLOOR_TOP_M / MM_TO_M, (FLOOR_TOP_M + spec.heightM) / MM_TO_M, spec.tileM)
+            : null;
+          const band = opening ?? texturedBox(
             context.scene,
-            `${room.number} · ${spec.label} ${edge.label} ${index + 1}`,
+            label,
             center,
             edge.axis === "X" ? piece.end - piece.start : spec.thicknessMm,
             edge.axis === "X" ? spec.thicknessMm : piece.end - piece.start,

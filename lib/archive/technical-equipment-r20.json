@@ -1,0 +1,41 @@
+{
+  "partitionShiftMm": -70,
+  "exteriorDoorShiftMm": 500,
+  "buffer": {
+    "wallGapMm": 50,
+    "centerYmm": 8540
+  },
+  "dhw": {
+    "model": "Dražice OKH 125 NTR/DV",
+    "code": "140370602",
+    "capacityL": 115,
+    "widthMm": 520,
+    "depthMm": 540,
+    "heightMm": 1050,
+    "bottomMm": 1200,
+    "wallGapMm": 19,
+    "bracketFromTopMm": 283,
+    "bracketSpanMm": 450,
+    "serviceBelowMm": 600,
+    "portOffsetsMm": [-137.25, -75.5, 0, 75.5, 137.25],
+    "portWallOffsetMm": 117,
+    "centerYmm": 9500,
+    "wallXmm": 24901,
+    "source": "https://www.dzd.cz/ohrivace-a-zasobniky-teple-vody/neprimotopne/neprimotopny-zasobnik-okh-ntr-dv",
+    "drawing": "https://www.dzd.cz/images/sortiment/okh-ntr-dv/PL_OKH_NTR-DV.pdf"
+  },
+  "condensers": {
+    "wallXmm": 28040,
+    "centerYmm": 11250,
+    "centerHeightsMm": [550],
+    "officeCenterHeightMm": 420,
+    "widthMm": 888,
+    "depthMm": 547,
+    "heightMm": 612
+  },
+  "showerPartitionShiftMm": 260,
+  "boiler": {
+    "eastGapMm": 112,
+    "rearGapMm": 329
+  }
+}

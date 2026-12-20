@@ -1,6 +1,6 @@
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Quaternion, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.pure';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder.pure';
 import { ExtrudePolygon } from '@babylonjs/core/Meshes/Builders/polygonBuilder.pure';
@@ -40,11 +40,22 @@ export function carriesKitchenExhaust(x:number,y0:number,y1:number,z0:number,z1:
 export function exhaustOpening(scene:Scene, name:string, r:RectMm, bottom:number, top:number, plane:'kitchen'|'east',exhaust=mainExhaust) {
   const {turn,kitchenHeight,utilityHeight}=airRoute(exhaust);
   const east=plane==='east';
+  return wallWithCircularOpening(scene,name,r,bottom,top,plane,{
+    along: east ? turn[1] : turn[0],
+    elevation: east ? utilityHeight((r.x0+r.x1)/2) : kitchenHeight((r.y0+r.y1)/2),
+    radius: exhaust.diameterMm/2+8,
+  });
+}
+
+/** Reuse the same vertical section for every layer of a wall penetration. */
+export function wallWithCircularOpening(scene:Scene, name:string, r:RectMm, bottom:number, top:number, plane:'kitchen'|'east',
+  holeMm:{along:number; elevation:number; radius:number}, tileM?:number) {
+  const east=plane==='east';
   const width=east?r.y1-r.y0:r.x1-r.x0, height=top-bottom;
   const centerX=(r.x0+r.x1)/2, centerY=(r.y0+r.y1)/2;
-  const dx=east?turn[1]-centerY:turn[0]-centerX;
-  const dy=(east?utilityHeight(centerX):kitchenHeight(centerY))-(bottom+top)/2;
-  const radius = exhaust.diameterMm/2+8;
+  const dx=holeMm.along-(east?centerY:centerX);
+  const dy=holeMm.elevation-(bottom+top)/2;
+  const radius=holeMm.radius;
   const vertex = (x:number,y:number) => new Vector3(x*mm,0,y*mm);
   const shape = [vertex(-width/2,-height/2),vertex(width/2,-height/2),
     vertex(width/2,height/2), vertex(-width/2,height/2)];
@@ -53,7 +64,8 @@ export function exhaustOpening(scene:Scene, name:string, r:RectMm, bottom:number
     return vertex(dx+radius*Math.cos(angle),dy+radius*Math.sin(angle));
   });
   const depth = east ? r.x1-r.x0 : r.y1-r.y0;
-  const mesh = ExtrudePolygon(name, {shape, holes:[hole], depth:depth*mm, sideOrientation:Mesh.DOUBLESIDE}, scene, earcut);
+  const faceUV = tileM ? Array.from({length:3},()=>new Vector4(0,0,width*mm/tileM,height*mm/tileM)) : undefined;
+  const mesh = ExtrudePolygon(name, {shape, holes:[hole], depth:depth*mm, faceUV, sideOrientation:Mesh.DOUBLESIDE}, scene, earcut);
   mesh.rotationQuaternion=Quaternion.RotationYawPitchRoll(east?Math.PI/2:0,-Math.PI/2,0);
   mesh.position.set(sceneXM(east?r.x0:centerX), (top+bottom)*mm/2, sceneZM(east?centerY:r.y1));
   return mesh;

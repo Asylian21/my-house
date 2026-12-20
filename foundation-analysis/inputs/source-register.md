@@ -77,7 +77,9 @@ Voda bola narazená v1.50m, ustálená v1.40m. Report s.5 uvádza regionálne kv
 
 Mapovo odčítaná poloha sondy je X1202288.20,Y606859.12 v bežnej kladnej konvenciiS-JTSK. Po prehodení a znamienkach do konvencie modelu je sonda približne278.2m od jeho lokálneho georeferencovaného počiatku; ide iba o orientačný prevod, nie vytýčenie sondy. Nemožno ju priradiť priamo pod dom. Profil preto podporuje požiadavku miestnych sond a varuje pred organickou vrchnou zeminou, ale nepotvrdzujeφ′,c′,Eoed,Rd ani mrazuvzdornú hĺbku stavby.
 
-## 5. Aktuálny model a hmotnosti, ktoré sa nesmú stratiť
+## 5. Model v čase výpočtu a hmotnosti, ktoré sa nesmú stratiť
+
+**Zmena oproti podkladu M-05.** Nižšie sú pôvodné vstupy výpočtu. V [R21](../../docs/active-design.md) je stred nádrže 800 l na X 25 560 mm a Y 10 135 mm. Teleso kotla zaberá X 26 694–27 350 mm a Y 8 227–8 715 mm. Zásobník peliet je severne od neho, medzi kotlom a bočnými dverami. Bojler 115 l visí na západnej priečke na osi Y 8 471 mm. Pri ďalšom prepočte prevziať novú geometriu z [modelu kúrenia](../../lib/technical-design.ts), doplniť polohy podpier, ich zaťaženia a kotvenie bojlera.
 
 `geometry.json` reprodukovateľne obsahuje:
 
