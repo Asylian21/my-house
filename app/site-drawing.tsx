@@ -2,7 +2,7 @@ import { CODED_OPENINGS, SITE_BOUNDARY } from '@/lib/plan-export';
 import { HOUSE_SETBACKS, PARCEL_PATH, PARCEL_BOUNDS } from '@/lib/plan-site';
 import { HOUSE, SIDE_ENTRY_APPROACH } from '@/lib/twin-active-house';
 import { PLAN_ITEMS_ALL, PLAN_ROOMS } from '@/lib/plan-documentation';
-import { FIREWOOD_RACK, ROAD_CONTEXT, SIDE_GATE_LEAF, SITE_FENCE, type Point2Mm } from '@/lib/twin-active-site';
+import { CHOPPING_BLOCK, FIREWOOD_RACK, RETURN_RACK, ROAD_CONTEXT, SIDE_GATE_LEAF, SITE_FENCE, WOODCOURT_FENCE, type Point2Mm } from '@/lib/twin-active-site';
 
 // Avoid engine-dependent last digits in SVG attributes during hydration.
 const svgNumber = (n: number) => Number(n.toFixed(8));
@@ -40,9 +40,13 @@ function SideAccess() {
       <path d={`M0 ${-doorRadius} A${doorRadius} ${doorRadius} 0 0 1 ${doorRadius} 0`} stroke="#697772" strokeWidth="18"/>
       <path d={`M0 0 H${doorRadius}`} stroke="#363f40" strokeWidth={doorLeaf.x1-doorLeaf.x0}/>
     </g>
-    {SITE_FENCE.physicalFixedRuns.filter(run => run.id.startsWith('FENCE-PHYSICAL-EAST-')).map(run => <g key={run.id} fill="none">
+    {SITE_FENCE.physicalFixedRuns.filter(run => run.id.startsWith('FENCE-PHYSICAL-EAST-') || run === WOODCOURT_FENCE).map(run => <g key={run.id} data-site-object={run.id} fill="none">
       <polyline points={svgPoints(run.pointsMm)} stroke="#b7beb8" strokeWidth={curbDepthMm}/>
       <polyline points={svgPoints(run.pointsMm)} stroke="#596664" strokeWidth={solidPanelDepthMm}/>
+      {run === WOODCOURT_FENCE && <g fill="#36413f">
+        <title>Plný antracitový plot pri drevníku</title>
+        {[.5,1].map(t=><rect key={t} x={run.pointsMm[0].x*(1-t)+run.pointsMm[1].x*t-40} y={-run.pointsMm[0].y-40} width="80" height="80"/>)}
+      </g>}
     </g>)}
     <g data-site-object={gate.id} role="img" aria-label="Bočná bránka s otváraním k domu" fill="none">
       <title>{`Bránka k technickej miestnosti · priechod ${gate.clearWidthMm} mm`}</title>
@@ -56,19 +60,19 @@ function SideAccess() {
   </g>;
 }
 
-function FirewoodStorage() {
-  const { id, label, centerMm, along, widthMm, depthMm, bays } = FIREWOOD_RACK;
+function FirewoodStorage({rack}:{rack: typeof FIREWOOD_RACK | typeof RETURN_RACK}) {
+  const { id, label, centerMm, along, widthMm, depthMm, bays, rows } = rack;
   const rotation = (Math.atan2(-along.y, along.x) * 180 / Math.PI).toFixed(8);
   const frame = 40, bayPitch = (widthMm - frame) / bays;
   const logs = Math.max(1, Math.round((bayPitch - frame) / 140));
   const pitch = (bayPitch - frame) / logs;
-  const rowDepth = depthMm / 2 - frame;
+  const rowDepth = (depthMm - 2*frame) / rows;
   return <g data-site-object={id} role="img" aria-label={label} transform={`translate(${centerMm.x} ${-centerMm.y}) rotate(${rotation})`}>
-    <title>{`${label} · ${Math.round(widthMm)} × ${depthMm} mm · dva rady`}</title>
+    <title>{`${label} · ${Math.round(widthMm)} × ${depthMm} mm · ${rows===1?'jeden rad':'dva rady'}`}</title>
     {/* The outer rectangle is the roof envelope. The cutaway and shadows stay inside it. */}
     <rect x={-widthMm/2} y={-depthMm/2} width={widthMm} height={depthMm} fill="#414b4a"/>
     {Array.from({length:bays},(_,bay)=><g key={bay} transform={`translate(${-widthMm/2 + frame + bay*bayPitch} 0)`}>
-      {[0,1].map(row=><g key={row} transform={`translate(0 ${row===0 ? -rowDepth : 0})`}>
+      {Array.from({length:rows},(_,row)=><g key={row} transform={`translate(0 ${rowDepth*(row-rows/2)})`}>
         {Array.from({length:logs},(_,i)=>{
           const x = i*pitch, seed = i+bay+row;
           const front = 10 + (seed%3)*10, back = rowDepth - 14 - (seed%4)*8;
@@ -79,8 +83,32 @@ function FirewoodStorage() {
       </g>)}
     </g>)}
     <rect x={-widthMm/2+12} y={-depthMm/2+12} width={widthMm-24} height={depthMm-24} fill="none" stroke="#8c9794" strokeWidth="14"/>
-    <rect x="-980" y="-160" width="1960" height="320" rx="44" fill="#303b3b" fillOpacity=".93"/>
-    <text y="75" textAnchor="middle" fontFamily="Arial, sans-serif" style={{fontSize:210}} fontWeight="600" fill="#fff">Palivové drevo</text>
+    {rows===2&&<>
+      <rect x="-980" y="-160" width="1960" height="320" rx="44" fill="#303b3b" fillOpacity=".93"/>
+      <text y="75" textAnchor="middle" fontFamily="Arial, sans-serif" style={{fontSize:210}} fontWeight="600" fill="#fff">Palivové drevo</text>
+    </>}
+  </g>;
+}
+
+function ChoppingBlock() {
+  const {id,label,centerMm,diameterMm,axeLengthMm,axeYawDeg,axeLiftDeg}=CHOPPING_BLOCK;
+  const r=diameterMm/2, end=svgNumber(axeLengthMm*Math.cos(axeLiftDeg*Math.PI/180));
+  const bark=Array.from({length:44},(_,i)=>{
+    const a=2*Math.PI*i/44, rad=r-(i*13%21);
+    return [svgNumber(rad*Math.cos(a)),svgNumber(rad*Math.sin(a))].join(',');
+  }).join(' ');
+  return <g data-site-object={id} role="img" aria-label={label} transform={`translate(${centerMm.x} ${-centerMm.y})`}>
+    <title>{label}</title>
+    <polygon points={bark} fill="#634730" stroke="#432e22" strokeWidth="9" strokeLinejoin="round"/>
+    <circle r={r-34} fill="#ebc28b" stroke="#b27642" strokeWidth="9"/>
+    {[48,92,139,182].map(s=><ellipse key={s} cx="-14" cy="-7" rx={s} ry={s*.95} fill="none" stroke="#af7943" strokeWidth="8"/>)}
+    <path d="M-163 -157 l68 64 -11 9 44 31 M126 185 l-39 -54 -6 15 -32 -73 M-211 58 l84 -15" fill="none" stroke="#79502b" strokeWidth="11"/>
+    <g transform={`rotate(${-axeYawDeg})`} strokeLinejoin="round">
+      <path d={`M-8 -22 Q190 -40 ${end-60} -24 L${end} -36 l4 59 -63 5 Q190 10 -8 22 Z`} fill="#ce8944" stroke="#61381f" strokeWidth="14"/>
+      <path d="M-118 -10 L-22 -35 H64 V35 H-22 L-118 10Z" fill="#485055" stroke="#232c30" strokeWidth="13"/>
+      <path d="M-110 -10 L-110 10 L-70 17 L-70 -17Z" fill="#dbe4e6"/>
+      <rect x="-8" y="-18" width="47" height="36" rx="10" fill="#d99854"/>
+    </g>
   </g>;
 }
 
@@ -88,7 +116,7 @@ export function ParcelGeometry({dimensions=true, showFirewood=true}:{dimensions?
   return <g className="parcel-geometry" pointerEvents="none">
     <path d={PARCEL_PATH} fill="#e7efe9" fillOpacity=".62" stroke="#44806b" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
     {SITE_BOUNDARY.slice(0,-1).map((p,i)=><circle key={i} cx={p.x} cy={-p.y} r="70" fill="#fff" stroke="#44806b" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/>)}
-    {showFirewood&&<><SideAccess/><FirewoodStorage/></>}
+    {showFirewood&&<><SideAccess/><FirewoodStorage rack={FIREWOOD_RACK}/><FirewoodStorage rack={RETURN_RACK}/><ChoppingBlock/></>}
     <g fontFamily="Arial, sans-serif" fill="#356955" fontSize="310" textAnchor="middle"><text x="6500" y="-20400" fontWeight="600">PARCELA 6012/26</text><text x="6500" y="-21000">Březí u Mikulova</text><text x="15000" y="1150" letterSpacing="90" fontSize="250">ULICA · PARCELA 6012/1</text></g>
     {dimensions&&HOUSE_SETBACKS.map(({from,to,distance,side})=><g key={side}>
       <path d={`M${from.x},${-from.y}L${to.x},${-to.y}`} fill="none" stroke="#347760" strokeDasharray="5 4" strokeWidth="1" vectorEffect="non-scaling-stroke"/>

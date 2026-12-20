@@ -81,7 +81,7 @@ interface BabylonViewportProps {
   readonly archive?: boolean;
   readonly exitHref?: string;
   readonly initialRoomId?: string;
-  readonly initialSideEntry?: boolean;
+  readonly initialSiteView?: "side-entry" | "firewood";
   readonly onReady?: () => void;
   readonly foundations: readonly FoundationStrip[];
   readonly selectionId: string | null;
@@ -117,7 +117,7 @@ export const BabylonViewport = forwardRef<
     archive=false,
     exitHref,
     initialRoomId,
-    initialSideEntry,
+    initialSiteView,
     onReady,
     foundations,
     selectionId,
@@ -150,7 +150,7 @@ export const BabylonViewport = forwardRef<
   const onWalkAvatarChangeRef = useRef(onWalkAvatarChange);
   const onWalkViewChangeRef = useRef(onWalkViewChange);
   const onReadyRef = useRef(onReady);
-  const initialDesignRef = useRef({design, archive, initialRoomId, initialSideEntry});
+  const initialDesignRef = useRef({design, archive, initialRoomId, initialSiteView});
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [archvizUnavailable, setArchvizUnavailable] = useState(false);
   const [quality, setQuality] = useState<RenderQualityProfile | null>(null);
@@ -309,8 +309,8 @@ export const BabylonViewport = forwardRef<
         if (!active) return;
         createdController.update(snapshotRef.current);
         setArchvizUnavailable(createdController.getArchvizStatus().status === "fallback");
-        if (initialDesignRef.current.initialSideEntry) {
-          createdController.setCameraPreset("side-entry");
+        if (initialDesignRef.current.initialSiteView) {
+          createdController.setCameraPreset(initialDesignRef.current.initialSiteView);
         } else if (initialDesignRef.current.initialRoomId) {
           createdController.enterWalkthrough(initialDesignRef.current.initialRoomId);
         }
@@ -392,7 +392,7 @@ export const BabylonViewport = forwardRef<
     return true;
   };
 
-  const applyPreset = (preset: CameraPreset | "side-entry") => {
+  const applyPreset = (preset: CameraPreset | "side-entry" | "firewood") => {
     if (controllerRef.current?.isGarageCinematicActive()) return;
     if (preset === "parcels") onParcelOverviewRequest();
     if (!setMode("orbit")) return;
@@ -533,6 +533,7 @@ export const BabylonViewport = forwardRef<
         ready={status === "ready"}
         busy={sceneBusy}
         onRoomChange={enterRoom}
+        onFirewood={design && !archive ? () => applyPreset("firewood") : undefined}
         onSideEntry={design && !archive ? () => applyPreset("side-entry") : undefined}
         onDocumentation={() => onWorkspaceChange("documentation")}
         onHelp={onToggleHelp}

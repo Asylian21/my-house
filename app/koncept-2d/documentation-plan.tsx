@@ -65,7 +65,7 @@ interface PlanDrawing {
   overlay?: ReactNode;
 }
 
-export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,selectedId,componentId,roomId,labels=true,dimensions=false,unit='mm',clipRect,unitsPerPixel=17,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID,drawing}:{layers:Record<PlanCategory,boolean>;details:boolean;overhead:boolean;selectedId:string|null;componentId:string|null;roomId:string;labels?:boolean;dimensions?:boolean;unit?:'mm'|'cm'|'m';clipRect?:RectMm;unitsPerPixel?:number;livingLayout?:LivingLayoutId;heatingLayout?:HeatingModelId;drawing?:PlanDrawing}) {
+export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,selectedId,componentId,roomId,labels=true,dimensions=false,siteVisible=false,unit='mm',clipRect,unitsPerPixel=17,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID,drawing}:{layers:Record<PlanCategory,boolean>;details:boolean;overhead:boolean;selectedId:string|null;componentId:string|null;roomId:string;labels?:boolean;dimensions?:boolean;siteVisible?:boolean;unit?:'mm'|'cm'|'m';clipRect?:RectMm;unitsPerPixel?:number;livingLayout?:LivingLayoutId;heatingLayout?:HeatingModelId;drawing?:PlanDrawing}) {
   // Paint the model from floor upwards, while keeping high joinery selectable
   // through the inventory. Door symbols carry the architectural swing, not a
   // misleading closed-leaf silhouette. Living-room pieces of the other layout
@@ -173,7 +173,7 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       </g>;
     })}</g>}
     {layers.walls&&<><AcousticWallMarks roomId={roomId} fontSize={Math.min(110,unitsPerPixel*11)}/><BathroomDoorAxis roomId={roomId} minX={clipRect?.x0}/></>}
-    {dimensions&&<>{!roomId&&<PlanDimensions rect={{x0:6440,y0:3000,x1:28040,y1:22035}} unit="m" size={150} sideOffsetMm={heatingLayout==='B-wall'?660:undefined}/>}{rooms.filter(r=>r.id===roomId).map(r=><PlanDimensions key={r.id} rect={r.bounds} unit={unit}
+    {dimensions&&<>{!roomId&&<PlanDimensions rect={{x0:6440,y0:3000,x1:28040,y1:22035}} unit="m" size={150} left={siteVisible} sideOffsetMm={heatingLayout==='B-wall'&&!siteVisible?660:undefined}/>}{rooms.filter(r=>r.id===roomId).map(r=><PlanDimensions key={r.id} rect={r.bounds} unit={unit}
       offsetMm={roomId==='ROOM-1-03'&&airVisible?r.bounds.y0-exhaustEdgeY+100:600} sideOffsetMm={600} left={roomId==='ROOM-1-07'}/>)}</>}
     <g pointerEvents="none" fill="#7c889a" fontSize="130" letterSpacing="20" textAnchor="middle"><text x="15350" y="-11800">ZÁHRADA</text><text x="17300" y="-2100">ULICA · VSTUP</text></g>
   </>;

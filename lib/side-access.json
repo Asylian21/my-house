@@ -27,6 +27,21 @@
     "postSizeMm": 120,
     "heightMm": 1600
   },
+  "returnRack": {
+    "centerMm": { "x": 29060, "y": 3322.5 },
+    "along": { "x": 1, "y": 0 },
+    "widthMm": 1760,
+    "depthMm": 485,
+    "bays": 2
+  },
+  "choppingBlock": {
+    "centerMm": { "x": 28950, "y": 5060 },
+    "diameterMm": 520,
+    "heightMm": 520,
+    "axeLengthMm": 570,
+    "axeYawDeg": 226,
+    "axeLiftDeg": 29
+  },
   "firewoodRack": {
     "centerMm": { "x": 30434.797415155444, "y": 5558.915215 },
     "along": { "x": -0.0036283893824784466, "y": 0.999993417373579 },

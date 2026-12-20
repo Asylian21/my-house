@@ -14,8 +14,11 @@ const stableMap = (rows, label) => {
   return values;
 };
 
-const accessDonor = 'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4';
-export const expectedPoseCount = receipt => receipt.baselinePackageReceiptSha256===accessDonor ? 27 : 26;
+const readingChairDonors = new Set([
+  'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4',
+  '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf',
+]);
+export const expectedPoseCount = receipt => readingChairDonors.has(receipt.baselinePackageReceiptSha256) ? 27 : 26;
 const poseKinds = new Set(['sit','lie','swim','ladder']);
 const originalPoses = [
   'seat-entry','seat-office','seat-108','seat-109','seat-sofa-1','seat-sofa-2','lie-chaise',

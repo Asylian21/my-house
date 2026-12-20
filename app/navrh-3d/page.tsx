@@ -16,7 +16,7 @@ export default async function DesignPreview({searchParams}: DesignPageProps) {
   await requireActiveDesign('/3d', searchParams);
   const {room,view} = await searchParams;
   const initialRoomId = INTERIOR_ROOMS.find(item => item.number === room)?.id;
-  const sideEntry = !initialRoomId && view === 'side-entry';
-  return <TwinStudio key={initialRoomId ?? (sideEntry ? 'side-entry' : 'main-design')} design={ACTIVE_DESIGN}
-    initialRoomId={initialRoomId} initialSideEntry={sideEntry}/>;
+  const siteView = !initialRoomId && (view === 'side-entry' || view === 'firewood') ? view : undefined;
+  return <TwinStudio key={initialRoomId ?? siteView ?? 'main-design'} design={ACTIVE_DESIGN}
+    initialRoomId={initialRoomId} initialSiteView={siteView}/>;
 }

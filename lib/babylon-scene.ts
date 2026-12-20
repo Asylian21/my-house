@@ -72,6 +72,8 @@ import earcut from "earcut";
 import {
   CADASTRAL_PARCELS,
   FIREWOOD_RACK,
+  RETURN_RACK,
+  CHOPPING_BLOCK,
   GARDEN_POOL,
   LAYERS,
   POOL_SURROUND_DECK,
@@ -153,6 +155,7 @@ import { captureNativeDoorMotion } from "./babylon-door-export";
 import { cleanCoplanarSceneSurfaces, retainOriginalSurfaceCollider } from "./babylon-surface-cleanup";
 import { buildGarageSuperbVehicle } from "./babylon-garage-vehicle";
 import { carriesKitchenExhaust, exhaustOpening } from "./babylon-kitchen-air";
+import { createChoppingBlock } from "./babylon-chopping-block";
 import { createFirewoodRack } from "./babylon-firewood-rack";
 import { createSideGate } from "./babylon-side-gate";
 import {
@@ -3618,7 +3621,7 @@ export class TwinSceneController {
             const panelStart = pointAlongSegment(
               start,
               end,
-              panel * panelSpanMm + style.solidPanelJointMm / 2,
+              panel === 0 && run.id.endsWith("FRONT-RIGHT") ? 0 : panel * panelSpanMm + style.solidPanelJointMm / 2,
             );
             const panelEnd = pointAlongSegment(
               start,
@@ -7710,12 +7713,16 @@ export class TwinSceneController {
     // Append after the first foundation update so existing export IDs stay in order.
     this.buildVisualizationBackground();
     if (this.showFirewoodRack && !this.entityMeshes.has(FIREWOOD_RACK.id)) {
-      const { frame, firewood, collider } = createFirewoodRack(this.scene);
-      for (const mesh of [frame, ...firewood]) {
+      const long = createFirewoodRack(this.scene);
+      const short = createFirewoodRack(this.scene, RETURN_RACK);
+      const block = createChoppingBlock(this.scene);
+      for (const mesh of [long.frame, ...long.firewood, short.frame, ...short.firewood, ...block.parts]) {
         this.castShadow(mesh);
         this.register(mesh, "street", FIREWOOD_RACK.id);
       }
-      this.register(collider, "street", FIREWOOD_RACK.id);
+      for (const collider of [long.collider, short.collider, block.collider, block.handleCollider]) {
+        this.register(collider, "street", FIREWOOD_RACK.id);
+      }
     }
     for (const [layer, meshes] of this.layerMeshes) {
       const visible =
@@ -7829,7 +7836,7 @@ export class TwinSceneController {
     setKitchenTaskLightingNightAlpha(this.scene, alpha);
   }
 
-  setCameraPreset(preset: CameraPreset | "side-entry") {
+  setCameraPreset(preset: CameraPreset | "side-entry" | "firewood") {
     if (this.garageCinematicActive) return;
     this.setNavigationMode("orbit");
     this.resetOrbitInertia();
@@ -7839,7 +7846,18 @@ export class TwinSceneController {
     this.cancelOrbitZoomGlide();
   }
 
-  private applyCameraPreset(preset: CameraPreset | "side-entry") {
+  private applyCameraPreset(preset: CameraPreset | "side-entry" | "firewood") {
+    if (preset === "firewood") {
+      const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight);
+      const { centerMm } = CHOPPING_BLOCK;
+      const portrait = aspect < 1;
+      this.orbitCamera.alpha = portrait ? -1.7 : -1.69;
+      this.orbitCamera.beta = portrait ? 0.63 : 1.02;
+      this.orbitCamera.radius = Math.max(4.5, 2.45 / Math.max(.32, aspect));
+      this.orbitCamera.fov = portrait ? 1.04 : .62;
+      this.orbitCamera.target.set(xM(centerMm.x + 325), .68, zM(centerMm.y - 570));
+      return;
+    }
     if (preset === "side-entry") {
       // Look down the path from above the lowered kerb. Keep the rack in
       // frame, including on a phone where the horizontal field is narrower.

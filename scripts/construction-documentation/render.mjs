@@ -446,7 +446,7 @@ function foundationSheet(d){
   return sheet(d,'D1.1.ZA-01','Základy · nosné línie a ťažké priečky',out,'NEHOTOVÝ LIST. Hmotnosť SM30 čaká na výber výrobku. Základy, existujúca doska, podložie a konečné zaťaženia vyžadujú nový statický návrh.');
 }
 function sideAccessDrawing(d,u,v){
-  const {gate,leaf,curb,rack,bracket}=d.sideAccess;
+  const {gate,leaf,curb,rack,arm,block,front,side,bracket}=d.sideAccess;
   const approach=d.surfaces.sideEntryApproach, stack=d.heating.flue.stack;
   const entry=d.openings.find(o=>o.item.id.endsWith(approach.accessOpeningId));
   const door=entry.item.meshes.find(m=>m.name.includes('krídlo otvárané von')).rect;
@@ -474,6 +474,15 @@ function sideAccessDrawing(d,u,v){
   out+=`<circle cx="${u(stack.centerMm.x)}" cy="${v(stack.centerMm.y)}" r="${stack.diameterMm/100}" class="medium" fill="white"/>`;
   out+=text(x-4,v(stack.centerMm.y)+1,'K2',3,'bold','end');
   const [a,b,c,e]=rack.footprintMm;
+  out+=segment(...front.pointsMm,'heavy')+segment(...side.pointsMm,'heavy');
+  out+=poly(arm.footprintMm.map(point),'medium','url(#timber)');
+  out+=line(u(arm.centerMm.x),v(arm.footprintMm[0].y),u(arm.centerMm.x),v(arm.footprintMm[2].y),'medium');
+  const reach=block.axeLengthMm*Math.cos(block.axeLiftDeg*Math.PI/180)/50;
+  out+=`<g transform="translate(${point(block.centerMm).join(' ')}) rotate(${-block.axeYawDeg})">
+    <circle r="${block.diameterMm/100}" class="medium" fill="url(#timber)"/>
+    <circle r="${block.diameterMm/120}" class="thin" fill="none"/>
+    <path d="M-1.6 -.8 H1 V.8 H-1.6 Z" fill="black"/>${line(0,0,reach,0,'heavy')}</g>`;
+  out+=text(u(arm.centerMm.x),v(arm.centerMm.y)+1,mm(arm.widthMm),2.6,'bold halo','middle');
   out+=poly(rack.footprintMm.map(point),'medium','url(#timber)');
   const split=(a,b,i)=>({x:a.x+(b.x-a.x)*i/rack.bays,y:a.y+(b.y-a.y)*i/rack.bays});
   for(let i=1;i<rack.bays;i++)out+=segment(split(a,b,i),split(e,c,i),'medium');
@@ -530,10 +539,10 @@ function siteSheets(d){
       out+=paragraph(706,202,`Pri D2: podesta ${mm(r.x1-r.x0)} × ${mm(r.y1-r.y0)} mm v existujúcom prístupe. Čelo Y ${mm(r.y0)}; dvere sa otvárajú dovnútra.`,119,3).svg;
       out+=paragraph(745,253,'Jeden stupeň h = 150 mm je návrhový cieľ. Výšky podesty a prístupu, spád a prah sú otvorené; výšková väzba ZA-02. Nejde o zameraný ani realizačný stav.',80,3,'bold').svg;
       out+=paragraph(706,323,'Schod je pred podestou. Jeho výška sa meria od miestneho prístupu; neznamená podlahu 150 mm nad ulicou R0.',119,3).svg;
-      const {leaf,rack}=d.sideAccess;
+      const {leaf,rack,arm,block}=d.sideAccess;
       out+=text(706,363,'D3 · VSTUP DO TECHNICKEJ MIESTNOSTI',3.2,'bold');
       out+=paragraph(706,374,`Chodník, bránka a dvere majú spoločnú os. Krídlo bránky ${mm(leaf.widthMm)} mm sa otvára o ${leaf.openingDeg}° k domu. Napojenie pri obrubníku je návrh.`,119,3).svg;
-      out+=paragraph(706,402,`Drevník pri plote má ${rack.bays} polia v dvoch radoch. Hĺbka ${mm(rack.depthMm)} mm, výška ${mm(rack.heightMm)} mm. Strecha aj rám končia v smere Y ${mm(rack.chimneyGapMm)} mm pred okrajom konzoly K2. Požiarny odstup preverí projektant.`,119,3).svg;
+      out+=paragraph(706,402,`Drevník do L má výšku ${mm(rack.heightMm)} mm. Pozdĺž domu sú štyri dvojradové polia. Pri plnom čelnom plote sú dve polia v jednom rade (${mm(arm.widthMm)} × ${mm(arm.depthMm)} mm). Pred nimi je klát Ø ${mm(block.diameterMm)} mm so sekerou. Strecha končí v smere Y ${mm(rack.chimneyGapMm)} mm pred konzolou K2. Požiarny odstup preverí projektant.`,119,3).svg;
     }
     if(index===1){
       out+=table(12,260,450,[['Bod',.14],['X [mm]',.28],['Y [mm]',.28],['Prvok',.30]],h.slice(0,-1).map((p,i)=>[`H${i+1}`,mm(p.x),mm(p.y),'vonkajšie líce'])).svg;

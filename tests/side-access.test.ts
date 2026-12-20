@@ -5,6 +5,8 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { describe, expect, it } from 'vitest';
 import { createFirewoodRack } from '../lib/babylon-firewood-rack';
+import { createChoppingBlock } from '../lib/babylon-chopping-block';
+import { CHOPPING_BLOCK, RETURN_RACK, WOODCOURT_FENCE } from '../lib/twin-active-site';
 import { createSideGate } from '../lib/babylon-side-gate';
 import { buildOpening, type OpeningBuildContext } from '../lib/babylon-openings';
 import type { AnimatedDoorRegistration } from '../lib/babylon-doors';
@@ -47,6 +49,55 @@ function clearance(points:Point2Mm[],post:Point2Mm,radians:number){
 }
 
 describe('EAST-03 side approach',()=>{
+  it('closes only the front right bay, preserving the slatted left and the archive',()=>{
+    const front=WOODCOURT_FENCE;
+    expect(front.treatment).toBe('SOLID_ALUMINIUM');
+    expect(front.pointsMm[0]).toEqual(SITE_FENCE.houseClosure.endMm);
+    expect(front.pointsMm[1]).toEqual(SITE_FENCE.physicalFixedRuns.find(r=>r.id.endsWith('EAST-UPPER'))!.pointsMm[0]);
+    expect(SITE_FENCE.physicalFixedRuns.find(r=>r.id.endsWith('FRONT-LEFT'))!.treatment).toBe('SLATTED_ALUMINIUM');
+    expect(ARCHIVED_SITE_FENCE.physicalFixedRuns.find(r=>r.id===front.id)!.treatment).toBe('SLATTED_ALUMINIUM');
+  });
+
+  it('joins the single-row return at right angles and leaves the end bay accessible',()=>{
+    const engine=new NullEngine(),scene=new Scene(engine);
+    try {
+      const {frame,firewood,collider}=createFirewoodRack(scene,RETURN_RACK);
+      const [a,,c]=RETURN_RACK.footprintMm;
+      expect(a.y-WOODCOURT_FENCE.pointsMm[0].y-SITE_FENCE.visualProposal.curbDepthMm/2).toBe(20);
+      expect(a.x-HOUSE.facades.east.faceXmm).toBe(140);
+      expect(RETURN_RACK.bays).toBe(2);
+      expect(RETURN_RACK.rows).toBe(1);
+      const corner=rack.footprintMm[3];
+      expect(corner.x-c.x).toBeGreaterThan(0);
+      expect(corner.x-c.x).toBeLessThan(25);
+      expect(c.y-corner.y).toBeGreaterThan(0);
+      expect(c.y-corner.y).toBeLessThan(75);
+      expect(collider.checkCollisions && !collider.isVisible).toBe(true);
+      for (const mesh of [frame,...firewood,collider]) {
+        expect(vertices(mesh).every(p=>p.x>=a.x-.01 && p.x<=c.x+.01 && p.y>=a.y-.01 && p.y<=c.y+.01
+          && p.z>=rack.baseMm-.01 && p.z<=rack.baseMm+rack.heightMm+.01)).toBe(true);
+      }
+    } finally {scene.dispose();engine.dispose();}
+  });
+
+  it('buries the cutting edge in the block and leaves room to walk past the whole axe',()=>{
+    const engine=new NullEngine(),scene=new Scene(engine);
+    try {
+      const {parts,collider,handleCollider}=createChoppingBlock(scene);
+      const {baseMm,heightMm,centerMm,diameterMm}=CHOPPING_BLOCK;
+      const top=baseMm+heightMm;
+      const edge=vertices(parts.find(p=>p.name.endsWith(' · edge'))!);
+      expect(Math.min(...edge.map(p=>p.z))).toBeLessThan(top-10);
+      expect(Math.max(...edge.map(p=>p.z))).toBeGreaterThan(top+10);
+      expect(edge.every(p=>Math.hypot(p.x-centerMm.x,p.y-centerMm.y)<diameterMm/2)).toBe(true);
+      expect([collider,handleCollider].every(p=>p.checkCollisions && !p.isVisible)).toBe(true);
+      const points=[...parts,collider,handleCollider].flatMap(vertices);
+      expect(Math.min(...points.map(p=>p.x))-HOUSE.facades.east.faceXmm).toBeGreaterThan(450);
+      expect(Math.min(...points.map(p=>p.y))-RETURN_RACK.footprintMm[2].y).toBeGreaterThan(1050);
+      expect(Math.min(...points.map(p=>projection(p,rack.centerMm,rack.inward)))-rack.depthMm/2).toBeGreaterThan(700);
+    } finally {scene.dispose();engine.dispose();}
+  });
+
   it('joins the straight path to the exact curb, boundary and 1200 mm gate without moving the house',()=>{
     expect(midY).toBe(9750);
     expect(access.axisYmm).toBe(midY);

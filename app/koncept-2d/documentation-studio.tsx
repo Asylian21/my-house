@@ -21,7 +21,7 @@ import { ACTIVE_DESIGN, designHref } from '@/lib/twin-design-selection';
 import { useSearchParams } from 'next/navigation';
 import { ProjectNav } from '../project-nav';
 import { ACTIVE_PARCEL_BOUNDS, ParcelGeometry } from '../site-drawing';
-import { FIREWOOD_RACK, SITE_FENCE } from '@/lib/twin-active-site';
+import { FIREWOOD_RACK, RETURN_RACK, SITE_FENCE, WOODCOURT_FENCE } from '@/lib/twin-active-site';
 import { SIDE_ENTRY_APPROACH } from '@/lib/twin-active-house';
 import sideAccess from '@/lib/side-access.json';
 import { HOUSE_SETBACKS, PARCEL_BOUNDS } from '@/lib/plan-site';
@@ -38,7 +38,7 @@ const defaultView=fitPlanRect(PLAN_FULL_BOUNDS,1.25,0);
 const sideEntryBounds={
   x0:SERVICE_CORE_REVISION.technicalWestMm,
   x1:Math.max(...SIDE_ENTRY_APPROACH.polygonMm.map(p=>p.x)),
-  y0:Math.min(...FIREWOOD_RACK.footprintMm.map(p=>p.y)),
+  y0:WOODCOURT_FENCE.pointsMm[0].y - SITE_FENCE.visualProposal.curbDepthMm/2,
   y1:sideAccess.curb.transitionEnd.y,
 };
 const sideEntryPlan=`${designHref('/podorys')}&site=1&view=side-entry`;
@@ -323,7 +323,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
             if(event.key.startsWith('Arrow')){event.preventDefault();setView(v=>({...v,x:v.x+(event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0)*v.width*.08,y:v.y+(event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0)*v.height*.08}));}
           }}>
             {siteVisible&&<ParcelGeometry dimensions={dimensions} showFirewood={!archive}/>}
-            <PlanGeometry layers={layers} details={details||zoom>250} overhead={overhead} selectedId={selectedId} componentId={componentId} roomId={roomId} labels={zoom<600&&!(roomId==='ROOM-1-07'&&clearances)} dimensions={dimensions} unit={unit} unitsPerPixel={view.width/canvasWidth} livingLayout={livingLayout} heatingLayout={heatingModel}/>
+            <PlanGeometry siteVisible={siteVisible&&!archive} layers={layers} details={details||zoom>250} overhead={overhead} selectedId={selectedId} componentId={componentId} roomId={roomId} labels={zoom<600&&!(roomId==='ROOM-1-07'&&clearances)} dimensions={dimensions} unit={unit} unitsPerPixel={view.width/canvasWidth} livingLayout={livingLayout} heatingLayout={heatingModel}/>
             {roomId==='ROOM-1-07'&&clearances&&<TechnicalClearances heatingLayout={heatingModel}/>}
             {roomId==='ROOM-1-07'&&clearances&&dimensions&&!selected&&heatingModel==='B-wall'&&
               <HeaterGaps heating={HEATING_MODELS[heatingModel]} format={mm=>formatMm(mm,unit)}/>}
@@ -394,8 +394,9 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
             <div><dt>Bránka</dt><dd>{formatMm(SITE_FENCE.sidePedestrianGate.clearWidthMm,unit)}</dd></div>
             <div><dt>Chodník</dt><dd>{formatMm(sideAccess.widthMm,unit)}</dd></div>
           </dl>
-          <h3>Drevník</h3>
-          <p className="pd-object-note">Dĺžka pozdĺž plota je {formatMm(Math.round(FIREWOOD_RACK.widthMm),unit)}. Koniec pri bránke je {formatMm(sideAccess.firewoodRack.chimneyGapMm,unit)} pred úrovňou konzoly komína.</p>
+          <h3>Drevník do L</h3>
+          <p className="pd-object-note">Dlhé rameno má {formatMm(Math.round(FIREWOOD_RACK.widthMm),unit)}. Dve polia pri plnom čelnom plote pridávajú {formatMm(RETURN_RACK.widthMm,unit)}. Pred nimi stojí klát so sekerou. Koniec pri bránke je {formatMm(sideAccess.firewoodRack.chimneyGapMm,unit)} pred úrovňou konzoly komína.</p>
+          <Link className="pd-focus-item" href={`${designHref('/3d')}&view=firewood`}>Drevník v 3D<ArrowUpRight size={15} aria-hidden="true"/></Link>
           <Link className="pd-focus-item" href={`${designHref('/podorys')}&site=1`}>Celá parcela<ChevronRight size={16} aria-hidden="true"/></Link>
         </>:<div className="pd-selection-empty">
           <div className="pd-selection-icon"><MousePointer2 size={25} strokeWidth={1.5} aria-hidden="true"/></div>

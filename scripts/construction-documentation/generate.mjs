@@ -31,7 +31,8 @@ modelFiles.push('lib/side-access.json','lib/technical-equipment.json','lib/kitch
 modelFiles.push('lib/office-comfort.json','lib/reading-corner.json','lib/shower-column.json',
   'lib/babylon-office-comfort.ts','lib/babylon-wall-split.ts',
   'app/koncept-2d/office-comfort.tsx');
-data.provenance={date:'2026-12-19',gitHead:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),files:{}};
+modelFiles.push('app/site-drawing.tsx','lib/babylon-firewood-rack.ts','lib/babylon-chopping-block.ts');
+data.provenance={date:'2026-12-20',gitHead:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),files:{}};
 for(const f of modelFiles)data.provenance.files[f]=createHash('sha256').update(await readFile(resolve(root,f))).digest('hex');
 await writeFile(resolve(out,'model-snapshot.json'),JSON.stringify(data,null,2));
 const browser=await chromium.launch({headless:true});

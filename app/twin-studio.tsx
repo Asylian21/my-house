@@ -61,6 +61,8 @@ import {
 import {
   DEFAULT_LAYER_VISIBILITY,
   FIREWOOD_RACK,
+  RETURN_RACK,
+  CHOPPING_BLOCK,
   FOUNDATIONS,
   GARDEN_POOL,
   LAYERS,
@@ -217,17 +219,19 @@ function getEntityDetail(
       code: "DR",
       eyebrow: "VYBAVENIE ZÁHRADY",
       title: FIREWOOD_RACK.label,
-      subtitle: "Pravý plot pri technickej miestnosti",
+      subtitle: "Medzi pracovňou a plným plotom",
       status: "Návrh podľa zadania stavebníka",
       statusTone: "design",
       rows: [
-        { label: "Dĺžka pozdĺž plota", value: fmt(FIREWOOD_RACK.widthMm), unit: "mm" },
-        { label: "Hĺbka", value: fmt(FIREWOOD_RACK.depthMm), unit: "mm" },
+        { label: "Pozdĺž bočného plota", value: fmt(FIREWOOD_RACK.widthMm), unit: "mm" },
+        { label: "Pri čelnom plote", value: fmt(RETURN_RACK.widthMm), unit: "mm" },
+        { label: "Priemer kláta", value: fmt(CHOPPING_BLOCK.diameterMm), unit: "mm" },
+        { label: "Hĺbka dlhého ramena", value: fmt(FIREWOOD_RACK.depthMm), unit: "mm" },
         { label: "Výška", value: fmt(FIREWOOD_RACK.heightMm), unit: "mm" },
         { label: "Medzera po úroveň konzoly komína", value: fmt(FIREWOOD_RACK.chimneyGapMm), unit: "mm" },
       ],
       sourceIds: [SOURCES.clientFirewoodRack.id],
-      note: "Štyri kryté polia majú po dva rady polien. Drevo sa vyberá zo strany domu. Strieška aj rám sa končia 10 cm pred úrovňou konzoly komína.",
+      note: "Pozdĺž domu sú štyri dvojradové polia. Pri plnom čelnom plote sú dve jednoradové polia. Pred nimi je klát so zaseknutou sekerou. Strieška aj rám sa končia 10 cm pred úrovňou konzoly komína.",
     };
   }
 
@@ -523,12 +527,12 @@ function SourceBadge({ kind }: { kind: SourceRecord["kind"] }) {
   return <span className={`source-badge ${kind.toLowerCase()}`}>{map[kind]}</span>;
 }
 
-export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSPACE_MODE,initialRoomId,initialSideEntry=false}: {
+export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSPACE_MODE,initialRoomId,initialSiteView}: {
   readonly design?: TwinDesignSelection;
   readonly archive?: boolean;
   readonly initialWorkspace?: WorkspaceMode;
   readonly initialRoomId?: string;
-  readonly initialSideEntry?: boolean;
+  readonly initialSiteView?: "side-entry" | "firewood";
 } = {}) {
   const viewportRef = useRef<BabylonViewportHandle>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -1042,7 +1046,7 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
                   <span className="entity-token house">OP</span><span><strong>Oplotenie záhrady</strong><small>náčrt stavebníka · návrh</small></span>
                 </button>
               )}
-              {showFirewoodRack && matches(`${FIREWOOD_RACK.label} drevník polená krb`) && (
+              {showFirewoodRack && matches(`${FIREWOOD_RACK.label} drevník palivové drevo polená krb klát sekera`) && (
                 <button role="treeitem" aria-selected={selectionId === FIREWOOD_RACK.id} className="tree-item" onClick={() => select(FIREWOOD_RACK.id)}>
                   <span className="entity-token house">DR</span><span><strong>{FIREWOOD_RACK.label}</strong><small>pri technickej miestnosti</small></span>
                 </button>
@@ -1120,9 +1124,9 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
           ref={viewportRef}
           design={design}
           archive={archive}
-          exitHref={immersivePreview && design ? designHref('/podorys', design, archive)+(initialSideEntry?'&site=1&view=side-entry':'') : undefined}
-          initialRoomId={design&&initialWorkspace==='experience'&&!initialSideEntry ? initialRoomId ?? 'ROOM-1-03' : undefined}
-          initialSideEntry={initialSideEntry}
+          exitHref={immersivePreview && design ? designHref('/podorys', design, archive)+(initialSiteView?'&site=1&view=side-entry':'') : undefined}
+          initialRoomId={design&&initialWorkspace==='experience'&&!initialSiteView ? initialRoomId ?? 'ROOM-1-03' : undefined}
+          initialSiteView={initialSiteView}
           onReady={()=>setPreviewReady(true)}
           foundations={foundations}
           selectionId={selectionId}

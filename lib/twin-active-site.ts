@@ -105,8 +105,11 @@ function closeFence<T extends FenceRunMm|PhysicalFenceRunMm>(run:T,start:Point2M
 export const SITE_FENCE = Object.freeze({
   ...ARCHIVED_SITE_FENCE,sidePedestrianGate,
   fixedRuns:ARCHIVED_SITE_FENCE.fixedRuns.map(run=>closeFence(run,sidePedestrianGate.startMm,sidePedestrianGate.endMm)),
-  physicalFixedRuns:ARCHIVED_SITE_FENCE.physicalFixedRuns.map(run=>closeFence(run,gate.physicalStartMm,gate.physicalEndMm)),
+  physicalFixedRuns:ARCHIVED_SITE_FENCE.physicalFixedRuns.map(run=>run.id.endsWith('FRONT-RIGHT')
+    ? {...run, treatment:'SOLID_ALUMINIUM' as const}
+    : closeFence(run,gate.physicalStartMm,gate.physicalEndMm)),
 });
+export const WOODCOURT_FENCE = SITE_FENCE.physicalFixedRuns.find(run=>run.id.endsWith('FRONT-RIGHT'))!;
 
 // The opening is measured between posts. The moving leaf leaves a reveal at
 // each post and pivots off its house-facing edge rather than the fence axis.
@@ -130,7 +133,8 @@ export function firewoodRackPoint(alongMm: number, inwardMm: number): Point2Mm {
 
 export const FIREWOOD_RACK = Object.freeze({
   id: 'SITE-FIREWOOD-RACK',
-  label: 'Stojan na palivové drevo',
+  label: 'Drevník do L',
+  rows: 2,
   ...rackSize,
   centerMm: rackCenter,
   along,
@@ -141,6 +145,27 @@ export const FIREWOOD_RACK = Object.freeze({
     firewoodRackPoint( rackSize.widthMm / 2,  rackSize.depthMm / 2),
     firewoodRackPoint(-rackSize.widthMm / 2,  rackSize.depthMm / 2),
   ],
+});
+
+const arm = access.returnRack;
+export const RETURN_RACK = Object.freeze({
+  ...arm,
+  id: 'SITE-FIREWOOD-RETURN',
+  label: 'Drevník pri čelnom plote',
+  rows: 1,
+  heightMm: rackSize.heightMm,
+  baseMm: rackSize.baseMm,
+  footprintMm: [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>({
+    x:arm.centerMm.x + x*arm.widthMm/2,
+    y:arm.centerMm.y + y*arm.depthMm/2,
+  })),
+});
+
+export const CHOPPING_BLOCK = Object.freeze({
+  ...access.choppingBlock,
+  id: 'SITE-CHOPPING-BLOCK',
+  label: 'Klát so zaseknutou sekerou',
+  baseMm: rackSize.baseMm,
 });
 
 const approach = c3.SITE_SURFACES.sideEntryApproach;
