@@ -89,7 +89,7 @@ describe('EAST-03 side approach',()=>{
     } finally {scene.dispose();engine.dispose();}
   });
 
-  it('covers both arms with one L roof whose slopes share the hip, valley and ridge junction',()=>{
+  it('sheds water to each fence with no centre ridge or gap at the diagonal fold',()=>{
     const engine=new NullEngine(),scene=new Scene(engine);
     scene.useRightHandedSystem=true;
     try {
@@ -102,28 +102,34 @@ describe('EAST-03 side approach',()=>{
       expect(corner).toEqual({x:29940,y:3565});
       expect(points.every(p=>p.x>=west.x-.01 && p.x<=east.x+.01 && p.y>=west.y-.01 && p.y<=end.y+.01
         && (p.x>=corner.x-.01 || p.y<=corner.y+.01))).toBe(true);
-      expect(Math.max(...points.map(p=>p.z))).toBeCloseTo(rack.baseMm+rack.heightMm,2);
-      const joint={x:rack.centerMm.x,y:RETURN_RACK.centerMm.y};
-      const nodes=[...WOODCOURT_ROOF_MM,joint,{x:west.x,y:joint.y},{x:joint.x,y:end.y}];
-      // The four slopes meet the nine plan vertices. Exclude trim strips and the flat soffit.
-      const soffit=Math.min(...points.map(p=>p.z));
-      const skin=points.map(p=>p.z<=soffit+.01?-1:nodes.findIndex(n=>Math.hypot(n.x-p.x,n.y-p.y)<.01));
-      let area=0, hip=0, valley=0;
+      expect(rack.roofDropMm).toBe(75);
+      const low=rack.baseMm+rack.heightMm-10-rack.roofDropMm;
+      const high=low+rack.roofDropMm;
+      expect(Math.max(...points.map(p=>p.z))).toBeLessThanOrEqual(rack.baseMm+rack.heightMm);
+      // Verify every top triangle against its fence, independently of tessellation.
+      const towardsSide=(p:typeof points[number])=>low+(east.x-p.x)*rack.roofDropMm/rack.depthMm;
+      const towardsFront=(p:typeof points[number])=>low+(p.y-west.y)*rack.roofDropMm/RETURN_RACK.depthMm;
+      const near=(a:number,b:number)=>Math.abs(a-b)<.01;
+      let area=0, folds=0;
+      const faces=[0,0];
       for(let i=0;i<indices.length;i+=3){
-        const ids=[indices[i],indices[i+1],indices[i+2]];
-        const face=ids.map(id=>skin[id]);
-        if(face.includes(-1))continue;
-        const [a,b,c]=ids.map(id=>points[id]);
+        const triangle=[points[indices[i]],points[indices[i+1]],points[indices[i+2]]];
+        const [a,b,c]=triangle;
         const projected=((c.x-a.x)*(b.y-a.y)-(b.x-a.x)*(c.y-a.y))/2;
-        expect(projected).toBeGreaterThan(0);
+        if(projected<=0)continue;
+        // Narrow raised seams follow the same fall, within 9 mm of the sheet.
+        const offsets=triangle.map(p=>p.z-Math.min(towardsSide(p),towardsFront(p)));
+        if(offsets.every(d=>near(d,9)))continue;
+        expect(offsets.every(d=>near(d,0))).toBe(true);
+        const plane=[towardsSide,towardsFront].findIndex(f=>triangle.every(p=>near(f(p),p.z)));
+        expect(plane).toBeGreaterThanOrEqual(0);
+        faces[plane]++;
         area+=projected;
-        if(face.includes(nodes.indexOf(joint))){
-          if(face.includes(nodes.indexOf(east)))hip++;
-          if(face.includes(nodes.indexOf(corner)))valley++;
-        }
+        if(triangle.some(p=>near(p.x,east.x)&&near(p.y,east.y)&&near(p.z,low)) &&
+           triangle.some(p=>near(p.x,corner.x)&&near(p.y,corner.y)&&near(p.z,high)))folds++;
       }
-      expect(hip).toBe(2);
-      expect(valley).toBe(2);
+      expect(faces).toEqual([2,2]);
+      expect(folds).toBe(2);
       expect(area).toBeCloseTo(rack.widthMm*rack.depthMm+RETURN_RACK.widthMm*RETURN_RACK.depthMm,0);
     } finally {scene.dispose();engine.dispose();}
   });

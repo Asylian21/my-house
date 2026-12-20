@@ -48,6 +48,7 @@
     "centerMm": { "x": 30425, "y": 6015 },
     "along": { "x": 0, "y": 1 },
     "widthMm": 5870,
+    "roofDropMm": 75,
     "depthMm": 970,
     "heightMm": 1600,
     "baseMm": -45,

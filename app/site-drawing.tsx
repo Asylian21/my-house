@@ -86,6 +86,10 @@ function FirewoodRows({rack}:{rack: typeof FIREWOOD_RACK | typeof RETURN_RACK}) 
   const logs = Math.max(1, Math.round((bayPitch - frame) / 140));
   const pitch = (bayPitch - frame) / logs;
   const rowDepth = (depthMm - 2*frame) / rows;
+  // Align each fall arrow with a frame divider, clear of the firewood label.
+  const divider = svgNumber(-widthMm/2 + frame/2 + (bays-1)*bayPitch);
+  const tip = svgNumber(depthMm*.34);
+  const arrow = `M0 ${-tip} V${tip} m-84 -105 L0 ${tip} l84 -105`;
   return <g data-site-object={id} role="img" aria-label={label} transform={`translate(${centerMm.x} ${-centerMm.y}) rotate(${rotation})`}>
     <title>{`${label} · ${Math.round(widthMm)} × ${depthMm} mm · ${rows===1?'jeden rad':'dva rady'}`}</title>
     {Array.from({length:bays},(_,bay)=><g key={bay} transform={`translate(${-widthMm/2 + frame + bay*bayPitch} 0)`}>
@@ -103,17 +107,24 @@ function FirewoodRows({rack}:{rack: typeof FIREWOOD_RACK | typeof RETURN_RACK}) 
       <rect x="-980" y="-160" width="1960" height="320" rx="44" fill="#303b3b" fillOpacity=".93"/>
       <text y="75" textAnchor="middle" fontFamily="Arial, sans-serif" style={{fontSize:210}} fontWeight="600" fill="#fff">Palivové drevo</text>
     </>}
+    <g data-roof-fall={rows===2?'east':'south'} transform={`translate(${divider} 0)`}
+      fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d={arrow} stroke="#303b3b" strokeWidth="54"/>
+      <path d={arrow} stroke="#fff" strokeWidth="26"/>
+    </g>
   </g>;
 }
 
 function FirewoodStorage() {
+  const [,outer,,,inner]=WOODCOURT_ROOF_MM;
   return <g>
     {/* A single roof perimeter around both rows of logs avoids a false break at the corner. */}
     <polygon data-site-object="SITE-WOODCOURT-ROOF" points={svgPoints(WOODCOURT_ROOF_MM)} fill="#414b4a">
-      <title>Spoločná strecha drevníka do L</title>
+      <title>{`Pultová strecha drevníka do L · na oboch ramenách klesá o ${FIREWOOD_RACK.roofDropMm} mm smerom k plotu`}</title>
     </polygon>
     <FirewoodRows rack={FIREWOOD_RACK}/>
     <FirewoodRows rack={RETURN_RACK}/>
+    <polyline data-roof-joint="woodcourt" points={svgPoints([inner,outer])} fill="none" stroke="#313a38" strokeWidth="24"/>
   </g>;
 }
 

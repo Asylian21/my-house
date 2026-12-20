@@ -879,6 +879,9 @@ test('links the main side entry plan and exterior view without changing room or 
   assert.ok(plan.includes('href="'+firewood+'"'));
   for (const id of ['SITE-WOODCOURT-PAVING','SITE-WOODCOURT-ROOF','SITE-FIREWOOD-RETURN','SITE-CHOPPING-BLOCK','FENCE-PHYSICAL-FRONT-RIGHT'])
     assert.ok(plan.includes('data-site-object="'+id+'"'));
+  assert.match(plan,/Pultová strecha drevníka do L · na oboch ramenách klesá o 75 mm smerom k plotu/);
+  assert.match(plan,/data-roof-joint="woodcourt" points="29940,-3565 30910,-3080"/);
+  for(const direction of ['east','south'])assert.ok(plan.includes(`data-roof-fall="${direction}"`));
   const wood=await markup(firewood);
   assert.ok(wood.includes('href="'+detailedPlan+'"'));
   assert.match(wood,/Drevník/);

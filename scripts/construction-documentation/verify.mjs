@@ -37,6 +37,7 @@ assert.equal((gate.physicalStartMm.y+gate.physicalEndMm.y)/2,sideAxis);
 assert.deepEqual([gate.clearWidthMm,gate.postSizeMm,leaf.widthMm,leaf.openingDeg],[1200,120,1187,96]);
 assert(leaf.openEndMm.x<leaf.openStartMm.x,'The side gate opens towards the house');
 assert.deepEqual([rack.bays,rack.widthMm,arm.bays,arm.widthMm],[6,5870,2,1450]);
+assert.deepEqual([rack.roofDropMm,rack.depthMm,arm.depthMm],[75,970,485]);
 assert.deepEqual(arm.footprintMm[1],rack.footprintMm[3],'The short arm meets the long one at the front fence');
 assert.deepEqual(roof,[arm.footprintMm[0],...rack.footprintMm.slice(0,3),arm.footprintMm[2],arm.footprintMm[3]]);
 assert.equal(Math.round(gate.supportPostCentersMm[0].y-gate.postSizeMm/2-roof[2].y),80,'The roof ends next to the gate post');
@@ -222,6 +223,8 @@ try{for(const variant of ['color','mono']){
   const siteSheet=page.locator('[data-sheet="C.SI-01"]');
   assert.equal(await siteSheet.locator('[data-side-access="EAST-03"]').count(),1);
   assert.equal(await siteSheet.locator('[data-woodcourt="roof"] polygon').count(),1);
+  assert.equal(await siteSheet.locator('[data-woodcourt="roof"] line').count(),1,'One diagonal joint without a ridge');
+  for(const direction of ['east','south'])assert.equal(await siteSheet.locator(`[data-woodcourt="roof"] [data-roof-fall="${direction}"]`).count(),1);
   assert.equal(await siteSheet.locator('[data-woodcourt="paving"] line').count(),paving.rows+paving.columns-2);
   const siteText=await siteSheet.innerText();
   for(const name of ['DREVNÍK','BOČNÝ VSTUP','K2','96°'])assert(siteText.includes(name));

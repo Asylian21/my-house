@@ -486,16 +486,20 @@ function sideAccessDrawing(d,u,v){
   out+=rect(u(bracket.x0),v(bracket.y1),(bracket.x1-bracket.x0)/50,(bracket.y1-bracket.y0)/50,'medium','#eee');
   out+=`<circle cx="${u(stack.centerMm.x)}" cy="${v(stack.centerMm.y)}" r="${stack.diameterMm/100}" class="medium" fill="white"/>`;
   out+=text(x-4,v(stack.centerMm.y)+1,'K2',3,'bold','end');
-  const [west,corner,end,,valley]=roof;
-  const ridgeX=u(rack.centerMm.x),ridgeY=v(arm.centerMm.y);
+  const [west,corner,end,,inner]=roof;
+  const fallArrow=(direction,x,y,depth)=>{
+    const tip=depth*.34/50;
+    return `<path data-roof-fall="${direction}" transform="translate(${u(x)} ${v(y)}) rotate(${direction==='east'?-90:0})" d="M0 ${-tip} V${tip} m-1.6 -2.1 L0 ${tip} l1.6 -2.1" fill="none" stroke-linejoin="round" class="medium"/>`;
+  };
   out+=segment(...front.pointsMm,'heavy')+segment(...side.pointsMm,'heavy');
   out+='<g data-woodcourt="roof">'+poly(roof.map(point),'medium','url(#timber)')+
-    segment(corner,valley,'medium')+line(u(west.x),ridgeY,ridgeX,ridgeY,'medium')+
-    line(ridgeX,ridgeY,ridgeX,v(end.y),'medium')+'</g>';
+    segment(inner,corner,'medium')+
+    fallArrow('east',rack.centerMm.x,end.y-rack.widthMm/rack.bays,rack.depthMm)+
+    fallArrow('south',arm.centerMm.x,arm.centerMm.y,arm.depthMm)+'</g>';
   out+=dimV(v(end.y),v(corner.y),u(end.x)+8,u(end.x),mm(rack.widthMm));
   out+=dimH(wallX,u(west.x),v(west.y)+11,v(west.y)+5);
-  out+=dimH(u(west.x),u(valley.x),v(west.y)+11,v(west.y),mm(arm.widthMm));
-  out+=dimH(u(valley.x),u(corner.x),v(west.y)+11,v(west.y),mm(rack.depthMm));
+  out+=dimH(u(west.x),u(inner.x),v(west.y)+11,v(west.y),mm(arm.widthMm));
+  out+=dimH(u(inner.x),u(corner.x),v(west.y)+11,v(west.y),mm(rack.depthMm));
   out+=`<g transform="translate(${point(rack.centerMm).join(' ')}) rotate(-90)">`+
     text(0,1,'DREVNÍK',3,'bold halo','middle')+'</g>';
   const reach=block.axeLengthMm*Math.cos(block.axeLiftDeg*Math.PI/180)/50;
@@ -549,7 +553,7 @@ function siteSheets(d){
       const {leaf,rack,arm,block}=d.sideAccess;
       out+=text(706,363,'D3 · VSTUP DO TECHNICKEJ MIESTNOSTI',3.2,'bold');
       out+=paragraph(706,374,`Chodník, bránka a dvere majú spoločnú os. Krídlo bránky ${mm(leaf.widthMm)} mm sa otvára o ${leaf.openingDeg}° k domu. Napojenie pri obrubníku je návrh.`,119,3).svg;
-      out+=paragraph(706,402,`Drevník do L so spoločnou strechou vedie od bránky po štrkový pás pri dome. Bočné rameno má ${mm(rack.widthMm)} × ${mm(rack.depthMm)} mm, čelné bez rohu ${mm(arm.widthMm)} × ${mm(arm.depthMm)} mm. Pod drevníkom aj klátom Ø ${mm(block.diameterMm)} mm je betónová dlažba s úzkymi škárami. Odvodnenie a požiarny odstup od komína K2 preverí projektant.`,119,3).svg;
+      out+=paragraph(706,402,`Drevník do L vedie od bránky po štrkový pás pri dome. Bočné rameno má ${mm(rack.widthMm)} × ${mm(rack.depthMm)} mm, čelné bez rohu ${mm(arm.widthMm)} × ${mm(arm.depthMm)} mm. Obe plochy pultovej strechy klesajú od otvorenej strany k plotu o ${mm(rack.roofDropMm)} mm. V rohu sa spájajú šikmo. Pod drevníkom aj klátom Ø ${mm(block.diameterMm)} mm je betónová dlažba s úzkymi škárami. Odvodnenie a požiarny odstup od komína K2 preverí projektant.`,119,3).svg;
     }
     if(index===1){
       out+=table(12,260,450,[['Bod',.14],['X [mm]',.28],['Y [mm]',.28],['Prvok',.30]],h.slice(0,-1).map((p,i)=>[`H${i+1}`,mm(p.x),mm(p.y),'vonkajšie líce'])).svg;

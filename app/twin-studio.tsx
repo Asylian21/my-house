@@ -228,11 +228,12 @@ function getEntityDetail(
         { label: "Čelné rameno bez rohu", value: fmt(RETURN_RACK.widthMm), unit: "mm" },
         { label: "Priemer kláta", value: fmt(CHOPPING_BLOCK.diameterMm), unit: "mm" },
         { label: "Hĺbka dlhého ramena", value: fmt(FIREWOOD_RACK.depthMm), unit: "mm" },
-        { label: "Výška", value: fmt(FIREWOOD_RACK.heightMm), unit: "mm" },
+        { label: "Výška pri otvorenej strane", value: fmt(FIREWOOD_RACK.heightMm), unit: "mm" },
+        { label: "Pokles strechy k plotu", value: fmt(FIREWOOD_RACK.roofDropMm), unit: "mm" },
         { label: "Betónová dlažba", value: fmt((WOODCOURT_PAVING.x1 - WOODCOURT_PAVING.x0) * (WOODCOURT_PAVING.y1 - WOODCOURT_PAVING.y0) / 1e6), unit: "m²" },
       ],
       sourceIds: [SOURCES.clientFirewoodRack.id],
-      note: "Spoločná strecha vedie od bránky cez roh až po štrkový pás pri dome. Pod drevníkom aj okolo kláta so zaseknutou sekerou sú veľké betónové platne s úzkymi škárami, aby sa piliny dali ľahko zamiesť.",
+      note: "Pultová strecha klesá k bočnému a čelnému plotu. Obe plochy sa v rohu spájajú šikmým spojom. Pod drevníkom aj okolo kláta so sekerou sú veľké betónové platne s úzkymi škárami, aby sa piliny dali ľahko zamiesť.",
     };
   }
 

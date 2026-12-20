@@ -31,12 +31,13 @@ const kitchenImporter = script => script === resolve(import.meta.dirname, 'dom-k
 const officeImporter = script => script === resolve(import.meta.dirname, 'dom-office-import.py');
 const readingImporter = script => script === resolve(import.meta.dirname, 'dom-reading-import.py');
 const accessImporter = script => script === resolve(import.meta.dirname, 'dom-access-import.py');
+const pultImporter = script => script === resolve(import.meta.dirname, 'dom-pult-import.py');
 const drevnikImporter = script => script === resolve(import.meta.dirname, 'dom-drevnik-import.py');
 const woodcourtImporter = script => script === resolve(import.meta.dirname, 'dom-woodcourt-import.py');
 const dom2Importer = script => weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script)
   || readingImporter(script) || accessImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
 const workshopImporter = script => dom2Importer(script) || centeredImporter(script) || kitchenImporter(script) || officeImporter(script) || woodcourtImporter(script) || drevnikImporter(script)
-  || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
+  || pultImporter(script) || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
 const isolatedInteriorImporter = script => workshopImporter(script) || script === resolve(import.meta.dirname, 'interior-review-import.py');
 export async function requireNativeIdle({ isolatedEditorProject } = {}) {
   const { stdout } = await exec('/bin/ps', ['-axo', 'pid=,comm='], { maxBuffer: 4 * 1024 * 1024 });
@@ -197,6 +198,8 @@ async function verifyReusedRuntime(config, clone, runtime, script) {
     assert.equal(clone.packageReceiptSha256, 'a60f630416b9f75834cd3e3842adc01be2562be3b463bbaef028f63856747488', 'Expected the R11 centered donor');
   else if (officeImporter(script))
     assert.equal(clone.packageReceiptSha256, '4a4515b34ea657d71349c905e3c87ba969bfa20341e32e778ef211c5a862aa39', 'Expected the R12 kitchen donor');
+  else if (pultImporter(script))
+    assert.equal(clone.packageReceiptSha256, 'cea8117b29d0e993af266808b7f954b15641dc21b6236bd28934334d9a2817bc', 'Expected the R17 wood store donor');
   else if (drevnikImporter(script))
     assert.equal(clone.packageReceiptSha256, '013470b0429187523b5198aa73e92cbcf27e9acf594ffbe77e87b60f941f6925', 'Expected the R16 woodcourt donor');
   else if (woodcourtImporter(script))
@@ -547,6 +550,9 @@ export async function validateContent(config = configuration()) {
     same(await inventory(resolve(ROOT, 'unreal/BreziTwin/Source'), {authoring:true}), runtime.quality.delta.sourceHashes,
       'Shower runtime sources changed after staging');
     await verifyReadingContent(config, clone, changes, report);
+  } else if (pultImporter(script)) {
+    const { verifyPultContent } = await import('./dom-pult-validation.mjs');
+    await verifyPultContent(config, clone, changes, report);
   } else if (drevnikImporter(script)) {
     const { verifyDrevnikContent } = await import('./dom-drevnik-validation.mjs');
     await verifyDrevnikContent(config, clone, changes, report);
@@ -604,7 +610,8 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: drevnikImporter(script) ? 'Extend to the wicket, unite the two bays under a folded L roof and pave the woodcourt up to the gravel strip.'
+    scope: pultImporter(script) ? 'Replace only the wood store canopy with a continuous L roof sloping towards both fences.'
+      : drevnikImporter(script) ? 'Extend to the wicket, unite the two bays under a folded L roof and pave the woodcourt up to the gravel strip.'
       : woodcourtImporter(script) ? 'Solid right front fence, perpendicular firewood bay and chopping block with axe. Side approach, chimney gap and reading chair preserved.'
       : accessImporter(script) ? 'The side entrance and path align with the existing EAST-03 door. The wood store ends before the chimney bracket. The office chair gains a seated pose with the footstool.'
       : readingImporter(script) ? 'A wingback chair and footstool replace the office armchair. The shower fittings, control and water outlet move to the opposite wall. The office air conditioner, windows and doors stay unchanged.'
@@ -735,7 +742,7 @@ export async function importVisuals(config, scriptName, { auditOnly = false } = 
         resolve(import.meta.dirname, 'interior-review-surfaces.py'), config.output], 'interior-surface-preparation.log');
     }
   }
-  if (!auditOnly && drevnikImporter(script)) {
+  if (!auditOnly && (drevnikImporter(script) || pultImporter(script))) {
     await run(config, process.execPath, [resolve(import.meta.dirname, 'dom-drevnik-export.mjs')],
       'drevnik-geometry.log', { DOM_VISUAL_OUTPUT: config.output });
   }

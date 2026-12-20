@@ -5,9 +5,9 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.pure";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
-import { FIREWOOD_RACK, RETURN_RACK } from "./twin-active-site";
+import { FIREWOOD_RACK, RETURN_RACK, WOODCOURT_ROOF_MM } from "./twin-active-site";
 import { MM_TO_M, sceneXM, sceneZM } from "./twin-render-frame";
-import { deriveJoinedRoofGeometry, type RoofPointMm } from "./twin-roof";
+import type { RoofPointMm } from "./twin-roof";
 
 type Rack = typeof FIREWOOD_RACK | typeof RETURN_RACK;
 const postMm = 37;
@@ -204,18 +204,15 @@ export function createFirewoodRack(scene: Scene, rack: Rack = FIREWOOD_RACK, joi
 }
 
 function createJoinedCanopy(scene: Scene) {
-  const { centerMm, baseMm, heightMm, footprintMm } = FIREWOOD_RACK;
-  const [west, , valley] = RETURN_RACK.footprintMm;
-  // Use the house's four roof planes, with meeting ridges and seams clipped
-  // against the hip and valley. The two spans have different pitches.
-  const roof = deriveJoinedRoofGeometry({
-    minXmm: west.x, maxXmm: footprintMm[0].x,
-    frontEaveYmm: west.y, mainRidgeYmm: RETURN_RACK.centerMm.y, gardenEaveYmm: valley.y,
-    wingInnerEaveXmm: valley.x, wingRidgeXmm: centerMm.x, wingEndYmm: footprintMm[1].y,
-    eavesElevationMm: soffitMm + 25, ridgeElevationMm: heightMm - 14,
-    mainSeamInsetMm: 130, mainSeamSpacingMm: 270,
-    wingSeamInsetMm: 100, wingSeamSpacingMm: 270,
-  });
+  const { centerMm, baseMm, heightMm, roofDropMm } = FIREWOOD_RACK;
+  const high = heightMm - 10;
+  const low = high - roofDropMm;
+  // Both outer edges follow the fence. The two high edges face the work area.
+  // A single diagonal fold connects the corners, even with unequal rack depths.
+  const outline = WOODCOURT_ROOF_MM.map(({x, y}, index) => ({
+    xMm: x, yMm: y, elevationMm: index < 3 ? low : high,
+  }));
+  const [west, east, gate, entrance, corner, house] = outline;
   const positions: number[] = [], indices: number[] = [];
   function face(points: readonly RoofPointMm[]) {
     const start = positions.length / 3;
@@ -225,21 +222,16 @@ function createJoinedCanopy(scene: Scene) {
     for (let i=2;i<points.length;i++) indices.push(start, start+i-1, start+i);
   }
   const lower = (p: RoofPointMm) => ({...p, elevationMm: soffitMm});
-  const rim = new Map<string, [RoofPointMm,RoofPointMm]>();
-  for (const {vertexIndices} of roof.faces) {
-    const points = vertexIndices.map(i => roof.vertices[i]);
-    face(points.map(lower));
-    face([...points].reverse());
-    // Cancel shared edges. A single fascia follows the outside contour.
-    points.forEach((a,i)=>{
-      const b = points[(i+1)%points.length];
-      if (!rim.delete(b.id+'/'+a.id)) rim.set(a.id+'/'+b.id,[a,b]);
-    });
+  for (const plane of [[west, east, corner, house], [east, gate, entrance, corner]]) {
+    face(plane.map(lower));
+    face([...plane].reverse());
   }
-  for (const [a,b] of rim.values()) face([a,b,lower(b),lower(a)]);
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length];
+    face([a, b, lower(b), lower(a)]);
+  });
 
-  // Raised folds and broader ridge flashings. The feet extend into the sheet
-  // so even the diagonal trim sits flush against both neighbouring pitches.
+  // Standing seams run down each pitch, ending short of the diagonal fold.
   function trim(a: RoofPointMm, b: RoofPointMm, width: number, rise: number, start: number, end: number) {
     const x = b.xMm-a.xMm, y = b.yMm-a.yMm, length = Math.hypot(x,y);
     if (length <= start+end) return;
@@ -257,15 +249,23 @@ function createJoinedCanopy(scene: Scene) {
       face([p,top[j],bottom[j],bottom[i]]);
     });
   }
-  for (const {start,end} of roof.seamSegments) trim(start,end,7,9,22,22);
-  const [main,wing] = roof.ridges;
-  const v = roof.vertices;
-  trim(v[main.startVertexIndex],v[main.endVertexIndex],44,14,2,22);
-  trim(v[wing.startVertexIndex],v[wing.endVertexIndex],44,14,-22,2);
-  trim(v[roof.hip.startVertexIndex],v[roof.hip.endVertexIndex],36,12,24,38);
-  trim(v[roof.valley.startVertexIndex],v[roof.valley.endVertexIndex],24,5,26,24);
+  const spacing = 270;
+  for (let x = west.xMm + spacing / 2; x < east.xMm; x += spacing) {
+    const fraction = Math.min(1, (east.xMm - x) / FIREWOOD_RACK.depthMm);
+    trim({ ...west, xMm: x }, {
+      xMm: x, yMm: west.yMm + fraction * RETURN_RACK.depthMm,
+      elevationMm: low + fraction * roofDropMm,
+    }, 7, 9, 22, 22);
+  }
+  for (let y = gate.yMm - spacing / 2; y > east.yMm; y -= spacing) {
+    const fraction = Math.min(1, (y - east.yMm) / RETURN_RACK.depthMm);
+    trim({ ...gate, yMm: y }, {
+      xMm: east.xMm - fraction * FIREWOOD_RACK.depthMm, yMm: y,
+      elevationMm: low + fraction * roofDropMm,
+    }, 7, 9, 22, 22);
+  }
 
-  const mesh = new Mesh("Drevník do L · spojená sedlová strecha",scene);
+  const mesh = new Mesh("Drevník do L · pultová strecha",scene);
   const data = new VertexData(), normals: number[] = [];
   VertexData.ComputeNormals(positions,indices,normals);
   data.positions=positions;
