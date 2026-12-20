@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { renderConfig, verifyBindings, verifyDoorChanges, verifyDoorDelta } from '../scripts/unreal/dom2-runtime.mjs';
+import { verifyTurnDelta, verifyTurnChanges, turnWalkClearance } from '../scripts/unreal/dom-turn-validation.mjs';
+import { entranceDonor, turnDonor, expectedPoseCount, hasLargerBath, hasNorthHinges, hasTurnedBoiler } from '../scripts/unreal/dom-home-qa.mjs';
 import { verifyReadingDelta } from '../scripts/unreal/dom-reading-validation.mjs';
 import { checkTerrain, verifyAccessChanges, verifyAccessDelta, verifyAccessGrass } from '../scripts/unreal/dom-access-validation.mjs';
 import { inventory, authoredFiles, contentChanges } from '../scripts/unreal/visual-upgrade.mjs';
@@ -268,4 +270,55 @@ test('the immutable front pane, slot uniqueness and actual moving actor count ar
   for(const patch of [{id:'WIN-FRONT-07-1'},{parts:data[1].parts},{id:data[2].id},{point:[0,Infinity,3]}])
     assert.throws(()=>verifyBindings([{...data[0],...patch},...data.slice(1)],report));
   assert.throws(()=>verifyBindings(data,{...report,verifiedActors:106}));
+});
+
+test('R21 preserves the north hinge, larger bath and reading chair, while changing the boiler controls',()=>{
+  const receipt={baselinePackageReceiptSha256:turnDonor};
+  assert(hasTurnedBoiler(receipt) && hasNorthHinges(receipt) && hasLargerBath(receipt));
+  assert.equal(expectedPoseCount(receipt),27);
+  assert(!hasTurnedBoiler({baselinePackageReceiptSha256:entranceDonor}));
+  const game=sha256=>({configuration:'Shipping',linkedEntry:{codeSection:{sha256}}});
+  const files=['HomeEffects','HomeInventory','HomeQA','PlayerController'].map(k=>'BreziTwin/Brezi'+k+'.cpp');
+  const sources=hash=>Object.fromEntries(files.map(n=>[n,hash]));
+  const clone={packageReceiptSha256:turnDonor,nativeGame:game('old'),nativeQualityRecipeRevision:9,
+    sourceHashes:{Source:sources('old'),Config:{}}};
+  const delta={sourceHashes:sources('new'),recipeRevision:9,expectedConfigHashes:{}};
+  const runtime={compiledGame:game('new'),delta};
+  verifyTurnDelta(clone,runtime);
+  verifyTurnDelta(clone,{delta},{editorImport:true});
+  assert.throws(()=>verifyTurnDelta(clone,{delta}));
+  assert.throws(()=>verifyTurnDelta({...clone,packageReceiptSha256:entranceDonor},runtime));
+  assert.throws(()=>verifyTurnDelta(clone,{...runtime,compiledGame:clone.nativeGame}));
+  for (const patch of [{recipeRevision:10},{expectedConfigHashes:{'DefaultEngine.ini':'new'}},
+    ...files.map(file=>({sourceHashes:{...delta.sourceHashes,[file]:'old'}})),
+    {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziDoors.cpp':'new'}}])
+    assert.throws(()=>verifyTurnDelta(clone,{...runtime,delta:{...delta,...patch}}));
+});
+
+test('the R21 donor permits only the new plant meshes, viewpoints and matching collision records',()=>{
+  const map='Brezi/Maps/Brezi.umap', dir='Brezi/VisualUpgrade/Dom2/Turn/Plant/';
+  const Content={[map]:'0f3b6c13e74cbd41679f8b7da922d4ff61016578b382111e2c1457a4957e3cc3',
+    'Data/walking.json':'old','Data/hidden-collision.json':'old','Data/viewpoints.json':'old'};
+  const clone={packageReceiptSha256:turnDonor,sourceHashes:{Content}};
+  const add=file=>({file,beforeSha256:null,afterSha256:'new'});
+  const parts=['Steel','Graphite','Enamel','Amber','Instruments','Connector','Jacket','Mounts','Rims'];
+  const changes=[...Object.keys(Content).map(file=>({...add(file),beforeSha256:Content[file]})),
+    add(dir+'ImportSettings.uasset'),...parts.map(n=>add(dir+'Geometry/HeatingBHardware/StaticMeshes/Utility'+n+'_LOD0.uasset'))];
+  verifyTurnChanges(clone,changes);
+  verifyTurnChanges(clone,changes.slice(0,4),{complete:false});
+  assert.throws(()=>verifyTurnChanges({...clone,packageReceiptSha256:entranceDonor},changes));
+  for (const item of changes) assert.throws(()=>verifyTurnChanges(clone,changes.filter(row=>row!==item)));
+  for (const file of ['Data/doors.json','Data/dom-fittings.json',dir+'Geometry/HeatingBHardware/StaticMeshes/UtilityOldSteel_LOD0.uasset'])
+    assert.throws(()=>verifyTurnChanges(clone,[...changes,add(file)],{complete:false}));
+});
+
+test('default utility-room walk checks both relocated obstacles, excluding the original layout',()=>{
+  const sample=(x,y,technicalLayout)=>({capsuleCenterCm:[x,y,87],regions:['ROOM-1-07'],technicalLayout});
+  const trial=[sample(1127.1,60.4),sample(1151,75,0),sample(1184,85),sample(1184,150,1)];
+  const margins=turnWalkClearance(trial,22);
+  assert(Math.abs(margins.buffer-21.2)<.01);
+  assert(Math.abs(margins.hopper-31.5)<.01);
+  assert.throws(()=>turnWalkClearance([...trial,sample(1103,65,0)],22),/buffer/);
+  assert.throws(()=>turnWalkClearance([...trial,sample(1184,120)],22),/hopper/);
+  assert.throws(()=>turnWalkClearance([sample(1184,150,1)],22),/No default/);
 });

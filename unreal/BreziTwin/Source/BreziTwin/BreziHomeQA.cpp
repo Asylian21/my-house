@@ -229,7 +229,7 @@ void UBreziHome::TickQA(float Delta)
         if (!Contract.Load(Error)) { Q.Check(false,Error); return; }
         const auto& Store = State[*StoreId];
         const auto& Boiler = State[*BoilerId];
-        const FVector NewEmitter(1194.4,175.9,137), OldEmitter(1082.2,174.5,137);
+        const FVector NewEmitter(1144.9,232.9,137), OldEmitter(1082.2,174.5,137);
         const TCHAR* Stage = bPowered ? TEXT("devices") : TEXT("moved");
         // The movement test begins with an open shutter in the original room.
         // Returning to the main room must hide and reset it, including its blocker.
@@ -243,7 +243,7 @@ void UBreziHome::TickQA(float Delta)
             if (Step > 0) Q.Check(SetTechnicalLayout(Layout),Label+TEXT("switch failed"));
             Q.Check(GetTechnicalLayout()==Layout,Label+TEXT("wrong selection"));
             const FVector StorePoint(1203,243,87);
-            const FVector BoilerPoint = Layout ? FVector(1082,174,137) : FVector(1193.9,176.1,137);
+            const FVector BoilerPoint = Layout ? FVector(1082,174,137) : FVector(1145.1,233.4,137);
             const FVector Emit = Layout ? OldEmitter : NewEmitter;
             Q.Check(Store.Point.Equals(StorePoint,.01) && Store.EffectPoint.Equals(StorePoint,.01)
                 && Boiler.Point.Equals(BoilerPoint,.01) && Boiler.EffectPoint.Equals(Emit,.01),Label+TEXT("anchors"));
@@ -299,15 +299,15 @@ void UBreziHome::TickQA(float Delta)
                     if (P.Equals(Layout ? NewEmitter : OldEmitter,3.)) ++StaleLeds;
                     if (!P.Equals(Emit,3.)) continue;
                     Leds.Add(MakeShared<FJsonValueArray>(BreziDeviceQA::Coordinates(P)));
-                    const FVector Axis = Layout ? FVector::RightVector : FVector::ForwardVector;
+                    const FVector Axis = Layout ? FVector::RightVector : -FVector::RightVector;
                     for (int32 I = 0; I < 4; ++I)
                         if (P.Equals(Emit + Axis*(1.8*I-2.7) + FVector::UpVector*(.22*I),.01))
                             LedMask |= 1 << I;
                 }
             }
             Q.Check(MatchingCabinet==42 && MatchingBoxes==1,Label+TEXT("cabinet visibility and collision"));
-            Q.Check(SharedBlockers==1 && FMath::Abs(SharedMinY-(bOld ? 10.8 : 251.9))<.02
-                && FMath::Abs(SharedMaxY-(bOld ? 35.8 : 287.9))<.02,Label+TEXT("shelf or flue collision"));
+            Q.Check(SharedBlockers==1 && FMath::Abs(SharedMinY-(bOld ? 10.8 : 214.9))<.02
+                && FMath::Abs(SharedMaxY-(bOld ? 35.8 : 250.9))<.02,Label+TEXT("shelf or flue collision"));
             Q.Check(Leds.Num()==(bPowered ? 4 : 0) && LedMask==(bPowered ? 15 : 0) && !StaleLeds,
                 Label+TEXT("boiler LEDs"));
             TArray<FString> Errors;

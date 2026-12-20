@@ -1,7 +1,7 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {expectedPoseCount,hasLargerBath,hasNorthHinges,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
 import {resolve} from 'node:path';
@@ -11,15 +11,17 @@ import {promisify} from 'node:util';
 import {cp,mkdir,readFile,readdir,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {prepareWalkthrough} from './walkthrough-qa.mjs';
+import {turnWalkClearance} from './dom-turn-validation.mjs';
 const conf=configuration();
 assert(process.env.DOM_VISUAL_OUTPUT, 'Select the isolated technical room build with DOM_VISUAL_OUTPUT');
 const installed=process.argv[2]==='--installed';
 const modes=process.argv.slice(installed?3:2);
 const target=await checkPackage(conf,{installed});
 const hasReadingChair=expectedPoseCount(target)===27;
+const turned=hasTurnedBoiler(target);
 const rooms=hasLargerBath(target);
 const axis=rooms?85:105;
-const boilerPoint=rooms?[1193.9,176.1,137]:[1205,197,137];
+const boilerPoint=turned?[1145.1,233.4,137]:rooms?[1193.9,176.1,137]:[1205,197,137];
 const cabinetPoint=rooms?[1203,243,87]:[1203,269,87];
 const launch=await resolveAppLaunch(target.appPath);
 assert.equal(launch.executableSha256,target.bundle.launch.executableSha256);
@@ -131,6 +133,7 @@ const verify=async (id,extra,view,layout)=>{
     const radius=run.walking.capsuleRadiusCm;
     assert.equal(radius,22);
     info.walk.capsuleRadiusCm=radius;
+    if (turned) info.walk.equipmentClearanceCm=turnWalkClearance(run.path,radius);
     info.walk.crossings=[9,11].map(step=>{
       assert.equal(fixture.steps[step].portalId,'EAST-03');
       const crossing=run.path.filter(s=>s.step===step && s.capsuleCenterCm[0]>=min[0]-radius
@@ -240,12 +243,20 @@ const verify=async (id,extra,view,layout)=>{
       assert.equal(c.cabinetAvailable,c.layout===1);
       assert.equal(c.matchingCabinet,42);
       assert.equal(c.matchingBoxes,1);
-      assert(Math.abs(c.shelfOrFlueMinYcm-(c.layout===1?10.8:rooms?251.9:272.8))<.02);
-      assert(Math.abs(c.shelfOrFlueMaxYcm-(rooms?(c.layout===1?35.8:287.9):(c.layout===1?55.8:308.8)))<.02);
+      assert(Math.abs(c.shelfOrFlueMinYcm-(c.layout===1?10.8:turned?214.9:rooms?251.9:272.8))<.02);
+      assert(Math.abs(c.shelfOrFlueMaxYcm-(rooms?(c.layout===1?35.8:turned?250.9:287.9):(c.layout===1?55.8:308.8)))<.02);
       assert.deepEqual(c.cabinetCm,cabinetPoint);
       assert.deepEqual(c.boilerCm,c.layout===1?(rooms?[1082,174,137]:[1075,200,137]):boilerPoint);
-      assert.deepEqual(c.emitterCm,rooms ? (c.layout===1?[1082.2,174.5,137]:[1194.4,175.9,137])
+      assert.deepEqual(c.emitterCm,rooms ? (c.layout===1?[1082.2,174.5,137]:turned?[1144.9,232.9,137]:[1194.4,175.9,137])
         : (c.layout===1?[1075.2,200.5,137]:[1205.5,196.8,137]));
+      if (turned) {
+        const [x,y,z]=c.emitterCm;
+        assert.equal(c.ledsCm.length,c.power?4:0);
+        for (let i=0;i<c.ledsCm.length;i++) {
+          const ref=[x,y+(c.layout?1:-1)*(1.8*i-2.7),z+.22*i];
+          assert(c.ledsCm.some(p=>ref.every((v,k)=>Math.abs(p[k]-v)<.01)), 'Missing regulator LED '+i);
+        }
+      }
     }
     info.boiler=report.stages.map(s=>[s.stage,s.items.find(i=>i.id==='BOILER')]);
     assert(report.exercised.includes('BOILER'));

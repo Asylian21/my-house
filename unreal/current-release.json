@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "release": "dom-vstup-20261220-r20",
+  "release": "dom-kotol-20261220-r21",
   "activeDesign": "C/B/B",
   "streetAndRightSetbackMm": 3000,
   "unrealEngine": "5.8.2",
   "engineChangelist": 56702186,
   "defaultMap": "/Game/Brezi/Maps/Brezi",
-  "packageReceiptSha256": "586c5f162a7d4420d3bb07c5d514aab22838a66029ab2f83000f30f42bd4d90e",
-  "sourceMapSha256": "0f3b6c13e74cbd41679f8b7da922d4ff61016578b382111e2c1457a4957e3cc3",
+  "packageReceiptSha256": "f3522efe045fce921ef618160a060b61d29558692189e6c7707e8c0634bd363a",
+  "sourceMapSha256": "9585aa0e2a751ef1ac89cd4e41d37fe90e663ec900de94d2ef75b26cb47f82c2",
   "editableSource": {
-    "filename": "dom-cbb-20261220-bocny-vstup-r20-editable.zip",
-    "bytes": 2192511249,
-    "sha256": "b3a22b6a1fba6377a5892f9bd19bf4fa6b0cad64b150aea19a3f34e69cd4cd0b",
-    "inventorySha256": "aadd04918fb49ae50c55aae8964bd0b97d6ba782dd9b5f10fd49d4b7e034233d",
-    "fileCount": 6304
+    "filename": "dom-cbb-20261220-kotol-r21-editable.zip",
+    "bytes": 2193027499,
+    "sha256": "18860b9e02ac7eed926052b4d2d8e78cad492e60717a4c1f07a0d8abdff6a680",
+    "inventorySha256": "d763a5185cf9286f7279453e43b8a815d04b9196307094f2504a4b84d871553e",
+    "fileCount": 6314
   }
 }

@@ -276,12 +276,13 @@ void UBreziHomeEffects::SpawnDevice(FBreziEffectItem& Item, const FString& Id)
     else if (K == TEXT("boiler"))
     {
         const auto* Home = GetTypedOuter<UBreziHome>();
-        const bool bOriginal = Home && Home->GetTechnicalLayout() == 1;
+        // The two control panels now face opposite directions along X.
+        const double AlongPanel = Home && Home->GetTechnicalLayout() == 1 ? 1. : -1.;
         for (int I=0; I<4; ++I)
         {
             const double Offset = 1.8*I-2.7;
-            const FVector Shift = bOriginal ? FVector(0.,Offset,.22*I) : FVector(Offset,0.,.22*I);
-            const FVector Size = bOriginal ? FVector(.22,.96,.44*(1+I)) : FVector(.96,.22,.44*(1+I));
+            const FVector Shift(0.,AlongPanel*Offset,.22*I);
+            const FVector Size(.22,.96,.44*(1+I));
             Shape(Item, Cube, Led, P+Shift, Size, 75.f, Signal);
         }
         Loop = TEXT("Hum"); Gain = .1f;

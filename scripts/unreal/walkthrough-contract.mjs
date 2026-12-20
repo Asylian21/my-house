@@ -154,9 +154,11 @@ export function buildWalkthroughContract(scene, walking, hidden, provenance) {
   const contains = (n, p) => n.rectsCm?.some(r => pointInRect(p, r)) || (n.polygonCm && insidePolygon(p, n.polygonCm));
   const radiusCm = walking.capsuleRadiusCm + 3;
   const east = eastDoorPlacement(walking);
+  // Authored blockers (including the buffer tank) can move independently of the original scene capture.
+  const staticBounds = new Map(walking.staticBlockers.map(row => [row.objectId,row.nativeBoundsCm]));
   const obstacles = [
     ...scene.objects.filter(o => o.enabled && !o.metadata?.doorId && !o.metadata?.walkSurface
-      && (o.metadata?.babylonCheckCollisions || o.metadata?.cameraOccluder)).map(o => ({ ...east.box(o), id: o.id, sourceId: o.sourceId })),
+      && (o.metadata?.babylonCheckCollisions || o.metadata?.cameraOccluder)).map(o => ({ ...(staticBounds.get(o.id) ?? east.box(o)), id: o.id, sourceId: o.sourceId })),
     ...hidden.objects.map(o => ({ ...o.nativeBoundsCm, id: o.id, sourceId: o.sourceId })),
   ].filter(b => b.min[2] < walking.capsuleHalfHeightCm * 2 && b.max[2] > walking.maxStepHeightCm);
   const blocked = p => obstacles.filter(b => blocksPoint(p, b, radiusCm));

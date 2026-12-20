@@ -83,8 +83,11 @@ async function retryContent(c, clone, door = false) {
   if (boiler) await verifyBoilerWalking(c,clone,boiler);
   if (door) {
     const { roomsDonor, verifyRoomsChanges } = await import('./dom-rooms-validation.mjs');
-    const { entranceDonor } = await import('./dom-home-qa.mjs');
-    if (clone.packageReceiptSha256 === entranceDonor) {
+    const { entranceDonor, turnDonor } = await import('./dom-home-qa.mjs');
+    if (clone.packageReceiptSha256 === turnDonor) {
+      const { verifyTurnChanges } = await import('./dom-turn-validation.mjs');
+      verifyTurnChanges(clone,changes,{complete:false});
+    } else if (clone.packageReceiptSha256 === entranceDonor) {
       const { verifyEntranceChanges } = await import('./dom-entrance-validation.mjs');
       verifyEntranceChanges(clone,changes,{complete:false});
     } else if (clone.packageReceiptSha256 === roomsDonor) verifyRoomsChanges(clone,changes,{complete:false});
@@ -103,7 +106,7 @@ async function retryContent(c, clone, door = false) {
   await rename(content,resolve(attempt,'Content'));
   await rename(fresh,content);
   if (boiler) await rename(resolve(c.output,'final-geometry'),resolve(attempt,'final-geometry'));
-  if (door) for (const path of ['final-geometry','door-before.json','door-after.json','assets/utility-hardware']) {
+  if (door) for (const path of ['final-geometry','door-before.json','door-after.json','turn-before.json','turn-after.json','assets/utility-hardware']) {
     const from = resolve(c.output,path);
     if (await exists(from)) await rename(from,resolve(attempt,path.split('/').at(-1)));
   }

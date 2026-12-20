@@ -2302,12 +2302,12 @@ TSharedRef<SWidget> ABreziPlayerController::BuildTechnicalRoomPanel()
                     .ColorAndOpacity_Lambda([Selected] { return FSlateColor(Selected() ? Accent : Ink); })]]];
         TechnicalControls.Add(Choice);
     };
-    AddChoice(0, LOCTEXT("TechnicalWall", "V rade"),
-        LOCTEXT("TechnicalWallAX", "Kotol, nádrž a pelety v rade. Závesný bojler na priečke pri WC. Predvolené rozloženie."));
+    AddChoice(0, LOCTEXT("TechnicalWall", "Čelom k bojleru"),
+        LOCTEXT("TechnicalWallAX", "Kotol čelom k bojleru, zásobník peliet pri bočných dverách a nádrž pri kuchyni. Predvolené rozloženie."));
     AddChoice(1, LOCTEXT("TechnicalOriginal", "Pôvodné"),
         LOCTEXT("TechnicalOriginalAX", "Pôvodné rozloženie kotla a zásobníka."));
 
-    return SAssignNew(TechnicalPanel, SBox).WidthOverride(268)
+    return SAssignNew(TechnicalPanel, SBox).WidthOverride(344)
         .Visibility_Lambda([this]
         {
             if (!IsTechnicalRoomPanelVisible()) return EVisibility::Collapsed;

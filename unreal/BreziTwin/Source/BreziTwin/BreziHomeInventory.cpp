@@ -334,7 +334,7 @@ void UBreziHome::AddEquipment(const FBindings& Bindings)
         {TEXT("TUB-TAP"), TEXT("Kúpeľňa"), TEXT("Vaňová batéria"), TEXT("faucet"), TEXT("DOM_00984"), {-194,719,81}, {-193.8,710,80.2}, 12},
         {TEXT("TUB"), TEXT("Kúpeľňa"), TEXT("Vaňa"), TEXT("tub"), TEXT("DOM_00981"), {-199,692,59}, {-123.75,692.1,12.2}, 15},
         {TEXT("GARAGE-TAP"), TEXT("Garáž"), TEXT("Pracovné umývadlo"), TEXT("faucet"), TEXT("DOM_01037"), {-249,680,128}, {-259.2,679.6,127.6}, 18},
-        {TEXT("BOILER"), TEXT("Technická miestnosť"), TEXT("Regulátor kúrenia"), TEXT("boiler"), TEXT("DOM_00793"), {1193.9,176.1,137}, {1194.4,175.9,137}, 15},
+        {TEXT("BOILER"), TEXT("Technická miestnosť"), TEXT("Regulátor kúrenia"), TEXT("boiler"), TEXT("DOM_00793"), {1145.1,233.4,137}, {1144.9,232.9,137}, 15},
         {TEXT("POOL-FILTER"), TEXT("Záhrada"), TEXT("Filtrácia bazéna"), TEXT("pump"), TEXT("DOM_01940"), {-413,-665,-67}, {-219.5,-697.5,-186}, 24, true},
         {TEXT("POOL-JETS"), TEXT("Záhrada"), TEXT("Bazénové trysky"), TEXT("pool"), TEXT("DOM_01947"), {-447,-659,-111}, {-345.3,-343,-73.2}, 22, true}
     };

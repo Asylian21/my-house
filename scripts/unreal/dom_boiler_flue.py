@@ -94,25 +94,25 @@ def hatch(h, coat, dark, rim):
     h.turned(dark,(x+.24,Y+5.25,72),h.X,[(0,.47),(.14,.47)],3,flat=True)
 
 
-def stack(h, coat, dark, rim):
+def stack(h, coat, dark, rim, *, branch=BRANCH, lower_joint=94.):
     axis=(STACK_X,Y,0.)
     h.turned(coat,axis,h.Z,[(BASE,11.18),(BASE+.42,OUTER),(TOP-12.,OUTER),
                              (TOP-11.78,11.37),(TOP-10.72,8.28),(TOP-10.3,8.1),
                              (TOP-10.3,7.77),(TOP-16.,7.77)],72,cap=False)
     # A recessed dark well below the rain cap.
     h.turned(dark,axis,h.Z,[(TOP-16.5,7.8),(TOP-15.98,7.8)],56)
-    for z in (BASE+1.35,94.,150.,213.,282.,376.,470.,564.,TOP-15):
+    for z in (BASE+1.35,lower_joint,150.,213.,282.,376.,470.,564.,TOP-15):
         h.turned(coat,axis,h.Z,[(z-1.37,11.43),(z-1.22,11.73),(z+1.21,11.73),(z+1.36,11.43)],64,cap=False)
         h.turned(dark,axis,h.Z,[(z-1.51,11.46),(z-1.47,11.55),(z-1.28,11.56)],64,cap=False)
     # A plate flush to the rendered façade and a horizontal tee. Its end
     # lies inside the jacket and cannot peek out of the opposite face.
-    h.turned(dark,(FACADE-.15,Y,BRANCH),h.X,
+    h.turned(dark,(FACADE-.15,Y,branch),h.X,
              [(0,16.75),(.88,16.75),(1.1,16.46),(1.4,12.2),(1.74,11.82),(2.,10.8)],72,cap=False)
-    h.turned(coat,(FACADE,Y,BRANCH),h.X,[(.5,10.96),(STACK_X-FACADE,10.96)],64,cap=False)
-    h.turned(dark,(FACADE,Y,BRANCH),h.X,[(2.,10.9),(2.18,11.25),(5.5,11.25),(5.7,10.9)],64,cap=False)
+    h.turned(coat,(FACADE,Y,branch),h.X,[(.5,10.96),(STACK_X-FACADE,10.96)],64,cap=False)
+    h.turned(dark,(FACADE,Y,branch),h.X,[(2.,10.9),(2.18,11.25),(5.5,11.25),(5.7,10.9)],64,cap=False)
     for a in range(4):
         t=tau*(a+.5)/4
-        h.bolt(rim,(FACADE+1,Y+14.25*cos(t),BRANCH+14.25*sin(t)),h.X,.48)
+        h.bolt(rim,(FACADE+1,Y+14.25*cos(t),branch+14.25*sin(t)),h.X,.48)
         x,y=STACK_X+9.6*cos(t),Y+9.6*sin(t)
         h.rod(dark,(x,y,TOP-12),(x,y,TOP-.84),.46)
     h.turned(dark,axis,h.Z,[(TOP-2.1,14.55),(TOP-1.92,14.78),(TOP-1.55,14.78),

@@ -42,7 +42,7 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
     // Map the facade-side boiler back to the original regulator anchor.
     // Account for the moved partition and the longer vanity.
     const toOriginal = ([x,y,z], mouth=false) => {
-      if (kind==='boiler') return [1005.1-(y-246),200.5+(x-1194.4),z];
+      if (kind==='boiler') return [2220.1-x,433.4-y,z];
       if (kind==='shower') {
         // The control and spray nozzle share a half-turn, each around its own centre.
         const newX = (shower.centerXmm-15200)/10;
