@@ -1,12 +1,18 @@
 # Dom pre macOS
 
-Aktuálna verzia **R21 z 20. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+Aktuálna verzia **R22 z 20. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Kláves **T** rozbalí čas a počasie priamo v scéne. Pre pohľad na Mliečnu cestu vyberte **Jasno** a **23:00**.
 
 * [Prechádzka, počasie, Môj dom, scény a kvalita obrazu](dom-prechadzka.md)
-* [Kontrola vydania R21 a staršie merania výkonu](dom-overenie.md)
+* [Kontrola vydania R22 a staršie merania výkonu](dom-overenie.md)
 * [Obnova editovateľnej scény C/B/B](unreal-main-recovery.md)
+
+## Kachle v obývačke 1.03
+
+V rohu pri pevnom presklení stoja **Austroflamm Kylie Xtra 2.0**. Dvierka sú otočené k sedačke. Nad nimi pokračuje rovná rúra do strechy. [Pohľad od stola](../output/unreal/dom-kylie-20261220-r22/Nahlady/38-obyvacka.png), [celé kachle](../output/unreal/dom-kylie-20261220-r22/Nahlady/36-krb.png) a [detail ohniska](../output/unreal/dom-kylie-20261220-r22/Nahlady/37-ohen.png) zachytávajú tú istú scénu. V režime chôdze namierte na dvierka a stlačte **E** alebo kliknite. Akcia **Zahasiť** vypne oheň, **Rozkúriť** ho znovu zapne.
+
+V [pôdoryse](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03) vyberte kachle a otvorte **Kachle pri okne v 3D**. Podrobnosti o rozmeroch, hrdle a podložke sú v [hlavnom návrhu](active-design.md). Návrh rovného prechodu z Ø130 mm na Ø150 mm vyžaduje potvrdenie kominárom.
 
 ## Pracovňa 1.04
 
@@ -14,19 +20,19 @@ Jediné okno pracovne smeruje do ulice. Veľká pevná tabuľa **FRONT-07** má 
 
 Na bočnej stene je druhá vnútorná klimatizačná jednotka **Daikin Stylish FTXA20CW**. Má rozmery 798 × 295 × 189 mm. Jej spodná hrana je vo výške 2 200 mm, nad jednotkou ostáva 105 mm po strop. Pred realizáciou treba overiť montážne odstupy, odvod kondenzátu a trasu rozvodov.
 
-Pod klimatizáciou stojí [svetlosivý ušiak s podnožkou](../output/unreal/dom-kotol-20261220-r21/Otvorit-pracovnu.command). Má vysoké operadlo s bočnými krídlami, kosoštvorcové prešitie, oblé podrúčky a nízke drevené nohy. Sedadlo je vo výške 450 mm a podnožka vo výške 410 mm. Obe časti sú pootočené o 12° smerom k ulici. Pri prechádzke sa postavte vedľa podnožky, namierte na ušiak a stlačte **E**. Postava si sadne a vyloží obe nohy na podnožku. Opätovným **E** sa postaví na pôvodné miesto. Pracovné kreslo pri stole funguje samostatne.
+Pod klimatizáciou stojí [svetlosivý ušiak s podnožkou](../output/unreal/dom-kylie-20261220-r22/Otvorit-pracovnu.command). Má vysoké operadlo s bočnými krídlami, kosoštvorcové prešitie, oblé podrúčky a nízke drevené nohy. Sedadlo je vo výške 450 mm a podnožka vo výške 410 mm. Obe časti sú pootočené o 12° smerom k ulici. Pri prechádzke sa postavte vedľa podnožky, namierte na ušiak a stlačte **E**. Postava si sadne a vyloží obe nohy na podnožku. Opätovným **E** sa postaví na pôvodné miesto. Pracovné kreslo pri stole funguje samostatne.
 
 ## Bočný vstup do technickej miestnosti
 
-Bočné dvere, [bránka a chodník](../output/unreal/dom-kotol-20261220-r21/Otvorit-branku.command) majú spoločnú os Y 9 950 mm. Chodník má šírku 1 600 mm a medzi stĺpikmi bránky je 1 200 mm. Dvere aj bránka sa otvárajú do dvora k obývačke, kľučky sú na strane drevníka. Bránku môžete otvoriť pri kľučke alebo z panela **Môj dom → Záhrada**.
+Bočné dvere, [bránka a chodník](../output/unreal/dom-kylie-20261220-r22/Otvorit-branku.command) majú spoločnú os Y 9 950 mm. Chodník má šírku 1 600 mm a medzi stĺpikmi bránky je 1 200 mm. Dvere aj bránka sa otvárajú do dvora k obývačke, kľučky sú na strane drevníka. Bránku môžete otvoriť pri kľučke alebo z panela **Môj dom → Záhrada**.
 
-[Drevník do L](../output/unreal/dom-kotol-20261220-r21/Otvorit-drevnik.command) siaha až k bránke. Pri bočnom plote má šesť dvojradových polí na dĺžke 6 070 mm. Pri [plnom plote do ulice](../output/unreal/dom-kotol-20261220-r21/Otvorit-plny-plot.command) na ne nadväzujú dve jednoradové polia dlhé spolu 1 450 mm. Obe ramená spája [pultová plechová strecha](../output/unreal/dom-kotol-20261220-r21/Otvorit-strechu-drevnika.command). Od otvorenej strany klesá krytina o **75 mm k plotu** na každom ramene. V rohu sa obe roviny stretávajú po uhlopriečke. Koniec pri bránke je vzdialený 80 mm od stĺpika. Strecha a dlažba pod drevníkom končia presne na okraji chodníka. Krátke rameno končí pri štrkovom páse širokom 450 mm.
+[Drevník do L](../output/unreal/dom-kylie-20261220-r22/Otvorit-drevnik.command) siaha až k bránke. Pri bočnom plote má šesť dvojradových polí na dĺžke 6 070 mm. Pri [plnom plote do ulice](../output/unreal/dom-kylie-20261220-r22/Otvorit-plny-plot.command) na ne nadväzujú dve jednoradové polia dlhé spolu 1 450 mm. Obe ramená spája [pultová plechová strecha](../output/unreal/dom-kylie-20261220-r22/Otvorit-strechu-drevnika.command). Od otvorenej strany klesá krytina o **75 mm k plotu** na každom ramene. V rohu sa obe roviny stretávajú po uhlopriečke. Koniec pri bránke je vzdialený 80 mm od stĺpika. Strecha a dlažba pod drevníkom končia presne na okraji chodníka. Krátke rameno končí pri štrkovom páse širokom 450 mm.
 
-Pod drevníkom aj na pracovnej ploche je svetlosivá betónová dlažba so škárami širokými 4 mm. Na dlažbe stojí [klát so zaseknutou sekerou](../output/unreal/dom-kotol-20261220-r21/Otvorit-klat.command). Priemer aj výška kláta sú 520 mm. Od kôry po dlhé rameno je 480 mm, po krátke 635 mm. K jednotke pri pracovni ostáva v pôdoryse približne 754 mm a po fasádu 900 mm. Sekera je pevnou súčasťou modelu. Priestor na švih sa neposudzoval.
+Pod drevníkom aj na pracovnej ploche je svetlosivá betónová dlažba so škárami širokými 4 mm. Na dlažbe stojí [klát so zaseknutou sekerou](../output/unreal/dom-kylie-20261220-r22/Otvorit-klat.command). Priemer aj výška kláta sú 520 mm. Od kôry po dlhé rameno je 480 mm, po krátke 635 mm. K jednotke pri pracovni ostáva v pôdoryse približne 754 mm a po fasádu 900 mm. Sekera je pevnou súčasťou modelu. Priestor na švih sa neposudzoval.
 
 ## Sprcha v kúpeľni 1.05
 
-[Termostatická batéria a hlavová sprcha](../output/unreal/dom-kotol-20261220-r21/Otvorit-sprchu.command) sú na stene spoločnej s technickou miestnosťou. Na čiernu batériu nadväzuje tyč spojená s horným ramenom. Vodu spustíte aj zastavíte klávesom **E** pri batérii. Sprcha má po posune priečky o 260 mm rozmer 1 250 × 1 160 mm. Sklenená zástena má 500 mm, vstup 660 mm. Odtok je posunutý o 130 mm.
+[Termostatická batéria a hlavová sprcha](../output/unreal/dom-kylie-20261220-r22/Otvorit-sprchu.command) sú na stene spoločnej s technickou miestnosťou. Na čiernu batériu nadväzuje tyč spojená s horným ramenom. Vodu spustíte aj zastavíte klávesom **E** pri batérii. Sprcha má po posune priečky o 260 mm rozmer 1 250 × 1 160 mm. Sklenená zástena má 500 mm, vstup 660 mm. Odtok je posunutý o 130 mm.
 
 ## Klimatizácia a odťah digestora
 
@@ -38,14 +44,14 @@ Model ukazuje trasu a manžety prestupov. Pred realizáciou treba preveriť výr
 
 ## Technická miestnosť 1.07 s prepínačom rozloženia
 
-[Pozrieť bojler a nádrž pri kuchyni](../output/unreal/dom-kotol-20261220-r21/Otvorit-bojler.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-kotol-20261220-r21/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-kotol-20261220-r21/Project/BreziTwin/BreziTwin.uproject)
+[Pozrieť bojler a nádrž pri kuchyni](../output/unreal/dom-kylie-20261220-r22/Otvorit-bojler.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-kylie-20261220-r22/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-kylie-20261220-r22/Project/BreziTwin/BreziTwin.uproject)
 
 Pri každom vstupe do miestnosti sa vpravo hore zobrazí panel **Technická miestnosť · varianty** s predvolenou voľbou **Čelom k bojleru**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť.
 
 | Voľba | Rozloženie |
 | --- | --- |
-| [Čelom k bojleru](../output/unreal/dom-kotol-20261220-r21/Nahlady/10-od-dveri.png) | Kotol pri sprche smeruje na západ k závesnému bojleru. Medzi kotlom a bočnými dverami stojí zásobník peliet. Akumulačná nádrž stojí v kúte pri kuchyni. |
-| [Pôvodné](../output/unreal/dom-kotol-20261220-r21/Nahlady/14-od-dveri-povodne.png) | Kúrenie z 12. decembra pred prvým otočením kotla. Vráti sa pôvodný dymovod a skriňa pri sprche. Regál pri kuchyni v tejto voľbe má šírku 25 cm. |
+| [Čelom k bojleru](../output/unreal/dom-kylie-20261220-r22/Nahlady/10-od-dveri.png) | Kotol pri sprche smeruje na západ k závesnému bojleru. Medzi kotlom a bočnými dverami stojí zásobník peliet. Akumulačná nádrž stojí v kúte pri kuchyni. |
+| [Pôvodné](../output/unreal/dom-kylie-20261220-r22/Nahlady/14-od-dveri-povodne.png) | Kúrenie z 12. decembra pred prvým otočením kotla. Vráti sa pôvodný dymovod a skriňa pri sprche. Regál pri kuchyni v tejto voľbe má šírku 25 cm. |
 
 V oboch rozloženiach majú miestnosti rovnaké rozmery. Oproti R18 sa priečka pri WC posunula o 22 cm ku kotlu a pri sprche o 26 cm k obývačke. Technická miestnosť má 7,10 m², WC 3,54 m² a kúpeľňa s práčovňou 8,02 m². Bočné dvere a bránka zostali v polohe z R19 po posune o 20 cm k obývačke. Dvere z kuchyne ostali na pôvodnom mieste.
 
@@ -59,18 +65,18 @@ Pri odchode panel zmizne a rozloženie vidno zvonka až do ďalšieho vstupu. Ak
 
 **Kotol nemá potrebné odstupy.** V pôdoryse je od čela po bojler 1 253 mm, od horáka 824 mm. Pod bojlerom je podlaha voľná, ale aj po samotnú stenu je od čela iba 1 793 mm. Na boku ostáva 216 mm k priečke sprchy, za kotlom 150 mm k fasáde a od konca hrdla po obklad 11 mm. [Návod DEFRO, strana 16, obrázok 7](https://e-kominki24h.pl/templates/images/files/1652/1755679863-instrukcja-obslugi-firewood-duo-plus-wyd-ii-pazdziernik-2024-razem-z-gwarancja.pdf#page=16) vyžaduje 2 000 mm vpredu a 500 mm po bokoch aj vzadu. Pred realizáciou treba upraviť rozloženie a preveriť komín aj prívod spaľovacieho vzduchu.
 
-**Pohľady z nainštalovanej aplikácie R21**
+**Pohľady z nainštalovanej aplikácie R22**
 
-* [Kotol s prepínačom](../output/unreal/dom-kotol-20261220-r21/Nahlady/34-kotol.png) · [Pôvodný kotol s prepínačom](../output/unreal/dom-kotol-20261220-r21/Nahlady/35-kotol-povodne.png) · [Kotol a zásobník peliet](../output/unreal/dom-kotol-20261220-r21/Nahlady/13-kurenie.png)
-* [Bojler a nádrž pri kuchyni](../output/unreal/dom-kotol-20261220-r21/Nahlady/07-stena-pri-kupelni.png) · [Detail bojlera](../output/unreal/dom-kotol-20261220-r21/Nahlady/08-bojler.png) · [Pôvodné rozloženie pri priečke](../output/unreal/dom-kotol-20261220-r21/Nahlady/19-povodne.png)
-* [Pohľad od dverí](../output/unreal/dom-kotol-20261220-r21/Nahlady/10-od-dveri.png) · [Rovnaký pohľad v pôvodnom rozložení](../output/unreal/dom-kotol-20261220-r21/Nahlady/14-od-dveri-povodne.png) · [Priechod](../output/unreal/dom-kotol-20261220-r21/Nahlady/12-priechod.png)
-* [Napojenie komína](../output/unreal/dom-kotol-20261220-r21/Nahlady/18-komin.png) · [Komín zboku](../output/unreal/dom-kotol-20261220-r21/Nahlady/33-komin-zboku.png) · [Odťah digestora](../output/unreal/dom-kotol-20261220-r21/Nahlady/15-digestor.png) · [Výustka](../output/unreal/dom-kotol-20261220-r21/Nahlady/16-vyduch.png)
-* [WC](../output/unreal/dom-kotol-20261220-r21/Nahlady/11-wc.png) · [Umývadlo a práčovňa](../output/unreal/dom-kotol-20261220-r21/Nahlady/09-pracovna-kupelna.png)
-* [Ušiak a podnožka v pracovni](../output/unreal/dom-kotol-20261220-r21/Nahlady/20-pracovna.png) · [Sedenie pri výške 161 cm](../output/unreal/dom-kotol-20261220-r21/Nahlady/23-usiak-161.png) · [Sedenie pri výške 198 cm](../output/unreal/dom-kotol-20261220-r21/Nahlady/24-usiak-198.png)
-* [Bránka a bočný vstup](../output/unreal/dom-kotol-20261220-r21/Nahlady/25-branka.png) · [Otvorená bránka](../output/unreal/dom-kotol-20261220-r21/Nahlady/27-otvorena-branka.png) · [Dlhé rameno od komína](../output/unreal/dom-kotol-20261220-r21/Nahlady/26-drevnik.png)
-* [Strecha a dlažba zhora](../output/unreal/dom-kotol-20261220-r21/Nahlady/31-strecha.png) · [Drevník do L](../output/unreal/dom-kotol-20261220-r21/Nahlady/28-drevnik-L.png) · [Detail kláta a sekery](../output/unreal/dom-kotol-20261220-r21/Nahlady/29-klat.png) · [Plný plot z ulice](../output/unreal/dom-kotol-20261220-r21/Nahlady/30-plny-plot.png)
-* [Peň a vonkajšia jednotka pracovne](../output/unreal/dom-kotol-20261220-r21/Nahlady/32-pracovna-klima.png) · [Jednotka obývačky pri dverách](../output/unreal/dom-kotol-20261220-r21/Nahlady/17-klima.png)
-* [Sprchová súprava](../output/unreal/dom-kotol-20261220-r21/Nahlady/22-sprcha.png)
+* [Kotol s prepínačom](../output/unreal/dom-kylie-20261220-r22/Nahlady/34-kotol.png) · [Pôvodný kotol s prepínačom](../output/unreal/dom-kylie-20261220-r22/Nahlady/35-kotol-povodne.png) · [Kotol a zásobník peliet](../output/unreal/dom-kylie-20261220-r22/Nahlady/13-kurenie.png)
+* [Bojler a nádrž pri kuchyni](../output/unreal/dom-kylie-20261220-r22/Nahlady/07-stena-pri-kupelni.png) · [Detail bojlera](../output/unreal/dom-kylie-20261220-r22/Nahlady/08-bojler.png) · [Pôvodné rozloženie pri priečke](../output/unreal/dom-kylie-20261220-r22/Nahlady/19-povodne.png)
+* [Pohľad od dverí](../output/unreal/dom-kylie-20261220-r22/Nahlady/10-od-dveri.png) · [Rovnaký pohľad v pôvodnom rozložení](../output/unreal/dom-kylie-20261220-r22/Nahlady/14-od-dveri-povodne.png) · [Priechod](../output/unreal/dom-kylie-20261220-r22/Nahlady/12-priechod.png)
+* [Napojenie komína](../output/unreal/dom-kylie-20261220-r22/Nahlady/18-komin.png) · [Komín zboku](../output/unreal/dom-kylie-20261220-r22/Nahlady/33-komin-zboku.png) · [Odťah digestora](../output/unreal/dom-kylie-20261220-r22/Nahlady/15-digestor.png) · [Výustka](../output/unreal/dom-kylie-20261220-r22/Nahlady/16-vyduch.png)
+* [WC](../output/unreal/dom-kylie-20261220-r22/Nahlady/11-wc.png) · [Umývadlo a práčovňa](../output/unreal/dom-kylie-20261220-r22/Nahlady/09-pracovna-kupelna.png)
+* [Ušiak a podnožka v pracovni](../output/unreal/dom-kylie-20261220-r22/Nahlady/20-pracovna.png) · [Sedenie pri výške 161 cm](../output/unreal/dom-kylie-20261220-r22/Nahlady/23-usiak-161.png) · [Sedenie pri výške 198 cm](../output/unreal/dom-kylie-20261220-r22/Nahlady/24-usiak-198.png)
+* [Bránka a bočný vstup](../output/unreal/dom-kylie-20261220-r22/Nahlady/25-branka.png) · [Otvorená bránka](../output/unreal/dom-kylie-20261220-r22/Nahlady/27-otvorena-branka.png) · [Dlhé rameno od komína](../output/unreal/dom-kylie-20261220-r22/Nahlady/26-drevnik.png)
+* [Strecha a dlažba zhora](../output/unreal/dom-kylie-20261220-r22/Nahlady/31-strecha.png) · [Drevník do L](../output/unreal/dom-kylie-20261220-r22/Nahlady/28-drevnik-L.png) · [Detail kláta a sekery](../output/unreal/dom-kylie-20261220-r22/Nahlady/29-klat.png) · [Plný plot z ulice](../output/unreal/dom-kylie-20261220-r22/Nahlady/30-plny-plot.png)
+* [Peň a vonkajšia jednotka pracovne](../output/unreal/dom-kylie-20261220-r22/Nahlady/32-pracovna-klima.png) · [Jednotka obývačky pri dverách](../output/unreal/dom-kylie-20261220-r22/Nahlady/17-klima.png)
+* [Sprchová súprava](../output/unreal/dom-kylie-20261220-r22/Nahlady/22-sprcha.png)
 
 **Staršie pohľady z R14**
 
@@ -99,29 +105,31 @@ Ide o priestorovú štúdiu. [Odstupy, komín, preprava nádrže a vzduchotechni
 
 Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. Všetky odkazy otvárajú tú istú aplikáciu. Z koreňa projektu funguje aj `npm run unreal:open -- room-1-07`.
 
-| Pohľad | Otvoriť v R21 |
+| Pohľad | Otvoriť v R22 |
 | --- | --- |
-| Ušiak a podnožka v pracovni | [Pracovňa](../output/unreal/dom-kotol-20261220-r21/Otvorit-pracovnu.command) |
-| Bočná bránka a chodník | [Bočný vstup](../output/unreal/dom-kotol-20261220-r21/Otvorit-branku.command) |
-| Obe ramená a klát pri pracovni | [Drevník do L](../output/unreal/dom-kotol-20261220-r21/Otvorit-drevnik.command) |
-| Kôra, letokruhy a zaseknutá sekera | [Klát](../output/unreal/dom-kotol-20261220-r21/Otvorit-klat.command) |
-| Čelo pri pracovni z ulice | [Plný plot](../output/unreal/dom-kotol-20261220-r21/Otvorit-plny-plot.command) |
-| Strecha a dlažba zhora | [Pultová strecha](../output/unreal/dom-kotol-20261220-r21/Otvorit-strechu-drevnika.command) |
-| Šesť polí pri bočnom plote | [Drevník od komína](../output/unreal/dom-kotol-20261220-r21/Otvorit-drevnik-od-komina.command) |
-| Hlavová sprcha a batéria | [Sprcha](../output/unreal/dom-kotol-20261220-r21/Otvorit-sprchu.command) |
-| Peň so sekerou a jednotka na pätkách | [Pracovňa zvonka](../output/unreal/dom-kotol-20261220-r21/Otvorit-pracovnu-zvonka.command) |
-| Pohľad z kuchyne | [Klimatizácia nad dverami](../output/unreal/dom-kotol-20261220-r21/Otvorit-klimu.command) |
-| Potrubie nad dverami zvnútra technickej | [Odťah digestora](../output/unreal/dom-kotol-20261220-r21/Otvorit-odtah.command) |
-| Ukončenie potrubia pri bočných dverách | [Výustka](../output/unreal/dom-kotol-20261220-r21/Otvorit-vyustku.command) |
-| Kotol so zásobníkom a priamym dymovodom | [Kotol](../output/unreal/dom-kotol-20261220-r21/Otvorit-technicku.command) |
-| Priestor pri bočných dverách | [Bočné dvere](../output/unreal/dom-kotol-20261220-r21/Otvorit-priestor.command) |
-| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-kotol-20261220-r21/Otvorit-komin.command) |
-| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-kotol-20261220-r21/Otvorit-dom-zboku.command) |
-| Bojler na priečke pri práčovni a nádrž pri kuchyni | [Západná stena](../output/unreal/dom-kotol-20261220-r21/Otvorit-bojler.command) |
-| Detail bojlera | [Zavesený bojler](../output/unreal/dom-kotol-20261220-r21/Otvorit-detail-bojlera.command) |
-| Vonkajšia jednotka obývačky | [Pohľad od bočných dverí](../output/unreal/dom-kotol-20261220-r21/Otvorit-klimatizacie.command) |
-| Posunuté umývadlo | [WC](../output/unreal/dom-kotol-20261220-r21/Otvorit-wc.command) |
-| Širšia skrinka a veža | [Kúpeľňa](../output/unreal/dom-kotol-20261220-r21/Otvorit-kupelnu.command) |
+| Austroflamm pri presklení | [Krb v obývačke](../output/unreal/dom-kylie-20261220-r22/Otvorit-krb.command) |
+| Dvierka, polená a plamene | [Detail ohniska](../output/unreal/dom-kylie-20261220-r22/Otvorit-ohen.command) |
+| Ušiak a podnožka v pracovni | [Pracovňa](../output/unreal/dom-kylie-20261220-r22/Otvorit-pracovnu.command) |
+| Bočná bránka a chodník | [Bočný vstup](../output/unreal/dom-kylie-20261220-r22/Otvorit-branku.command) |
+| Obe ramená a klát pri pracovni | [Drevník do L](../output/unreal/dom-kylie-20261220-r22/Otvorit-drevnik.command) |
+| Kôra, letokruhy a zaseknutá sekera | [Klát](../output/unreal/dom-kylie-20261220-r22/Otvorit-klat.command) |
+| Čelo pri pracovni z ulice | [Plný plot](../output/unreal/dom-kylie-20261220-r22/Otvorit-plny-plot.command) |
+| Strecha a dlažba zhora | [Pultová strecha](../output/unreal/dom-kylie-20261220-r22/Otvorit-strechu-drevnika.command) |
+| Šesť polí pri bočnom plote | [Drevník od komína](../output/unreal/dom-kylie-20261220-r22/Otvorit-drevnik-od-komina.command) |
+| Hlavová sprcha a batéria | [Sprcha](../output/unreal/dom-kylie-20261220-r22/Otvorit-sprchu.command) |
+| Peň so sekerou a jednotka na pätkách | [Pracovňa zvonka](../output/unreal/dom-kylie-20261220-r22/Otvorit-pracovnu-zvonka.command) |
+| Pohľad z kuchyne | [Klimatizácia nad dverami](../output/unreal/dom-kylie-20261220-r22/Otvorit-klimu.command) |
+| Potrubie nad dverami zvnútra technickej | [Odťah digestora](../output/unreal/dom-kylie-20261220-r22/Otvorit-odtah.command) |
+| Ukončenie potrubia pri bočných dverách | [Výustka](../output/unreal/dom-kylie-20261220-r22/Otvorit-vyustku.command) |
+| Kotol so zásobníkom a priamym dymovodom | [Kotol](../output/unreal/dom-kylie-20261220-r22/Otvorit-technicku.command) |
+| Priestor pri bočných dverách | [Bočné dvere](../output/unreal/dom-kylie-20261220-r22/Otvorit-priestor.command) |
+| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-kylie-20261220-r22/Otvorit-komin.command) |
+| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-kylie-20261220-r22/Otvorit-dom-zboku.command) |
+| Bojler na priečke pri práčovni a nádrž pri kuchyni | [Západná stena](../output/unreal/dom-kylie-20261220-r22/Otvorit-bojler.command) |
+| Detail bojlera | [Zavesený bojler](../output/unreal/dom-kylie-20261220-r22/Otvorit-detail-bojlera.command) |
+| Vonkajšia jednotka obývačky | [Pohľad od bočných dverí](../output/unreal/dom-kylie-20261220-r22/Otvorit-klimatizacie.command) |
+| Posunuté umývadlo | [WC](../output/unreal/dom-kylie-20261220-r22/Otvorit-wc.command) |
+| Širšia skrinka a veža | [Kúpeľňa](../output/unreal/dom-kylie-20261220-r22/Otvorit-kupelnu.command) |
 
 ## Predchádzajúce návrhy R1 a R2
 
@@ -141,19 +149,19 @@ Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unr
 
 [Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **Čelom k bojleru**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
 
-[Obnova editovateľnej mapy a zdrojov R21](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
+[Obnova editovateľnej mapy a zdrojov R22](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-kotol-20261220-r21
+export DOM_VISUAL_OUTPUT=output/unreal/dom-kylie-20261220-r22
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
-node scripts/unreal/dom-boiler-qa.mjs --installed woodcourt roof axe privacy walkDefault walk controlsWithPhotos reading161 reading198 officeComfort officeEast showerFixture sideEntry shortenedRack entry originalEntry service air row laundry wc hoodDuct hoodOutlet climate cabinet facade originalService new old stack
-node output/unreal/final-20261220-r21-audit/office-walk.mjs --installed
-node output/unreal/final-20261220-r21-audit/office-walk.mjs --installed --side
+node scripts/unreal/dom-boiler-qa.mjs --installed kylie fire living woodcourt roof axe privacy walkDefault walk controlsWithPhotos reading161 reading198 officeComfort officeEast showerFixture sideEntry shortenedRack entry originalEntry service air row laundry wc hoodDuct hoodOutlet climate cabinet facade originalService new old stack
+node output/unreal/final-20261220-r22-audit/office-walk.mjs --installed
+node output/unreal/final-20261220-r22-audit/office-walk.mjs --installed --side
 ```
 
-Sada `dom-boiler-qa.mjs` zahŕňa **30 prípadov**. Zachytáva 27 pohľadov, dvakrát skúša prechod z kuchyne na dvor a späť a raz overuje ovládanie domu. Každá trasa má 14 krokov. Pri prvej zostáva predvolené kúrenie, pri druhej sa prepína rozloženie. Skúška ovládania zahŕňa 211 prvkov, šesť kontrol technickej miestnosti a 21 snímok zariadení. Jedna z nich zobrazuje otvorenú bránku a dopĺňa galériu na 28 záberov. Samostatne sa skúša cesta do pracovne a cez bočnú bránku.
+Sada `dom-boiler-qa.mjs` zahŕňa **33 prípadov**. Zachytáva 30 pohľadov, dvakrát skúša prechod z kuchyne na dvor a späť a raz overuje ovládanie domu. Každá trasa má 14 krokov. Pri prvej zostáva predvolené kúrenie, pri druhej sa prepína rozloženie. Skúška ovládania zahŕňa 211 prvkov, šesť kontrol technickej miestnosti a 21 snímok zariadení. Jedna z nich zobrazuje otvorenú bránku a dopĺňa galériu na 31 záberov. Samostatne sa skúša cesta do pracovne a cez bočnú bránku.
 
-[Záznam overenia inštalácie](../output/unreal/dom-kotol-20261220-r21/native-installed-review.json) spája kontroly štartu, panela Môj dom a oboch rozložení s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
+[Záznam overenia inštalácie](../output/unreal/dom-kylie-20261220-r22/native-installed-review.json) spája kontroly štartu, panela Môj dom a oboch rozložení s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
 
 ## Pôvodná verzia r46a z októbra 2026
 

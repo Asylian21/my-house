@@ -31,13 +31,14 @@ const kitchenImporter = script => script === resolve(import.meta.dirname, 'dom-k
 const officeImporter = script => script === resolve(import.meta.dirname, 'dom-office-import.py');
 const readingImporter = script => script === resolve(import.meta.dirname, 'dom-reading-import.py');
 const accessImporter = script => script === resolve(import.meta.dirname, 'dom-access-import.py');
+const kylieImporter = script => script === resolve(import.meta.dirname, 'dom-kylie-import.py');
 const turnImporter = script => script === resolve(import.meta.dirname, 'dom-turn-import.py');
 const entranceImporter = script => script === resolve(import.meta.dirname, 'dom-entrance-import.py');
 const roomsImporter = script => script === resolve(import.meta.dirname, 'dom-rooms-import.py');
 const pultImporter = script => script === resolve(import.meta.dirname, 'dom-pult-import.py');
 const drevnikImporter = script => script === resolve(import.meta.dirname, 'dom-drevnik-import.py');
 const woodcourtImporter = script => script === resolve(import.meta.dirname, 'dom-woodcourt-import.py');
-const dom2Importer = script => turnImporter(script) || entranceImporter(script) || roomsImporter(script) || weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script)
+const dom2Importer = script => kylieImporter(script) || turnImporter(script) || entranceImporter(script) || roomsImporter(script) || weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script)
   || readingImporter(script) || accessImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
 const workshopImporter = script => dom2Importer(script) || centeredImporter(script) || kitchenImporter(script) || officeImporter(script) || woodcourtImporter(script) || drevnikImporter(script)
   || pultImporter(script) || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
@@ -537,7 +538,15 @@ export async function validateContent(config = configuration()) {
   same(report.finalContentHashes, roomView ? { ...after, [roomView.file]: roomView.beforeSha256 } : after, 'Importer saved content hashes differ');
   const home = script === resolve(import.meta.dirname, 'dom2-import.py');
   await verifyReusedRuntime(config, clone, runtime, script);
-  if (turnImporter(script)) {
+  if (kylieImporter(script)) {
+    const { verifyEditor } = await import('./dom2-runtime.mjs');
+    const { verifyKylieDelta, verifyKylieContent } = await import('./dom-kylie-validation.mjs');
+    verifyKylieDelta(clone, runtime.quality);
+    await verifyEditor(config);
+    same(await inventory(resolve(ROOT,'unreal/BreziTwin/Source'),{authoring:true}),runtime.quality.delta.sourceHashes,
+      'Stove controller sources changed after staging');
+    await verifyKylieContent(config, clone, changes, report);
+  } else if (turnImporter(script)) {
     const { verifyEditor } = await import('./dom2-runtime.mjs');
     const { verifyTurnDelta, verifyTurnContent } = await import('./dom-turn-validation.mjs');
     verifyTurnDelta(clone, runtime.quality);
@@ -637,7 +646,8 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: turnImporter(script) ? 'Face the boiler west towards the water heater, place the hopper to its north and the buffer by the kitchen, and connect straight through the wall to the relocated chimney.'
+    scope: kylieImporter(script) ? 'Replace the living room stove and its collision mesh with the tapered Kylie Xtra. Preserve the straight pipe, all roof components and the rest of the house.'
+      : turnImporter(script) ? 'Face the boiler west towards the water heater, place the hopper to its north and the buffer by the kitchen, and connect straight through the wall to the relocated chimney.'
       : entranceImporter(script) ? 'Reverse the outside door and side wicket, align the paving and path, separate both AC units and their collision volumes.'
       : roomsImporter(script) ? 'Move EAST-03 and its approach, enlarge WC and bath, reconfigure heating, retire the ventilation unit and rack, and keep the independent hood outlet.'
       : pultImporter(script) ? 'Replace only the wood store canopy with a continuous L roof sloping towards both fences.'
@@ -735,7 +745,10 @@ export async function importVisuals(config, scriptName, { auditOnly = false } = 
   await verifyDonor(config, clone);
   const runtime = await verifyRuntimeAuthoring(config, clone, {editorImport: dom2Importer(script)});
   await verifyReusedRuntime(config, clone, runtime, script);
-  if (turnImporter(script)) {
+  if (kylieImporter(script)) {
+    const { verifyKylieDelta } = await import('./dom-kylie-validation.mjs');
+    verifyKylieDelta(clone, runtime.quality, {editorImport:true});
+  } else if (turnImporter(script)) {
     const { verifyTurnDelta } = await import('./dom-turn-validation.mjs');
     verifyTurnDelta(clone, runtime.quality, {editorImport:true});
   } else if (entranceImporter(script)) {
@@ -785,6 +798,10 @@ export async function importVisuals(config, scriptName, { auditOnly = false } = 
   if (!auditOnly && (drevnikImporter(script) || pultImporter(script) || roomsImporter(script) || entranceImporter(script))) {
     await run(config, process.execPath, [resolve(import.meta.dirname, 'dom-drevnik-export.mjs')],
       'drevnik-geometry.log', { DOM_VISUAL_OUTPUT: config.output });
+  }
+  if (!auditOnly && kylieImporter(script)) {
+    await run(config, process.execPath, [resolve(import.meta.dirname, 'dom-kylie-export.mjs'),resolve(config.output,'kylie.json')],
+      'kylie-geometry.log');
   }
   if (!auditOnly && woodcourtImporter(script)) {
     await run(config, process.execPath, [resolve(import.meta.dirname, 'dom-woodcourt-export.mjs')],

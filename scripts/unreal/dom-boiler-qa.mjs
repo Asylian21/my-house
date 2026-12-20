@@ -1,7 +1,7 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
 import {resolve} from 'node:path';
@@ -200,6 +200,14 @@ const verify=async (id,extra,view,layout)=>{
     const file=resolve(path,'Saved/HomeQA.json');
     info.home=await verifyHomeFiles(file,target);
     const report=await read(file);
+    if(hasKylie(target)){
+      const stove=report.stages.map(stage=>stage.items.find(item=>item.id==='STOVE'));
+      assert(report.exercised.includes('STOVE') && stove[0].level===1);
+      for(const row of stove) assert.deepEqual(row.pointCm,[685.5,-761.8,74]);
+      assert(stove.some(row=>row.level===0),'Stove never switched off in controls run');
+      assert.equal(stove.at(-1).level,stove.at(-2).level);
+      info.stove=stove;
+    }
     const deviceCount=hasReadingChair?211:210;
     assert.equal(info.home.devices,deviceCount);
     const front = {'BLIND-FRONT-07':'blind','BLIND-FRONT-07-TILT':'tilt','CURTAIN-FRONT-07':'curtain'};
@@ -278,6 +286,7 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  kylie:['living-kylie',0],fire:['living-fire',0],living:['room-1-03',0],
   woodcourt:['woodcourt',0],roof:['woodcourt-roof',0],axe:['chopping-block',0],privacy:['front-privacy',0],
   sideEntry:['side-entry',0],shortenedRack:['shortened-rack',0],
   showerFixture:['shower-fixture',0],

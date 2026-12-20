@@ -244,9 +244,8 @@ void UBreziHomeEffects::SpawnDevice(FBreziEffectItem& Item, const FString& Id)
     }
     else if (K == TEXT("stove"))
     {
-        // Spread the reflected glow in front of the curved window. A source
-        // against the glass projects a second, circular flame on the door.
-        Glow(Item, FVector(700.3,-750.3,67.), Flame, FireSpillLumens*F, 240.f);
+        // Keep the spill on the door normal, 25 cm ahead of the flat glass.
+        Glow(Item, FVector(702.4,-744.9,69.), Flame, FireSpillLumens*F, 240.f);
         Loop = TEXT("Fire"); Gain = .27f;
     }
     else if (K == TEXT("hob"))

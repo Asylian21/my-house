@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { renderConfig, verifyBindings, verifyDoorChanges, verifyDoorDelta } from '../scripts/unreal/dom2-runtime.mjs';
 import { verifyTurnDelta, verifyTurnChanges, turnWalkClearance } from '../scripts/unreal/dom-turn-validation.mjs';
-import { entranceDonor, turnDonor, expectedPoseCount, hasLargerBath, hasNorthHinges, hasTurnedBoiler } from '../scripts/unreal/dom-home-qa.mjs';
+import { verifyKylieDelta, verifyKylieChanges } from '../scripts/unreal/dom-kylie-validation.mjs';
+import { entranceDonor, turnDonor, kylieDonor, hasKylie, expectedPoseCount, hasLargerBath, hasNorthHinges, hasTurnedBoiler } from '../scripts/unreal/dom-home-qa.mjs';
 import { verifyReadingDelta } from '../scripts/unreal/dom-reading-validation.mjs';
 import { checkTerrain, verifyAccessChanges, verifyAccessDelta, verifyAccessGrass } from '../scripts/unreal/dom-access-validation.mjs';
 import { inventory, authoredFiles, contentChanges } from '../scripts/unreal/visual-upgrade.mjs';
@@ -293,6 +294,48 @@ test('R21 preserves the north hinge, larger bath and reading chair, while changi
     ...files.map(file=>({sourceHashes:{...delta.sourceHashes,[file]:'old'}})),
     {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziDoors.cpp':'new'}}])
     assert.throws(()=>verifyTurnDelta(clone,{...runtime,delta:{...delta,...patch}}));
+});
+
+test('R22 retains the R21 room controls and binds only the stove interactions to its new game',()=>{
+  const receipt={baselinePackageReceiptSha256:kylieDonor};
+  assert(hasKylie(receipt) && hasTurnedBoiler(receipt) && hasNorthHinges(receipt) && hasLargerBath(receipt));
+  assert.equal(expectedPoseCount(receipt),27);
+  assert(!hasKylie({baselinePackageReceiptSha256:turnDonor}));
+  const game=sha256=>({configuration:'Shipping',linkedEntry:{codeSection:{sha256}}});
+  const files=['HomeEffects','HomeInventory','HomeQA'].map(k=>'BreziTwin/Brezi'+k+'.cpp');
+  const sources=hash=>Object.fromEntries(files.map(n=>[n,hash]));
+  const clone={packageReceiptSha256:kylieDonor,nativeGame:game('old'),nativeQualityRecipeRevision:9,
+    sourceHashes:{Source:sources('old'),Config:{}}};
+  const delta={sourceHashes:sources('new'),recipeRevision:9,expectedConfigHashes:{}};
+  const runtime={compiledGame:game('new'),delta};
+  verifyKylieDelta(clone,runtime);
+  verifyKylieDelta(clone,{delta},{editorImport:true});
+  assert.throws(()=>verifyKylieDelta(clone,{delta}));
+  assert.throws(()=>verifyKylieDelta(clone,{...runtime,compiledGame:game('old')}));
+  for(const patch of [{recipeRevision:0},{expectedConfigHashes:{'DefaultEngine.ini':'new'}},
+    ...files.map(file=>({sourceHashes:{...delta.sourceHashes,[file]:'old'}})),
+    {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziDoors.cpp':'new'}}])
+    assert.throws(()=>verifyKylieDelta(clone,{...runtime,delta:{...delta,...patch}}));
+});
+
+test('R22 only adds the stove kit and cannot edit the retained R21 stack or boiler assets',()=>{
+  const map='Brezi/Maps/Brezi.umap', dir='Brezi/VisualUpgrade/Dom2/Kylie/';
+  const Content={[map]:'9585aa0e2a751ef1ac89cd4e41d37fe90e663ec900de94d2ef75b26cb47f82c2',
+    'Data/walking.json':'walk','Data/viewpoints.json':'views'};
+  const clone={packageReceiptSha256:kylieDonor,sourceHashes:{Content}};
+  const parts='Guard Plinth Lid Rim Glass Upper Lower Reveal Stiles Hearth Dial Handle Hinges Grate Latch Slots Lever Throat Collar Shell Chamber Logs Flames Embers'.split(' ');
+  const edits=Object.entries(Content).map(([file,beforeSha256])=>({file,beforeSha256,afterSha256:'r22'}));
+  const additions=['ImportSettings',...parts.map(k=>'Geometry/Kylie/StaticMeshes/Kylie'+k+'_LOD0')]
+    .map(asset=>({file:dir+asset+'.uasset',beforeSha256:null,afterSha256:'r22'}));
+  const all=[...edits,...additions];
+  verifyKylieChanges(clone,all);
+  verifyKylieChanges(clone,all.slice(0,5),{complete:false});
+  assert.equal(all.length,28);
+  assert.throws(()=>verifyKylieChanges({...clone,packageReceiptSha256:turnDonor},all));
+  for (const invalid of [all.slice(0,-1),all.slice(1),[...all,all[0]],
+    [...all,{...additions[0],file:'Brezi/VisualUpgrade/Dom2/Turn/Plant/Stack.uasset'}],
+    [...all,{...edits[0],file:'Data/dom-fittings.json'}]])
+    assert.throws(()=>verifyKylieChanges(clone,invalid));
 });
 
 test('the R21 donor permits only the new plant meshes, viewpoints and matching collision records',()=>{

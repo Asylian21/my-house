@@ -322,7 +322,7 @@ void UBreziHome::AddEquipment(const FBindings& Bindings)
         {TEXT("OVEN"), TEXT("Obývačka a kuchyňa"), TEXT("Rúra"), TEXT("oven"), TEXT("DOM_00661"), {849,-83,138}, {849,-82.8,138.3}, 8},
         {TEXT("DISHWASHER"), TEXT("Obývačka a kuchyňa"), TEXT("Umývací program"), TEXT("dishwasher"), TEXT("DOM_00752"), {1070,-208,84}, {1049,-207.8,84}, 7},
         {TEXT("TV"), TEXT("Obývačka a kuchyňa"), TEXT("Televízor"), TEXT("tv"), TEXT("DOM_01433"), {1069,-772,118}, {1069,-772,118}, 60},
-        {TEXT("STOVE"), TEXT("Obývačka a kuchyňa"), TEXT("Krbové kachle"), TEXT("stove"), TEXT("DOM_00556"), {682,-766,76}, {675,-772,73}, 30},
+        {TEXT("STOVE"), TEXT("Obývačka a kuchyňa"), TEXT("Austroflamm Kylie Xtra 2.0"), TEXT("stove"), TEXT("DOM_00556"), {685.5,-761.8,74}, {674,-773.3,65}, 30},
         {TEXT("WC-TAP"), TEXT("WC"), TEXT("Batéria"), TEXT("faucet"), TEXT("DOM_00902"), {942,55,103}, {936,55.5,102.4}, 12},
         {TEXT("WC-FLUSH"), TEXT("WC"), TEXT("WC"), TEXT("flush"), TEXT("DOM_00891"), {853,176,90}, {853,157,46}, 14},
         {TEXT("BATH-TAP"), TEXT("Kúpeľňa a práčovňa"), TEXT("Umývadlo"), TEXT("faucet"), TEXT("DOM_00933"), {822.5,221,115}, {822.45,220.8,111.5}, 14},

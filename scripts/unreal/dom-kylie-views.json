@@ -1,0 +1,18 @@
+[
+  {
+    "id": "living-kylie",
+    "label": "Kachle pri okne · Kylie Xtra",
+    "eyeCm": [823, -627, 115],
+    "targetCm": [706, -776, 89],
+    "horizontalFovDegrees": 84,
+    "walking": false
+  },
+  {
+    "id": "living-fire",
+    "label": "Oheň v kachliach",
+    "eyeCm": [754, -681, 96],
+    "targetCm": [684, -763, 75],
+    "horizontalFovDegrees": 55,
+    "walking": false
+  }
+]

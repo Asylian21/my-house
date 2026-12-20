@@ -69,7 +69,7 @@ namespace BreziDeviceQA
             {TEXT("living-dusk"), {849,-340,165},{919,-734,105}, 79, 19.5, {{TEXT("TV"),1},{TEXT("STOVE"),1}},2.4f},
             {TEXT("living-night"), {849,-340,165},{919,-734,105}, 79, 23., {{TEXT("TV"),1},{TEXT("STOVE"),1}},2.4f},
             {TEXT("tv"), {1038,-550,142},{1069,-772,119}, 65, 23., {{TEXT("TV"),.5f}}},
-            {TEXT("fire"), {759,-611,113},{682,-772,74}, 58, 23., {{TEXT("STOVE"),1}}},
+            {TEXT("fire"), {785,-688,97},{685,-762,74}, 51, 23., {{TEXT("STOVE"),1}},2.4f},
             {TEXT("terrace-night"), {-912,-928,185},{156,-79,124}, 79, 23.,
                 {{TEXT("EXT-TERRACE"),1},{TEXT("EXT-POOL"),1},{TEXT("POOL-JETS"),1}},2.4f}
         };

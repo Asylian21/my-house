@@ -39,6 +39,7 @@ Stlačte **Esc** a vyberte **Môj dom**, prípadne cez **Tab** kliknite na ikonu
 
 ## Čo vyskúšať
 
+* **Krb v obývačke 1.03** nájdete pri presklení vedľa jedálenského stola. Pristúpte k dvierkam **Austroflamm Kylie Xtra 2.0** a namierte na ne. Klávesom **E** alebo kliknutím použite akciu **Zahasiť** alebo **Rozkúriť**. [Pohľad na krb a detail ohniska](dom-macos-app.md) sa dajú otvoriť aj samostatne.
 * **Pracovňa 1.04** má jediné veľké okno do ulice. Vyskúšajte jeho žalúzie a závesy. Postavte sa vedľa podnožky, namierte na **Ušiak s podnožkou** pod klimatizáciou a stlačte **E**. Postava si sadne a vyloží obe nohy na podnožku. Opätovným **E** vstanete. Na pracovné kreslo pri stole si sadnete osobitne.
 * **Bočný vstup** vedie rovno od bránky po chodníku širokom 160 cm k dverám technickej miestnosti. Dvere aj bránka sa otvárajú do dvora smerom k obývačke. Bránku otvoríte pri kľučke klávesom **E** alebo v paneli **Môj dom → Záhrada**. Od bránky sa otočte k ulici. Popri drevníku vedie dlažba až ku klátu so zaseknutou sekerou. Od kláta je to približne 75 cm k vonkajšej jednotke klimatizácie, ktorá stojí na pätkách pri pracovni. V rohu sa strecha aj stojan stáčajú k pracovni a končia pred štrkovým pásom pri dome. Sekera ostáva v kláte.
 * **V kuchyni** sa pozrite nad dvere do technickej miestnosti. Uvidíte tam bielu klimatizáciu. Prejdite dverami, otočte sa a pozrite sa hore. Potrubie digestora vedie pod stropom ponad dvere na bočnú fasádu. Tmavá výustka je pri hornom rohu bočných dverí. Jednotka obývačky je na konzolách 40,6 cm od dverí.
