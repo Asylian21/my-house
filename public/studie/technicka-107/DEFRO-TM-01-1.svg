@@ -1,0 +1,420 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1188" viewBox="0 0 420 297" font-family="Arial, Liberation Sans, sans-serif" stroke-linejoin="round" stroke-linecap="round" lang="cs"><title>TM-01 / 1 • Rozmístění zařízení a odstupy</title>
+<rect x="0" y="0" width="420" height="297" rx="0" fill="#ffffff"/>
+<rect x="8" y="7.6" width="18.3" height="16" rx="1.25" fill="#106358"/>
+<text x="17.15" y="14.4" font-size="4.25" text-anchor="middle" font-weight="700" fill="#ffffff">1.07</text>
+<text x="17.15" y="20" font-size="2.8" text-anchor="middle" font-weight="700" fill="#ffffff">TM-01</text>
+<text x="32" y="14.45" font-size="6.45" text-anchor="start" font-weight="700" fill="#142e42">Rozmístění zařízení a odstupy</text>
+<text x="32" y="21.5" font-size="3.15" text-anchor="start" font-weight="400" fill="#506779">Kotel čelem ke kuchyni, nádrž u sprchy a ohřívač vody na příčce u WC. Půdorys ukazuje navrženou polohu zařízení.</text>
+<text x="380" y="13.65" font-size="3.1" text-anchor="end" font-weight="700" fill="#106358">RODINNÝ DŮM   /   BŘEZÍ U MIKULOVA</text>
+<text x="380" y="20.5" font-size="3.02" text-anchor="end" font-weight="400" fill="#506779">Technická místnost   •   Alternativa k hlavnímu půdorysu C/B/B</text>
+<polyline points="386,8 386,23" fill="none" stroke="#c4d2da" stroke-width="0.3"/>
+<text x="412" y="17.4" font-size="7.6" text-anchor="end" font-weight="700" fill="#142e42">01</text>
+<text x="412" y="22.55" font-size="2.8" text-anchor="end" font-weight="700" fill="#506779">Z  06</text>
+<polyline points="8,27 412,27" fill="none" stroke="#142e42" stroke-width="0.5"/>
+<polyline points="8,274 412,274" fill="none" stroke="#142e42" stroke-width="0.47"/>
+<text x="8" y="281.6" font-size="3.4" text-anchor="start" font-weight="700" fill="#a3331d">K POSOUZENÍ DODAVATELEM</text>
+<text x="8" y="288.4" font-size="3.1" text-anchor="start" font-weight="400" fill="#506779">Není určeno k realizaci. Před montáží ověřit rozměry na stavbě.</text>
+<polyline points="126,277.3 126,289.5" fill="none" stroke="#c4d2da" stroke-width="0.3"/>
+<text x="130" y="281.2" font-size="2.63" text-anchor="start" font-weight="700" fill="#506779">PODKLAD</text>
+<text x="130" y="288.1" font-size="3.08" text-anchor="start" font-weight="700" fill="#142e42">Model domu a listy výrobců</text>
+<polyline points="193,277.3 193,289.5" fill="none" stroke="#c4d2da" stroke-width="0.3"/>
+<text x="197" y="281.2" font-size="2.63" text-anchor="start" font-weight="700" fill="#506779">MĚŘÍTKO  /  mm</text>
+<text x="197" y="288.1" font-size="3.08" text-anchor="start" font-weight="700" fill="#142e42">1 : 20</text>
+<polyline points="255,277.3 255,289.5" fill="none" stroke="#c4d2da" stroke-width="0.3"/>
+<text x="259" y="281.2" font-size="2.63" text-anchor="start" font-weight="700" fill="#506779">REVIZE  /  DATUM</text>
+<text x="259" y="288.1" font-size="3.08" text-anchor="start" font-weight="700" fill="#142e42">TM-01  •  20. 12. 2026</text>
+<text x="319" y="281.2" font-size="2.65" text-anchor="start" font-weight="700" fill="#506779">A3  •  TISK 100 %</text>
+<text x="412" y="281.2" font-size="2.65" text-anchor="end" font-weight="700" fill="#506779">KONTROLA  50 mm</text>
+<polyline points="362,287 412,287" fill="none" stroke="#142e42" stroke-width="0.34"/>
+<polyline points="362,285.5 362,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<rect x="362" y="286.1" width="10" height="1.8" rx="0" fill="#142e42"/>
+<polyline points="372,285.5 372,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<polyline points="382,285.5 382,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<rect x="382" y="286.1" width="10" height="1.8" rx="0" fill="#142e42"/>
+<polyline points="392,285.5 392,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<polyline points="402,285.5 402,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<rect x="402" y="286.1" width="10" height="1.8" rx="0" fill="#142e42"/>
+<polyline points="412,285.5 412,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<text x="319" y="288.1" font-size="2.95" text-anchor="start" font-weight="700" fill="#142e42">Výšky od podlahy ±0</text>
+<rect x="8" y="32" width="243" height="237" rx="1" fill="#ffffff" stroke="#c4d2da" stroke-width="0.25"/>
+<text x="14" y="40" font-size="3.45" text-anchor="start" font-weight="700" fill="#106358">PŮDORYS  /  1 : 20</text>
+<text x="14" y="46" font-size="2.97" text-anchor="start" font-weight="400" fill="#506779">Všechny kóty jsou v mm.</text>
+<text x="14" y="51" font-size="2.97" text-anchor="start" font-weight="400" fill="#506779">Směry X a Y jsou místní.</text>
+<polyline points="230,61 243,61" fill="none" stroke="#106358" stroke-width="0.48"/>
+<polygon points="243,61 240.713,61.878 240.713,60.122" fill="#106358"/>
+<polyline points="230,61 230,48" fill="none" stroke="#106358" stroke-width="0.48"/>
+<polygon points="230,48 230.878,50.287 229.122,50.287" fill="#106358"/>
+<text x="230" y="45" font-size="2.93" text-anchor="middle" font-weight="700" fill="#106358">+Y</text>
+<text x="245" y="67" font-size="2.93" text-anchor="end" font-weight="700" fill="#106358">+X</text>
+<text x="177.5" y="40" font-size="3" text-anchor="start" font-weight="700" fill="#506779">1.03   /   KUCHYŇ</text>
+<rect x="44" y="88.45" width="130.95" height="135.55" rx="0" fill="#c4d2da"/>
+<rect x="44.5" y="88.95" width="129.95" height="134.55" rx="0" fill="#ffffff"/>
+<rect x="37.05" y="73.45" width="66.45" height="15" rx="0" fill="#344b5a"/>
+<rect x="143.5" y="73.45" width="57.95" height="15" rx="0" fill="#344b5a"/>
+<rect x="37.05" y="88.45" width="6.95" height="142.55" rx="0" fill="#344b5a"/>
+<rect x="44" y="224" width="157.45" height="7" rx="0" fill="#344b5a"/>
+<rect x="174.95" y="88.45" width="26.5" height="15.6" rx="0" fill="#344b5a"/>
+<rect x="174.95" y="149.05" width="26.5" height="74.95" rx="0" fill="#344b5a"/>
+<rect x="191.45" y="73.45" width="10" height="30.6" rx="0" fill="#e1eaf0" stroke="#142e42" stroke-width="0.16"/>
+<polyline points="200.9,73.45 201.45,74" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="196.9,73.45 201.45,78" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="192.9,73.45 201.45,82" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,76 201.45,86" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,80 201.45,90" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,84 201.45,94" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,88 201.45,98" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,92 201.45,102" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,96 199.5,104.05" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,100 195.5,104.05" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<rect x="191.45" y="149.05" width="10" height="81.95" rx="0" fill="#e1eaf0" stroke="#142e42" stroke-width="0.16"/>
+<polyline points="200.5,149.05 201.45,150" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="196.5,149.05 201.45,154" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="192.5,149.05 201.45,158" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,152 201.45,162" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,156 201.45,166" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,160 201.45,170" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,164 201.45,174" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,168 201.45,178" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,172 201.45,182" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,176 201.45,186" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,180 201.45,190" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,184 201.45,194" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,188 201.45,198" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,192 201.45,202" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,196 201.45,206" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,200 201.45,210" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,204 201.45,214" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,208 201.45,218" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,212 201.45,222" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,216 201.45,226" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,220 201.45,230" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,224 198.45,231" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="191.45,228 194.45,231" fill="none" stroke="#8196a3" stroke-width="0.17"/>
+<polyline points="140.5,36.75 138.211,36.825 135.932,37.049 133.672,37.423 131.441,37.943 129.25,38.607 127.106,39.414 125.02,40.359 123,41.439 121.055,42.649 119.193,43.983 117.423,45.436 115.751,47.001 114.186,48.673 112.733,50.443 111.399,52.305 110.189,54.25 109.109,56.27 108.164,58.356 107.357,60.5 106.693,62.691 106.173,64.922 105.799,67.182 105.575,69.461 105.5,71.75" fill="none" stroke="#506779" stroke-width="0.28" stroke-dasharray="1.3 1.1"/>
+<rect x="138.9" y="36.75" width="1.9" height="35" rx="0" fill="#e4eff7" stroke="#142e42" stroke-width="0.42"/>
+<polyline points="104.1,71.75 140.5,71.75" fill="none" stroke="#8196a3" stroke-width="0.23" stroke-dasharray="3.2 1 0.6 1"/>
+<circle cx="140.5" cy="71.75" r="0.82" fill="#142e42"/>
+<rect x="103.5" y="73.45" width="1.4" height="4" rx="0" fill="#e4eff7" stroke="#142e42" stroke-width="0.27"/>
+<rect x="142.1" y="73.45" width="1.4" height="4" rx="0" fill="#e4eff7" stroke="#142e42" stroke-width="0.27"/>
+<polyline points="201.45,145 203.863,144.921 206.266,144.684 208.649,144.291 211,143.743 213.311,143.042 215.571,142.191 217.77,141.195 219.9,140.056 221.951,138.781 223.913,137.375 225.78,135.843 227.542,134.192 229.193,132.43 230.725,130.563 232.131,128.601 233.406,126.55 234.545,124.42 235.541,122.221 236.392,119.961 237.093,117.65 237.641,115.299 238.034,112.916 238.271,110.513 238.35,108.1" fill="none" stroke="#506779" stroke-width="0.3" stroke-dasharray="1.3 1.1"/>
+<rect x="201.45" y="107.1" width="36.9" height="2.4" rx="0" fill="#e4eff7" stroke="#142e42" stroke-width="0.4"/>
+<polyline points="201.45,108.1 201.45,145" fill="none" stroke="#8196a3" stroke-width="0.28" stroke-dasharray="3.2 1 0.6 1"/>
+<circle cx="201.45" cy="108.1" r="0.85" fill="#142e42"/>
+<rect x="193.65" y="104.05" width="3.8" height="3.9" rx="0" fill="#e4eff7" stroke="#142e42" stroke-width="0.27"/>
+<rect x="193.65" y="145.15" width="3.8" height="3.9" rx="0" fill="#e4eff7" stroke="#142e42" stroke-width="0.27"/>
+<polyline points="161.95,128.95 211.45,128.95" fill="none" stroke="#106358" stroke-width="0.35"/>
+<polygon points="211.45,128.95 209.163,129.828 209.163,128.072" fill="#106358"/>
+<text x="216" y="135.2" font-size="3.08" text-anchor="middle" font-weight="700" fill="#506779">DVŮR</text>
+<polyline points="76.95,65.45 76.95,90 76.964,90.441 77.008,90.881 77.08,91.317 77.18,91.747 77.308,92.17 77.464,92.583 77.646,92.985 77.854,93.375 78.088,93.75 78.345,94.109 78.625,94.451 78.927,94.773 79.249,95.075 79.591,95.355 79.95,95.612 80.325,95.846 80.715,96.054 81.117,96.236 81.53,96.392 81.953,96.52 82.383,96.62 82.819,96.692 83.259,96.736 83.7,96.75 201.45,96.75" fill="none" stroke="#955521" stroke-width="8"/>
+<polyline points="76.95,65.45 76.95,90 76.964,90.441 77.008,90.881 77.08,91.317 77.18,91.747 77.308,92.17 77.464,92.583 77.646,92.985 77.854,93.375 78.088,93.75 78.345,94.109 78.625,94.451 78.927,94.773 79.249,95.075 79.591,95.355 79.95,95.612 80.325,95.846 80.715,96.054 81.117,96.236 81.53,96.392 81.953,96.52 82.383,96.62 82.819,96.692 83.259,96.736 83.7,96.75 201.45,96.75" fill="none" stroke="#fff0d6" stroke-width="7.5"/>
+<polyline points="76.95,65.45 76.95,90 76.964,90.441 77.008,90.881 77.08,91.317 77.18,91.747 77.308,92.17 77.464,92.583 77.646,92.985 77.854,93.375 78.088,93.75 78.345,94.109 78.625,94.451 78.927,94.773 79.249,95.075 79.591,95.355 79.95,95.612 80.325,95.846 80.715,96.054 81.117,96.236 81.53,96.392 81.953,96.52 82.383,96.62 82.819,96.692 83.259,96.736 83.7,96.75 201.45,96.75" fill="none" stroke="#955521" stroke-width="0.24" stroke-dasharray="3.2 1 0.6 1"/>
+<rect x="201.45" y="90.75" width="7" height="12" rx="0.3" fill="#fff0d6" stroke="#955521" stroke-width="0.42"/>
+<polyline points="209.45,96.75 215.45,96.75" fill="none" stroke="#955521" stroke-width="0.48"/>
+<polygon points="215.45,96.75 213.163,97.628 213.163,95.872" fill="#955521"/>
+<text x="130" y="97.8" font-size="3" text-anchor="middle" font-weight="700" fill="#955521" stroke="#fff0d6" stroke-width=".95" paint-order="stroke">V1   •   digestoř  Ø150</text>
+<polyline points="95.084,188.351 103.777,186.022" fill="none" stroke="#955521" stroke-width="2.35"/>
+<circle cx="103.777" cy="186.022" r="1.23" fill="#fff0d6" stroke="#955521" stroke-width="0.28"/>
+<polyline points="65.751,171.416 63.422,162.723" fill="none" stroke="#955521" stroke-width="2.35"/>
+<circle cx="63.422" cy="162.723" r="1.23" fill="#fff0d6" stroke="#955521" stroke-width="0.28"/>
+<circle cx="71.95" cy="194.55" r="23.95" fill="#e3f3ef" stroke="#106358" stroke-width="0.48"/>
+<circle cx="71.95" cy="194.55" r="18.625" fill="none" stroke="#1d8273" stroke-width="0.29" stroke-dasharray="1.3 1.1"/>
+<polyline points="71.95,194.55 85.95,170.301" fill="none" stroke="#106358" stroke-width="0.22" stroke-dasharray="3.2 1 0.6 1"/>
+<polyline points="69.7,194.55 74.2,194.55" fill="none" stroke="#106358" stroke-width="0.25"/>
+<polyline points="71.95,192.3 71.95,196.8" fill="none" stroke="#106358" stroke-width="0.25"/>
+<circle cx="71.95" cy="194.55" r="0.76" fill="#ffffff" stroke="#106358" stroke-width="0.25"/>
+<circle cx="71.95" cy="185.55" r="4" fill="#106358" stroke="#ffffff" stroke-width="0.42"/>
+<text x="71.95" y="186.61" font-size="3" text-anchor="middle" font-weight="700" fill="#ffffff">A</text>
+<text x="71.95" y="201.55" font-size="3.35" text-anchor="middle" font-weight="700" fill="#106358">Ø958</text>
+<text x="71.95" y="206.05" font-size="2.95" text-anchor="middle" font-weight="700" fill="#106358">800 l</text>
+<rect x="44.5" y="121.55" width="27" height="26" rx="4.7" fill="#f0f5f8" stroke="#506779" stroke-width="0.37"/>
+<rect x="44.5" y="144.6" width="3.7" height="2.4" rx="0" fill="#8196a3" stroke="#142e42" stroke-width="0.2"/>
+<rect x="44.5" y="122.1" width="3.7" height="2.4" rx="0" fill="#8196a3" stroke="#142e42" stroke-width="0.2"/>
+<circle cx="58" cy="132.55" r="4" fill="#506779" stroke="#ffffff" stroke-width="0.42"/>
+<text x="58" y="133.61" font-size="3" text-anchor="middle" font-weight="700" fill="#ffffff">T</text>
+<text x="58" y="141.05" font-size="3.04" text-anchor="middle" font-weight="700" fill="#506779">115 l</text>
+<polyline points="156.65,207.05 156.65,219 215.2,219" fill="none" stroke="#142e42" stroke-width="8.6"/>
+<polyline points="156.65,207.05 156.65,219 215.2,219" fill="none" stroke="#8196a3" stroke-width="7.95"/>
+<circle cx="156.65" cy="219" r="3.975" fill="#344b5a" stroke="#142e42" stroke-width="0.3"/>
+<polyline points="156.65,207.05 156.65,219 215.2,219" fill="none" stroke="#ffffff" stroke-width="0.24" stroke-dasharray="3.2 1 0.6 1"/>
+<circle cx="215.2" cy="219" r="5.75" fill="#142e42" stroke="#ffffff" stroke-width="0.3"/>
+<text x="215.2" y="220.1" font-size="3.05" text-anchor="middle" font-weight="700" fill="#ffffff">K2</text>
+<polyline points="125.9,194.7 146.05,153.075" fill="none" stroke="#8196a3" stroke-width="5.5"/>
+<polyline points="125.9,194.7 146.05,153.075" fill="none" stroke="#ffffff" stroke-width="0.25" stroke-dasharray="3.2 1 0.6 1"/>
+<rect x="144.45" y="174.25" width="24.4" height="32.8" rx="0" fill="#e4eff7" stroke="#142e42" stroke-width="0.4"/>
+<rect x="145.5" y="175.7" width="22.3" height="30.3" rx="0.45" fill="#ffffff" stroke="#8196a3" stroke-width="0.22"/>
+<polyline points="145.05,174.9 168.25,174.9" fill="none" stroke="#142e42" stroke-width="1.55"/>
+<rect x="151.15" y="152.8" width="11" height="21.45" rx="0" fill="#344b5a" stroke="#142e42" stroke-width="0.4"/>
+<rect x="150.7" y="175.25" width="11.9" height="5.7" rx="0" fill="#142e42" stroke="#506779" stroke-width="0.22"/>
+<rect x="109.45" y="179.85" width="30.7" height="30.7" rx="0" fill="#f0f5f8" stroke="#142e42" stroke-width="0.4"/>
+<rect x="110.35" y="180.75" width="28.9" height="28.9" rx="0.6" fill="#ffffff" stroke="#8196a3" stroke-width="0.25"/>
+<polyline points="120.75,183.35 128.85,183.35" fill="none" stroke="#142e42" stroke-width="1.1"/>
+<polyline points="149.8,153.075 156.65,164.5" fill="none" stroke="#955521" stroke-width="3.55"/>
+<polyline points="149.8,153.075 156.65,164.5" fill="none" stroke="#fff0d6" stroke-width="0.24" stroke-dasharray="1.3 1.1"/>
+<rect x="142.175" y="149.2" width="7.75" height="7.75" rx="0.28" fill="#344b5a" stroke="#142e42" stroke-width="0.3"/>
+<circle cx="146.05" cy="153.075" r="2.093" fill="none" stroke="#8196a3" stroke-width="0.3"/>
+<circle cx="124.8" cy="196.2" r="4" fill="#142e42" stroke="#ffffff" stroke-width="0.42"/>
+<text x="124.8" y="197.26" font-size="3" text-anchor="middle" font-weight="700" fill="#ffffff">P</text>
+<circle cx="156.65" cy="190.65" r="4" fill="#142e42" stroke="#ffffff" stroke-width="0.42"/>
+<text x="156.65" y="191.71" font-size="3" text-anchor="middle" font-weight="700" fill="#ffffff">K</text>
+<polyline points="156.65,150.8 156.65,139.8" fill="none" stroke="#106358" stroke-width="0.48"/>
+<polygon points="156.65,139.8 157.528,142.087 155.772,142.087" fill="#106358"/>
+<text x="153.15" y="144.3" font-size="2.85" text-anchor="end" font-weight="700" fill="#106358">čelo</text>
+<text x="115" y="119" font-size="4.15" text-anchor="middle" font-weight="700" fill="#142e42">1.07   /   7,10 m²</text>
+<text x="115" y="125" font-size="3.1" text-anchor="middle" font-weight="400" fill="#506779">světlá výška 2 600</text>
+<text x="115" y="130" font-size="3.08" text-anchor="middle" font-weight="400" fill="#506779">po površích 2 599 × 2 691</text>
+<text x="123.5" y="84.35" font-size="2.98" text-anchor="middle" font-weight="700" fill="#106358">D   800 × 2 100</text>
+<text x="182.95" y="126.55" font-size="2.89" text-anchor="middle" font-weight="700" fill="#106358" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 182.95 126.55)">D3   900 × 2 250</text>
+<polyline points="44,72.8 44,62.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="43.15,64.85 44.85,63.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="103.5,72.8 103.5,62.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="102.65,64.85 104.35,63.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="42.6,64 104.9,64" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="73.75" y="62.84" font-size="2.93" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">1190</text>
+<polyline points="103.5,72.8 103.5,62.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="102.65,64.85 104.35,63.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="143.5,72.8 143.5,62.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="142.65,64.85 144.35,63.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="102.1,64 144.9,64" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="123.5" y="62.84" font-size="2.93" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">800</text>
+<polyline points="143.5,72.8 143.5,62.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="142.65,64.85 144.35,63.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="174.95,72.8 174.95,62.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="174.1,64.85 175.8,63.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="142.1,64 176.35,64" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="159.225" y="62.84" font-size="2.93" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">629</text>
+<polyline points="202.1,224 245.35,224" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="244.85,223.15 243.15,224.85" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="202.1,149.05 245.35,149.05" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="244.85,148.2 243.15,149.9" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="244,147.65 244,225.4" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="242.84" y="186.525" font-size="2.92" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 242.84 186.525)">1499</text>
+<polyline points="202.1,149.05 245.35,149.05" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="244.85,148.2 243.15,149.9" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="202.1,104.05 245.35,104.05" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="244.85,103.2 243.15,104.9" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="244,102.65 244,150.45" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="242.84" y="126.55" font-size="2.92" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 242.84 126.55)">900</text>
+<polyline points="202.1,104.05 245.35,104.05" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="244.85,103.2 243.15,104.9" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="202.1,88.45 245.35,88.45" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="244.85,87.6 243.15,89.3" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="244,87.05 244,105.45" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="242.84" y="96.25" font-size="2.92" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 242.84 96.25)">312</text>
+<polyline points="36.4,88.45 14.25,88.45" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="16.45,87.6 14.75,89.3" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="36.4,224 14.25,224" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="16.45,223.15 14.75,224.85" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="15.6,87.05 15.6,225.4" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="14.44" y="156.225" font-size="3.45" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 14.44 156.225)">2 711</text>
+<polyline points="36.4,223.5 25.15,223.5" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="27.35,222.65 25.65,224.35" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="36.4,218.5 25.15,218.5" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="27.35,217.65 25.65,219.35" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="26.5,217.1 26.5,224.9" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="25.34" y="221" font-size="2.92" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 25.34 221)">100</text>
+<polyline points="36.4,218.5 25.15,218.5" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="27.35,217.65 25.65,219.35" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="36.4,170.6 25.15,170.6" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="27.35,169.75 25.65,171.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="26.5,169.2 26.5,219.9" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="25.34" y="194.55" font-size="2.92" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 25.34 194.55)">958</text>
+<polyline points="36.4,170.6 25.15,170.6" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="27.35,169.75 25.65,171.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="36.4,147.55 25.15,147.55" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="27.35,146.7 25.65,148.4" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="26.5,146.15 26.5,172" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="25.34" y="159.075" font-size="2.92" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 25.34 159.075)">461</text>
+<polyline points="36.4,147.55 25.15,147.55" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="27.35,146.7 25.65,148.4" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="36.4,121.55 25.15,121.55" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="27.35,120.7 25.65,122.4" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="26.5,120.15 26.5,148.95" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="25.34" y="134.55" font-size="2.92" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 25.34 134.55)">520</text>
+<polyline points="36.4,121.55 25.15,121.55" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="27.35,120.7 25.65,122.4" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="36.4,88.95 25.15,88.95" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="27.35,88.1 25.65,89.8" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="26.5,87.55 26.5,122.95" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="25.34" y="105.25" font-size="2.92" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 25.34 105.25)">652</text>
+<polyline points="44.5,231.65 44.5,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="43.65,243.15 45.35,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="48,231.65 48,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="47.15,243.15 48.85,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="43.1,242.3 49.4,242.3" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="46.25" y="241.14" font-size="2.93" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">70</text>
+<polyline points="48,231.65 48,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="47.15,243.15 48.85,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="95.9,231.65 95.9,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="95.05,243.15 96.75,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="46.6,242.3 97.3,242.3" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="71.95" y="241.14" font-size="2.93" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">958</text>
+<polyline points="95.9,231.65 95.9,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="95.05,243.15 96.75,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="109.45,231.65 109.45,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="108.6,243.15 110.3,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="94.5,242.3 110.85,242.3" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="102.675" y="241.14" font-size="2.93" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">271</text>
+<polyline points="109.45,231.65 109.45,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="108.6,243.15 110.3,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="140.15,231.65 140.15,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="139.3,243.15 141,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="108.05,242.3 141.55,242.3" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="124.8" y="241.14" font-size="2.93" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">614</text>
+<polyline points="140.15,231.65 140.15,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="139.3,243.15 141,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="144.45,231.65 144.45,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="143.6,243.15 145.3,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="138.75,242.3 145.85,242.3" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="142.3" y="241.14" font-size="2.93" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">86</text>
+<polyline points="144.45,231.65 144.45,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="143.6,243.15 145.3,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="168.85,231.65 168.85,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="168,243.15 169.7,241.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="143.05,242.3 170.25,242.3" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="156.65" y="241.14" font-size="2.93" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">488</text>
+<polyline points="168.85,231.65 168.85,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="168,243.15 169.7,241.45" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="174.45,231.65 174.45,243.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="173.6,243.15 175.3,241.45" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="167.45,242.3 175.85,242.3" fill="none" stroke="#a3331d" stroke-width="0.2"/>
+<text x="171.65" y="241.14" font-size="2.93" text-anchor="middle" font-weight="700" fill="#a3331d" stroke="#ffffff" stroke-width=".95" paint-order="stroke">112</text>
+<polyline points="44,231.65 44,254.25" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="43.15,253.75 44.85,252.05" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="174.95,231.65 174.95,254.25" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="174.1,253.75 175.8,252.05" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="42.6,252.9 176.35,252.9" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="109.475" y="251.74" font-size="3.45" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">2 619</text>
+<polyline points="169.5,174.25 171.35,174.25" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="170.85,173.4 169.15,175.1" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="168.4,88.95 171.6,88.95" fill="none" stroke="#a3331d" stroke-width="0.21"/>
+<polyline points="170.85,88.1 169.15,89.8" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="170,87.55 170,175.65" fill="none" stroke="#a3331d" stroke-width="0.2"/>
+<text x="168.84" y="131.6" font-size="2.95" text-anchor="middle" font-weight="700" fill="#a3331d" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 168.84 131.6)">1 706</text>
+<polyline points="147.4,207.05 150.6,207.05" fill="none" stroke="#a3331d" stroke-width="0.21"/>
+<polyline points="149.85,206.2 148.15,207.9" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="147.4,223.5 150.6,223.5" fill="none" stroke="#a3331d" stroke-width="0.21"/>
+<polyline points="149.85,222.65 148.15,224.35" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="149,205.65 149,224.9" fill="none" stroke="#a3331d" stroke-width="0.2"/>
+<text x="147.84" y="215.275" font-size="2.95" text-anchor="middle" font-weight="700" fill="#a3331d" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 147.84 215.275)">329</text>
+<polyline points="71.3,170.6 66.65,170.6" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="68.85,169.75 67.15,171.45" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="63.15,147.55 69.35,147.55" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="68.85,146.7 67.15,148.4" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="68,146.15 68,172" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="66.84" y="159.075" font-size="2.95" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 66.84 159.075)">461</text>
+<polyline points="95.9,196.95 95.9,200.15" fill="none" stroke="#1c5c8e" stroke-width="0.21"/>
+<polyline points="95.05,199.4 96.75,197.7" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="109.45,196.95 109.45,200.15" fill="none" stroke="#1c5c8e" stroke-width="0.21"/>
+<polyline points="108.6,199.4 110.3,197.7" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="94.5,198.55 110.85,198.55" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="102.675" y="197.39" font-size="2.95" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">271</text>
+<polyline points="168.85,181.4 168.85,184.6" fill="none" stroke="#a3331d" stroke-width="0.21"/>
+<polyline points="168,183.85 169.7,182.15" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="174.45,181.4 174.45,184.6" fill="none" stroke="#a3331d" stroke-width="0.21"/>
+<polyline points="173.6,183.85 175.3,182.15" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="167.45,183 175.85,183" fill="none" stroke="#a3331d" stroke-width="0.2"/>
+<text x="171.65" y="181.5" font-size="2.95" text-anchor="middle" font-weight="700" fill="#a3331d" stroke="#ffffff" stroke-width=".95" paint-order="stroke">112</text>
+<polyline points="156.65,209.4 156.65,212.6" fill="none" stroke="#142e42" stroke-width="0.21"/>
+<polyline points="155.8,211.85 157.5,210.15" fill="none" stroke="#142e42" stroke-width="0.36"/>
+<polyline points="215.2,209.4 215.2,212.6" fill="none" stroke="#142e42" stroke-width="0.21"/>
+<polyline points="214.35,211.85 216.05,210.15" fill="none" stroke="#142e42" stroke-width="0.36"/>
+<polyline points="155.25,211 216.6,211" fill="none" stroke="#142e42" stroke-width="0.2"/>
+<text x="185.925" y="209.84" font-size="2.95" text-anchor="middle" font-weight="700" fill="#142e42" stroke="#ffffff" stroke-width=".95" paint-order="stroke">osy 1 171</text>
+<polyline points="103.777,186.022 100,174 103,174" fill="none" stroke="#955521" stroke-width="0.24"/>
+<circle cx="103.777" cy="186.022" r="0.65" fill="#955521"/>
+<text x="104.1" y="174.92" font-size="2.85" text-anchor="start" font-weight="700" fill="#955521" stroke="#ffffff" stroke-width=".95" paint-order="stroke">cca 113</text>
+<polyline points="44.5,223.5 15,235 18,235" fill="none" stroke="#106358" stroke-width="0.24"/>
+<circle cx="44.5" cy="223.5" r="0.65" fill="#106358"/>
+<text x="19.1" y="235.92" font-size="2.85" text-anchor="start" font-weight="700" fill="#106358" stroke="#ffffff" stroke-width=".95" paint-order="stroke">0,0</text>
+<text x="14" y="263.3" font-size="3" text-anchor="start" font-weight="400" fill="#506779">Počátek 0,0 na hotových lících u sprchy a WC. Vpravo je dvůr, nahoře kuchyň.</text>
+<text x="245" y="263.3" font-size="2.95" text-anchor="end" font-weight="700" fill="#a3331d">Modře kóty   /   červeně prověřit</text>
+<rect x="256" y="32" width="156" height="92" rx="1" fill="#ffffff" stroke="#c4d2da" stroke-width="0.24"/>
+<rect x="256.25" y="32.25" width="155.5" height="10.6" rx="0" fill="#f0f5f8"/>
+<text x="260" y="39.05" font-size="3.55" text-anchor="start" font-weight="700" fill="#142e42">Legenda zařízení a otvorů</text>
+<text x="408" y="39" font-size="2.7" text-anchor="end" font-weight="700" fill="#106358">LISTY 02–05</text>
+<circle cx="264.5" cy="50.5" r="4" fill="#142e42" stroke="#ffffff" stroke-width="0.42"/>
+<text x="264.5" y="51.56" font-size="3" text-anchor="middle" font-weight="700" fill="#ffffff">K</text>
+<text x="273" y="49.5" font-size="3.27" text-anchor="start" font-weight="700" fill="#142e42">DEFRO Firewood Duo Plus NZ 15 kW</text>
+<text x="273" y="53.66" font-size="2.97" text-anchor="start" font-weight="400" fill="#506779">Kód QKD015-15   •   těleso 488 × 656   •   hořák 429</text>
+<circle cx="264.5" cy="61.85" r="4" fill="#142e42" stroke="#ffffff" stroke-width="0.42"/>
+<text x="264.5" y="62.91" font-size="3" text-anchor="middle" font-weight="700" fill="#ffffff">P</text>
+<text x="273" y="60.85" font-size="3.27" text-anchor="start" font-weight="700" fill="#142e42">Zásobník pelet DEFRO a podavač</text>
+<text x="273" y="65.01" font-size="2.97" text-anchor="start" font-weight="400" fill="#506779">Přibližně 180 kg   •   modelovaný půdorys 614 × 614</text>
+<circle cx="264.5" cy="73.2" r="4" fill="#106358" stroke="#ffffff" stroke-width="0.42"/>
+<text x="264.5" y="74.26" font-size="3" text-anchor="middle" font-weight="700" fill="#ffffff">A</text>
+<text x="273" y="72.2" font-size="3.27" text-anchor="start" font-weight="700" fill="#142e42">DEFRO DBO-S 800 l</text>
+<text x="273" y="76.36" font-size="2.97" text-anchor="start" font-weight="400" fill="#506779">Kód QWT0800-OS   •   Ø958 s izolací   •   výška 2 106</text>
+<circle cx="264.5" cy="84.55" r="4" fill="#506779" stroke="#ffffff" stroke-width="0.42"/>
+<text x="264.5" y="85.61" font-size="3" text-anchor="middle" font-weight="700" fill="#ffffff">T</text>
+<text x="273" y="83.55" font-size="3.27" text-anchor="start" font-weight="700" fill="#142e42">Dražice OKH 125 NTR/DV</text>
+<text x="273" y="87.71" font-size="2.97" text-anchor="start" font-weight="400" fill="#506779">Kód 140370602   •   115 l   •   520 × 540 × 1 050</text>
+<circle cx="264.5" cy="95.9" r="4" fill="#142e42" stroke="#ffffff" stroke-width="0.42"/>
+<text x="264.5" y="96.96" font-size="3" text-anchor="middle" font-weight="700" fill="#ffffff">K2</text>
+<text x="273" y="94.9" font-size="3.27" text-anchor="start" font-weight="700" fill="#142e42">Fasádní komín, typ k návrhu</text>
+<text x="273" y="99.06" font-size="2.97" text-anchor="start" font-weight="400" fill="#506779">Kouřovod Ø159   •   modelovaný vnější plášť Ø230</text>
+<circle cx="264.5" cy="107.25" r="4" fill="#142e42" stroke="#ffffff" stroke-width="0.42"/>
+<text x="264.5" y="108.31" font-size="3" text-anchor="middle" font-weight="700" fill="#ffffff">D</text>
+<text x="273" y="106.25" font-size="3.27" text-anchor="start" font-weight="700" fill="#142e42">Dveře D do kuchyně a D3 na dvůr</text>
+<text x="273" y="110.41" font-size="2.97" text-anchor="start" font-weight="400" fill="#506779">Obě křídla se otevírají z místnosti ven. D3 je otvor EAST-03.</text>
+<circle cx="264.5" cy="118.6" r="4" fill="#955521" stroke="#ffffff" stroke-width="0.42"/>
+<text x="264.5" y="119.66" font-size="3" text-anchor="middle" font-weight="700" fill="#ffffff">V1</text>
+<text x="273" y="117.6" font-size="3.27" text-anchor="start" font-weight="700" fill="#142e42">Samostatný odtah Miele DA 2698</text>
+<text x="273" y="121.76" font-size="2.97" text-anchor="start" font-weight="400" fill="#506779">Trasa Ø150 pod stropem nad dveřmi, vyústění na fasádě.</text>
+<text x="256" y="132.2" font-size="3.45" text-anchor="start" font-weight="700" fill="#106358">Vytyčení od hotového rohu 0,0</text>
+<rect x="256" y="136" width="156" height="7.88" rx="0" fill="#142e42"/>
+<text x="258" y="140.963" font-size="2.84" text-anchor="start" font-weight="700" fill="#ffffff">Referenční bod</text>
+<text x="329" y="140.963" font-size="2.84" text-anchor="end" font-weight="700" fill="#ffffff">X</text>
+<text x="346" y="140.963" font-size="2.84" text-anchor="end" font-weight="700" fill="#ffffff">Y</text>
+<text x="350" y="140.963" font-size="2.84" text-anchor="start" font-weight="700" fill="#ffffff">Výška Z / poznámka</text>
+<polyline points="256,143.88 412,143.88" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<text x="258" y="148.843" font-size="3.01" text-anchor="start" font-weight="700" fill="#106358">A   osa nádrže</text>
+<text x="329" y="148.843" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">549</text>
+<text x="346" y="148.843" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">579</text>
+<text x="350" y="148.843" font-size="3.01" text-anchor="start" font-weight="400" fill="#142e42">0 až 2 106</text>
+<polyline points="256,151.76 412,151.76" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<rect x="256" y="151.76" width="156" height="7.88" rx="0" fill="#f0f5f8"/>
+<text x="258" y="156.723" font-size="3.01" text-anchor="start" font-weight="700" fill="#106358">T   stěna, osa závěsu</text>
+<text x="329" y="156.723" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">0</text>
+<text x="346" y="156.723" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">1779</text>
+<text x="350" y="156.723" font-size="3.01" text-anchor="start" font-weight="400" fill="#142e42">+1 967</text>
+<polyline points="256,159.64 412,159.64" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<text x="258" y="164.603" font-size="3.01" text-anchor="start" font-weight="700" fill="#106358">K   levý dolní roh tělesa</text>
+<text x="329" y="164.603" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">1999</text>
+<text x="346" y="164.603" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">329</text>
+<text x="350" y="164.603" font-size="3.01" text-anchor="start" font-weight="400" fill="#142e42">+50 na podstavci</text>
+<polyline points="256,167.52 412,167.52" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<rect x="256" y="167.52" width="156" height="7.88" rx="0" fill="#f0f5f8"/>
+<text x="258" y="172.483" font-size="3.01" text-anchor="start" font-weight="700" fill="#106358">P   levý dolní roh</text>
+<text x="329" y="172.483" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">1299</text>
+<text x="346" y="172.483" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">259</text>
+<text x="350" y="172.483" font-size="3.01" text-anchor="start" font-weight="400" fill="#142e42">zadní hrana o 70 níže v plánu</text>
+<polyline points="256,175.4 412,175.4" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<text x="258" y="180.363" font-size="3.01" text-anchor="start" font-weight="700" fill="#106358">K2   osa stoupačky</text>
+<text x="329" y="180.363" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">2243</text>
+<text x="346" y="180.363" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">90</text>
+<text x="350" y="180.363" font-size="3.01" text-anchor="start" font-weight="400" fill="#142e42">od hrdla +1 014</text>
+<polyline points="256,183.28 412,183.28" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<rect x="256" y="183.28" width="156" height="7.88" rx="0" fill="#f0f5f8"/>
+<text x="258" y="188.243" font-size="3.01" text-anchor="start" font-weight="700" fill="#106358">K2   osa venkovního pláště</text>
+<text x="329" y="188.243" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">3414</text>
+<text x="346" y="188.243" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">90</text>
+<text x="350" y="188.243" font-size="3.01" text-anchor="start" font-weight="400" fill="#142e42">odbočka +1 870</text>
+<polyline points="256,191.16 412,191.16" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<text x="258" y="196.123" font-size="3.01" text-anchor="start" font-weight="700" fill="#106358">V1   osa na fasádě</text>
+<text x="329" y="196.123" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">3139</text>
+<text x="346" y="196.123" font-size="3.01" text-anchor="end" font-weight="400" fill="#142e42">2535</text>
+<text x="350" y="196.123" font-size="3.01" text-anchor="start" font-weight="400" fill="#142e42">+2 377</text>
+<polyline points="256,199.04 412,199.04" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<text x="256" y="206" font-size="3.06" text-anchor="start" font-weight="400" fill="#506779">Stavební rozměr 2 619 × 2 711. Na každé stěně počítáme s 10 mm povrchu. Tloušťky stěn u WC 139, u sprchy</text>
+<text x="256" y="210.406" font-size="3.06" text-anchor="start" font-weight="400" fill="#506779">140, ke kuchyni 300 a k fasádě 530 mm.</text>
+<rect x="256" y="219" width="156" height="23.5" rx="0.9" fill="#fff1e9"/>
+<rect x="256" y="219" width="1.1" height="23.5" rx="0" fill="#a3331d"/>
+<text x="260.4" y="225.6" font-size="3.35" text-anchor="start" font-weight="700" fill="#a3331d">Nedostatek prostoru pro kotel</text>
+<text x="260.4" y="231.1" font-size="3.1" text-anchor="start" font-weight="400" fill="#142e42">Od tělesa ke kuchyni zbývá 1 706 mm, k fasádě 112 a za kotlem 329. Návod uvádí 2 000 vpředu a 500 po</text>
+<text x="260.4" y="235.564" font-size="3.1" text-anchor="start" font-weight="400" fill="#142e42">stranách i vzadu. Podrobnosti na listu 03.</text>
+<rect x="256" y="246" width="156" height="23" rx="0.9" fill="#e3f3ef"/>
+<rect x="256" y="246" width="1.1" height="23" rx="0" fill="#106358"/>
+<text x="260.4" y="252.6" font-size="3.35" text-anchor="start" font-weight="700" fill="#106358">Před objednáním ověřit dopravu i napojení</text>
+<text x="260.4" y="258.1" font-size="3.1" text-anchor="start" font-weight="400" fill="#142e42">Nádrž bez izolace má Ø745, ale mezi rámy D3 vychází 744 mm. Dále je nutné přepracovat nebo doložit</text>
+<text x="260.4" y="262.564" font-size="3.1" text-anchor="start" font-weight="400" fill="#142e42">spalinovou cestu. Viz listy 04 a 05.</text>
+</svg>

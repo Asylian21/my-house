@@ -1,0 +1,278 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1188" viewBox="0 0 420 297" font-family="Arial, Liberation Sans, sans-serif" stroke-linejoin="round" stroke-linecap="round" lang="cs"><title>TM-01 / 5 • Dveře, doprava nádrže a závěsný ohřívač</title>
+<rect x="0" y="0" width="420" height="297" rx="0" fill="#ffffff"/>
+<rect x="8" y="7.6" width="18.3" height="16" rx="1.25" fill="#106358"/>
+<text x="17.15" y="14.4" font-size="4.25" text-anchor="middle" font-weight="700" fill="#ffffff">1.07</text>
+<text x="17.15" y="20" font-size="2.8" text-anchor="middle" font-weight="700" fill="#ffffff">TM-01</text>
+<text x="32" y="14.45" font-size="6.45" text-anchor="start" font-weight="700" fill="#142e42">Dveře, doprava nádrže a závěsný ohřívač</text>
+<text x="32" y="21.5" font-size="3.15" text-anchor="start" font-weight="400" fill="#506779">D + D3 + T   /   Šířka otvoru ve zdivu se liší od skutečného průchodu. Nádrž se porovnává ve svislé poloze bez obalu.</text>
+<text x="380" y="13.65" font-size="3.1" text-anchor="end" font-weight="700" fill="#106358">RODINNÝ DŮM   /   BŘEZÍ U MIKULOVA</text>
+<text x="380" y="20.5" font-size="3.02" text-anchor="end" font-weight="400" fill="#506779">Technická místnost   •   Alternativa k hlavnímu půdorysu C/B/B</text>
+<polyline points="386,8 386,23" fill="none" stroke="#c4d2da" stroke-width="0.3"/>
+<text x="412" y="17.4" font-size="7.6" text-anchor="end" font-weight="700" fill="#142e42">05</text>
+<text x="412" y="22.55" font-size="2.8" text-anchor="end" font-weight="700" fill="#506779">Z  06</text>
+<polyline points="8,27 412,27" fill="none" stroke="#142e42" stroke-width="0.5"/>
+<polyline points="8,274 412,274" fill="none" stroke="#142e42" stroke-width="0.47"/>
+<text x="8" y="281.6" font-size="3.4" text-anchor="start" font-weight="700" fill="#a3331d">K POSOUZENÍ DODAVATELEM</text>
+<text x="8" y="288.4" font-size="3.1" text-anchor="start" font-weight="400" fill="#506779">Není určeno k realizaci. Před montáží ověřit rozměry na stavbě.</text>
+<polyline points="126,277.3 126,289.5" fill="none" stroke="#c4d2da" stroke-width="0.3"/>
+<text x="130" y="281.2" font-size="2.63" text-anchor="start" font-weight="700" fill="#506779">PODKLAD</text>
+<text x="130" y="288.1" font-size="3.08" text-anchor="start" font-weight="700" fill="#142e42">Model domu a listy výrobců</text>
+<polyline points="193,277.3 193,289.5" fill="none" stroke="#c4d2da" stroke-width="0.3"/>
+<text x="197" y="281.2" font-size="2.63" text-anchor="start" font-weight="700" fill="#506779">MĚŘÍTKO  /  mm</text>
+<text x="197" y="288.1" font-size="3.08" text-anchor="start" font-weight="700" fill="#142e42">1 : 15</text>
+<polyline points="255,277.3 255,289.5" fill="none" stroke="#c4d2da" stroke-width="0.3"/>
+<text x="259" y="281.2" font-size="2.63" text-anchor="start" font-weight="700" fill="#506779">REVIZE  /  DATUM</text>
+<text x="259" y="288.1" font-size="3.08" text-anchor="start" font-weight="700" fill="#142e42">TM-01  •  20. 12. 2026</text>
+<text x="319" y="281.2" font-size="2.65" text-anchor="start" font-weight="700" fill="#506779">A3  •  TISK 100 %</text>
+<text x="412" y="281.2" font-size="2.65" text-anchor="end" font-weight="700" fill="#506779">KONTROLA  50 mm</text>
+<polyline points="362,287 412,287" fill="none" stroke="#142e42" stroke-width="0.34"/>
+<polyline points="362,285.5 362,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<rect x="362" y="286.1" width="10" height="1.8" rx="0" fill="#142e42"/>
+<polyline points="372,285.5 372,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<polyline points="382,285.5 382,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<rect x="382" y="286.1" width="10" height="1.8" rx="0" fill="#142e42"/>
+<polyline points="392,285.5 392,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<polyline points="402,285.5 402,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<rect x="402" y="286.1" width="10" height="1.8" rx="0" fill="#142e42"/>
+<polyline points="412,285.5 412,288.5" fill="none" stroke="#142e42" stroke-width="0.3"/>
+<text x="319" y="288.1" font-size="2.95" text-anchor="start" font-weight="700" fill="#142e42">Výšky od podlahy ±0</text>
+<rect x="8" y="32" width="118" height="237" rx="1" fill="#ffffff" stroke="#c4d2da" stroke-width="0.24"/>
+<rect x="8.25" y="32.25" width="117.5" height="10.6" rx="0" fill="#f0f5f8"/>
+<text x="12" y="39.05" font-size="3.55" text-anchor="start" font-weight="700" fill="#142e42">D3   /   Pohled z místnosti do dvora</text>
+<text x="122" y="39" font-size="2.7" text-anchor="end" font-weight="700" fill="#106358">1 : 15</text>
+<rect x="28" y="56.7" width="76" height="5" rx="0" fill="#344b5a"/>
+<rect x="28" y="61.7" width="8" height="150" rx="0" fill="#344b5a"/>
+<rect x="96" y="61.7" width="8" height="150" rx="0" fill="#344b5a"/>
+<rect x="36" y="61.7" width="5.2" height="150" rx="0" fill="#8196a3"/>
+<rect x="90.8" y="61.7" width="5.2" height="150" rx="0" fill="#8196a3"/>
+<rect x="41.2" y="61.7" width="6.4" height="150" rx="0" fill="#fff1e9" stroke="#a3331d" stroke-width="0.25"/>
+<polyline points="22,211.7 112,211.7" fill="none" stroke="#142e42" stroke-width="0.42"/>
+<rect x="34.067" y="71.3" width="63.867" height="140.4" rx="2.1" fill="none" stroke="#a3331d" stroke-width="0.41" stroke-dasharray="1.3 1.1"/>
+<rect x="41.167" y="71.3" width="49.667" height="140.4" rx="1.3" fill="none" stroke="#1d8273" stroke-width="0.48"/>
+<polyline points="66,68.3 66,211.7" fill="none" stroke="#8196a3" stroke-width="0.18" stroke-dasharray="3.2 1 0.6 1"/>
+<polyline points="36,57.05 36,49.9" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="35.15,52.1 36.85,50.4" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="96,57.05 96,49.9" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="95.15,52.1 96.85,50.4" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="34.6,51.25 97.4,51.25" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="66" y="50.09" font-size="3.16" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">stavební otvor 900</text>
+<polyline points="27.35,61.7 14.95,61.7" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="17.15,60.85 15.45,62.55" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="27.35,211.7 14.95,211.7" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="17.15,210.85 15.45,212.55" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="16.3,60.3 16.3,213.1" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="15.14" y="136.7" font-size="3.28" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 15.14 136.7)">2 250   /   otvor</text>
+<polyline points="96.65,71.3 116.35,71.3" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="115.85,70.45 114.15,72.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="96.65,211.7 116.35,211.7" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="115.85,210.85 114.15,212.55" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="115,69.9 115,213.1" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="113.84" y="141.5" font-size="3.24" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 113.84 141.5)">2 106   /   nádrž</text>
+<polyline points="107.4,61.7 110.6,61.7" fill="none" stroke="#1c5c8e" stroke-width="0.21"/>
+<polyline points="109.85,60.85 108.15,62.55" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="107.4,71.3 110.6,71.3" fill="none" stroke="#1c5c8e" stroke-width="0.21"/>
+<polyline points="109.85,70.45 108.15,72.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="109,60.3 109,72.7" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="107.84" y="66.5" font-size="2.85" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 107.84 66.5)">144</text>
+<polyline points="47.6,82.4 47.6,85.6" fill="none" stroke="#a3331d" stroke-width="0.21"/>
+<polyline points="46.75,84.85 48.45,83.15" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="90.8,82.4 90.8,85.6" fill="none" stroke="#a3331d" stroke-width="0.21"/>
+<polyline points="89.95,84.85 91.65,83.15" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="46.2,84 92.2,84" fill="none" stroke="#a3331d" stroke-width="0.2"/>
+<text x="69.2" y="82.84" font-size="3.1" text-anchor="middle" font-weight="700" fill="#a3331d" stroke="#ffffff" stroke-width=".95" paint-order="stroke">648 s křídlem</text>
+<polyline points="41.2,95.9 41.2,99.1" fill="none" stroke="#a3331d" stroke-width="0.21"/>
+<polyline points="40.35,98.35 42.05,96.65" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="90.8,95.9 90.8,99.1" fill="none" stroke="#a3331d" stroke-width="0.21"/>
+<polyline points="89.95,98.35 91.65,96.65" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="39.8,97.5 92.2,97.5" fill="none" stroke="#a3331d" stroke-width="0.2"/>
+<text x="66" y="96.34" font-size="3.1" text-anchor="middle" font-weight="700" fill="#a3331d" stroke="#ffffff" stroke-width=".95" paint-order="stroke">744 v rámu</text>
+<text x="66" y="121" font-size="3.65" text-anchor="middle" font-weight="700" fill="#106358" stroke="#ffffff" stroke-width=".95" paint-order="stroke">DBO-S   /   800 l</text>
+<polyline points="41.167,137.4 41.167,140.6" fill="none" stroke="#106358" stroke-width="0.21"/>
+<polyline points="40.317,139.85 42.017,138.15" fill="none" stroke="#106358" stroke-width="0.36"/>
+<polyline points="90.833,137.4 90.833,140.6" fill="none" stroke="#106358" stroke-width="0.21"/>
+<polyline points="89.983,139.85 91.683,138.15" fill="none" stroke="#106358" stroke-width="0.36"/>
+<polyline points="39.767,139 92.233,139" fill="none" stroke="#106358" stroke-width="0.2"/>
+<text x="66" y="137.84" font-size="3.04" text-anchor="middle" font-weight="700" fill="#106358" stroke="#ffffff" stroke-width=".95" paint-order="stroke">Ø745   bez izolace</text>
+<polyline points="34.067,149.4 34.067,152.6" fill="none" stroke="#a3331d" stroke-width="0.21"/>
+<polyline points="33.217,151.85 34.917,150.15" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="97.933,149.4 97.933,152.6" fill="none" stroke="#a3331d" stroke-width="0.21"/>
+<polyline points="97.083,151.85 98.783,150.15" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="32.667,151 99.333,151" fill="none" stroke="#a3331d" stroke-width="0.2"/>
+<text x="66" y="149.84" font-size="3.04" text-anchor="middle" font-weight="700" fill="#a3331d" stroke="#ffffff" stroke-width=".95" paint-order="stroke">Ø958   s izolací</text>
+<text x="66" y="181" font-size="3" text-anchor="middle" font-weight="700" fill="#506779" stroke="#ffffff" stroke-width=".95" paint-order="stroke">Porovnání šířek</text>
+<text x="66" y="186" font-size="3" text-anchor="middle" font-weight="700" fill="#506779" stroke="#ffffff" stroke-width=".95" paint-order="stroke">ve stejné ose</text>
+<polyline points="36,212.35 36,220.35" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="35.15,219.85 36.85,218.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="41.2,212.35 41.2,220.35" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="40.35,219.85 42.05,218.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="34.6,219 42.6,219" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="38.6" y="217.84" font-size="2.8" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">78</text>
+<polyline points="41.2,212.35 41.2,220.35" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="40.35,219.85 42.05,218.15" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="47.6,212.35 47.6,220.35" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="46.75,219.85 48.45,218.15" fill="none" stroke="#a3331d" stroke-width="0.36"/>
+<polyline points="39.8,219 49,219" fill="none" stroke="#a3331d" stroke-width="0.2"/>
+<text x="44.4" y="217.84" font-size="2.8" text-anchor="middle" font-weight="700" fill="#a3331d" stroke="#ffffff" stroke-width=".95" paint-order="stroke">96</text>
+<polyline points="90.8,212.35 90.8,220.35" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="89.95,219.85 91.65,218.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="96,212.35 96,220.35" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="95.15,219.85 96.85,218.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="89.4,219 97.4,219" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="93.4" y="217.84" font-size="2.8" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">78</text>
+<text x="13.5" y="229" font-size="3.1" text-anchor="start" font-weight="400" fill="#506779">Model odečítá dva boky rámu po 78 mm a rezervu 96 mm na otevřené křídlo.</text>
+<text x="13.5" y="233.464" font-size="3.1" text-anchor="start" font-weight="400" fill="#506779">Před objednáním dveří vyžádat skutečnou průchozí šířku, výšku a detail</text>
+<text x="13.5" y="237.928" font-size="3.1" text-anchor="start" font-weight="400" fill="#506779">prahu.</text>
+<polyline points="13.5,248 120,248" fill="none" stroke="#c4d2da" stroke-width="0.24"/>
+<text x="13.5" y="254" font-size="3.03" text-anchor="start" font-weight="400" fill="#506779">Čárkovaně je zobrazen plášť s izolací. Vyznačeny jsou boční překážky. Horní</text>
+<text x="13.5" y="258.363" font-size="3.03" text-anchor="start" font-weight="400" fill="#506779">rám a práh nemají doložené rozměry.</text>
+<text x="132" y="38.75" font-size="3.45" text-anchor="start" font-weight="700" fill="#106358">Kterou cestou lze nádrž dopravit?</text>
+<rect x="132" y="43" width="140" height="8.74" rx="0" fill="#142e42"/>
+<text x="134" y="48.427" font-size="2.94" text-anchor="start" font-weight="700" fill="#ffffff">Kontrola šířky</text>
+<text x="222" y="48.427" font-size="2.94" text-anchor="end" font-weight="700" fill="#ffffff">Volno</text>
+<text x="246" y="48.427" font-size="2.94" text-anchor="end" font-weight="700" fill="#ffffff">Ø745</text>
+<text x="270" y="48.427" font-size="2.94" text-anchor="end" font-weight="700" fill="#ffffff">Ø958</text>
+<polyline points="132,51.74 272,51.74" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<text x="134" y="57.167" font-size="3.11" text-anchor="start" font-weight="700" fill="#106358">D3   bez zárubně</text>
+<text x="222" y="57.167" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">900</text>
+<text x="246" y="57.167" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">+155</text>
+<text x="270" y="57.167" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">−58</text>
+<polyline points="132,60.48 272,60.48" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<rect x="132" y="60.48" width="140" height="8.74" rx="0" fill="#f0f5f8"/>
+<text x="134" y="65.907" font-size="3.11" text-anchor="start" font-weight="700" fill="#106358">D3   rám, křídlo sejmuto</text>
+<text x="222" y="65.907" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">744</text>
+<text x="246" y="65.907" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">−1</text>
+<text x="270" y="65.907" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">−214</text>
+<polyline points="132,69.22 272,69.22" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<text x="134" y="74.647" font-size="3.11" text-anchor="start" font-weight="700" fill="#106358">D3   rám s otevřeným křídlem</text>
+<text x="222" y="74.647" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">648</text>
+<text x="246" y="74.647" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">−97</text>
+<text x="270" y="74.647" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">−310</text>
+<polyline points="132,77.96 272,77.96" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<rect x="132" y="77.96" width="140" height="8.74" rx="0" fill="#f0f5f8"/>
+<text x="134" y="83.387" font-size="3.11" text-anchor="start" font-weight="700" fill="#106358">D     otvor z kuchyně bez rámu</text>
+<text x="222" y="83.387" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">800</text>
+<text x="246" y="83.387" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">+55</text>
+<text x="270" y="83.387" font-size="3.11" text-anchor="end" font-weight="400" fill="#142e42">−158</text>
+<polyline points="132,86.7 272,86.7" fill="none" stroke="#c4d2da" stroke-width="0.14"/>
+<text x="132" y="93" font-size="3.02" text-anchor="start" font-weight="400" fill="#506779">Rozdíl je celková rezerva v mm. Záporné číslo znamená kolizi. V rozměru Ø745 nemusí být zahrnuty</text>
+<text x="132" y="97.349" font-size="3.02" text-anchor="start" font-weight="400" fill="#506779">výstupky hrdel, obal ani manipulační vůle.</text>
+<rect x="132" y="108" width="140" height="38" rx="0.9" fill="#fff1e9"/>
+<rect x="132" y="108" width="1.1" height="38" rx="0" fill="#a3331d"/>
+<text x="136.4" y="114.6" font-size="3.35" text-anchor="start" font-weight="700" fill="#a3331d">Průchod po dokončení není doložen</text>
+<text x="136.4" y="120.1" font-size="3.04" text-anchor="start" font-weight="400" fill="#142e42">Dveře z kuchyně mají stavební výšku 2 100 mm. Nádrž je o 6 mm vyšší i bez rámu. Přes D3</text>
+<text x="136.4" y="124.478" font-size="3.04" text-anchor="start" font-weight="400" fill="#142e42">počítat s dodáním před zárubní jen po potvrzení přepravního rozměru a možnosti sejmout izolaci.</text>
+<text x="136.4" y="128.855" font-size="3.04" text-anchor="start" font-weight="400" fill="#142e42">Vyžádat řešení pro pozdější výměnu.</text>
+<rect x="132" y="151" width="140" height="70" rx="1" fill="#ffffff" stroke="#c4d2da" stroke-width="0.24"/>
+<rect x="132.25" y="151.25" width="139.5" height="10.6" rx="0" fill="#f0f5f8"/>
+<text x="136" y="158.05" font-size="3.55" text-anchor="start" font-weight="700" fill="#142e42">Dveře ve stavebním modelu</text>
+<text x="268" y="158" font-size="2.7" text-anchor="end" font-weight="700" fill="#106358">OTVOR  /  KŘÍDLO</text>
+<text x="136.5" y="169.5" font-size="3.45" text-anchor="start" font-weight="700" fill="#106358">D   /   z kuchyně 1.03 do 1.07</text>
+<text x="136.5" y="175.3" font-size="3.06" text-anchor="start" font-weight="400" fill="#506779">Otvor 800 × 2 100, křídlo 700. Pant na straně fasády. Otevírá se do kuchyně. Ostění od stěny</text>
+<text x="136.5" y="179.706" font-size="3.06" text-anchor="start" font-weight="400" fill="#506779">WC je 1 190 mm, na straně fasády 629 mm.</text>
+<text x="136.5" y="193.5" font-size="3.45" text-anchor="start" font-weight="700" fill="#106358">D3   /   EAST-03 do dvora</text>
+<text x="136.5" y="199.3" font-size="3.06" text-anchor="start" font-weight="400" fill="#506779">Otvor 900 × 2 250, křídlo ven k obývacímu pokoji. Od stěny sprchy je 1 499 mm zdiva, ke</text>
+<text x="136.5" y="203.706" font-size="3.06" text-anchor="start" font-weight="400" fill="#506779">kuchyni 312 mm. Hrana podavače končí v plánu 3 mm před úrovní ostění. Jde o shodu</text>
+<text x="136.5" y="208.113" font-size="3.06" text-anchor="start" font-weight="400" fill="#506779">souřadnic Y, nikoli mezeru mezi díly.</text>
+<rect x="132" y="226" width="140" height="43" rx="0.9" fill="#e3f3ef"/>
+<rect x="132" y="226" width="1.1" height="43" rx="0" fill="#106358"/>
+<text x="136.4" y="232.6" font-size="3.35" text-anchor="start" font-weight="700" fill="#106358">Pořadí montáže a výměna</text>
+<text x="136.4" y="238.1" font-size="3.06" text-anchor="start" font-weight="400" fill="#142e42">U volné podlahy vychází geometrická úhlopříčka válce Ø958 × 2 106 asi 2 314 mm, pod stropem</text>
+<text x="136.4" y="242.506" font-size="3.06" text-anchor="start" font-weight="400" fill="#142e42">2 600 mm. Otáčení mohou omezit potrubí, vývody a další vybavení. Doložit dopravu nádrže i</text>
+<text x="136.4" y="246.913" font-size="3.06" text-anchor="start" font-weight="400" fill="#142e42">kotle, prostor pro techniku a přístup pro budoucí servis.</text>
+<rect x="278" y="32" width="134" height="237" rx="1" fill="#ffffff" stroke="#c4d2da" stroke-width="0.24"/>
+<rect x="278.25" y="32.25" width="133.5" height="10.6" rx="0" fill="#f0f5f8"/>
+<text x="282" y="39.05" font-size="3.55" text-anchor="start" font-weight="700" fill="#142e42">T   /   Dražice OKH 125 NTR/DV</text>
+<text x="408" y="39" font-size="2.7" text-anchor="end" font-weight="700" fill="#106358">1 : 15</text>
+<text x="321.333" y="55.4" font-size="2.92" text-anchor="middle" font-weight="700" fill="#506779">Pohled do stěny</text>
+<text x="375.2" y="55.4" font-size="2.92" text-anchor="middle" font-weight="700" fill="#506779">Boční pohled</text>
+<polyline points="288,49.067 405,49.067" fill="none" stroke="#344b5a" stroke-width="0.5"/>
+<rect x="348.933" y="49.067" width="9.267" height="133.333" rx="0" fill="#344b5a"/>
+<rect x="304" y="72.4" width="34.667" height="70" rx="3.8" fill="#f0f5f8" stroke="#506779" stroke-width="0.49"/>
+<rect x="359.467" y="72.4" width="34.733" height="70" rx="3.8" fill="#f0f5f8" stroke="#506779" stroke-width="0.49"/>
+<circle cx="306.333" cy="91.267" r="1.03" fill="#ffffff" stroke="#106358" stroke-width="0.31"/>
+<circle cx="336.333" cy="91.267" r="1.03" fill="#ffffff" stroke="#106358" stroke-width="0.31"/>
+<polyline points="306.333,91.267 336.333,91.267" fill="none" stroke="#106358" stroke-width="0.25" stroke-dasharray="3.2 1 0.6 1"/>
+<rect x="317.233" y="89.667" width="8.2" height="3.2" rx="0.49" fill="#344b5a" stroke="#142e42" stroke-width="0.23"/>
+<polyline points="356.2,91.267 361.2,91.267" fill="none" stroke="#106358" stroke-width="1"/>
+<rect x="311.563" y="142.14" width="1.24" height="2.4" rx="0" fill="#8196a3" stroke="#142e42" stroke-width="0.22"/>
+<rect x="315.68" y="142.14" width="1.24" height="2.4" rx="0" fill="#8196a3" stroke="#142e42" stroke-width="0.22"/>
+<rect x="320.713" y="142.14" width="1.24" height="2.4" rx="0" fill="#8196a3" stroke="#142e42" stroke-width="0.22"/>
+<rect x="325.747" y="142.14" width="1.24" height="2.4" rx="0" fill="#8196a3" stroke="#142e42" stroke-width="0.22"/>
+<rect x="329.863" y="142.14" width="1.24" height="2.4" rx="0" fill="#8196a3" stroke="#142e42" stroke-width="0.22"/>
+<rect x="365.42" y="142.27" width="1.16" height="2.4" rx="0" fill="#8196a3" stroke="#142e42" stroke-width="0.23"/>
+<polyline points="303.35,72.4 284.65,72.4" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="286.85,71.55 285.15,73.25" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="303.35,142.4 284.65,142.4" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="286.85,141.55 285.15,143.25" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="286,71 286,143.8" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="284.84" y="107.4" font-size="3.07" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 284.84 107.4)">A   1 050</text>
+<polyline points="303.35,72.4 293.65,72.4" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="295.85,71.55 294.15,73.25" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="303.35,91.267 293.65,91.267" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="295.85,90.417 294.15,92.117" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="295,71 295,92.667" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="293.84" y="81.833" font-size="2.89" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 293.84 81.833)">H   283</text>
+<polyline points="304,71.75 304,63.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="303.15,65.85 304.85,64.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="338.667,71.75 338.667,63.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="337.817,65.85 339.517,64.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="302.6,65 340.067,65" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="321.333" y="63.84" font-size="3.05" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">D   520</text>
+<polyline points="306.333,91.917 306.333,100.617" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="305.483,100.117 307.183,98.417" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="336.333,91.917 336.333,100.617" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="335.483,100.117 337.183,98.417" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="304.933,99.267 337.733,99.267" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="321.333" y="98.107" font-size="2.95" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">R   450</text>
+<polyline points="358.2,71.75 358.2,63.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="357.35,65.85 359.05,64.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="394.2,71.75 394.2,63.65" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="393.35,65.85 395.05,64.15" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="356.8,65 395.6,65" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="376.2" y="63.84" font-size="2.95" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">B   540</text>
+<polyline points="400.4,49.067 403.6,49.067" fill="none" stroke="#1c5c8e" stroke-width="0.21"/>
+<polyline points="402.85,48.217 401.15,49.917" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="394.85,72.4 403.35,72.4" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="402.85,71.55 401.15,73.25" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="402,47.667 402,73.8" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="400.84" y="60.733" font-size="2.95" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 400.84 60.733)">350</text>
+<text x="321.333" y="110.267" font-size="3.55" text-anchor="middle" font-weight="700" fill="#142e42">115 l</text>
+<text x="321.333" y="117.267" font-size="3.21" text-anchor="middle" font-weight="700" fill="#106358">+1 967*</text>
+<text x="376.2" y="103.267" font-size="3.02" text-anchor="middle" font-weight="700" fill="#506779">závěs</text>
+<text x="376.2" y="78.3" font-size="3.07" text-anchor="middle" font-weight="700" fill="#142e42">+2 250</text>
+<text x="376.2" y="138.2" font-size="3.07" text-anchor="middle" font-weight="700" fill="#142e42">+1 200</text>
+<rect x="304" y="144.8" width="34.667" height="37.6" rx="0" fill="#e3f3ef" stroke="#1d8273" stroke-width="0.27" stroke-dasharray="1.3 1.1"/>
+<text x="321.333" y="172.4" font-size="2.88" text-anchor="middle" font-weight="700" fill="#106358">SERVIS</text>
+<text x="321.333" y="177.6" font-size="2.94" text-anchor="middle" font-weight="700" fill="#106358">do +600</text>
+<rect x="358.2" y="144.8" width="36" height="37.6" rx="0" fill="#e3f3ef" stroke="#1d8273" stroke-width="0.27" stroke-dasharray="1.3 1.1"/>
+<text x="376.2" y="172.4" font-size="2.88" text-anchor="middle" font-weight="700" fill="#106358">SERVIS</text>
+<text x="376.2" y="177.6" font-size="2.94" text-anchor="middle" font-weight="700" fill="#106358">do +600</text>
+<polyline points="303.35,142.4 292.65,142.4" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="294.85,141.55 293.15,143.25" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="303.35,182.4 292.65,182.4" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="294.85,181.55 293.15,183.25" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="294,141 294,183.8" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="292.84" y="162.4" font-size="3.03" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke" transform="rotate(-90 292.84 162.4)">min. 600</text>
+<polyline points="312.183,145.45 312.183,162.75" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="311.333,162.25 313.033,160.55" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="330.483,145.45 330.483,162.75" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="329.633,162.25 331.333,160.55" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="310.783,161.4 331.883,161.4" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="321.333" y="160.24" font-size="2.82" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">274,5</text>
+<polyline points="358.2,145.45 358.2,162.75" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="357.35,162.25 359.05,160.55" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="366,145.45 366,162.75" fill="none" stroke="#8196a3" stroke-width="0.16"/>
+<polyline points="365.15,162.25 366.85,160.55" fill="none" stroke="#1c5c8e" stroke-width="0.36"/>
+<polyline points="356.8,161.4 367.4,161.4" fill="none" stroke="#1c5c8e" stroke-width="0.2"/>
+<text x="362.1" y="160.24" font-size="2.86" text-anchor="middle" font-weight="700" fill="#1c5c8e" stroke="#ffffff" stroke-width=".95" paint-order="stroke">117</text>
+<text x="283" y="191" font-size="3.13" text-anchor="start" font-weight="700" fill="#142e42">Obj. č. 140370602   •   115 l   •   hmotnost bez vody až 67 kg</text>
+<text x="283" y="197.5" font-size="3.04" text-anchor="start" font-weight="400" fill="#506779">Závěsný nepřímotopný zásobník. Připojení zespodu. Rozteče krajních a vnitřních hrdel</text>
+<text x="283" y="201.878" font-size="3.04" text-anchor="start" font-weight="400" fill="#506779">274,5 a 151 mm. Kóta K = 117 mm platí podle řezu výrobce. Před montáží použít jeho</text>
+<text x="283" y="206.255" font-size="3.04" text-anchor="start" font-weight="400" fill="#506779">šablonu.</text>
+<text x="283" y="218" font-size="3.04" text-anchor="start" font-weight="400" fill="#506779">* Osa závěsu v návrhu +1 967 podle horní kóty H. Zkontrolovat referenční hrany, kotvení a</text>
+<text x="283" y="222.378" font-size="3.04" text-anchor="start" font-weight="400" fill="#506779">únosnost příčky 139 mm. Jen voda a prázdná nádoba mohou vážit přibližně 182 kg.</text>
+<text x="283" y="239.5" font-size="3.04" text-anchor="start" font-weight="400" fill="#506779">Od pláště nádrže A je k T v půdorysu 461 mm. Hrdlo na straně T může při uvažovaném</text>
+<text x="283" y="243.878" font-size="3.04" text-anchor="start" font-weight="400" fill="#506779">přesahu zmenšit rezervu v ose Y na přibližně 303 mm. Prověřit trasy a přístup k armaturám.</text>
+<text x="283" y="263" font-size="3.02" text-anchor="start" font-weight="700" fill="#1c5c8e">Dražice  /  rozměrový list OKH 125 NTR/DV</text>
+<polyline points="283,263.92 343.923,263.92" fill="none" stroke="#1c5c8e" stroke-width="0.16"/>
+</svg>

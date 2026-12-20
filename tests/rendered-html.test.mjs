@@ -155,6 +155,22 @@ for (const path of ["/archviz/garden-4k.jpg", "/assets/textures/hedge-privet-alb
   });
 }
 
+test("shows TM-01 only as a separate house copy in the archive", async () => {
+  const path = "/archiv/podorys/technicka/defro";
+  assert.ok((await (await render("/archiv")).text()).includes(path));
+  const result = await render(path);
+  assert.equal(result.status, 200);
+  const html = await result.text();
+  assert.match(html, /data-study="TM-01"/);
+  assert.match(html, /Kotol čelom ku kuchyni/);
+  assert.match(html, /DEFRO DBO-S 800 l/);
+  assert.match(html, /DEFRO-TM-01\.pdf/);
+  assert.match(html, /DEFRO-TM-01\.dxf/);
+  assert.doesNotMatch(html, /TECHNICAL-PLUS15-DBOS800-WALL-WOOD-PELLET-BOILER/);
+  const main = await (await render("/podorys?variant=c&heating=b&living=b&room=1.07")).text();
+  assert.doesNotMatch(main, /data-study="TM-01"|DEFRO-TM-01\.pdf/);
+});
+
 test("server-renders the Slovak digital-twin product shell", async () => {
   const response = await render();
   assert.equal(response.status, 200);
