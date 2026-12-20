@@ -23,7 +23,7 @@ describe('Kitchen and utility room air systems',()=>{
     for(const x of [minX,maxX])expect(ceilingElevationMm(living,x)-cooling.bottomMm-cooling.heightMm).toBeGreaterThanOrEqual(30);
   });
 
-  it('fits three elbows, misses the four DRX ports and falls towards the facade on every run',()=>{
+  it('fits three elbows, remains separate from the heating system and falls towards the facade on every run',()=>{
     const {hobRectMm,upperExtension}=KITCHEN_DESIGN;
     expect(hood).toEqual([KITCHEN_RUN.hobCenterXmm,(hobRectMm.y0+hobRectMm.y1)/2,KITCHEN_DESIGN.hood.bottomMm+KITCHEN_DESIGN.hood.bodyHeightMm]);
     expect(first.slice(0,2)).toEqual(hood.slice(0,2));
@@ -34,7 +34,7 @@ describe('Kitchen and utility room air systems',()=>{
     expect(turn[1]+exhaust.bendRadiusMm).toBeLessThan(KITCHEN_BEARING_WALL.y0);
     expect(turn[0]).toBe(second[0]);
     expect(turn[0]+exhaust.bendRadiusMm).toBeLessThan(door.startMm);
-    expect(turn[2]+r).toBeLessThan(ventilation.ceilingMm);
+    expect(turn[2]+r).toBeLessThan(INTERIOR_ROOMS.find(room=>room.number==='1.07')!.clearHeightMm);
     expect(grille[2]-r).toBeGreaterThan(door.heightMm);
     expect(first[2]-grille[2]).toBe(43);
     for(const [a,b] of [[first,second],[second,turn],[turn,grille]]){
@@ -42,15 +42,16 @@ describe('Kitchen and utility room air systems',()=>{
       expect(length).toBeGreaterThan(2*exhaust.bendRadiusMm);
       expect((a[2]-b[2])/length).toBeGreaterThanOrEqual(.01);
     }
-    expect(ventilation.ports).toHaveLength(4);
-    for(const port of ventilation.ports)expect(turn[0]-r-port.x-ventilation.neckDiameterMm/2).toBeGreaterThan(290);
+    expect(ventilation).toBeNull();
+    expect(exhaust.bendRadiusMm).toBe(135);
+    expect(turn[1]-r).toBeGreaterThan(HEATING_MODELS['B-wall'].equipment.dhw.footprintMm.y1);
   });
 
   it('terminates on the east wall above both outdoor units and beside the side door',()=>{
     const [x,y,z]=grille, side=SERVICE_CORE_REVISION.exteriorDoor;
     expect(x).toBe(HOUSE.facades.east.faceXmm);
     expect(y).toBe(turn[1]);
-    expect(y-exhaust.terminalWidthMm/2-side.startYmm-side.widthMm).toBe(130);
+    expect(y-exhaust.terminalWidthMm/2-side.startYmm-side.widthMm).toBe(26);
     expect(y+exhaust.terminalWidthMm/2).toBeLessThan(KITCHEN_BEARING_WALL.y0);
     expect(y).toBeGreaterThan(condensers.footprintMm.y0);
     expect(y).toBeLessThan(condensers.footprintMm.y1);

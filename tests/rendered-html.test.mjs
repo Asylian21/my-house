@@ -831,8 +831,8 @@ test('renders either heating size independently of the living layout and carries
     assert.match(html,new RegExp(`data-item="TECHNICAL-PLUS${kw}-DBOS${litres}-BOILER-FLUE"`));
     assert.match(html,new RegExp(`data-item="TECHNICAL-SHELVING-${id.toUpperCase()}-OPEN-SHELVING"`));
     assert.doesNotMatch(html,new RegExp(`data-item="TECHNICAL-SHELVING-${id==='a'?'B':'A'}-OPEN-SHELVING"`));
-    assert.match(html,/Vonkajšie dvere sa otvárajú von\. Pri kuchyni zostáva 512 mm muriva\./);
-    assert.match(html,/otvorený oceľový regál 450 × 300 × 2 000 mm/);
+    assert.match(html,/Vonkajšie dvere sa otvárajú von\. Pri kuchyni zostáva 312 mm muriva\./);
+    assert.match(html,/otvorený oceľový regál 250 × 300 × 2 000 mm/);
     assert.doesNotMatch(html,/Vonkajšie dvere sú posunuté o 300 mm/);
     assert.match(html,/čelom doprava do miestnosti/);
     assert.match(html,/Čelo kotla →/);
@@ -854,7 +854,7 @@ test('keeps the path straight from EAST-03 through the side gate to the dropped 
     const polygon=overview.match(new RegExp(attribute+'="EAST-03" points="([^"]+)"'));
     assert.ok(polygon, 'Missing side entrance polygon '+attribute);
     const points=polygon[1].split(' ').map(pair=>pair.split(',').map(Number));
-    assert.deepEqual([...new Set(points.map(([,y])=>-y))].sort((a,b)=>a-b),[8850,10650]);
+    assert.deepEqual([...new Set(points.map(([,y])=>-y))].sort((a,b)=>a-b),[9050,10850]);
     return points;
   }
   const inside=approach('data-approach');
@@ -1104,6 +1104,13 @@ test('separates project sections and defaults the current floor plan to C/B/B',a
   const room=await(await render('/podorys?variant=c&heating=b&living=b&room=1.07')).text();
   assert.match(room,/Komín Ø/);
   assert.match(room,/Dymovod →/);
+  assert.match(room,/data-item="TECHNICAL-SERVICE-DHW"/);
+  assert.doesNotMatch(room,/data-item="TECHNICAL-[^"]*(?:HRV|SERVICE-RACK)"|DRX 300 V/);
+  assert.match(room,/Odstupy kotla sú príliš malé/);
+  assert.match(room,/Porovnanie odstupov kotla/);
+  assert.match(room,/Pred montážou treba upraviť rozloženie a napojenie komína/);
+  assert.match(room,/gwarancja\.pdf#page=16/);
+  assert.match(room,/2 619 × 2 711 mm/);
   const old=await(await render('/archiv/podorys?variant=c&heating=b&living=b')).text();
   assert.match(old,/data-item="TECHNICAL-PLUS15-DBOS800-WOOD-PELLET-BOILER"/);
   assert.match(old,/data-item="TECHNICAL-[^"]*OPEN-SHELVING"/);

@@ -45,7 +45,7 @@ describe('C facade revision at the current furniture',()=>{
     const shower=east('EAST-02');
     expect(shower.startYmm).toBe(6801.5);
     expect(shower.startYmm-showerBay.y0).toBe(249.5);
-    expect(showerBay.y1-shower.startYmm-shower.widthMm).toBe(199.5);
+    expect(showerBay.y1-shower.startYmm-shower.widthMm).toBe(459.5);
     const bath=front('FRONT-03');
     expect(Math.abs(bath.startXmm+bath.widthMm/2-(ACTIVE_CONCEPT.bathLeft+ACTIVE_CONCEPT.bathRight)/2)).toBeLessThanOrEqual(.5);
     expect(HOUSE.facades.east.openings.map(o=>o.id)).toEqual(['EAST-02','EAST-03','EAST-04']);

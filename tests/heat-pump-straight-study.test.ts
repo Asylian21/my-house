@@ -76,7 +76,7 @@ describe('straight heat-pump layout', () => {
     const dx = study.meshOffsetsX.get(`${WC_FITOUT.id}-COMPACT-BASIN`)!;
     const toilet = { ...previousToilet, y0: previousToilet.y0 + dy, y1: previousToilet.y1 + dy };
     const handBasin = { ...previousBasin, x0: previousBasin.x0 + dx, x1: previousBasin.x1 + dx };
-    expect([dy, dx]).toEqual([200, -100]);
+    expect([dy, dx]).toEqual([200, -320]);
     expect(toilet.y0).toBe(study.wcFloor.y0);
     expect(handBasin.x1).toBe(study.wcFloor.x1);
     const sweep = doorSweepBounds('DOOR-102-106');

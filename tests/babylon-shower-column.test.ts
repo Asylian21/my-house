@@ -25,7 +25,7 @@ it('connects both shower inlets and the overhead spray to the tiled utility part
         y1:SCENE_CENTER_MM.y-1000*lo.z,bottom:1000*lo.y,top:1000*hi.y};
     };
     const partition=INTERIOR_WALLS.find(w=>w.id===column.wallId)!.rectMm;
-    expect([partition.y0,partition.y1]).toEqual([7601,7741]);
+    expect([partition.y0,partition.y1]).toEqual([7861,8001]);
     const mixer=part('čierna termostatická batéria');
     const riser=part('matne čierna sprchová tyč');
     const arm=part('rameno hlavovej sprchy');

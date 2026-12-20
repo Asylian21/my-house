@@ -12,13 +12,13 @@ const overlap = (a: RectMm, b: RectMm) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b
 const contains = (a: RectMm, b: RectMm) => a.x0 <= b.x0 && a.x1 >= b.x1 && a.y0 <= b.y0 && a.y1 >= b.y1;
 
 describe('archived heat-pump study', () => {
-  it('keeps the previous walls and vanity in the base comparison after the 150 mm shift', () => {
+  it('keeps the previous walls and vanity in the base comparison after both partition changes', () => {
     const meshes=PLAN_ITEMS.flatMap(item=>item.meshes);
     const previous=(label:string)=>FORMER_CORE_MESHES.get(meshes.find(m=>m.name.endsWith(label))!.id)!.rect;
     expect(STUDY_BASE_ROOMS.find(room=>room.number==='1.07')?.area).toBeCloseTo(7.989019,6);
     expect(previous('súvislá tmavá doska pod umývadlom')).toMatchObject({x0:22783,x1:23996});
     expect(previous('1.07 Technická miestnosť · podlaha 1')).toMatchObject({x0:24821,x1:27510});
-    expect([...FORMER_BASIN_OFFSET.values()]).toEqual([150]);
+    expect([...FORMER_BASIN_OFFSET.values()]).toEqual([-70]);
     const placements = [...FORMER_CORE_MESHES.values()].map(m => m.transform ?? m.path);
     expect(placements.every(value => value && !/NaN|Infinity/.test(value))).toBe(true);
   });
@@ -81,6 +81,6 @@ describe('archived heat-pump study', () => {
     expect(showerWindow.rect.y1 + STUDY_SHOWER_SHIFT_MM).toBeLessThan(STUDY_SHOWER.y1);
     expect(visibility('Dvere obytný priestor → technická miestnosť')).toBe(true);
     expect(visibility('WOOD-PELLET-BOILER')).toBe(false);
-    expect(PLAN_ROOMS.find(room => room.number === '1.07')?.area.toFixed(2)).toBe('8.43');
+    expect(PLAN_ROOMS.find(room => room.number === '1.07')?.area.toFixed(2)).toBe('7.10');
   });
 });

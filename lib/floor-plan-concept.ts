@@ -336,10 +336,10 @@ function balanceNestedChildRooms(base:ReturnType<typeof encloseNestedBedroom>) {
   wc.rectsMm=wc.rectsMm.map(r=>({...r,x1:r.x1+core.wcExpansionMm}));
   wc.standingPointMm={x:23733,y:9900};
   const technical=rooms.find(room=>room.number==='1.07')!;
-  technical.rectsMm=[rect(core.technicalWestMm,7741,25830,10712),rect(25830,7741,core.technicalFacadeInsideMm,11411)];
+  technical.rectsMm=[rect(core.technicalWestMm,core.technicalSouthMm,25830,10712),rect(25830,core.technicalSouthMm,core.technicalFacadeInsideMm,11411)];
   technical.standingPointMm={x:26500,y:10750};
   const bathroom=rooms.find(room=>room.number==='1.05')!;
-  bathroom.rectsMm=[rect(22783,officeBathroomFace,core.bathroomEastMm,8772),rect(core.bathroomEastMm,officeBathroomFace,27541,7601)];
+  bathroom.rectsMm=[rect(22783,officeBathroomFace,core.bathroomEastMm,8772),rect(core.bathroomEastMm,officeBathroomFace,27541,core.bathroomNorthMm)];
   const bathExtension=rooms.find(room=>room.number==='1.11')!.rectsMm[1];
   const street=rooms.find(room=>room.number==='1.08')!;
   street.rectsMm=[rect(base.suiteRight+wall,3504,kidsEast,streetTop)];
@@ -359,7 +359,7 @@ function balanceNestedChildRooms(base:ReturnType<typeof encloseNestedBedroom>) {
   const removed=new Set(['IW-BED-108-EAST','IW-BED-108-TOP-E','IW-ROOM-109-EAST','IW-CLOSET-SOUTH','IW-ENTRY-TOP-W','IW-ENTRY-TOP-E','IW-ENTRY-EAST','IW-ENTRY-STUDY']);
   const walls=base.walls.filter(w=>!removed.has(w.id)).map(w=>w.id==='IW-WC-EAST'?{...w,changed:true,rectMm:rect(24082+core.wcExpansionMm,8912,core.technicalWestMm,10712)}
     :w.id==='IW-BATH-105-NORTH'?{...w,changed:true,rectMm:{...w.rectMm,x1:core.boilerBayWestMm}}
-    :w.id==='IW-BATH-105-SOUTH-E'?{...w,changed:true,rectMm:{...w.rectMm,x0:core.bathroomEastMm}}
+    :w.id==='IW-BATH-105-SOUTH-E'?{...w,changed:true,rectMm:{...w.rectMm,x0:core.bathroomEastMm,y0:core.bathroomNorthMm,y1:core.technicalSouthMm}}
     :w.id==='IW-STUDY-NORTH'?{...w,role:'PARTITION' as const,changed:true,rectMm:{...w.rectMm,y0:officeNorth,y1:officeBathroomFace}}
     :w.id==='IW-SPINE-EAST-1'?{...w,changed:true,rectMm:{...w.rectMm,y0:officeDoorEnd,y1:bathroomDoorStart}}
     :w.id==='IW-SPINE-EAST-2'?{...w,changed:true,rectMm:{...w.rectMm,y0:bathroomDoorEnd}}
@@ -368,7 +368,7 @@ function balanceNestedChildRooms(base:ReturnType<typeof encloseNestedBedroom>) {
     // The hall-side walls of both child rooms end at the centred door jambs.
     :['B-STREET-KID-TOP','B-GARDEN-KID-SOUTH-W'].includes(w.id)?{...w,rectMm:{...w.rectMm,x1:kidDoorStart}}
     :w.id==='B-GARDEN-KID-SOUTH-E'?{...w,rectMm:{...w.rectMm,x0:kidDoorEnd}}
-    :w.rectMm.x0===25399&&w.rectMm.x1===25543&&w.rectMm.y0===7741?{...w,changed:true,rectMm:rect(core.bathroomEastMm,7741,core.boilerBayWestMm,8772)}:w);
+    :w.id==='IW-BATH-105-EAST'?{...w,changed:true,rectMm:rect(core.bathroomEastMm,core.technicalSouthMm,core.boilerBayWestMm,8772)}:w);
   walls.push(
     {id:'C-KID-ENTRY-WALL',role:'LOAD_BEARING',changed:true,rectMm:rect(kidsEast,3504,storageBack,streetTop)},
     {id:'C-KID-HALL-POCKET-WALL',role:'PARTITION',changed:true,rectMm:rect(kidDoorEnd,streetTop,21640,hallSouth)},
@@ -446,7 +446,7 @@ function bearKitchenWall(base:ReturnType<typeof balanceNestedChildRooms>) {
   living.rectsMm=living.rectsMm.map(r=>r.y0<bearing.y1&&r.y1>bearing.y1&&r.x0>=bearing.x0?rect(r.x0,bearing.y1,east.x1,r.y1):r);
   const technical=rooms.find(room=>room.number==='1.07')!;
   // The laundry return aligns with the WC wall: no step or degenerate floor strips.
-  technical.rectsMm=[rect(core.technicalWestMm,7741,core.technicalFacadeInsideMm,bearing.y0)];
+  technical.rectsMm=[rect(core.technicalWestMm,core.technicalSouthMm,core.technicalFacadeInsideMm,bearing.y0)];
   technical.standingPointMm={x:26710,y:10050};
   const spine=base.walls.find(w=>w.id==='IW-SPINE-EAST-3')!.rectMm;
   const removed=new Set(['IW-KITCHEN-BACK','IW-TECH-WEST','IW-TECH-PIER','IW-TECH-NORTH']);

@@ -8,7 +8,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildCoreScene } from '../lib/archive/technical-room-scene';
 import { CORE_DOORS, technicalRoomStudy } from '../lib/archive/technical-room-study';
 import { buildKitchen, createInteriorMaterials } from '../lib/babylon-interior';
-import { cooling, exhaust } from '../lib/kitchen-air.json';
+import { cooling, exhaust } from '../lib/archive/kitchen-air-r18.json';
+import { buildKitchenExhaust, exhaustOpening } from '../lib/babylon-kitchen-air';
+import { exhaust as mainExhaust } from '../lib/kitchen-air.json';
+import { SERVICE_CORE_REVISION } from '../lib/technical-design';
 import { KITCHEN_BEARING_WALL, KITCHEN_DESIGN } from '../lib/twin-interior';
 import { SCENE_CENTER_MM, sceneXM, sceneZM } from '../lib/twin-render-frame';
 
@@ -28,7 +31,7 @@ const bounds=(meshes:AbstractMesh[])=>{
   };
 };
 
-describe('Rendered kitchen air systems',()=>{
+describe('R18 archived kitchen air systems',()=>{
   let engine:NullEngine, scene:Scene, model:ReturnType<typeof buildCoreScene>;
   const study=technicalRoomStudy('wider');
   const matches=(prefix:string)=>scene.meshes.filter(m=>m.name.startsWith(prefix));
@@ -129,4 +132,29 @@ describe('Rendered kitchen air systems',()=>{
       expect(archived.meshes.some(m=>/^KITCHEN-(AIR|EXHAUST) · /.test(m.name))).toBe(false);
     } finally { archived.dispose(); }
   });
+});
+
+it('takes the independent R19 hood duct all the way through the narrow pier beside the moved door',()=>{
+  const engine=new NullEngine(),scene=new Scene(engine);
+  try {
+    const {exteriorDoor:door}=SERVICE_CORE_REVISION;
+    const [x,y,z]=mainExhaust.axisMm.at(-1)!;
+    const jamb=door.startYmm+door.widthMm;
+    const east=exhaustOpening(scene,'east',{x0:27510,x1:x,y0:jamb,y1:KITCHEN_BEARING_WALL.y0},0,2600,'east');
+    east.computeWorldMatrix(true);
+    buildKitchenExhaust(scene,(mesh,material)=>{mesh.material=material;});
+    for(const offset of [-91,-73,0,73,91]){
+      const ray=new Ray(new Vector3(sceneXM(x-580),z/1000,sceneZM(y+offset)),Vector3.Right(),.61);
+      expect(scene.pickWithRay(ray,m=>m===east)?.hit).toBe(Math.abs(offset)>83);
+    }
+    const duct=scene.getMeshByName('KITCHEN-EXHAUST · odťah digestora')!;
+    expect(Math.abs(bounds([duct]).x1-x)).toBeLessThan(1);
+    const grille=bounds(scene.meshes.filter(m=>m.name.includes('výduchu')));
+    expect(grille.y0-jamb).toBeCloseTo(26,1);
+    expect(grille.y1).toBeLessThan(KITCHEN_BEARING_WALL.y0);
+    expect(grille.bottom).toBeCloseTo(z-mainExhaust.terminalHeightMm/2,1);
+  } finally {
+    scene.dispose();
+    engine.dispose();
+  }
 });

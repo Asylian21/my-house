@@ -159,3 +159,21 @@
   .pd-inspector-content { padding: 24px max(24px, env(safe-area-inset-right)) 32px max(24px, env(safe-area-inset-left)); }
   .pd-selection-empty { max-width: 380px; margin-inline: auto; }
 }
+
+.pd-root .pd-boiler-clearance {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: #fff7eb;
+  border: 1px solid #e8c89f;
+  border-radius: 9px;
+  color: #854215;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.pd-boiler-clearance summary { cursor: pointer; font-weight: 650; }
+.pd-boiler-clearance table { width: 100%; margin-top: 9px; border-collapse: collapse; }
+.pd-boiler-clearance :is(td, th) { padding: 4px 0; text-align: right; white-space: nowrap; border-top: 1px solid #efdbc2; }
+.pd-boiler-clearance th:first-child { text-align: left; }
+.pd-boiler-clearance tbody th { font-weight: 450; }
+.pd-root .pd-inspector .pd-boiler-clearance p { margin: 6px 0; color: inherit; }
+.pd-boiler-clearance a { text-decoration: underline; color: inherit; }

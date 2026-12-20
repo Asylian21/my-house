@@ -1,6 +1,7 @@
 import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, heatingModelFor, type HeatingModelId } from './technical-design';
 import { DEFAULT_LIVING_LAYOUT_ID, houseFluesForLiving, livingWalkArrival, type LivingLayoutId } from './twin-living-layouts';
 import type { TwinDesignSelection } from './twin-design-selection';
+import showerColumn from './shower-column.json';
 
 export interface TwinSceneOptions extends Partial<TwinDesignSelection> {
   readonly loadArchviz?: boolean;
@@ -8089,15 +8090,16 @@ export class TwinSceneController {
     // On a portrait screen, frame the chair and split together above the
     // walking controls. The wider view also takes in the street window.
     const office = room.id === 'ROOM-1-04' && this.heatingLayout === 'B-wall';
-    const portraitOffice = office && this.canvas.clientWidth < this.canvas.clientHeight;
+    const portrait = this.canvas.clientWidth < this.canvas.clientHeight;
+    const portraitOffice = office && portrait;
+    const utility = room.id === 'ROOM-1-07' && this.heatingLayout === 'B-wall';
     const shower = room.id === 'ROOM-1-05' && this.heatingLayout === 'B-wall';
     const arrival = room.id === 'ROOM-1-03' ? livingWalkArrival(this.livingLayout)
       // On the dry side of the glass, looking towards the utility-room wall.
-      : shower ? {standing:{x:25520,y:6900},look:{x:27020,y:7280}}
+      : shower ? {standing:{x:25520,y:6900},look:{x:showerColumn.centerXmm,y:showerColumn.headYmm}}
       : office ? {standing:{x:23870,y:5860},look:{x:26760,y:portraitOffice ? 5510 : 5010}}
-      // Enter the utility room outside the footprint of the relocated burner.
-      : room.id === 'ROOM-1-07' && this.heatingLayout === 'B-wall'
-        ? {standing:{x:26270,y:10400},look:{x:26110,y:8450}} : null;
+      // Look down the row from the kitchen doorway, clear of the feeder motor.
+      : utility ? {standing:{x:26420,y:10420},look:{x:portrait ? 26430 : 26220,y:8470}} : null;
     // The revised bath is viewed from its clear central aisle. The old arrival
     // framed only the window above the newly moved tub.
     const standing = arrival?.standing ?? (room.id === 'ROOM-1-11' ? {x:13900,y:5250} : room.standingPointMm);
@@ -8117,7 +8119,9 @@ export class TwinSceneController {
     const yaw = Math.atan2(xM(look.x) - xM(standing.x), zM(look.y) - zM(standing.y));
     avatar.place(xM(standing.x), zM(standing.y), yaw);
     this.flightHeading = { x: Math.sin(yaw), z: Math.cos(yaw) };
-    this.flightCamera.fov = portraitOffice ? 1.38 : office ? 1.2 : 1.05;
+    // Keep about 68° of horizontal view on narrow phones without stretching tablet views.
+    const utilityFov = Math.max(1.24, Math.min(1.94, 2 * Math.atan2(.68 * this.canvas.clientHeight, this.canvas.clientWidth)));
+    this.flightCamera.fov = utility ? utilityFov : portraitOffice ? 1.38 : office ? 1.2 : 1.05;
     this.scene.collisionsEnabled = true;
     this.navigationMode = "walk";
     setSelectionHighlightForNavigation(
@@ -8125,7 +8129,7 @@ export class TwinSceneController {
       this.navigationMode,
     );
     this.walkRoomId = room.id;
-    const downwardSlope = room.id === 'ROOM-1-11' ? -.72 : room.id === 'ROOM-1-07' ? -.38
+    const downwardSlope = room.id === 'ROOM-1-11' ? -.72 : utility ? -.29 : room.id === 'ROOM-1-07' ? -.38
       : shower ? -.12 : portraitOffice ? -.33 : office ? -.26 : -.20;
     this.applyWalkView(new Vector3(Math.sin(yaw), downwardSlope, Math.cos(yaw)));
     // Once the glTF arrives, hand over to the chase camera.

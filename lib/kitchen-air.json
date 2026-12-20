@@ -2,13 +2,13 @@
   "exhaust": {
     "model": "Miele DA 2698",
     "diameterMm": 150,
-    "bendRadiusMm": 180,
+    "bendRadiusMm": 135,
     "axisMm": [
       [24996, 11332, 1950],
       [24996, 11332, 2420],
       [25550, 11332, 2414],
-      [25550, 10450, 2404],
-      [28040, 10450, 2377]
+      [25550, 10546, 2404],
+      [28040, 10546, 2377]
     ],
     "terminalWidthMm": 240,
     "terminalHeightMm": 240,

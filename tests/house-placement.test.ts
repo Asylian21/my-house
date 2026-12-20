@@ -85,7 +85,7 @@ describe('client placement: street and right boundary at 3 m', () => {
     for (const key of ['polygonMm', 'privatePolygonMm'] as const) {
       const active = SIDE_ENTRY_APPROACH[key], original = site.SITE_SURFACES.sideEntryApproach[key];
       const houseYs = active.filter(p => Math.abs(p.x-face)<=2).map(p=>p.y).sort((a,b)=>a-b);
-      expect(houseYs).toEqual([8850,10650]);
+      expect(houseYs).toEqual([9050,10850]);
       expect((houseYs[0]+houseYs[1])/2).toBe(door.startYmm + door.widthMm/2);
       expect(new Set(active.map(p=>p.y))).toEqual(new Set(houseYs));
       expect(active.filter(p=>p.x>face+2)).toEqual(original.filter(p=>p.x>face+2));

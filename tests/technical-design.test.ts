@@ -63,12 +63,12 @@ describe('Service core dimensional and access contracts',()=>{
     const entryX=door.startMm+door.widthMm/2;
     const entry:Point=[entryX,11100];
     const approach:Point[]=[entry,[entryX,10401],[26400,10402],[26720,10385],[26720,10050],[26710,10050]];
-    const aroundHopper:Point[]=[...approach,[26720,9500],[26720,9000],[26720,8500],[26720,8195],[26500,8130]];
+    const aroundHopper:Point[]=[...approach,[26720,9500],[26850,9250],[26850,8900],[26720,8500],[26720,8455],[26500,8390]];
     const routes:Point[][]=[
       [...aroundHopper,[heating.boiler.hopper.fillingStandingPointMm.x,heating.boiler.hopper.fillingStandingPointMm.y]],
-      [[26720,8500],[26900,8100]],
-      [[26720,9500],[26560,9950]],
-      [[26720,9500],[26320,9460]],
+      [[26720,8500],[26900,8360]],
+      [[26720,9500],[26700,9950]],
+      [[26720,9500],[26450,9600]],
       [[27180,9450],[26720,9450],[26720,10050],[26710,10050]],
     ];
     for(const rect of [heating.storage.frontClearanceRectMm,heating.accumulator.serviceRectMm,heating.boiler.serviceRectMm,heating.shelving.frontClearanceRectMm])
@@ -87,18 +87,18 @@ describe('Service core dimensional and access contracts',()=>{
       }
     }
   });
-  it('widens the service room without overlapping room floors or reducing full-size laundry appliances',()=>{
+  it('widens the WC and bath without overlapping room floors or reducing full-size laundry appliances',()=>{
     const wc=INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-06')!;
-    expect(roomAreaM2(wc)).toBeCloseTo(3.1482,6);
+    expect(roomAreaM2(wc)).toBeCloseTo(3.5442,6);
     const tech=INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-07')!;
-    expect(tech.rectsMm).toEqual([{x0:24671,y0:7741,x1:27510,y1:10712}]);
-    expect(roomAreaM2(tech)).toBeCloseTo(8.434669,6);
+    expect(tech.rectsMm).toEqual([{x0:24891,y0:8001,x1:27510,y1:10712}]);
+    expect(roomAreaM2(tech)).toBeCloseTo(7.100109,6);
     const bath=INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-05')!;
-    expect(roomAreaM2(bath)).toBeCloseTo(7.039221,6);
-    const partition=INTERIOR_WALLS.find(w=>w.rectMm.y0===7741&&w.rectMm.x0===SERVICE_CORE_REVISION.bathroomEastMm)!;
+    expect(roomAreaM2(bath)).toBeCloseTo(8.021981,6);
+    const partition=INTERIOR_WALLS.find(w=>w.rectMm.y0===8001&&w.rectMm.x0===SERVICE_CORE_REVISION.bathroomEastMm)!;
     const wcWall=INTERIOR_WALLS.find(w=>w.id==='IW-WC-EAST')!;
     expect([partition.rectMm.x0,partition.rectMm.x1]).toEqual([wcWall.rectMm.x0,wcWall.rectMm.x1]);
-    expect(BATHROOM_FITOUT.builtIn.footprintMm.x1-BATHROOM_FITOUT.builtIn.footprintMm.x0).toBe(1749);
+    expect(BATHROOM_FITOUT.builtIn.footprintMm.x1-BATHROOM_FITOUT.builtIn.footprintMm.x0).toBe(1969);
     expect(BATHROOM_FITOUT.applianceServiceRectMm.y1-BATHROOM_FITOUT.applianceServiceRectMm.y0).toBe(900);
     const floors=INTERIOR_ROOMS.flatMap(r=>r.rectsMm.map(rect=>({id:r.id,rect})));
     floors.forEach((a,i)=>floors.slice(i+1).forEach(b=>expect(intersects(a.rect,b.rect),`${a.id}/${b.id}`).toBe(false)));
@@ -116,56 +116,55 @@ describe('Service core dimensional and access contracts',()=>{
     for(const id of HEATING_LAYOUT_IDS)expect(heatingModelFor(id,true)).toBe(id);
     const h=HEATING_MODELS['B-wall'],b=h.boiler;
     expect(h.layout).toBe('B');
-    expect(h.accumulator.centerMm).toEqual({x:25260,y:8266});
+    expect(h.accumulator.centerMm).toEqual({x:25430,y:8540});
     expect(h.accumulator.connectionAzimuthDegrees).toBe(0);
     expect(h.equipment?.dhw.code).toBe('140370602');
-    expect(h.equipment?.ventilation.model).toBe('DEFRO Air DRX 300 V');
+    expect(b.modeledRearClearanceMm).toBe(329);
     expect(h.shelving).toBeNull();
     expect(b.front).toBe('NORTH');
     expect(b.hopper.side).toBe('WEST');
-    expect(b.modeledSideClearanceMm).toBe(1);
-    expect(b.frontServiceClearanceMm).toBe(1915);
-    expect(b.clearFloorBeyondBurnerMm).toBe(1486);
+    expect(b.modeledSideClearanceMm).toBe(112);
+    expect(b.frontServiceClearanceMm).toBe(1706);
+    expect(b.clearFloorBeyondBurnerMm).toBe(1277);
     expect(b.professionalInstallationReviewRequired).toBe(true);
-    // R11 native bounds in cm, in the same scene frame as the web model.
+    // R19 native bounds in cm, in the same scene frame as the web model.
     const fromUnreal=(x0:number,y0:number,x1:number,y1:number)=>({
       x0:15200+x0*10,y0:10800-y1*10,x1:15200+x1*10,y1:10800-y0*10,
     });
     const meshes=generated.meshes.filter(m=>m.heatingLayout==='B-wall');
     const part=(name:string)=>meshes.find(m=>m.name.endsWith(name))!;
     const body=part('kombinované teleso drevo alebo pelety'),hopper=part('zásobník peliet približne 180 kg');
-    expect(body.rect).toEqual(fromUnreal(1181.1,201.3,1229.9,266.9));
-    expect(hopper.rect).toEqual(fromUnreal(1111.1,212.5,1172.5,273.9));
+    expect(body.rect).toEqual(fromUnreal(1170,180.4,1218.8,246));
+    expect(hopper.rect).toEqual(fromUnreal(1100,191.6,1161.4,253));
     expect(body.rect.x0-hopper.rect.x1).toBe(86);
     expect(27500-body.rect.x1).toBe(b.modeledSideClearanceMm);
-    expect(h.flue.stack.centerMm.x-h.flue.centerMm.x).toBe(1060);
+    expect(h.flue.stack.centerMm.x-h.flue.centerMm.x).toBe(1171);
     expect(h.storage).toBeNull();
     expect(h.hydraulicReserve).toBeNull();
-    expect(meshes.filter(m=>/STORAGE-CABINET|PELLET-BAG|VACUUM|HYDRAULIC-RESERVE|SAFETY-GROUP/.test(m.name))).toEqual([]);
+    expect(meshes.filter(m=>/STORAGE-CABINET|PELLET-BAG|VACUUM|HYDRAULIC-RESERVE|SAFETY-GROUP|SERVICE-RACK|HRV/.test(m.name))).toEqual([]);
     const {dhw,ventilation,rack}=h.equipment!;
-    expect(dhw.footprintMm).toEqual(fromUnreal(948.1,132.5,1002.1,184.5));
-    expect(ventilation.footprintMm).toEqual(fromUnreal(948.1,12.8,1005,111.5));
-    expect(rack!.footprintMm).toEqual(fromUnreal(954.6,28.6,982.6,88.6));
-    // Compare the entire export, including the mounting hardware, thermometer
-    // and condensate drain, against the new footprints on the WC partition.
-    for (const [tag,fixture] of [['DHW',dhw],['HRV',ventilation],['SERVICE-RACK',rack!]] as const) {
-      const rects=meshes.filter(m=>m.name.includes(` · ${tag} · `)).map(m=>m.rect);
-      expect(rects.length).toBeGreaterThan(0);
-      expect(unionBounds(rects)).toEqual(fixture.footprintMm);
-    }
+    expect(dhw.footprintMm).toEqual(fromUnreal(970.1,104,1024.1,156));
+    expect(ventilation).toBeNull();
+    expect(rack).toBeNull();
+    expect(meshes.filter(m=>/ · (HRV|SERVICE-RACK) · /.test(m.name))).toEqual([]);
+    const heater=meshes.filter(m=>m.name.includes(' · DHW · '));
+    expect(unionBounds(heater.map(m=>m.rect))).toEqual(dhw.footprintMm);
     const tank=part('akumulačná nádrž 800 l').rect;
-    expect(tank).toEqual(fromUnreal(958.1,205.5,1053.9,301.3));
+    expect(tank).toEqual(fromUnreal(975.1,178.1,1070.9,273.9));
     const ports=meshes.filter(m=>m.name.includes('BUFFER-TANK') && m.name.includes('hydraulické hrdlo'));
     expect(ports).toHaveLength(4);
-    for (const port of ports) expect(hopper.rect.x0-port.rect.x1).toBe(392);
-    expect(tank.y0-7751).toBe(36);
-    expect(dhw.footprintMm.y0-tank.y1).toBe(210);
-    expect(part('HRV · elektronika').rect.y0-dhw.footprintMm.y1).toBe(210);
-    expect(10702-ventilation.footprintMm.y1).toBe(30);
+    for (const port of ports) expect(hopper.rect.x0-port.rect.x1).toBe(111);
+    expect(tank.y0-8011).toBe(50);
+    expect(dhw.footprintMm.y0-tank.y1).toBe(221);
+    expect(10702-dhw.footprintMm.y1).toBe(942);
+    const passageEdge=sidePassage().axisY-PASSAGE_WIDTH_MM/2;
+    expect(passageEdge-part('motor s prevodovkou').rect.y1).toBe(201);
+    expect(passageEdge-part('automaticky čistený peletový horák').rect.y1).toBe(273);
+    expect(h.flue.wallClearanceMm).toBe(10.5);
     const ac=h.equipment!.condensers;
-    expect(ac.centerYmm).toBe(10690);
+    expect(ac.centerYmm).toBe(10890);
     expect(ac.footprintMm.y0-(SERVICE_CORE_REVISION.exteriorDoor.startYmm+SERVICE_CORE_REVISION.exteriorDoor.widthMm)).toBe(46);
-    expect(HOUSE.facades.east.openings.find(o=>o.id==='EAST-04')!.startYmm-ac.footprintMm.y1).toBe(666);
+    expect(HOUSE.facades.east.openings.find(o=>o.id==='EAST-04')!.startYmm-ac.footprintMm.y1).toBe(466);
     expect(part('stredné spaľovacie dvierka').rect.y0).toBeGreaterThan(body.rect.y1);
     for(const m of meshes.filter(m=>/PELLET-AUGER|PELLET-FEED-HOSE/.test(m.name))){
       expect(contains(b.assemblyFootprintMm,m.rect),m.name).toBe(true);
@@ -176,21 +175,21 @@ describe('Service core dimensional and access contracts',()=>{
     expect(branch.rect.x0).toBe(pipe.rect.x1);
     expect((branch.z0+branch.z1)/2).toBe(1870);
     expect((stack.rect.x0+stack.rect.x1)/2).toBe(branch.rect.x1);
-    expect(stack.rect).toEqual(fromUnreal(1300,279.3,1323,302.3));
+    expect(stack.rect).toEqual(fromUnreal(1300,258.4,1323,281.4));
     expect(part('hlavica').z1).toBe(6160);
     expect(meshes.some(m=>m.name.includes('OPEN-SHELVING'))).toBe(false);
   });
-  it('centres the R11 heater between the tank and controls, with both anchors on the WC partition',()=>{
+  it('positions the suspended heater beside the tank, with both anchors on the WC partition',()=>{
     const active=heatingModelFor(ACTIVE_DESIGN.heatingLayout);
     const {dhw}=HEATING_MODELS['B-wall'].equipment!;
     const parts=generated.meshes.filter(m=>(!m.heatingLayout||m.heatingLayout===active)
       && (!m.layout||m.layout===ACTIVE_DESIGN.livingLayout));
     const heater=parts.filter(m=>m.name.includes(' · DHW · '));
-    expect(dhw.centerMm.y).toBe(9215);
+    expect(dhw.centerMm.y).toBe(9500);
     const wcWall=INTERIOR_WALLS.find(w=>w.id==='IW-WC-EAST')!.rectMm;
     const anchors=heater.filter(m=>m.name.endsWith('kotvenie')).map(m=>m.rect).sort((a,b)=>a.y0-b.y0);
-    expect(anchors.map(r=>(r.y0+r.y1)/2)).toEqual([8990,9440]);
-    expect(anchors[0].y0-wcWall.y0).toBe(57);
+    expect(anchors.map(r=>(r.y0+r.y1)/2)).toEqual([9275,9725]);
+    expect(anchors[0].y0-wcWall.y0).toBe(342);
     for (const r of anchors) {
       expect(r.x0).toBe(wcWall.x1+10);
       expect(r.y1).toBeLessThan(wcWall.y1);
@@ -199,15 +198,13 @@ describe('Service core dimensional and access contracts',()=>{
     expect(ports.map(r=>({x:(r.x0+r.x1)/2,y:(r.y0+r.y1)/2}))).toEqual(dhw.ports);
     expect(ports).toHaveLength(5);
 
-    // The projected envelopes are equally spaced. Round corners make the
-    // nearest physical gap to the tank slightly wider in the exported model.
+    // Round corners make the actual gap to the tank slightly wider in the exported model.
     const jacket=polygon(heater.find(m=>m.name.endsWith('biely smaltovaný plášť'))!);
     const gapTo=(name:string)=>{
       const shape=polygon(parts.find(m=>m.name.endsWith(name))!);
       return Math.min(...jacket.map(p=>polygonDistance(p,shape)),...shape.map(p=>polygonDistance(p,jacket)));
     };
-    expect(gapTo('akumulačná nádrž 800 l')).toBeCloseTo(223.5,0);
-    expect(gapTo('HRV · elektronika')).toBe(210);
+    expect(gapTo('akumulačná nádrž 800 l')).toBeGreaterThanOrEqual(221);
     // Include the free floor below the wall-mounted heater.
     const intrusions=parts.filter(m=>!m.name.includes(' · DHW · ') && m.z1>0
       && m.z0<dhw.topMm && intersects(m.rect,dhw.footprintMm));
@@ -249,7 +246,7 @@ describe('Service core dimensional and access contracts',()=>{
     const side=SERVICE_CORE_REVISION.exteriorDoor;
     const corner={x0:kitchen.startMm+kitchen.widthMm, x1:27500, y0:side.startYmm+side.widthMm, y1:10702};
     const formerCabinet={x0:27239,y0:9961,x1:27500,y1:10681};
-    expect([corner.x1-corner.x0,corner.y1-corner.y0]).toEqual([619,502]);
+    expect([corner.x1-corner.x0,corner.y1-corner.y0]).toEqual([619,302]);
     // Include shared pieces too. The old cabinet extended beyond the corner
     // into the approach, and its upper reserve was above the heater.
     const active=heatingModelFor(ACTIVE_DESIGN.heatingLayout);
@@ -271,11 +268,11 @@ describe('Service core dimensional and access contracts',()=>{
     expect(inventory.some(i=>i.id.endsWith('-OPEN-SHELVING'))).toBe(false);
     expect(searchPlanItems('Servisná skriňa',room,'all',living,active)).toEqual([]);
     expect(searchPlanItems('Dražice',room,'all',living,active)[0].product?.dimensions).toBe('520 × 540 × 1 050 mm');
-    expect(searchPlanItems('DRX 300 V',room,'all',living,active)[0].product?.dimensions).toContain('987');
+    expect(searchPlanItems('DRX 300 V',room,'all',living,active)).toEqual([]);
     expect(searchPlanItems('klimatizačná',room,'all',living,active)).toHaveLength(2);
     expect(searchPlanItems('komin',room,'all',living,active).map(i=>i.id)).toContain(chimney);
     for(const items of [inventory,drawnItems(4,living,active),codedItems(4,living,active).map(row=>row.item)]){
-      expect(items.filter(i=>/STORAGE-CABINET|PELLET-BAG|VACUUM|HYDRAULIC-RESERVE|SAFETY-GROUP/.test(i.id))).toHaveLength(0);
+      expect(items.filter(i=>/STORAGE-CABINET|PELLET-BAG|VACUUM|HYDRAULIC-RESERVE|SAFETY-GROUP|SERVICE-RACK|HRV/.test(i.id))).toHaveLength(0);
       expect(items.some(i=>i.id===chimney)).toBe(true);
       expect(items.some(i=>i.heatingLayout&&i.heatingLayout!==active)).toBe(false);
     }
@@ -294,13 +291,13 @@ describe('Service core dimensional and access contracts',()=>{
     }
     const body=boiler.find(m=>m.name.endsWith('kombinované teleso drevo alebo pelety'))!;
     expect(body.rect).toEqual(heating.boiler.body.footprintMm);
-    expect(body.rect.x0).toBe(25251);
-    expect(heating.boiler.modeledRearClearanceMm).toBe(570);
+    expect(body.rect.x0).toBe(25321);
+    expect(heating.boiler.modeledRearClearanceMm).toBe(420);
     expect(body.rect.x0-SERVICE_CORE_REVISION.technicalWestMm-10).toBe(heating.boiler.modeledRearClearanceMm);
     expect(heating.boiler.front).toBe('EAST');
     expect(heating.boiler.clearanceStatus).toBe('BELOW_MANUFACTURER_RECOMMENDATION');
     expect(heating.boiler.professionalInstallationReviewRequired).toBe(true);
-    expect(heating.boiler.frontServiceClearanceMm).toBe(1593);
+    expect(heating.boiler.frontServiceClearanceMm).toBe(1523);
     expect(heating.boiler.frontServiceClearanceMm).toBeLessThan(heating.boiler.manufacturerFrontRecommendationMm);
     const tank=generated.meshes.find(m=>m.heatingLayout===layout&&m.name.startsWith(heating.id)&&m.name.includes('akumulačná nádrž'))!;
     expect(tank.rect.x1-tank.rect.x0).toBe(layout==='A'?1106:958);
@@ -326,7 +323,7 @@ describe('Service core dimensional and access contracts',()=>{
     const outlet=parts.find(m=>m.name.includes('výrobné zadné hrdlo'))!;
     expect(outlet.rect.x1).toBe(body.x0);
     expect(b.hopper.footprintMm.y1).toBeLessThan(body.y0);
-    expect(b.hopper.footprintMm.y0-7751).toBe(100);
+    expect(b.hopper.footprintMm.y0-8011).toBe(100);
     expect(b.mirrorX).toBe(false);
     expect(b.doorState).toBe('CLOSED');
     const burner=parts.find(m=>m.name.endsWith('automaticky čistený peletový horák'))!;
@@ -342,11 +339,11 @@ describe('Service core dimensional and access contracts',()=>{
     expect(parts.some(m=>m.name.includes('BOILER-BASE')&&m.name.endsWith('horák'))).toBe(false);
     expect(b.doorSideExtensionMm).toBe(b.openDoorEnvelopeWidthMm-b.catalogueSizeMm.width);
     expect(b.doorSideExtensionMm).toBe(layout==='A'?425:378);
-    expect(b.modeledSideClearanceMm).toBe(layout==='A'?407:605);
+    expect(b.modeledSideClearanceMm).toBe(layout==='A'?147:345);
     // Regression: 100 mm beside the SOUTH-facing body cannot fit the illustrated C1 opening.
     expect(b.doorSideExtensionMm).toBeGreaterThan(100);
-    expect(b.doorOpeningReserveMm.y0-7751).toBe(layout==='A'?375:422);
-    expect(contains({x0:24831,y0:7751,x1:27500,y1:10702},b.doorOpeningReserveMm)).toBe(true);
+    expect(b.doorOpeningReserveMm.y0-8011).toBe(layout==='A'?375:422);
+    expect(contains({x0:24901,y0:8011,x1:27500,y1:10702},b.doorOpeningReserveMm)).toBe(true);
     for(const item of parts.filter(m=>m.name.includes('BUFFER-TANK')||m.name.startsWith(h.shelving.id)||m.name.startsWith(h.storage.id)))
       expect(polysOverlap([[b.doorOpeningReserveMm.x0,b.doorOpeningReserveMm.y0],[b.doorOpeningReserveMm.x1,b.doorOpeningReserveMm.y0],[b.doorOpeningReserveMm.x1,b.doorOpeningReserveMm.y1],[b.doorOpeningReserveMm.x0,b.doorOpeningReserveMm.y1]],polygon(item)),item.name).toBe(false);
     // Room-space verification does not prove operation with the detachable hose/burner connected.
@@ -403,17 +400,17 @@ describe('Service core dimensional and access contracts',()=>{
     expect(rise.rect.x0).toBeLessThan(outlet.rect.x0);
     expect(h.flue.fittingSelectionStatus).toBe('COMPACT_ELBOW_REQUIRES_SUPPLIER_CONFIRMATION');
     expect(h.flue.termination).toBe('ROOM_CEILING_CONNECTION_RESERVE');
-    expect(h.boiler.hopper.footprintMm.x0).toBe(25181);
+    expect(h.boiler.hopper.footprintMm.x0).toBe(25251);
     const shelves=parts.filter(m=>m.name.startsWith(h.shelving.id));
     expect(shelves.filter(m=>/ · polica \d$/.test(m.name))).toHaveLength(5);
-    const room={x0:24831,y0:7751,x1:27500,y1:10702};
+    const room={x0:24901,y0:8011,x1:27500,y1:10702};
     for(const piece of shelves){
       expect(contains(room,piece.rect),piece.name).toBe(true);
       expect(contains(h.shelving.footprintMm,piece.rect),piece.name).toBe(true);
       expect(intersects(h.boiler.serviceRectMm,piece.rect),piece.name).toBe(false);
       expect(piece.z1).toBeLessThanOrEqual(h.shelving.heightMm);
     }
-    expect(h.shelving.footprintMm.y1-h.shelving.footprintMm.y0).toBe(450);
+    expect(h.shelving.footprintMm.y1-h.shelving.footprintMm.y0).toBe(250);
     expect(h.shelving.footprintMm.y0-(SERVICE_CORE_REVISION.exteriorDoor.startYmm+SERVICE_CORE_REVISION.exteriorDoor.widthMm)).toBe(42);
     expect(h.shelving.footprintMm.x0-h.shelving.frontClearanceRectMm.x0).toBe(600);
   });
@@ -432,7 +429,7 @@ describe('Service core dimensional and access contracts',()=>{
   });
   it.each(HEATING_LAYOUT_IDS)('groups tank %s above the boiler along the west wall with fittings clear of equipment',(layout)=>{
     const h=HEATING_LAYOUTS[layout],tank=h.accumulator,r=tank.outerDiameterMm/2;
-    expect(tank.centerMm.x-r).toBe(24931);
+    expect(tank.centerMm.x-r).toBe(25001);
     expect(tank.centerMm.y+r).toBe(10602);
     expect(tank.centerMm.y-r).toBeGreaterThan(h.boiler.body.footprintMm.y1);
     const parts=generated.meshes.filter(m=>m.heatingLayout===layout&&m.name.startsWith(h.id)&&m.name.includes('BUFFER-TANK'));
@@ -440,7 +437,7 @@ describe('Service core dimensional and access contracts',()=>{
     expect(nozzles).toHaveLength(4);
     const other=generated.meshes.filter(m=>m.heatingLayout===layout&&((m.name.startsWith(h.id)&&!m.name.includes('BUFFER-TANK'))||m.name.startsWith(h.storage.id)));
     for(const m of parts){
-      expect(contains({x0:24831,y0:7751,x1:27500,y1:10702},m.rect),m.name).toBe(true);
+      expect(contains({x0:24901,y0:8011,x1:27500,y1:10702},m.rect),m.name).toBe(true);
       for(const o of other)if(m.z0<o.z1&&m.z1>o.z0)expect(polysOverlap(polygon(m),polygon(o)),`${m.name}/${o.name}`).toBe(false);
     }
     for(const n of nozzles){
@@ -459,10 +456,10 @@ describe('Service core dimensional and access contracts',()=>{
     try{
       const opening=HOUSE.facades.east.openings.find(o=>o.id==='EAST-03')!;
       // 12. 9. 2026: 900 mm single leaf for the statics of the east facade beside the load-bearing kitchen wall.
-      expect(opening).toEqual({id:'EAST-03',startYmm:9300,widthMm:900,heightMm:2250,sillMm:0});
-      expect(opening.startYmm-PREVIOUS_SERVICE_CORE.exteriorDoor.startYmm).toBe(300);
-      expect(SERVICE_CORE_REVISION.exteriorDoorRevision).toMatchObject({shiftTowardKitchenMm:300,previousWidthMm:1700,layout:'SINGLE_LEAF_OUTWARD',hinge:'SOUTH_JAMB'});
-      expect(INTERIOR_WALLS.find(w=>w.id==='C-KITCHEN-BEARING-WALL-E')!.rectMm.y0-(opening.startYmm+opening.widthMm)).toBe(512);
+      expect(opening).toEqual({id:'EAST-03',startYmm:9500,widthMm:900,heightMm:2250,sillMm:0});
+      expect(opening.startYmm-PREVIOUS_SERVICE_CORE.exteriorDoor.startYmm).toBe(500);
+      expect(SERVICE_CORE_REVISION.exteriorDoorRevision).toMatchObject({shiftTowardKitchenMm:500,previousWidthMm:1700,layout:'SINGLE_LEAF_OUTWARD',hinge:'SOUTH_JAMB'});
+      expect(INTERIOR_WALLS.find(w=>w.id==='C-KITCHEN-BEARING-WALL-E')!.rectMm.y0-(opening.startYmm+opening.widthMm)).toBe(312);
       buildOpening(context,{name:opening.id,axis:'X',faceMm:HOUSE.facades.east.faceXmm,centerMm:opening.startYmm+opening.widthMm/2,widthMm:opening.widthMm,heightMm:opening.heightMm,sillMm:0,outward:1,wallThicknessMm:530,kind:'door',frameMaterial:material,curtains:false,interaction:{id:opening.id,label:'Technická',layout:SERVICE_CORE_REVISION.exteriorDoorRevision.layout}});
       expect(doors).toHaveLength(1);
       expect(doors[0].passage!.halfClearWidthM*2).toBeCloseTo(heating.accumulator.transport.clearWidthMm/1000,6);
@@ -521,7 +518,7 @@ describe('Service core dimensional and access contracts',()=>{
         for(const m of wcMoving.map(shape))for(const o of wcObstacles)
           if(m.top>o.bottom+.1&&m.bottom<o.top-.1)expect(polysOverlap(m.polygon,o.polygon),`${m.name}/${o.name} at ${step/4} degrees`).toBe(false);
       }
-      // The narrower laundry run must work with real open appliance doors,
+      // The extended laundry run must work with real open appliance doors,
       // including handles, the vanity, the new partition and the basin.
       const laundry=BATHROOM_FITOUT.builtIn;
       const vanityEnd=laundry.appliances[0].footprintMm.x0-36;

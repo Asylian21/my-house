@@ -6,8 +6,8 @@ import { Scene } from '@babylonjs/core/scene';
 import { buildCoreScene } from '../lib/archive/technical-room-scene';
 import { CORE_DOORS, CORE_VIEWS, technicalRoomStudy } from '../lib/archive/technical-room-study';
 import { area } from '../lib/floor-plan-concept';
-import { HEATING_MODELS, pelletFeedPath, wallHeatingFitout } from '../lib/technical-design';
-import { BATHROOM_FITOUT, INTERIOR_WALLS, WC_FITOUT, type RectMm } from '../lib/twin-interior';
+import { R18_HEATING, HEATING_MODELS, pelletFeedPath, wallHeatingFitout } from '../lib/technical-design';
+import { BATHROOM_FITOUT, WC_FITOUT, type RectMm } from '../lib/twin-interior';
 import { SCENE_CENTER_MM } from '../lib/twin-render-frame';
 import { contains, intersects, swingHits } from './floor-plan-geometry';
 
@@ -20,12 +20,14 @@ const r9 = technicalRoomStudy('r9');
 const setback = technicalRoomStudy('setback');
 
 describe('archive study · 1.05 / 1.06 / 1.07', () => {
-  it('makes the wider row the exact main model and preserves the earlier arrangement', () => {
-    expect(wider.heating).toBe(HEATING_MODELS['B-wall']);
+  it('keeps the previous wider row and the original arrangement in the archive', () => {
+    expect(wider.heating).toBe(R18_HEATING);
+    expect(wider.heating.equipment?.ventilation.model).toBe('DEFRO Air DRX 300 V');
     expect(wallHeatingFitout({westFaceMm:24831})).toEqual(today.heating);
-    expect(wider.bathFitout).toEqual(BATHROOM_FITOUT);
-    expect(wider.wcFitout).toEqual(WC_FITOUT);
-    expect(wider.walls).toEqual(INTERIOR_WALLS.filter(w=>today.walls.some(p=>w.id===p.id)));
+    expect(wider.bathFitout.builtIn.footprintMm.x1).toBe(24532);
+    expect(wider.wcFitout.basin.footprintMm.x1).toBe(24532);
+    expect(wider.walls.find(w=>w.id==='IW-BATH-105-SOUTH-E')!.rectMm).toEqual({x0:24532,y0:7601,x1:27541,y1:7741});
+    expect(wider.bathFitout.shower.footprintMm.y1+260).toBe(BATHROOM_FITOUT.shower.footprintMm.y1);
     expect(today.heating.accumulator.centerMm).toEqual({ x:25410, y:10123 });
     expect(HEATING_MODELS.B.boiler.rotationDegrees).toBe(-90);
     expect(today.heating.boiler.hopper.fillingStandingPointMm).toEqual({x:26560,y:9190});
@@ -85,7 +87,7 @@ describe('archive study · 1.05 / 1.06 / 1.07', () => {
     const sink = bathFitout.builtIn.basin.footprintMm;
     expect(width(sink)).toBe(800);
     expect(sink.x0-vanity.x0).toBe(vanity.x1-sink.x1);
-    expect(bathFitout.shower).toEqual(BATHROOM_FITOUT.shower);
+    expect(depth(bathFitout.shower.footprintMm)).toBe(900);
     expect(bathFitout.builtIn.appliances).toHaveLength(2);
     for(const a of bathFitout.builtIn.appliances) {
       expect(contains(tower,a.footprintMm)).toBe(true);

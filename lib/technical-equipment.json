@@ -1,8 +1,9 @@
 {
-  "partitionShiftMm": 150,
-  "exteriorDoorShiftMm": 300,
+  "partitionShiftMm": -70,
+  "exteriorDoorShiftMm": 500,
   "buffer": {
-    "centerYmm": 8266
+    "wallGapMm": 50,
+    "centerYmm": 8540
   },
   "dhw": {
     "model": "Dražice OKH 125 NTR/DV",
@@ -18,40 +19,22 @@
     "serviceBelowMm": 600,
     "portOffsetsMm": [-137.25, -75.5, 0, 75.5, 137.25],
     "portWallOffsetMm": 117,
-    "centerYmm": 9215,
-    "wallXmm": 24681,
+    "centerYmm": 9500,
+    "wallXmm": 24901,
     "source": "https://www.dzd.cz/ohrivace-a-zasobniky-teple-vody/neprimotopne/neprimotopny-zasobnik-okh-ntr-dv",
     "drawing": "https://www.dzd.cz/images/sortiment/okh-ntr-dv/PL_OKH_NTR-DV.pdf"
   },
-  "ventilation": {
-    "model": "DEFRO Air DRX 300 V",
-    "ratedFlowM3h": 350,
-    "widthMm": 987,
-    "caseWidthMm": 917,
-    "depthMm": 569,
-    "caseHeightMm": 706,
-    "neckHeightMm": 60,
-    "neckDiameterMm": 198,
-    "portsFromCaseRearLeftMm": [[159, 173], [311, 392], [591, 392], [757, 173]],
-    "startYmm": 9685,
-    "bottomMm": 1170,
-    "ceilingMm": 2600,
-    "source": "https://www.defro.pl/wp-content/uploads/pliki_produktow/rekuperatory/DRX/STANDARD/V/karta%20techniczna/karta%20techniczna%20DRX%20V.pdf"
-  },
-  "rack": {
-    "widthMm": 600,
-    "depthMm": 280,
-    "heightMm": 750,
-    "startYmm": 9914,
-    "wallGapMm": 65,
-    "shelfHeightsMm": [85, 390, 695]
-  },
   "condensers": {
     "wallXmm": 28040,
-    "centerYmm": 10690,
+    "centerYmm": 10890,
     "centerHeightsMm": [550, 1390],
     "widthMm": 888,
     "depthMm": 547,
     "heightMm": 612
+  },
+  "showerPartitionShiftMm": 260,
+  "boiler": {
+    "eastGapMm": 112,
+    "rearGapMm": 329
   }
 }

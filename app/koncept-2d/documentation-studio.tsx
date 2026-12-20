@@ -377,6 +377,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
           <div className="pd-inspector-heading"><span className="pd-overline">MIESTNOSŤ {room.number}</span><button aria-label="Zrušiť výber miestnosti" onClick={()=>chooseRoom('')}><X size={18}/></button></div>
           <h2 ref={inspectorTitle} tabIndex={-1}>{room.name}</h2>
           <div className="pd-summary-metric"><span>Čistá plocha miestnosti</span><strong>{numberSk(room.area,2)}<small>m²</small></strong><span>{`Výška ${formatMm(room.clearHeightMm,'m')}${room.ceiling==='VAULTED_TO_RIDGE'?' · šikmý strop':''}`}</span></div>
+          {room.id==='ROOM-1-07'&&heatingModel==='B-wall'&&<BoilerClearance unit={unit}/>}
           <button className="pd-focus-item" onClick={()=>openLibrary('objects')}>Prvky v tejto miestnosti<ChevronRight size={16}/></button>
           {!archive&&room.id==='ROOM-1-07'&&<Link className="pd-focus-item" href={sideEntryPlan}>Bránka a chodník na parcele<ArrowUpRight size={15} aria-hidden="true"/></Link>}
           <h3>Rozsah miestnosti</h3><Dimensions rect={room.bounds} height={room.clearHeightMm} unit={unit}/><p className="pd-dimension-note">Pri členitej miestnosti ide o celkový obal. Jednotlivé obdĺžnikové časti sú rozpísané v manuáli.</p>
@@ -452,6 +453,26 @@ function LivingLayoutSwitch({value,onChange,allowChanges}:{value:LivingLayoutId;
   </div>;
 }
 
+function BoilerClearance({unit}:{unit:Units}){
+  const b=HEATING_MODELS['B-wall'].boiler;
+  const rows=[
+    ['Pred kotlom',b.frontServiceClearanceMm,b.manufacturerFrontRecommendationMm],
+    ['Pri fasáde',b.sideClearancesMm.east,500],
+    ['Vzadu',b.modeledRearClearanceMm,500],
+  ] as const;
+  return <details className="pd-boiler-clearance">
+    <summary>Odstupy kotla sú príliš malé</summary>
+    <table aria-label="Porovnanie odstupov kotla">
+      <thead><tr><th scope="col">Miesto</th><th scope="col">Návrh</th><th scope="col">Minimum</th></tr></thead>
+      <tbody>{rows.map(([label,actual,needed])=><tr key={label}>
+        <th scope="row">{label}</th><td>{formatMm(actual,unit)}</td><td>{formatMm(needed,unit)}</td>
+      </tr>)}</tbody>
+    </table>
+    <p>Ide o priestorovú štúdiu. Pred montážou treba upraviť rozloženie a napojenie komína.</p>
+    <a target="_blank" rel="noreferrer" href={HEATING_SOURCES.manual+'#page=16'}>Návod DEFRO · str. 16, obr. 7 ↗</a>
+  </details>;
+}
+
 function RoomGuidance({roomId,livingLayout,heatingLayout}:{roomId:string;livingLayout:LivingLayoutId;heatingLayout:HeatingModelId}){
   const notes=planRoomNotes(roomId,livingLayout,heatingLayout);
   if(!notes)return null;
@@ -465,7 +486,6 @@ function RoomGuidance({roomId,livingLayout,heatingLayout}:{roomId:string;livingL
       <a href={HEATING_SOURCES.accumulator} target="_blank" rel="noreferrer">Nádrž ↗</a>
       <a href={HEATING_SOURCES.manual} target="_blank" rel="noreferrer">Návod PLUS · s. 13, 16 ↗</a>
       {equipment&&<>
-        <a href={equipment.ventilation.source} target="_blank" rel="noreferrer">Rekuperácia ↗</a>
         <a href={equipment.dhw.drawing} target="_blank" rel="noreferrer">Výkres bojlera ↗</a>
       </>}
     </div>}

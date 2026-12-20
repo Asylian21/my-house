@@ -78,12 +78,12 @@ describe('active 3D house matches the approved default C plan',()=>{
       // Nothing of either room lies north of the wall's south face any more.
       expect(INTERIOR_ROOMS.find(r=>r.id===id)!.rectsMm.every(r=>r.y1<=wall.rectMm.y0)).toBe(true);
     }
-    expect(INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-06')!.rectsMm).toEqual([rect(22783,8912,24532,10712)]);
+    expect(INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-06')!.rectsMm).toEqual([rect(22783,8912,24752,10712)]);
     const technical=INTERIOR_ROOMS.find(r=>r.id==='ROOM-1-07')!;
-    expect(technical.rectsMm).toEqual([rect(24671,7741,27510,10712)]);
-    // The straight laundry/WC wall gives one 2 839 × 2 971 mm rectangle.
-    expect(roomAreaM2(technical)).toBeCloseTo(8.434669,6);
-    expect(roomAreaM2(technical)-7.494857).toBeCloseTo(0.939812,6);
+    expect(technical.rectsMm).toEqual([rect(24891,8001,27510,10712)]);
+    // The straight laundry/WC wall gives one 2 619 × 2 711 mm rectangle.
+    expect(roomAreaM2(technical)).toBeCloseTo(7.100109,6);
+    expect(8.434669-roomAreaM2(technical)).toBeCloseTo(1.33456,6);
     expect(roomAt(technical.standingPointMm)?.id).toBe('ROOM-1-07');
     expect(INTERIOR_DOORS.find(d=>d.id==='DOOR-102-106')).toMatchObject({startMm:9866,widthMm:800});
     // The technical-room door keeps its 800 mm opening, shifted 200 mm east in the
@@ -129,10 +129,10 @@ describe('active 3D house matches the approved default C plan',()=>{
     expect(KITCHEN_RUN.rectMm.y1-bay.y1).toBe(63);
     expect(contains(living,rect(KITCHEN_RUN.rectMm.x0,bay.y1,KITCHEN_RUN.rectMm.x1,KITCHEN_RUN.rectMm.y1))).toBe(true);
     expect(baseline.KITCHEN_RUN.rectMm.y0).toBe(10949);
-    // The masonry opening has moved another 100 mm towards the kitchen since R9.
+    // The masonry opening has moved another 200 mm towards the kitchen since R18.
     const sideDoor=HOUSE.facades.east.openings.find(o=>o.id==='EAST-03')!;
-    expect(sideDoor).toEqual({id:'EAST-03',startYmm:9300,widthMm:900,heightMm:2250,sillMm:0});
-    expect(east.rectMm.y0-(sideDoor.startYmm+sideDoor.widthMm)).toBe(512);
+    expect(sideDoor).toEqual({id:'EAST-03',startYmm:9500,widthMm:900,heightMm:2250,sillMm:0});
+    expect(east.rectMm.y0-(sideDoor.startYmm+sideDoor.widthMm)).toBe(312);
     // Both living layouts document the wall, the door and the corrected aisle.
     for(const layout of Object.values(LIVING_LAYOUTS)){
       expect(layout.notes.some(n=>/nosné murivo hr\. 300 mm \(10 712–11 012 mm\)/.test(n))).toBe(true);

@@ -8,30 +8,37 @@ import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder.pure';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import earcut from 'earcut';
-import { exhaust } from './kitchen-air.json';
+import { exhaust as mainExhaust } from './kitchen-air.json';
 import { INTERIOR_ROOMS, KITCHEN_BEARING_WALL, type RectMm } from './twin-interior';
 import { MM_TO_M as mm, sceneXM, sceneZM } from './twin-render-frame';
 
 type Finish = (mesh: Mesh, material: PBRMaterial) => void;
 const point = ([x,y,z]: number[]) => new Vector3(sceneXM(x), z*mm, sceneZM(y));
 const utility = INTERIOR_ROOMS.find(room => room.id === 'ROOM-1-07')!;
-const [outlet, , across, turn, terminal] = exhaust.axisMm;
-const kitchenHeight = (y:number) => across[2] + (turn[2]-across[2])*(y-across[1])/(turn[1]-across[1]);
-const utilityHeight = (x:number) => turn[2] + (terminal[2]-turn[2])*(x-turn[0])/(terminal[0]-turn[0]);
+export type Exhaust = typeof mainExhaust;
+function airRoute(exhaust:Exhaust) {
+  const [outlet, , across, turn, terminal] = exhaust.axisMm;
+  const kitchenHeight = (y:number) => across[2] + (turn[2]-across[2])*(y-across[1])/(turn[1]-across[1]);
+  const utilityHeight = (x:number) => turn[2] + (terminal[2]-turn[2])*(x-turn[0])/(terminal[0]-turn[0]);
+  return {outlet,across,turn,terminal,kitchenHeight,utilityHeight};
+}
+const {outlet,across} = airRoute(mainExhaust);
 
 /** Leave room for the elbows behind the removable cabinet fronts. */
 export const exhaustChase = {
-  x0:outlet[0]-exhaust.diameterMm/2-20, x1:across[0]+exhaust.diameterMm/2+20,
-  y0:KITCHEN_BEARING_WALL.y1, y1:across[1]+exhaust.diameterMm/2+20,
-  top:across[2]+exhaust.diameterMm/2+20,
+  x0:outlet[0]-mainExhaust.diameterMm/2-20, x1:across[0]+mainExhaust.diameterMm/2+20,
+  y0:KITCHEN_BEARING_WALL.y1, y1:across[1]+mainExhaust.diameterMm/2+20,
+  top:across[2]+mainExhaust.diameterMm/2+20,
 };
 
-export function carriesKitchenExhaust(x:number,y0:number,y1:number,z0:number,z1:number) {
+export function carriesKitchenExhaust(x:number,y0:number,y1:number,z0:number,z1:number,exhaust=mainExhaust) {
+  const {terminal}=airRoute(exhaust);
   return x===terminal[0] && y0<terminal[1] && y1>terminal[1] && z0<terminal[2] && z1>terminal[2];
 }
 
 /** Both wall sleeves allow for the small fall through the masonry and insulation. */
-export function exhaustOpening(scene:Scene, name:string, r:RectMm, bottom:number, top:number, plane:'kitchen'|'east') {
+export function exhaustOpening(scene:Scene, name:string, r:RectMm, bottom:number, top:number, plane:'kitchen'|'east',exhaust=mainExhaust) {
+  const {turn,kitchenHeight,utilityHeight}=airRoute(exhaust);
   const east=plane==='east';
   const width=east?r.y1-r.y0:r.x1-r.x0, height=top-bottom;
   const centerX=(r.x0+r.x1)/2, centerY=(r.y0+r.y1)/2;
@@ -62,7 +69,7 @@ function finishMaterial(scene:Scene,name:string,color:string,roughness:number,me
 
 /** Tangent circular bends in 3D preserve both the nominal radius and the
  * fall of the straight sections between the specified axis intersections. */
-function ductPath() {
+function ductPath(exhaust:Exhaust) {
   const axis=exhaust.axisMm.map(point);
   const radius=exhaust.bendRadiusMm*mm;
   const path=[axis[0]], joints: {center:Vector3,dir:Vector3}[]=[];
@@ -82,7 +89,8 @@ function ductPath() {
   return {path,joints};
 }
 
-export function buildKitchenExhaust(scene:Scene, finish:Finish) {
+export function buildKitchenExhaust(scene:Scene, finish:Finish,exhaust=mainExhaust) {
+  const {turn,terminal,kitchenHeight,utilityHeight}=airRoute(exhaust);
   const zinc=finishMaterial(scene,'odsávač · pozinkovaný plech','#c4ced0',.38,.35);
   const trim=finishMaterial(scene,'odsávač · tmavší lem','#73848a',.43,.32);
   const dark=finishMaterial(scene,'odsávač · antracit','#353d41',.54,.22);
@@ -100,7 +108,7 @@ export function buildKitchenExhaust(scene:Scene, finish:Finish) {
     finish(mesh,m);
     return mesh;
   };
-  const {path,joints}=ductPath();
+  const {path,joints}=ductPath(exhaust);
   const tube=CreateTube(name+'odťah digestora',{path,radius:diameter*mm/2,tessellation:48,
     sideOrientation:Mesh.DOUBLESIDE},scene);
   tube.metadata={model:exhaust.model,diameterMm:diameter,bendRadiusMm:exhaust.bendRadiusMm};

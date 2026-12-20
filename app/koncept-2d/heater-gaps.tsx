@@ -1,17 +1,17 @@
-import type { wallHeatingFitout } from '@/lib/technical-design';
+import type { wallHeatingFitout, HEATING_MODELS } from '@/lib/technical-design';
 import { Label } from './plan-svg';
 
-type WallRow = Pick<ReturnType<typeof wallHeatingFitout>, 'accumulator' | 'equipment'>;
+type WallRow = Pick<ReturnType<typeof wallHeatingFitout>|typeof HEATING_MODELS['B-wall'], 'accumulator' | 'equipment'>;
 
-/** Measure along the WC wall, including the side-mounted DRX controls. */
+/** Measure along the WC wall, including the controls only in the R18 study. */
 export function HeaterGaps({ heating, format }: { heating: WallRow; format: (mm: number) => string }) {
   const { accumulator, equipment } = heating;
-  if (!equipment || equipment.dhw.mountWall !== 'wc' || equipment.ventilation.mountWall !== 'wc') return null;
+  if (!equipment || equipment.dhw.mountWall !== 'wc' || (equipment.ventilation && equipment.ventilation.mountWall !== 'wc')) return null;
   const heater = equipment.dhw.footprintMm;
   const x = heater.x1 - 46;
   const gaps = [
     [accumulator.centerMm.y + accumulator.outerDiameterMm / 2, heater.y0],
-    [heater.y1, equipment.ventilation.footprintMm.y0],
+    ...(equipment.ventilation ? [[heater.y1, equipment.ventilation.footprintMm.y0]] : []),
   ];
   return <g pointerEvents="none" fill="#285a68" aria-label="Odstupy bojlera pozdĺž steny">
     {gaps.map(([y0, y1]) => <g key={y0}>

@@ -46,24 +46,38 @@ for (const item of sourceItems) for (const mesh of item.meshes) {
       transform: `translate(0 ${-doorOffset})` });
     continue;
   }
-  if (item.id.startsWith('Východná fasáda · úsek ') || item.id === '1.07-Obklad stien') {
-    const start = FORMER_DOOR_JAMBS.get(r.y0) ?? r.y0, end = FORMER_DOOR_JAMBS.get(r.y1) ?? r.y1;
+  const {shiftMm:delta,technicalWestMm,bathroomEastMm,technicalSouthMm,bathroomNorthMm,southShiftMm}=SERVICE_CORE_REVISION;
+  const formerY=(y:number)=>[technicalSouthMm,bathroomNorthMm].some(face=>Math.abs(y-face)<=10)?y-southShiftMm:y;
+  if (item.id.startsWith('Východná fasáda · úsek ') || item.id === '1.07-Obklad stien' && r.x0===27500) {
+    const start = FORMER_DOOR_JAMBS.get(r.y0) ?? formerY(r.y0), end = FORMER_DOOR_JAMBS.get(r.y1) ?? formerY(r.y1);
     if (start !== r.y0 || end !== r.y1) FORMER_CORE_MESHES.set(mesh.id, resizeStrip(mesh, start, end));
+    continue;
   }
-  // The comparison also shows the original shelving, 42 mm north of the frame.
   if (name.startsWith('TECHNICAL-SHELVING-') && r.y0 === item.rect.y0) {
     const start = door.startYmm + door.widthMm + 42;
     const end = r.y1 === item.rect.y1 ? r.y1 : start + (r.y1 - r.y0);
     FORMER_CORE_MESHES.set(mesh.id, resizeStrip(mesh, start, end));
     continue;
   }
-  const delta=SERVICE_CORE_REVISION.shiftMm;
-  const {technicalWestMm,bathroomEastMm}=SERVICE_CORE_REVISION;
-  let left=0,right=0;
+  let left=0,right=0,bottom=0,top=0;
   if (/^Vnútorná stena IW-(WC-EAST|BATH-105-(EAST|NORTH|SOUTH-E))|^1\.0[567].* · (keramický obklad|podlaha|SDK podhľad)/.test(name)) {
     const moved=(x:number)=>[technicalWestMm, bathroomEastMm].some(face=>Math.abs(x-face)<=10);
     left=moved(r.x0)?delta:0;
     right=moved(r.x1)?delta:0;
+    bottom=formerY(r.y0)-r.y0;
+    top=formerY(r.y1)-r.y1;
+  } else if (name.startsWith('TECHNICAL-PLUS')) {
+    left=right=delta;
+    if (!name.includes('BUFFER-TANK')) bottom=top=-southShiftMm;
+  } else if (name.startsWith('TECHNICAL-STORAGE-')) {
+    bottom=top=-southShiftMm;
+  } else if (name.startsWith(BATHROOM_FITOUT.id+' · WALK-IN-1250')) {
+    const shower=BATHROOM_FITOUT.shower, source=previous.bathFitout.shower;
+    const glassDelta=source.glassPanelMm.y1-shower.glassPanelMm.y1;
+    if (/žľabu?/.test(name)) bottom=top=source.linearDrainMm.y0-shower.linearDrainMm.y0;
+    else if (name.endsWith('čierny profil 2')) bottom=top=glassDelta;
+    else if (r.y1===shower.glassPanelMm.y1) top=glassDelta;
+    else if (r.y1>=shower.footprintMm.y1-40) top=-southShiftMm;
   } else if (name.startsWith(BATHROOM_FITOUT.id+' · LAUNDRY-TOWER')) {
     left=right=delta;
   } else if (name.startsWith(BATHROOM_FITOUT.id+' · BUILT-IN-')) {
@@ -71,10 +85,11 @@ for (const item of sourceItems) for (const mesh of item.meshes) {
     else if (/umývadlo\b|misa|výpusť|batéri/.test(name)) left=right=delta/2;
     else right=delta;
   }
-  if (!left && !right) continue;
-  const rect={...r,x0:r.x0+left,x1:r.x1+right};
-  const scale=(rect.x1-rect.x0)/(r.x1-r.x0);
-  FORMER_CORE_MESHES.set(mesh.id,{rect,transform:`matrix(${scale} 0 0 1 ${rect.x0-scale*r.x0} 0)`});
+  if (!left && !right && !bottom && !top) continue;
+  const rect={x0:r.x0+left,x1:r.x1+right,y0:r.y0+bottom,y1:r.y1+top};
+  const sx=left===right?1:(rect.x1-rect.x0)/(r.x1-r.x0);
+  const sy=bottom===top?1:(rect.y1-rect.y0)/(r.y1-r.y0);
+  FORMER_CORE_MESHES.set(mesh.id,{rect,transform:`matrix(${sx} 0 0 ${sy} ${rect.x0-sx*r.x0} ${sy*r.y0-rect.y0})`});
 }
 
 const office = originalRooms.find(room => room.number === '1.04')!;
@@ -106,7 +121,7 @@ const eastFacade = HOUSE.facades.east;
 export const STUDY_FACADE_INFILL = rect(facadeInside, door.startYmm, eastFacade.faceXmm, door.startYmm + door.widthMm);
 export const STUDY_INSULATION_FACE_MM = 27840;
 
-const shower = BATHROOM_FITOUT.shower.footprintMm;
+const shower = previous.bathFitout.shower.footprintMm;
 export const STUDY_SHOWER_SHIFT_MM = 1200;
 export const STUDY_SHOWER = rect(shower.x0, shower.y0 + STUDY_SHOWER_SHIFT_MM, facadeInside, shower.y1 + STUDY_SHOWER_SHIFT_MM);
 export const STUDY_MESH_OFFSETS_Y_MM = new Map([

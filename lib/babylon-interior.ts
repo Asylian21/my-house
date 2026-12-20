@@ -4,7 +4,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector";
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
 import { buildKitchenDesign } from "./babylon-kitchen";
-import { buildKitchenExhaust, exhaustOpening } from "./babylon-kitchen-air";
+import { buildKitchenExhaust, exhaustOpening, type Exhaust } from "./babylon-kitchen-air";
 import { buildWallSplit } from "./babylon-wall-split";
 import { buildReadingChair, furnitureYaw } from "./babylon-office-comfort";
 import showerColumn from "./shower-column.json";
@@ -92,6 +92,7 @@ export interface InteriorBuildContext {
   /** Arrangement of the living/dining zone in 1.03, shared by 2D and 3D. */
   readonly livingLayout?: LivingLayoutId;
   readonly heatingLayout?: HeatingModelId;
+  readonly kitchenExhaust?: Exhaust;
 }
 
 export interface InteriorMaterials {
@@ -801,7 +802,7 @@ function buildWalls(context: InteriorBuildContext, materials: InteriorMaterials)
     const rect = wall.rectMm;
     const label = `Vnútorná stena ${wall.id} · ${wall.role === "LOAD_BEARING" ? "nosná" : "priečka"} ${rect.x1 - rect.x0 < rect.y1 - rect.y0 ? rect.x1 - rect.x0 : rect.y1 - rect.y0} mm`;
     const mesh = context.heatingLayout === 'B-wall' && wall.id === 'C-KITCHEN-BEARING-WALL'
-      ? exhaustOpening(context.scene, label, rect, 0, INTERIOR_WALL_HEIGHT_MM, 'kitchen')
+      ? exhaustOpening(context.scene, label, rect, 0, INTERIOR_WALL_HEIGHT_MM, 'kitchen', context.kitchenExhaust)
       : texturedBox(
       context.scene, label,
       rectCenter(rect),
@@ -1426,7 +1427,7 @@ export function buildKitchen(context: InteriorBuildContext, materials: InteriorM
   buildKitchenDesign(context, materials, (mesh, material, options) => finish(context, mesh, material, options));
   if (context.heatingLayout === 'B-wall') {
     const airFinish = (mesh: Mesh, material: PBRMaterial) => finish(context, mesh, material, { shadow: true, pickable: true });
-    buildKitchenExhaust(context.scene, airFinish);
+    buildKitchenExhaust(context.scene, airFinish, context.kitchenExhaust);
     buildWallSplit(context.scene, kitchenCooling, "KITCHEN-AIR", airFinish, createUpholsteredBox);
   }
 }
@@ -1929,7 +1930,7 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
     mesh.position.y=(bottom+top)/2000;
     mesh.scaling.y=(top-bottom)/6000;
   };
-  // Both appliances face east (+X) from the WC partition. The thermometer
+  // The heater faces east (+X) from the WC partition. The thermometer
   // and hanger fit within the installed depth shown on the floor plan.
   const tank='DHW · ', {y}=dhw.centerMm, {bottomMm:low,topMm:high,bracketElevationMm:rail}=dhw;
   const {x0:back,x1:front}=dhw.caseMm, face=front-7.4;
@@ -1977,27 +1978,29 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
   }
   guard('DHW',dhw.footprintMm,low,high);
 
-  const air='HRV · ', vr=v.footprintMm, mid=rectCenter(vr), base=v.bottomMm, top=base+v.caseHeightMm;
-  const cy=v.caseStartYmm+v.caseWidthMm/2, controls=v.widthMm-v.caseWidthMm;
-  box(air+'teleso jednotky',mid.x-7,cy,v.depthMm-14,v.caseWidthMm,base,top,white);
-  box(air+'elektronika',mid.x,vr.y0+controls/2,v.depthMm-106,controls,base+40,base+490,grey);
-  box(air+'tesnenie',vr.x1-13,cy,6,v.caseWidthMm-8,base+6,top-6,graphite);
-  box(air+'servisný panel',vr.x1-7,cy,8,v.caseWidthMm-4,base+4,top-4,white);
-  box(air+'štítok',vr.x1-2,vr.y1-138,2,182,top-65,top-31,graphite);
-  box(air+'modrá lišta',vr.x1-1.5,vr.y1-138,3,182,top-72,top-63,blue);
-  for(const [i,port] of v.ports.entries()){
-    const {x:px,y:py}=port;
-    round(air+'hrdlo '+(i+1),px,py,top+v.neckHeightMm/2,v.neckDiameterMm,v.neckHeightMm,materials.steel);
-    round(air+'izolácia potrubia',px,py,(v.ceilingMm+top+42)/2,211,v.ceilingMm-top-42,grey);
-    round(air+'označenie vetvy',px,py,top+70,214,11,i===0||i===3?blue:red);
-    for(const z of [top+37,top+132,v.ceilingMm-26])
-      round(air+'objímka',px,py,z,217,14,materials.steel);
+  // The west-wall HRV and rack exist only in the archived room studies.
+  if(v) {
+    const air='HRV · ', vr=v.footprintMm, mid=rectCenter(vr), base=v.bottomMm, top=base+v.caseHeightMm;
+    const cy=v.caseStartYmm+v.caseWidthMm/2, controls=v.widthMm-v.caseWidthMm;
+    box(air+'teleso jednotky',mid.x-7,cy,v.depthMm-14,v.caseWidthMm,base,top,white);
+    box(air+'elektronika',mid.x,vr.y0+controls/2,v.depthMm-106,controls,base+40,base+490,grey);
+    box(air+'tesnenie',vr.x1-13,cy,6,v.caseWidthMm-8,base+6,top-6,graphite);
+    box(air+'servisný panel',vr.x1-7,cy,8,v.caseWidthMm-4,base+4,top-4,white);
+    box(air+'štítok',vr.x1-2,vr.y1-138,2,182,top-65,top-31,graphite);
+    box(air+'modrá lišta',vr.x1-1.5,vr.y1-138,3,182,top-72,top-63,blue);
+    for(const [i,port] of v.ports.entries()){
+      const {x:px,y:py}=port;
+      round(air+'hrdlo '+(i+1),px,py,top+v.neckHeightMm/2,v.neckDiameterMm,v.neckHeightMm,materials.steel);
+      round(air+'izolácia potrubia',px,py,(v.ceilingMm+top+42)/2,211,v.ceilingMm-top-42,grey);
+      round(air+'označenie vetvy',px,py,top+70,214,11,i===0||i===3?blue:red);
+      for(const z of [top+37,top+132,v.ceilingMm-26])
+        round(air+'objímka',px,py,z,217,14,materials.steel);
+    }
+    // Keep the trap above the removable rack and the downpipe in the gap behind it.
+    const drain=[[322,base],[322,960],[222,960],[222,1030],[32,1020],[32,100],[0,100]];
+    show(CreateTube(prefix+air+'odvod kondenzátu',{path:drain.map(([dx,z])=>new Vector3(xM(vr.x0+dx),z/1000,zM(cy))),radius:.016,tessellation:16},scene),grey);
+    guard('HRV',vr,base,top);
   }
-  // Keep the trap above the removable rack and the downpipe in the gap behind it.
-  const drain=[[322,base],[322,960],[222,960],[222,1030],[32,1020],[32,100],[0,100]];
-  show(CreateTube(prefix+air+'odvod kondenzátu',{path:drain.map(([dx,z])=>new Vector3(xM(vr.x0+dx),z/1000,zM(cy))),radius:.016,tessellation:16},scene),grey);
-  guard('HRV',vr,base,top);
-
   if(rack) {
     const id='SERVICE-RACK · ',r=rack.footprintMm, c=rectCenter(r);
     for(const x of [r.x0+9,r.x1-9])for(const y of [r.y0+9,r.y1-9])

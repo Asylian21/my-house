@@ -1,0 +1,15 @@
+{
+  "wallId": "IW-BATH-105-SOUTH-E",
+  "wallYmm": 7601,
+  "tileThicknessMm": 10,
+  "centerXmm": 27020,
+  "riserYmm": 7524,
+  "mixerYmm": 7527,
+  "mixerZmm": 1067.5,
+  "supplySpacingMm": 150,
+  "upperMountZmm": 1850,
+  "armZmm": 2095,
+  "headYmm": 7224,
+  "headZmm": 2035,
+  "headDiameterMm": 240
+}

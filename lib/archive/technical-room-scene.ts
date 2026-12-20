@@ -8,6 +8,7 @@ import {
   buildBathroomFitout, buildDoor, buildKitchen, buildTechnicalHeatingFitout, buildVault, buildWcFitout,
   createInteriorMaterials, createUpholsteredBox, texturedBox, type InteriorBuildContext,
 } from '../babylon-interior';
+import { exhaust } from './kitchen-air-r18.json';
 import { carriesKitchenExhaust, exhaustOpening } from '../babylon-kitchen-air';
 import { buildOpening, type OpeningBuildContext } from '../babylon-openings';
 import type { AnimatedDoorRegistration } from '../babylon-doors';
@@ -60,9 +61,9 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
   const walls = [...CORE_FIXED_WALLS, ...study.walls].map(w=>w.rectMm).concat(study.entry.facadeWalls);
   for (const [i,r] of walls.entries()) {
     box('Stena '+i, r, -80, 700, lime);
-    const east = r.x1===facade && carriesKitchenExhaust(facade,r.y0,r.y1,700,2600);
+    const east = r.x1===facade && carriesKitchenExhaust(facade,r.y0,r.y1,700,2600,exhaust);
     if(air && (east || r.x1===KITCHEN_BEARING_WALL.x1 && r.y0===KITCHEN_BEARING_WALL.y0)) {
-      const mesh=exhaustOpening(scene,'Stena nad rezom '+i,r,700,2600,east?'east':'kitchen');
+      const mesh=exhaustOpening(scene,'Stena nad rezom '+i,r,700,2600,east?'east':'kitchen',exhaust);
       mesh.material=lime;
       mesh.receiveShadows=true;
       fullHeight.push(mesh);
@@ -146,7 +147,7 @@ export function buildCoreScene(scene: Scene, study: CoreStudy) {
   const kitchenWall=scene.meshes.filter(mesh=>mesh.material===lime||mesh.material===m.plaster)
     .map(mesh=>({mesh,material:mesh.material}));
   const startFitout=scene.meshes.length;
-  if(air)buildKitchen({...context,heatingLayout:'B-wall'},m);
+  if(air)buildKitchen({...context,heatingLayout:'B-wall',kitchenExhaust:exhaust},m);
   const fitout=scene.meshes.slice(startFitout);
   for(const mesh of fitout)if(mesh.name.startsWith('KITCHEN-EXHAUST · lamela výduchu'))mesh.material=charcoal;
   const setAirView=(view:'duct'|'kitchen'|'overview'|null)=>{

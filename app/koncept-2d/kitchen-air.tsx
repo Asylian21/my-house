@@ -1,24 +1,24 @@
-import { cooling, exhaust } from '@/lib/kitchen-air.json';
+import { cooling, exhaust as mainExhaust } from '@/lib/kitchen-air.json';
 
 type KitchenAirId = 'kitchen-air' | 'kitchen-exhaust';
 export function isKitchenAir(id:string):id is KitchenAirId {
   return id==='kitchen-air'||id==='kitchen-exhaust';
 }
 
-const { diameterMm:diameter, bendRadiusMm:radius, axisMm, terminalDepthMm, terminalWidthMm }=exhaust;
-const [[startX,startY],,[bendX],[turnX,turnY],[wallX,wallY]]=axisMm;
-// The vertical lift inside the cupboard projects to the inlet circle.
-// Both horizontal elbows are tangent to the centreline at the model radius.
-const route=`M${startX} ${-startY}H${bendX-radius}a${radius} ${radius} 0 0 1 ${radius} ${radius}
-  V${-turnY-radius}a${radius} ${radius} 0 0 0 ${radius} ${radius}H${wallX}`;
 const arrow='M-65 -16H0V-49L72 0 0 49V16H-65Z';
 const { widthMm:width, depthMm:depth, centerXmm:acX, wallYmm:acY }=cooling;
-export const exhaustEdgeY = wallY-terminalWidthMm/2;
+export const exhaustEdgeY = mainExhaust.axisMm[4][1]-mainExhaust.terminalWidthMm/2;
 
 /** The overhead equipment stays visible as symbols above the doors and worktop. */
-export function KitchenAir({id,compact=false,selected=false,overhead=false,mono=false,unitsPerPixel=10}:{
-  id:KitchenAirId;compact?:boolean;selected?:boolean;overhead?:boolean;mono?:boolean;unitsPerPixel?:number;
+export function KitchenAir({id,exhaust=mainExhaust,compact=false,selected=false,overhead=false,mono=false,unitsPerPixel=10}:{
+  id:KitchenAirId;exhaust?:typeof mainExhaust;compact?:boolean;selected?:boolean;overhead?:boolean;mono?:boolean;unitsPerPixel?:number;
 }) {
+  const { diameterMm:diameter, bendRadiusMm:radius, axisMm, terminalDepthMm, terminalWidthMm }=exhaust;
+  const [[startX,startY],,[bendX],[turnX,turnY],[wallX,wallY]]=axisMm;
+  // The vertical lift inside the cupboard projects to the inlet circle.
+  // Both horizontal elbows are tangent to the centreline at the model radius.
+  const route=`M${startX} ${-startY}H${bendX-radius}a${radius} ${radius} 0 0 1 ${radius} ${radius}
+    V${-turnY-radius}a${radius} ${radius} 0 0 0 ${radius} ${radius}H${wallX}`;
   const ac=id==='kitchen-air';
   const ink=mono?'#272727':selected?'#164ec0':ac?'#086184':'#914416';
   const fill=mono?'#fff':selected?'#c2daff':ac?'#d1f2ff':'#ffe1af';

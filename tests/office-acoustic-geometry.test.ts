@@ -57,8 +57,8 @@ describe('office / shower acoustic wall and centred corridor doorway',()=>{
     expect([showerWindow.startYmm,showerWindow.widthMm]).toEqual([6801.5,600]);
     expect([officeWindow.startYmm,officeWindow.widthMm]).toEqual([5212,1000]);
     expect(showerWindow.startYmm-acousticWall.rectMm.y1).toBe(249.5);
-    expect(BATHROOM_FITOUT.shower.footprintMm).toEqual(rect(26291,6652,27541,7552));
-    expect(BATHROOM_FITOUT.shower.clearEntryWidthMm).toBe(600);
+    expect(BATHROOM_FITOUT.shower.footprintMm).toEqual(rect(26291,6652,27541,7812));
+    expect(BATHROOM_FITOUT.shower.clearEntryWidthMm).toBe(660);
     expect(BATHROOM_FITOUT.towelRadiator.footprintMm.y0).toBe(acousticWall.rectMm.y1);
     expect(BATHROOM_FITOUT.clearFloorRectMm.y0).toBe(bathroomDoor.startMm+bathroomDoor.widthMm);
     expect(OFFICE_FITOUT.whiteboard.footprintMm).toEqual(rect(25240,6349.5,26940,6364.5));
@@ -73,7 +73,7 @@ describe('office / shower acoustic wall and centred corridor doorway',()=>{
       expect(swingHits(physicalSwing(bathroomDoor),fixture.footprintMm)).toBe(false);
     }
     expect(roomAreaM2(INTERIOR_ROOMS.find(r=>r.number==='1.04')!)).toBeCloseTo(12.1352895,6);
-    expect(roomAreaM2(INTERIOR_ROOMS.find(r=>r.number==='1.05')!)).toBeCloseTo(7.039221,6);
+    expect(roomAreaM2(INTERIOR_ROOMS.find(r=>r.number==='1.05')!)).toBeCloseTo(8.021981,6);
   });
 
   it('keeps the furnished entry, office and bathroom connected through the centred door',()=>{

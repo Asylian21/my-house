@@ -53,7 +53,7 @@ describe('heat-pump study with recessed laundry and standalone cylinder', () => 
     expect(contains(lowerWc, toilet)).toBe(true);
     expect(contains(lowerWc, cistern)).toBe(true);
     expect(toilet.x0 - lowerWc.x0).toBe(lowerWc.x1 - toilet.x1);
-    expect(contains(upperWc, WC_FITOUT.basin.footprintMm)).toBe(true);
+    expect(contains(upperWc, shiftX(WC_FITOUT.basin.footprintMm, WC_STUDY_MESH_OFFSETS_X_MM.get(`${WC_FITOUT.id}-COMPACT-BASIN`)!))).toBe(true);
     const wcDoor = INTERIOR_DOORS.find(door => door.id === 'DOOR-102-106')!;
     expect(wcDoor.startMm).toBeGreaterThan(upperWc.y0);
     const items = planItemsFor(ACTIVE_DESIGN.livingLayout, ACTIVE_DESIGN.heatingLayout);

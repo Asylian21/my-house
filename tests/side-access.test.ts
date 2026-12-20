@@ -68,7 +68,7 @@ describe('EAST-03 side approach',()=>{
       expect(a.y-WOODCOURT_FENCE.pointsMm[0].y-SITE_FENCE.visualProposal.curbDepthMm/2).toBe(20);
       expect(a.x-HOUSE.facades.east.faceXmm).toBe(450);
       expect(RETURN_RACK).toMatchObject({widthMm:1450,depthMm:485,bays:2,rows:1});
-      expect(rack).toMatchObject({widthMm:5870,heightMm:1600,depthMm:970,bays:6,rows:2});
+      expect(rack).toMatchObject({widthMm:6070,heightMm:1600,depthMm:970,bays:6,rows:2});
       expect(b).toEqual(rack.footprintMm[3]);
       expect(c.x).toBe(rack.footprintMm[2].x);
       expect(Math.max(...vertices(short.frame).map(p=>p.x))).toBeCloseTo(c.x,2);
@@ -98,7 +98,7 @@ describe('EAST-03 side approach',()=>{
       const [west,east,,end,corner]=WOODCOURT_ROOF_MM;
       expect(west).toEqual({x:28490,y:3080});
       expect(east).toEqual({x:30910,y:3080});
-      expect(end).toEqual({x:29940,y:8950});
+      expect(end).toEqual({x:29940,y:9150});
       expect(corner).toEqual({x:29940,y:3565});
       expect(points.every(p=>p.x>=west.x-.01 && p.x<=east.x+.01 && p.y>=west.y-.01 && p.y<=end.y+.01
         && (p.x>=corner.x-.01 || p.y<=corner.y+.01))).toBe(true);
@@ -139,7 +139,7 @@ describe('EAST-03 side approach',()=>{
     try {
       const [bed,...slabs]=createWoodcourtPaving(scene);
       const {x0,y0,x1,y1,topMm,columns,rows}=WOODCOURT_PAVING;
-      expect([x0,y0,x1,y1,topMm]).toEqual([28490,3040,30960,8850,-45]);
+      expect([x0,y0,x1,y1,topMm]).toEqual([28490,3040,30960,9050,-45]);
       expect(x0).toBe(RETURN_RACK.footprintMm[0].x);
       expect(y1).toBe(Math.min(...SIDE_ENTRY_APPROACH.privatePolygonMm.map(p=>p.y)));
       const base=vertices(bed),pavers=slabs.flatMap(vertices);
@@ -189,7 +189,7 @@ describe('EAST-03 side approach',()=>{
   });
 
   it('joins the straight path to the exact curb, boundary and 1200 mm gate without moving the house',()=>{
-    expect(midY).toBe(9750);
+    expect(midY).toBe(9950);
     expect(access.axisYmm).toBe(midY);
     expect((gate.physicalStartMm.y+gate.physicalEndMm.y)/2).toBe(midY);
     expect(gate.clearWidthMm).toBe(1200);
@@ -208,7 +208,7 @@ describe('EAST-03 side approach',()=>{
     expect(areas.privateAreaM2+areas.roadReserveAreaM2).toBeCloseTo(SIDE_ENTRY_APPROACH.areaM2,8);
     const old=ARCHIVED_SITE_FENCE.sidePedestrianGate;
     expect((old.startMm.y+old.endMm.y)/2).toBe(10150);
-    expect(ARCHIVED_SIDE_ENTRY_APPROACH.polygonMm.map(p=>p.y)).toEqual([11049,9250,9251,8851,10650,11050,11049]);
+    expect(ARCHIVED_SIDE_ENTRY_APPROACH.polygonMm.map(p=>p.y)).toEqual([11049,9250,9251,9051,10850,11050,11049]);
   });
 
   it('checks both moving leaves, handles, supports, approach and access to the condensers through their full sweeps',()=>{

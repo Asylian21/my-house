@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { PassageClearance } from './passage';
 import { HeaterGaps } from '@/app/koncept-2d/heater-gaps';
+import { exhaust } from '@/lib/archive/kitchen-air-r18.json';
 import { KitchenAir } from '@/app/koncept-2d/kitchen-air';
 import { Box, Door, Label } from '@/app/koncept-2d/plan-svg';
 import { CORE_DOORS, CORE_FIXED_WALLS, PASSAGE_WIDTH_MM, SHOWER_WINDOW, type CoreStudy } from '@/lib/archive/technical-room-study';
@@ -226,7 +227,7 @@ export function CorePlan({ study, focus, dimensions, path = false, heater, child
     </g>}
     {showTech && path && (children ?? <PassageClearance study={study}/>)}
     {showKitchenAir&&<>
-      <KitchenAir id="kitchen-exhaust"/>
+      <KitchenAir id="kitchen-exhaust" exhaust={exhaust}/>
       <KitchenAir id="kitchen-air"/>
     </>}
     <g fill="#405866" fontWeight="550" fontSize="118">

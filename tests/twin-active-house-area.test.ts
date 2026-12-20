@@ -24,8 +24,10 @@ describe('active export room-area authority', () => {
     const acousticRevisionAreaLoss=(60*4699-30*700+30*728)/1e6;
     expect(acousticRevisionAreaLoss).toBeCloseTo(0.282780,9);
     const garagePartitionAreaGain=161*(8749-5604)/1e6;
-    expect(expected).toBeCloseTo(180.154908-acousticRevisionAreaLoss+garagePartitionAreaGain+(50*4758-37.5*4699)/1e6,9);
-    expect(expected).toBeCloseTo(180.4401605, 9);
+    // The WC and first bathroom rectangle gain 220 mm, the return gains 260 mm in depth.
+    const partitionGain=(220*(1800+2220)+2789*1309-3009*1049+2619*2711-2839*2971)/1e6;
+    expect(expected).toBeCloseTo(partitionGain+180.154908-acousticRevisionAreaLoss+garagePartitionAreaGain+(50*4758-37.5*4699)/1e6,9);
+    expect(expected).toBeCloseTo(180.4843605, 9);
     expect(serialized.house.floorAreaAuthority).toEqual({kind: 'ACTIVE_ROOM_RECTANGLE_SUM', layoutId: serialized.layoutId, source: 'lib/twin-interior.ts:INTERIOR_ROOMS', includesGarage: true});
     expect(serialized.interior.rooms.some((r: typeof INTERIOR_ROOMS[number]) => r.id === 'ROOM-1-12')).toBe(true);
   });

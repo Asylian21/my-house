@@ -10,7 +10,7 @@ import { CorePlan, type PlanFocus } from './plan';
 import { PassageComparison } from './passage';
 import { RoomPreview } from './preview';
 import { KITCHEN_DESIGN } from '@/lib/twin-interior';
-import air from '@/lib/kitchen-air.json';
+import air from '@/lib/archive/kitchen-air-r18.json';
 import { cm, m2, sizeCm } from './units';
 
 const labels: Record<CoreView, string> = { today: 'Predtým', row: 'V rade', r9: 'Pelety pri stene', wider: 'Kotol pri stene', setback: 'Vzadu 50 cm' };
@@ -260,7 +260,7 @@ export function TechnicalStudy({ initialView, initialRack, initial3D, initialCam
         </div>}
       </section>
       <aside className="core-aside">
-        <p className="core-tag">{view === 'today' ? 'Predošlé rozloženie' : view==='wider' && !study.bay ? 'Hlavný návrh · +15 cm' : view==='r9' && !study.bay ? 'R9 · +15 cm' : study.bay ? 'Výklenok 15 cm · pôvodné WC' : study.shift ? 'Priečka o 15 cm doľava' : 'Bez posunu priečky'}</p>
+        <p className="core-tag">{view === 'today' ? 'Predošlé rozloženie' : view==='wider' && !study.bay ? 'Archív R18 · +15 cm' : view==='r9' && !study.bay ? 'R9 · +15 cm' : study.bay ? 'Výklenok 15 cm · pôvodné WC' : study.shift ? 'Priečka o 15 cm doľava' : 'Bez posunu priečky'}</p>
         <h2 className="core-print-only">{labels[view]}</h2>
         {showAir && <div className="core-screen"><AirSummary camera={camera} study={study}/></div>}
         <div className={showAir?'core-print-only':undefined}><StudySummary study={study} /></div>

@@ -1,5 +1,5 @@
 import { memo, useId, type ReactNode, type SVGProps } from 'react';
-import { DRX_CONTROL_SERVICE_MM, SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
+import { SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
 import { BATHROOM_FITOUT, INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
 import { ACTIVE_SHOWER_ID, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
@@ -194,14 +194,12 @@ export function ItemMiniature({item,componentId}:{item:PlanItem;componentId?:str
 export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heatingLayout?:HeatingModelId}){
   const h=HEATING_MODELS[heatingLayout],b=h.boiler,t=h.accumulator,door=SERVICE_CORE_REVISION.exteriorDoor;
   const service='equipment' in h ? h.equipment : null;
-  const v=service?.ventilation.footprintMm, rack=service?.rack?.footprintMm;
-  const onWc=service?.ventilation.mountWall==='wc';
   const zones=[{rect:b.serviceRectMm,color:'#256eaa',label:`Pred kotlom ${numberSk(b.frontServiceClearanceMm)} mm`},
     {rect:t.serviceRectMm,color:'#187c75',label:service?`${numberSk(t.serviceRectMm.x1-t.serviceRectMm.x0)} mm`:'Prípojky · 600'},
     ...(h.storage?[{rect:h.storage.frontClearanceRectMm,color:'#93602a',label:'Skriňa · 600'}]:[]),
     ...(h.shelving?[{rect:h.shelving.frontClearanceRectMm,color:'#7b664c',label:'Police · 600'}]:[])];
   return <g pointerEvents="none" aria-label={`Obslužné priestory · technická ${h.layout}`} className="pd-clearances">
-    {service && v && <g textAnchor="middle" fill="#254860" fontSize="76" fontWeight="600" stroke="white" strokeWidth="23" paintOrder="stroke">
+    {service && <g textAnchor="middle" fill="#254860" fontSize="76" fontWeight="600" stroke="white" strokeWidth="23" paintOrder="stroke">
       <g aria-label={`${service.dhw.model} · ${service.dhw.mountWall==='wc'?'na priečke s WC':'na stene vpravo od dverí do kuchyne'}`}>
         <Box r={service.dhw.caseMm} rx="78" fill="#ffebbf" fillOpacity=".5" stroke="#996222" strokeWidth="1.25" strokeDasharray="5 3" vectorEffect="non-scaling-stroke"/>
         <text x={service.dhw.centerMm.x} y={-service.dhw.centerMm.y-70} fill="#603a14" stroke="#fff9ee">
@@ -209,12 +207,6 @@ export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{h
           <tspan x={service.dhw.centerMm.x} dy="98">+{numberSk(service.dhw.bottomMm/10)} cm</tspan>
         </text>
       </g>
-      {rack && <Box r={rack} rx="15" stroke="#996b38" fill="#cfa464" fillOpacity=".13" strokeWidth="1.25" strokeDasharray="5 3" vectorEffect="non-scaling-stroke" />}
-      <text x={onWc?(v.x0+v.x1)/2:v.x1-service.ventilation.caseWidthMm/2} y={onWc?-(v.y0+v.y1)/2:-v.y1+228}
-        aria-label={`${service.ventilation.model} · ${onWc?'na priečke s WC':'na stene vľavo od dverí do kuchyne'}`}>
-        {service.ventilation.model.replace(/^DEFRO Air /, '')}
-      </text>
-      {rack && <text x={onWc?(v.x0+v.x1)/2:(rack.x0+rack.x1)/2} y={onWc?-v.y0-80:-rack.y0+95} fill="#775224" fontSize="68">Regál pod VZT</text>}
       <g transform={`translate(${service.condensers.wallXmm+352} ${-service.condensers.centerYmm}) rotate(-90)`}>
         <text y="25">2× klíma</text>
       </g>
@@ -224,6 +216,8 @@ export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{h
       {!h.shelving&&r===b.serviceRectMm?
         <text x={(r.x0+r.x1)/2} y={-r.y1+589} fontSize="70" fill={color} stroke="white" strokeWidth="21" paintOrder="stroke" textAnchor="middle">
           Pred kotlom<tspan x={(r.x0+r.x1)/2} dy="94">{numberSk(b.frontServiceClearanceMm)} mm</tspan>
+          {b.frontServiceClearanceMm<b.manufacturerFrontRecommendationMm&&
+            <tspan x={(r.x0+r.x1)/2} dy="96" fill="#9b4518" fontWeight="650">chýba {b.manufacturerFrontRecommendationMm-b.frontServiceClearanceMm} mm</tspan>}
         </text>:
         <text x={(r.x0+r.x1)/2} y={-(r.y0+r.y1)/2} fontSize="75" fill={color} stroke="white" strokeWidth="24" paintOrder="stroke" textAnchor="middle">{label}</text>}
     </g>)}
@@ -246,15 +240,13 @@ export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{h
 export function TechnicalLegend({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{heatingLayout?:HeatingModelId}){
   const h=HEATING_MODELS[heatingLayout],b=h.boiler;
   const service='equipment' in h ? h.equipment : null;
-  const entrance=INTERIOR_DOORS.find(door=>door.id==='DOOR-103-107')!;
   if('stack' in h.flue)return <p className="pd-clearance-legend">
-    <span>Modrá · obsluha kotla</span><span>Zelená · prípojky nádrže</span>{service?.rack && <span>Hnedá · regál pod rekuperáciou</span>}
-    {service?.dhw.mountWall==='wc'&&service.ventilation.mountWall==='wc'&&<small>Od bojlera po nádrž je v pôdoryse {numberSk(service.dhw.footprintMm.y0-h.accumulator.centerMm.y-h.accumulator.outerDiameterMm/2)} mm, po rekuperáciu {numberSk(service.ventilation.controlSideClearanceMm)} mm. Na servis regulácie odporúča DEFRO približne {DRX_CONTROL_SERVICE_MM} mm.</small>}
-    {service?.dhw.mountWall==='kitchen'&&service.ventilation.mountWall==='kitchen'&&<small>Od hrán otvoru do kuchyne ostáva vľavo {numberSk(entrance.startMm-service.ventilation.footprintMm.x1)} mm po rekuperáciu a vpravo {numberSk(service.dhw.footprintMm.x0-entrance.startMm-entrance.widthMm,1)} mm po bojler. Pred montážou treba preveriť šírku obložky.</small>}
+    <span>Modrá · obsluha kotla</span><span>Zelená · prípojky nádrže</span>
+    {service&&<small>Medzi nádržou a bojlerom je {numberSk(service.dhw.footprintMm.y0-h.accumulator.centerMm.y-h.accumulator.outerDiameterMm/2)} mm. Pod bojlerom nechajte {service.dhw.serviceBelowMm} mm na servis.</small>}
     <strong style={{color:'#aa6021',flexBasis:'100%'}}>Od čela kotla po protiľahlú stenu je {numberSk(b.frontServiceClearanceMm)} mm. Pred horákom zostáva {numberSk(b.clearFloorBeyondBurnerMm)} mm.</strong>
     <small>Bočný dymovod vo výške {numberSk(h.flue.stack.branchElevationMm)} mm ústi do komína na fasáde. Medzi {b.hopper.side==='WEST'?'kotlom':'zásobníkom peliet'} a obvodovou stenou zostáva len {b.sideClearancesMm.east} mm. Odstupy a pripojenie komína treba pred montážou prepracovať.</small>
   </p>;
-  return <p className="pd-clearance-legend"><span>Modrá: obsluha kotla</span><span>Zelená: prípojky nádrže</span><span>Hnedá: skriňa a police</span><strong style={{color:'#aa6021',flexBasis:'100%'}}>Nádrž vľavo hore, kotol pod ňou, zásobník dole. Dvierka zatvorené, čelo doprava. Pred telesom {numberSk(b.frontServiceClearanceMm)} mm, pred horákom {numberSk(b.clearFloorBeyondBurnerMm)} mm. Návod uvádza vpredu 2 000 mm; odstupy musí vyriešiť dodávateľ.</strong><small>Za telesom je {b.modeledRearClearanceMm} mm k ľavej stene, zvislý dymovod je {numberSk(h.flue.wallClearanceMm)} mm od nej. Rozmerový obal zahŕňa kotol, násypku a podávač so zatvorenými dvierkami. Koleno, podávač a servisné otváranie treba potvrdiť. Napravo zostáva voľná plocha aspoň 1 050 × 1 330 mm, spoločná pre obsluhu a priechod k vonkajším dverám. Servisné plochy ponechať voľné.</small></p>;
+  return <p className="pd-clearance-legend"><span>Modrá: obsluha kotla</span><span>Zelená: prípojky nádrže</span><span>Hnedá: skriňa a police</span><strong style={{color:'#aa6021',flexBasis:'100%'}}>Nádrž vľavo hore, kotol pod ňou, zásobník dole. Dvierka zatvorené, čelo doprava. Pred telesom {numberSk(b.frontServiceClearanceMm)} mm, pred horákom {numberSk(b.clearFloorBeyondBurnerMm)} mm. Návod uvádza vpredu 2 000 mm; odstupy musí vyriešiť dodávateľ.</strong><small>Za telesom je {b.modeledRearClearanceMm} mm k ľavej stene, zvislý dymovod je {numberSk(h.flue.wallClearanceMm)} mm od nej. Rozmerový obal zahŕňa kotol, násypku a podávač so zatvorenými dvierkami. Koleno, podávač a servisné otváranie treba potvrdiť. Napravo zostáva voľná plocha spoločná pre obsluhu a priechod k vonkajším dverám. Servisné plochy ponechať voľné.</small></p>;
 }
 
 export function StaticPlan({viewBox,roomId='',labels=true,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{viewBox:PlanViewBox;roomId?:string;labels?:boolean;livingLayout?:LivingLayoutId;heatingLayout?:HeatingModelId}) {
