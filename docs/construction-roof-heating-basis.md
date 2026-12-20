@@ -118,19 +118,19 @@ Tabuľka používa aritmetický súčet aktuálnych metadátových obdĺžnikov 
 | 1.02 Spoločná chodba | 16,276116 | 16,276116 | zahrnúť |
 | 1.03 Obytný priestor s kuchyňou | 50,441838 | 50,441838 | zahrnúť |
 | 1.04 Pracovňa | 12,135290 | 12,135290 | zahrnúť |
-| 1.05 Kúpeľňa a práčovňa | 7,214871 | 6,089871 | zahrnúť okrem sprchy 1,125000 m² |
-| 1.06 WC | 3,418200 | 3,418200 | zahrnúť |
-| 1.07 Technická miestnosť | 7,989019 | 0 | vylúčená |
+| 1.05 Kúpeľňa a práčovňa | 8,021981 | 6,571981 | zahrnúť okrem sprchy 1,450000 m² |
+| 1.06 WC | 3,544200 | 3,544200 | zahrnúť |
+| 1.07 Technická miestnosť | 7,100109 | 0 | vylúčená |
 | 1.08 Dievčenská izba | 15,406584 | 15,406584 | zahrnúť |
 | 1.09 Chlapčenská izba | 15,406584 | 15,406584 | zahrnúť |
 | 1.10 Spálňa | 11,050400 | 11,050400 | zahrnúť |
 | 1.11 Kúpeľňa | 5,297780 | 5,297780 | zahrnúť; obsahuje vaňu, nie ďalšiu modelovanú sprchu |
 | 1.12 Garáž | 25,151355 | 0 | vylúčená |
 | 1.14 Šatník | 4,195400 | 4,195400 | zahrnúť |
-| **Spolu** | **180,440161** | **146,174787** | metadátové obaly pred orezaním stenami a ďalšími prekážkami |
+| **Spolu** | **180,484361** | **146,782897** | metadátové obaly pred orezaním stenami a ďalšími prekážkami |
 
-Sprcha v 1.05 sa preberá z `BATHROOM_FITOUT.shower.footprintMm`: **X 26 291 až 27 541; Y 6 652 až 7 552**, rozmery **1 250 × 900 mm**, plocha **1,125000 m²**. Je celá v aktuálnom východnom výklenku 1.05. Vylúčiť celý sprchový obdĺžnik, nielen žľab alebo sklenenú zástenu. Lineárny odtok je X 27 391 až 27 471, Y 6 752 až 7 452; jeho 80 × 700 mm pôdorys nenahrádza rozsah sprchy. Zdroj: [sprchový fitout](../lib/twin-interior-baseline.ts#L1120), zachovaný cez [technical-design](../lib/technical-design.ts#L140) a [aktívny fitout](../lib/twin-interior.ts#L50), [skutočný render sprchovej plochy](../lib/babylon-interior.ts#L2350).
+V R19 má [sprcha v 1.05](../lib/technical-design.ts) obrys **X 26 291 až 27 541 mm, Y 6 652 až 7 812 mm** a rozmery **1 250 × 1 160 mm**. Z podlahového vykurovania sa vynechá celých 1,450000 m². Žľab má 80 × 700 mm a je na X 27 391 až 27 471 mm, Y 6 882 až 7 582 mm. Vývody zostávajú na priečke pri technickej miestnosti. Zmenu pri WC a kúpeľni zahŕňa aj výkaz vyššie.
 
 Starý text [HEATING_OPERATION_NOTES](../lib/technical-design.ts#L111) vymenúva iba časť izieb s podlahovkou a hovorí o samotných rebríkoch v kúpeľniach. **Nový pokyn ho v rozsahu podlahového kúrenia nahrádza:** zahŕňa obe kúpeľne mimo sprchy, chodby, zádverie a šatník. Pôvodné rebríky nie sú týmto auditom odstránené. Samostatné teleso v garáži a vykurovanie technickej miestnosti sa týmto zoznamom podlahových okruhov neurčujú.
 
-Hodnota 146,174787 m² je iba súčet metadátových obalov po odčítaní technickej miestnosti, garáže a sprchy, pred koordinačným orezaním stenami. Nie je čistou použiteľnou alebo aktívnou vykurovacou plochou ani výpočtom potrebného výkonu. Návrh musí najprv odrátať konštrukcie a potom vyriešiť pevné skrine, kuchynský ostrov a linku, vaňu, ďalšie zariadenia, odstupy rúrok, dilatácie a tepelné straty po miestnostiach. Chýbajú rozstupy a dĺžky okruhov, rozdeľovače, regulácia, prietoky, tlakové straty, teplotný režim a úplná skladba podlahy. Záväzná požiadavka vedenia vody a odpadu nad nosnou doskou zostáva.
+Hodnota 146,782897 m² je iba súčet metadátových obalov po odčítaní technickej miestnosti, garáže a sprchy, pred koordinačným orezaním stenami. Nie je čistou použiteľnou alebo aktívnou vykurovacou plochou ani výpočtom potrebného výkonu. Návrh musí najprv odrátať konštrukcie a potom vyriešiť pevné skrine, kuchynský ostrov a linku, vaňu, ďalšie zariadenia, odstupy rúrok, dilatácie a tepelné straty po miestnostiach. Chýbajú rozstupy a dĺžky okruhov, rozdeľovače, regulácia, prietoky, tlakové straty, teplotný režim a úplná skladba podlahy. Záväzná požiadavka vedenia vody a odpadu nad nosnou doskou zostáva.

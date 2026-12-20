@@ -53,8 +53,11 @@ export function clientServicesSheet(d,draw){
   out+=paragraph(535,262,`V kúpeľni 1.05 je z podlahového vykurovania vynechaná sprchová plocha X ${mm(s.x0)}–${mm(s.x1)} mm, Y ${mm(s.y0)}–${mm(s.y1)} mm.`,290,3).svg;
   const shower=d.showerColumn;
   out+=text(535,280,'SPRCHA 1.05 · PRIEČKA PRI TECHNICKEJ MIESTNOSTI 1.07',3.3,'bold');
-  out+=paragraph(535,288,`Vývody vody na strane technickej miestnosti. Os batérie X ${mm(shower.centerXmm)} mm, rozstup vývodov ${mm(shower.supplySpacingMm)} mm. Hlavica Ø ${shower.headDiameterMm} mm smeruje nad pôvodnú sprchovú plochu. Sklo aj žľab zostávajú. Trasu rozvodov a utesnenie prestupov určí projektant.`,290,3).svg;
+  out+=paragraph(535,288,`Vývody vody na strane technickej miestnosti. Os batérie X ${mm(shower.centerXmm)} mm, rozstup vývodov ${mm(shower.supplySpacingMm)} mm. Sprcha ${mm(s.x1-s.x0)} × ${mm(s.y1-s.y0)} mm má vstup 660 mm a sklo dlhé 500 mm. Trasu rozvodov a utesnenie prestupov určí projektant.`,290,3).svg;
   out+=paragraph(535,310,'Bodkovaná plocha znamená požadovaný rozsah vykurovania, nie kladačský plán rúrok. Nábytok, steny a zariadenia, tepelné straty, okruhy, rozstupy a regulácia musia vstúpiť do samostatného výpočtu.',290,3).svg;
+  const {boiler}=d.heating;
+  out+=text(535,330,'1.07 · NEDOSTATOČNÉ ODSTUPY KOTLA · PRIESTOROVÁ ŠTÚDIA',3.3,'bold');
+  out+=paragraph(535,338,`Od čela kotla po stenu je ${mm(boiler.frontServiceClearanceMm)} mm, pri fasáde ${mm(boiler.sideClearancesMm.east)} mm a vzadu ${mm(boiler.modeledRearClearanceMm)} mm. DEFRO Firewood Duo Plus, návod II/2024, s. 16, obr. 7 požaduje aspoň 2 000 mm pred kotlom a 500 mm po bokoch aj vzadu. Pred montážou prepracovať rozloženie a preveriť prívod vzduchu aj komín.`,290,3).svg;
   out+=paragraph(535,360,'POVALA: potvrdená iba na odkladanie vecí. Drevené stropy a záklop, bez betónovej stropnej dosky a nadbetonávky. Rozsah zahŕňa garáž aj technickú; nad 1.03 zostáva otvorená katedrála. Skladovacie a bodové zaťaženia ešte treba navrhnúť.',290,3.1,'bold').svg;
   const {cooling:ac,exhaust}=d.kitchenAir;
   out+=text(535,400,'VZDUCHOTECHNIKA · 1.03, 1.04 A 1.07',3.5,'bold');
