@@ -7,6 +7,92 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 
+// The outer 40 cm body stands entirely inside the room. Keep the rear
+// clearance by bringing the stove and its hearth forward with the wall port.
+namespace { const FVector MasonryOffset(0.,28.5,0.); }
+
+bool UBreziHome::IsChimneyVisible(int32 Variant) const
+{
+    if (!HasChimneyVariants() || (Variant != 0 && Variant != 1)) return false;
+    const auto& Parts = Variant == 0 ? AmericanChimney : MasonryChimney;
+    return !Parts.ContainsByPredicate([](const auto& Part) { return !Part.IsValid() || Part->IsHidden(); });
+}
+
+bool UBreziHome::SetChimneyVariant(int32 Variant)
+{
+    if (!HasChimneyVariants() || (Variant != 0 && Variant != 1)) return false;
+    if (ChimneyVariant == Variant) return true;
+    const auto Missing = [](const auto& Part) { return !Part.IsValid(); };
+    if (AmericanChimney.ContainsByPredicate(Missing) || MasonryChimney.ContainsByPredicate(Missing))
+        return false;
+    const bool bMasonry = Variant == 1;
+    if (!ChimneyPier.IsValid() || !StoveBlocker.IsValid() ||
+        State[Cleanout].Parts.ContainsByPredicate([](const auto& Part){return !Part.Mesh.IsValid();}) ||
+        StoveAssembly.ContainsByPredicate([](const auto& Part){return !Part.Mesh.IsValid();})) return false;
+    const FVector Offset = bMasonry ? MasonryOffset : FVector::ZeroVector;
+    const FBox Next = StoveFootprint.ShiftBy(Offset);
+    const FString Blocked = TEXT("Ustúpte od kachlí, aby sa dal vymeniť komín.");
+    if (Player.IsValid() && Player->IsWalkingMode())
+    {
+        const auto* Capsule = Player->GetCapsuleComponent();
+        const double R = Capsule->GetScaledCapsuleRadius() + 1.;
+        const FVector Padding(0.,0.,FMath::Max(0.,Capsule->GetScaledCapsuleHalfHeight()-R));
+        const auto Overlaps = [&](const FBox& Box) {
+            return Box.ExpandBy(Padding).ComputeSquaredDistanceToPoint(Capsule->GetComponentLocation()) < R*R;
+        };
+        if (Overlaps(Next) || (bMasonry && Overlaps(ChimneyPier->Bounds.GetBox())))
+        {
+            Note(Blocked);
+            return false;
+        }
+    }
+    const auto MoveStove = [&](const FVector& Delta)
+    {
+        for (const auto& Part : StoveAssembly)
+        {
+            auto* Mesh = Part.Mesh.Get();
+            if (Mesh->Mobility!=EComponentMobility::Movable) Mesh->SetMobility(EComponentMobility::Movable);
+            Mesh->SetWorldLocation(Part.Rest.GetLocation()+Delta,false,nullptr,ETeleportType::TeleportPhysics);
+        }
+    };
+    MoveStove(Offset);
+    const FBox Placed = StoveBlocker->CalcBounds(StoveBlocker->GetComponentTransform()).GetBox();
+    if (!Placed.Min.Equals(Next.Min,.02) || !Placed.Max.Equals(Next.Max,.02) ||
+        !StoveBlocker->IsQueryCollisionEnabled() || StoveBlocker->GetCollisionResponseToChannel(ECC_Pawn)!=ECR_Block)
+    {
+        MoveStove(bMasonry ? FVector::ZeroVector : MasonryOffset);
+        return false;
+    }
+    if (Feedback.ToString()==Blocked) { Feedback = FText::GetEmpty(); FeedbackSeconds = 0.f; }
+    Selected = INDEX_NONE;
+    auto& Stove = State[Index.FindChecked(TEXT("STOVE"))];
+    Stove.Point = StoveTarget + Offset;
+    Stove.EffectPoint = StoveEmitter + Offset;
+    if (Effects && Stove.Level>0.f)
+        Effects->Apply(TEXT("STOVE"),TEXT("stove"),Stove.EffectPoint,Stove.Level,true);
+    auto& Door = State[Cleanout];
+    if (!bMasonry)
+    {
+        Active.Remove(Cleanout);
+        Door.Level = Door.Actual = Door.Initial;
+        ApplyMotion(Cleanout,0.f);
+        Door.bBlocked = false;
+    }
+    Door.bAvailable = bMasonry;
+    const auto SetPhysical = [bMasonry](UStaticMeshComponent* Mesh)
+    {
+        if (bMasonry) Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+        Mesh->SetCollisionEnabled(bMasonry ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+    };
+    SetPhysical(ChimneyPier.Get());
+    for (const auto& Part : Door.Parts) SetPhysical(Part.Mesh.Get());
+    for (const auto& Part : AmericanChimney) Part->SetActorHiddenInGame(bMasonry);
+    for (const auto& Part : MasonryChimney) Part->SetActorHiddenInGame(!bMasonry);
+    ChimneyVariant = Variant;
+    ABreziDoubleGlassActor::InvalidateScene(Scene.Get());
+    return true;
+}
+
 // Most original meshes have their world coordinates baked in. The shared
 // shelf/chimney blocker also needs the narrower shelf pose at the new doorway.
 struct FBreziTechnicalLayouts
@@ -149,6 +235,11 @@ int32 UBreziHome::GetTechnicalLayout() const
 // other collider still uses the original exported walking contract.
 bool UBreziHome::GetTechnicalBounds(const UPrimitiveComponent* Component, FBox& Expected) const
 {
+    if (ChimneyVariant==1 && StoveBlocker.Get()==Component)
+    {
+        Expected = StoveFootprint.ShiftBy(MasonryOffset);
+        return true;
+    }
     if (GetTechnicalLayout()!=1) return false;
     for (const auto& Proxy : Technical->Proxies)
         if (Proxy.Mesh.Get()==Component)

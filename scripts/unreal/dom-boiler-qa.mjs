@@ -1,7 +1,7 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
 import {resolve} from 'node:path';
@@ -188,6 +188,18 @@ const verify=async (id,extra,view,layout)=>{
     assert.equal(ui.technicalInRoom,inside);
     assert.equal(ui.technicalPanelVisible,inside);
     assert.equal(ui.technicalLayout,layout);
+    if(hasChimney(target)){
+      const masonry=view.startsWith('living-plewa') || id==='k1Switch' || id==='k1Walk';
+      const nearby=['living-kylie','living-fire','living-plinth','living-k1-angle','living-plewa','living-plewa-angle'].includes(view);
+      assert.equal(ui.nearStove,nearby,view+' stove distance');
+      assert.equal(ui.chimneyPanelVisible,nearby,view+' automatic chimney panel');
+      assert.equal(ui.chimneyVariant,Number(masonry),view+' selected K1');
+      assert.equal(ui.verticalFlueVisible,!masonry,view+' straight run');
+      assert.equal(ui.masonryStackVisible,masonry,view+' masonry');
+      if (id==='plewaDoorOpen') assert.equal(ui.cleanoutProbe,'opened','Approach, aim and open from the deck');
+      if (id==='k1Walk') assert(r.walking.successfulEntries>0,'Approach the stove on foot');
+      assert.equal(ui.cleanoutLevel,Number(id==='plewaDoorOpen'),view+' terrace door');
+    }
     assert.equal(r.status,'capture-complete');
     assert(r.walking.worldContractValidated && r.screenshotSaved);
     assert.deepEqual(r.walking.worldContractErrors,[]);
@@ -203,12 +215,29 @@ const verify=async (id,extra,view,layout)=>{
     if(hasKylie(target)){
       const stove=report.stages.map(stage=>stage.items.find(item=>item.id==='STOVE'));
       assert(report.exercised.includes('STOVE') && stove[0].level===1);
-      for(const row of stove) assert.deepEqual(row.pointCm,[685.5,-761.8,74]);
+      for(const [i,row] of stove.entries())
+        assert.deepEqual(row.pointCm,[685.5,hasChimney(target)&&i===1?-733.3:-761.8,74]);
       assert(stove.some(row=>row.level===0),'Stove never switched off in controls run');
       assert.equal(stove.at(-1).level,stove.at(-2).level);
       info.stove=stove;
     }
-    const deviceCount=hasReadingChair?211:210;
+    if(hasChimney(target)){
+      const hatch=report.stages.map(stage=>stage.items.find(item=>item.id==='K1-CLEANOUT'));
+      assert(report.exercised.includes('K1-CLEANOUT'));
+      const variants=[0,1,0,0,0];
+      assert.deepEqual(report.stages.map(s=>s.chimneyVariant),variants);
+      assert.deepEqual(report.stages.map(s=>s.verticalFlueVisible),variants.map(v=>!v));
+      assert.deepEqual(report.stages.map(s=>s.masonryStackVisible),variants.map(Boolean));
+      assert.deepEqual(hatch.map(s=>s.available),variants.map(Boolean));
+      assert.deepEqual(hatch.map(s=>s.progress),variants);
+      assert.deepEqual(hatch.map(s=>s.level),variants);
+      for(const row of hatch){
+        assert(row.kind==='hinged' && !row.remote && !row.blocked && row.parts===2);
+        assert.deepEqual(row.pointCm,[663.6,-882.7,67]);
+      }
+      info.hatch=hatch;
+    }
+    const deviceCount=hasChimney(target)?212:hasReadingChair?211:210;
     assert.equal(info.home.devices,deviceCount);
     const front = {'BLIND-FRONT-07':'blind','BLIND-FRONT-07-TILT':'tilt','CURTAIN-FRONT-07':'curtain'};
     for (const stage of report.stages) {
@@ -286,6 +315,12 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  k1Wide:['living-k1-wide',0],plewaWide:['living-plewa-wide',0],
+  k1Walk:['living-k1-angle',0,true],
+  k1Menu:['living-kylie',0,true],k1Switch:['living-kylie',0,true],plewa:['living-plewa',0],
+  k1Angle:['living-k1-angle',0],plewaAngle:['living-plewa-angle',0],plinth:['living-plinth',0],
+  plewaDoor:['living-plewa-cleanout',0],plewaDoorOpen:['living-plewa-cleanout',0],
+  plewaTerrace:['living-plewa-terrace',0],k1Roof:['living-roof',0],plewaRoof:['living-plewa-roof',0],
   kylie:['living-kylie',0],fire:['living-fire',0],living:['room-1-03',0],
   woodcourt:['woodcourt',0],roof:['woodcourt-roof',0],axe:['chopping-block',0],privacy:['front-privacy',0],
   sideEntry:['side-entry',0],shortenedRack:['shortened-rack',0],
@@ -313,7 +348,9 @@ for(const id of modes.length?modes:['new','old','walk','walkDefault','controls',
     const [view,layout,ui]=options[id];
     await verify(id,[ui?'-BreziOutput=4k':'-BreziOutput=retina','-BreziView='+view,'-BreziRenderProfile=balanced',
       ui?'-BreziCaptureUI':'-BreziCaptureScene','-BreziExitAfterCapture','-BreziWalkAudit',
-      '-BreziWarmupFrames=240','-BreziBenchmarkFrames=240',...layout?['-BreziTechnicalLayout=1']:[]],view,layout);
+      '-BreziWarmupFrames=240','-BreziBenchmarkFrames=240',
+      ...id==='k1Walk'?['-BreziChimneyCycle','-BreziChimneyWalk']:[],
+      ...id==='k1Switch'?['-BreziChimneyCycle']:[],...id==='plewaDoorOpen'?['-BreziCleanoutOpen']:[],...layout?['-BreziTechnicalLayout=1']:[]],view,layout);
   }
 }
 await checkPackage(conf,{installed});

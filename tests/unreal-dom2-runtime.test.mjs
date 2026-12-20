@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { renderConfig, verifyBindings, verifyDoorChanges, verifyDoorDelta } from '../scripts/unreal/dom2-runtime.mjs';
 import { verifyTurnDelta, verifyTurnChanges, turnWalkClearance } from '../scripts/unreal/dom-turn-validation.mjs';
+import { verifyChimneyDelta, verifyChimneyChanges } from '../scripts/unreal/dom-chimney-validation.mjs';
 import { verifyKylieDelta, verifyKylieChanges } from '../scripts/unreal/dom-kylie-validation.mjs';
-import { entranceDonor, turnDonor, kylieDonor, hasKylie, expectedPoseCount, hasLargerBath, hasNorthHinges, hasTurnedBoiler } from '../scripts/unreal/dom-home-qa.mjs';
+import { entranceDonor, turnDonor, kylieDonor, chimneyDonor, hasChimney, hasKylie, expectedPoseCount, hasLargerBath, hasNorthHinges, hasTurnedBoiler } from '../scripts/unreal/dom-home-qa.mjs';
 import { verifyReadingDelta } from '../scripts/unreal/dom-reading-validation.mjs';
 import { checkTerrain, verifyAccessChanges, verifyAccessDelta, verifyAccessGrass } from '../scripts/unreal/dom-access-validation.mjs';
 import { inventory, authoredFiles, contentChanges } from '../scripts/unreal/visual-upgrade.mjs';
@@ -294,6 +295,49 @@ test('R21 preserves the north hinge, larger bath and reading chair, while changi
     ...files.map(file=>({sourceHashes:{...delta.sourceHashes,[file]:'old'}})),
     {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziDoors.cpp':'new'}}])
     assert.throws(()=>verifyTurnDelta(clone,{...runtime,delta:{...delta,...patch}}));
+});
+
+test('R23 retains all R22 controls and limits runtime changes to the K1 switch and cleanout',()=>{
+  const receipt={baselinePackageReceiptSha256:chimneyDonor};
+  assert(hasChimney(receipt) && hasKylie(receipt) && hasTurnedBoiler(receipt) && hasNorthHinges(receipt) && hasLargerBath(receipt));
+  assert.equal(expectedPoseCount(receipt),27);
+  assert(!hasChimney({baselinePackageReceiptSha256:kylieDonor}));
+  const game=sha256=>({configuration:'Shipping',linkedEntry:{codeSection:{sha256}}});
+  const files=['Home.h','HomeEffects.cpp','HomeInventory.cpp','HomeQA.cpp','HomeScenes.cpp',
+    'HomeTechnical.cpp','PlayerController.cpp','PlayerController.h'].map(k=>'BreziTwin/Brezi'+k);
+  const sources=hash=>Object.fromEntries(files.map(n=>[n,hash]));
+  const clone={packageReceiptSha256:chimneyDonor,nativeGame:game('old'),nativeQualityRecipeRevision:9,
+    sourceHashes:{Source:sources('old'),Config:{}}};
+  const delta={sourceHashes:sources('new'),recipeRevision:9,expectedConfigHashes:{}};
+  const runtime={compiledGame:game('new'),delta};
+  verifyChimneyDelta(clone,runtime);
+  verifyChimneyDelta(clone,{delta},{editorImport:true});
+  assert.throws(()=>verifyChimneyDelta(clone,{delta}));
+  assert.throws(()=>verifyChimneyDelta(clone,{...runtime,compiledGame:game('old')}));
+  for(const patch of [{recipeRevision:0},{expectedConfigHashes:{'DefaultEngine.ini':'new'}},
+    ...files.map(file=>({sourceHashes:{...delta.sourceHashes,[file]:'old'}})),
+    {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziDoors.cpp':'new'}}])
+    assert.throws(()=>verifyChimneyDelta(clone,{...runtime,delta:{...delta,...patch}}));
+});
+
+test('R23 protects the previous chimney, walk data and house from unrelated edits',()=>{
+  const map='Brezi/Maps/Brezi.umap', dir='Brezi/VisualUpgrade/Dom2/Chimney/';
+  const Content={[map]:'1fb3c51d9a612b99e02c32baef4fc3f63fef633032e78e1b27545314dc6982fb',
+    'Data/viewpoints.json':'views'};
+  const clone={packageReceiptSha256:chimneyDonor,sourceHashes:{Content}};
+  const parts='Chase Elbow Trim Stack Apron Crown Vent Frame Seat Leaf Latch'.split(' ');
+  const edits=Object.entries(Content).map(([file,beforeSha256])=>({file,beforeSha256,afterSha256:'r23'}));
+  const additions=['ImportSettings','M_K1_ClearHearth',...parts.map(k=>'Geometry/Chimney/StaticMeshes/Chimney'+k+'_LOD0')]
+    .map(asset=>({file:dir+asset+'.uasset',beforeSha256:null,afterSha256:'r23'}));
+  const all=[...edits,...additions];
+  verifyChimneyChanges(clone,all);
+  verifyChimneyChanges(clone,all.slice(0,5),{complete:false});
+  assert.equal(all.length,15);
+  assert.throws(()=>verifyChimneyChanges({...clone,packageReceiptSha256:kylieDonor},all));
+  for (const invalid of [all.slice(0,-1),all.slice(1),[...all,all[0]],
+    [...all,{...additions[0],file:'Brezi/VisualUpgrade/Dom2/Turn/Plant/Stack.uasset'}],
+    [...all,{...edits[0],file:'Data/walking.json'}]])
+    assert.throws(()=>verifyChimneyChanges(clone,invalid));
 });
 
 test('R22 retains the R21 room controls and binds only the stove interactions to its new game',()=>{

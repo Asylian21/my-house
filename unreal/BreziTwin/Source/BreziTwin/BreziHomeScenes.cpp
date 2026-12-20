@@ -76,7 +76,7 @@ namespace BreziHomeScenes
 
     bool IsSceneItem(const FBreziHomeItem& Item, const FBreziHomeState& S)
     {
-        return !S.bPose && Item.Kind!=TEXT("garage") && Item.Kind!=TEXT("flush");
+        return !S.bPose && Item.Id!=TEXT("K1-CLEANOUT") && Item.Kind!=TEXT("garage") && Item.Kind!=TEXT("flush");
     }
 }
 
@@ -207,13 +207,17 @@ bool UBreziHome::Load(const FString& Name)
 
 bool UBreziHome::Reset()
 {
-    return Restore(nullptr);
+    if (!Restore(nullptr)) return false;
+    return !HasChimneyVariants() || SetChimneyVariant(0);
 }
 
 TSharedRef<FJsonObject> UBreziHome::GetDiagnostics() const
 {
     auto Result = MakeShared<FJsonObject>();
     Result->SetBoolField(TEXT("ready"), Scene.IsValid() && !Items.IsEmpty());
+    Result->SetNumberField(TEXT("chimneyVariant"),GetChimneyVariant());
+    Result->SetBoolField(TEXT("verticalFlueVisible"),IsChimneyVisible(0));
+    Result->SetBoolField(TEXT("masonryStackVisible"),IsChimneyVisible(1));
     Result->SetNumberField(TEXT("technicalLayout"),GetTechnicalLayout());
     Result->SetNumberField(TEXT("technicalLayoutCount"),GetTechnicalLayoutCount());
     Result->SetStringField(TEXT("selected"), GetTargetId());

@@ -87,7 +87,7 @@ bool UBreziHome::Initialize(UWorld* InWorld)
             {
                 const FString Text = Tag.ToString();
                 if (Text.StartsWith(TEXT("DOM_")) || Text.StartsWith(TEXT("BreziFitting=")) || Text.StartsWith(TEXT("BreziTechMove="))
-                    || Text.StartsWith(TEXT("DomGate")) || Text==TEXT("DomGreenhouseDoor"))
+                    || Text.StartsWith(TEXT("BreziK1=")) || Text.StartsWith(TEXT("DomGate")) || Text==TEXT("DomGreenhouseDoor"))
                     Bindings.AddUnique(Tag, Mesh);
             };
             for (const auto& Tag : It->Tags) BindTag(Tag);
@@ -113,6 +113,7 @@ bool UBreziHome::Initialize(UWorld* InWorld)
     AddGates(Bindings);
     AddEquipment(Bindings);
     BindTechnicalLayouts(Bindings);
+    BindChimney(Bindings);
     if (UBreziAtmosphere* Atmosphere = Sky())
     {
         for (const FString& Id : Atmosphere->GetLightIds())
@@ -269,6 +270,89 @@ void UBreziHome::AddGates(const FBindings& Bindings)
     Add({TEXT("GARAGE-DOOR"),TEXT("Garáž"),TEXT("Garážová brána"),TEXT("garage"),true},{-661,783.6,122});
 }
 
+// Keep a fixed reference transform for every part of the appliance, including
+// the guard, hearth and fire. Swapping the flues must never accumulate drift.
+void UBreziHome::BindChimney(const FBindings& Bindings)
+{
+    TArray<UStaticMeshComponent*> Vertical, Stack, Leaf, Stove;
+    Bindings.MultiFind(TEXT("BreziK1=Stove"), Stove);
+    Bindings.MultiFind(TEXT("BreziK1=Vertical"), Vertical);
+    Bindings.MultiFind(TEXT("BreziK1=Stack"), Stack);
+    Bindings.MultiFind(TEXT("BreziK1=Leaf"), Leaf);
+    if (Vertical.IsEmpty() && Stack.IsEmpty() && Leaf.IsEmpty() && Stove.IsEmpty()) return;
+    if (Vertical.Num()!=6 || Stack.Num()!=9 || Leaf.Num()!=2 || Stove.Num()!=23 || !Index.Contains(TEXT("STOVE")))
+    {
+        Problems.Add(TEXT("Incomplete K1 chimney kit"));
+        return;
+    }
+
+    TSet<AActor*> Seen;
+    const auto Register = [&](UStaticMeshComponent* Mesh, bool bAlternative)
+    {
+        AActor* Owner = Mesh->GetOwner();
+        if (!Owner || Seen.Contains(Owner) || Mesh->IsQueryCollisionEnabled() ||
+            Owner->IsHidden()!=bAlternative || !Mesh->IsVisible()) return false;
+        Seen.Add(Owner);
+        (bAlternative ? MasonryChimney : AmericanChimney).Add(Owner);
+        return true;
+    };
+    for (auto* Mesh : Vertical)
+        if (!Register(Mesh,false)) { Problems.Add(TEXT("Invalid vertical K1 pipe")); return; }
+    for (auto* Mesh : Stack)
+    {
+        if (!Register(Mesh,true)) { Problems.Add(TEXT("Invalid masonry K1 stack")); return; }
+        if (Mesh->GetOwner()->ActorHasTag(TEXT("K1Part=Chase"))) ChimneyPier = Mesh;
+    }
+    for (auto* Mesh : Stove)
+    {
+        if (!Mesh->GetOwner() || Seen.Contains(Mesh->GetOwner()))
+        {
+            Problems.Add(TEXT("Duplicate stove part"));
+            return;
+        }
+        Seen.Add(Mesh->GetOwner());
+        StoveAssembly.Add(BreziHomeInventory::Bind(Mesh));
+        if (Mesh->GetOwner()->ActorHasTag(TEXT("DOM_00553")))
+        {
+            StoveBlocker = Mesh;
+            StoveFootprint = Mesh->CalcBounds(Mesh->GetComponentTransform()).GetBox();
+        }
+    }
+    if (!ChimneyPier.IsValid() || !StoveBlocker.IsValid() || !StoveBlocker->IsQueryCollisionEnabled())
+    {
+        Problems.Add(TEXT("Missing K1 pier or appliance guard"));
+        return;
+    }
+    const auto& Item = State[Index.FindChecked(TEXT("STOVE"))];
+    StoveTarget = Item.Point;
+    StoveEmitter = Item.EffectPoint;
+    TArray<FBreziHomePart> Pieces;
+    for (auto* Mesh : Leaf)
+    {
+        if (!Register(Mesh,true) || Mesh->Mobility!=EComponentMobility::Movable)
+        {
+            Problems.Add(TEXT("Invalid K1 inspection door"));
+            return;
+        }
+        auto Piece = BreziHomeInventory::Bind(Mesh);
+        // Hinge axis is outside the north cladding. Opening sweeps toward
+        // the terrace (-Y), away from the adjacent fixed window.
+        Piece.Pivot = FVector(642.3,-882.3,67.);
+        Piece.Angle = -98.;
+        // Aim follows the open leaf. The sweep and its physical collision
+        // are active only with the masonry stack.
+        Piece.bBlocks = true;
+        Pieces.Add(MoveTemp(Piece));
+    }
+    Cleanout = Add({TEXT("K1-CLEANOUT"),TEXT("Terasa"),TEXT("Čistiace dvierka komína"),
+                    TEXT("hinged"),false}, FVector(663.6,-882.7,67.), 19.);
+    if (Cleanout == INDEX_NONE) return;
+    auto& Door = State[Cleanout];
+    Door.Parts = MoveTemp(Pieces);
+    Door.Duration = .55f;
+    Door.bAvailable = false;
+}
+
 void UBreziHome::AddPoses()
 {
     if (bHavePoses || !Player.IsValid()) return;
@@ -290,6 +374,10 @@ void UBreziHome::AddPoses()
 
 void UBreziHome::Shutdown()
 {
+    if (HasChimneyVariants()) SetChimneyVariant(0);
+    AmericanChimney.Reset();
+    MasonryChimney.Reset();
+    Cleanout = INDEX_NONE;
     Technical.Reset();
     BreziHomeInventory::Homes.RemoveAll([this](const auto& Entry) { return !Entry.IsValid() || Entry.Get()==this; });
     if (Effects) Effects->Shutdown();

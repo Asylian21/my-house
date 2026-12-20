@@ -245,7 +245,7 @@ void UBreziHomeEffects::SpawnDevice(FBreziEffectItem& Item, const FString& Id)
     else if (K == TEXT("stove"))
     {
         // Keep the spill on the door normal, 25 cm ahead of the flat glass.
-        Glow(Item, FVector(702.4,-744.9,69.), Flame, FireSpillLumens*F, 240.f);
+        Glow(Item, P + FVector(28.4,28.4,4.), Flame, FireSpillLumens*F, 240.f);
         Loop = TEXT("Fire"); Gain = .27f;
     }
     else if (K == TEXT("hob"))

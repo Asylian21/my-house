@@ -56,6 +56,10 @@ public:
     bool HasQA() const { return QA.IsValid(); }
     static UBreziHome* FindForWorld(const UWorld* World);
     bool GetClosedBounds(const UPrimitiveComponent* Component, FBox& OutBounds) const;
+    bool HasChimneyVariants() const { return Cleanout != INDEX_NONE; }
+    int32 GetChimneyVariant() const { return ChimneyVariant; }
+    bool SetChimneyVariant(int32 Variant);
+    bool IsChimneyVisible(int32 Variant) const;
     bool HasTechnicalLayouts() const { return Technical.IsValid(); }
     int32 GetTechnicalLayoutCount() const { return HasTechnicalLayouts() ? 2 : 0; }
     int32 GetTechnicalLayout() const;
@@ -86,6 +90,14 @@ public:
 
 private:
     using FBindings = TMultiMap<FName, UStaticMeshComponent*>;
+    void BindChimney(const FBindings& Bindings);
+    TArray<TWeakObjectPtr<AActor>> AmericanChimney, MasonryChimney;
+    TArray<FBreziHomePart> StoveAssembly;
+    TWeakObjectPtr<UStaticMeshComponent> StoveBlocker, ChimneyPier;
+    FBox StoveFootprint{ForceInit};
+    FVector StoveTarget{}, StoveEmitter{};
+    int32 ChimneyVariant = 0;
+    int32 Cleanout = INDEX_NONE;
     void BindTechnicalLayouts(const FBindings& Bindings);
     TSharedPtr<FBreziTechnicalLayouts> Technical;
     UPROPERTY() TObjectPtr<UBreziHomeEffects> Effects;

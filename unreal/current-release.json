@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "release": "dom-kylie-20261220-r22",
+  "release": "dom-komin-20261220-r23",
   "activeDesign": "C/B/B",
   "streetAndRightSetbackMm": 3000,
   "unrealEngine": "5.8.2",
   "engineChangelist": 56702186,
   "defaultMap": "/Game/Brezi/Maps/Brezi",
-  "packageReceiptSha256": "0cd42a1b1fe6036caae1ff6e8381f369396abf9578478597e853d0cb151d7ae0",
-  "sourceMapSha256": "1fb3c51d9a612b99e02c32baef4fc3f63fef633032e78e1b27545314dc6982fb",
+  "packageReceiptSha256": "bed8afa1861c0b81471694d60484e8a923e854918985c6c4d87f1b477c96cf52",
+  "sourceMapSha256": "ea256e8404772f10b03004ed8fed6ba3068e2a4c04710ee7054576ce2cb73a50",
   "editableSource": {
-    "filename": "dom-cbb-20261220-kylie-r22-editable.zip",
-    "bytes": 2193496743,
-    "sha256": "9443b8afa133c80310ded7390aef6125673915d16bcdb6e0855b3d6fa1fa03ed",
-    "inventorySha256": "803c3acf3a67dd77fd9a083427e74be113adf705de4b29e9f35fe2f423d1fde2",
-    "fileCount": 6339
+    "filename": "dom-cbb-20261220-komin-r23-editable.zip",
+    "bytes": 2193770545,
+    "sha256": "ce6c0b0c6e2f1e2a4aab61661ab46cfc02ef7660db301319bcf2507367e072a7",
+    "inventorySha256": "1a75d3ad304dc115d709173bccddcc801dc95bfd74ffac999c92f38e9aa1b375",
+    "fileCount": 6352
   }
 }

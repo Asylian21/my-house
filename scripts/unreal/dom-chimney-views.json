@@ -1,0 +1,82 @@
+[
+  {
+    "id": "living-k1-wide",
+    "label": "Kachle a presklenie · zvislý komín",
+    "eyeCm": [1003, -602, 154],
+    "targetCm": [726, -771, 157],
+    "horizontalFovDegrees": 86,
+    "walking": false
+  },
+  {
+    "id": "living-plewa-wide",
+    "label": "Kachle a presklenie · PLEWA",
+    "eyeCm": [1003, -602, 154],
+    "targetCm": [726, -771, 157],
+    "horizontalFovDegrees": 86,
+    "walking": false
+  },
+  {
+    "id": "living-plewa",
+    "label": "Kylie Xtra · murovaný komín",
+    "eyeCm": [841, -609, 115],
+    "targetCm": [706, -747.5, 95],
+    "horizontalFovDegrees": 84,
+    "walking": false
+  },
+  {
+    "id": "living-k1-angle",
+    "label": "Zvislý komín pri okne",
+    "eyeCm": [868, -681, 108],
+    "targetCm": [684, -753, 94],
+    "horizontalFovDegrees": 83,
+    "walking": false
+  },
+  {
+    "id": "living-plewa-angle",
+    "label": "Oblúk do murovaného komína",
+    "eyeCm": [868, -681, 108],
+    "targetCm": [684, -753, 94],
+    "horizontalFovDegrees": 83,
+    "walking": false
+  },
+  {
+    "id": "living-plinth",
+    "label": "Sokel kachlí zblízka",
+    "eyeCm": [802, -687, 53],
+    "targetCm": [697, -753, 17],
+    "horizontalFovDegrees": 60,
+    "walking": false
+  },
+  {
+    "id": "living-plewa-cleanout",
+    "label": "Čistiace dvierka na terase",
+    "eyeCm": [674, -1010, 95],
+    "targetCm": [655, -881, 67],
+    "horizontalFovDegrees": 61,
+    "walking": false
+  },
+  {
+    "id": "living-plewa-terrace",
+    "label": "Komín z krytej terasy",
+    "eyeCm": [699, -1104, 121],
+    "targetCm": [688, -878, 106],
+    "horizontalFovDegrees": 78,
+    "walking": false
+  },
+  {
+    "id": "living-roof",
+    "label": "Strecha · zvislý komín",
+    "eyeCm": [270, -1280, 691],
+    "targetCm": [675, -792, 462],
+    "horizontalFovDegrees": 68,
+    "walking": false
+  },
+  {
+    "id": "living-plewa-roof",
+    "label": "Strecha · murovaný komín",
+    "eyeCm": [270, -1280, 691],
+    "targetCm": [675, -792, 462],
+    "horizontalFovDegrees": 68,
+    "walking": false
+  }
+]

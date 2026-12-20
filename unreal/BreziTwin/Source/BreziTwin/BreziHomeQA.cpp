@@ -200,7 +200,12 @@ void UBreziHome::TickQA(float Delta)
         for (const auto& Part : S.Parts)
         {
             if (!Part.Mesh.IsValid() || !Part.Mesh->IsRegistered()) { bPass=false; continue; }
-            bPass &= Part.Mesh->IsQueryCollisionEnabled() || !Part.bBlocks;
+            if (I == Cleanout)
+            {
+                bPass &= Part.bBlocks && Part.Mesh->IsQueryCollisionEnabled() == S.bAvailable;
+                if (S.bAvailable) bPass &= Part.Mesh->GetCollisionResponseToChannel(ECC_Pawn)==ECR_Block;
+            }
+            else bPass &= Part.Mesh->IsQueryCollisionEnabled() || !Part.bBlocks;
             bMoved |= !Part.Mesh->GetComponentTransform().Equals(Part.Rest,.001);
         }
         if (S.Parent == INDEX_NONE && !S.Parts.IsEmpty()) bPass &= bMoved == (Expected>0);
@@ -360,6 +365,33 @@ void UBreziHome::TickQA(float Delta)
             FString Error;
             if (!Player->PlaceForHomeQA(TEXT("pool-swim"),Error)) Q.Check(false,Error);
         }
+        if (HasChimneyVariants())
+        {
+            Q.Check(IsChimneyVisible(0) && !IsChimneyVisible(1) && !Activate(TEXT("K1-CLEANOUT")), TEXT("K1 initial isolation"));
+            FBreziWalkingContract Contract;
+            FString Error;
+            Q.Check(Contract.Load(Error), Error);
+            for (int32 Cycle = 0; Cycle < 3; ++Cycle)
+            {
+                for (int32 Choice : {1,0})
+                {
+                    Q.Check(SetChimneyVariant(Choice) && IsChimneyVisible(Choice) && !IsChimneyVisible(1-Choice),
+                        TEXT("K1 roof and chimney switch"));
+                    const FVector Shift(0., Choice ? 28.5 : 0., 0.);
+                    Q.Check(ChimneyPier.IsValid() && ChimneyPier->IsQueryCollisionEnabled()==bool(Choice),
+                        TEXT("K1 chase visibility and collision"));
+                    for (const auto& Part : StoveAssembly)
+                        Q.Check(Part.Mesh.IsValid() && Part.Mesh->GetComponentLocation().Equals(Part.Rest.GetLocation()+Shift,.01),
+                            TEXT("Stove assembly drift"));
+                    const auto& Fire = State[Index.FindChecked(TEXT("STOVE"))];
+                    Q.Check(Fire.Point.Equals(StoveTarget+Shift,.01) && Fire.EffectPoint.Equals(StoveEmitter+Shift,.01),
+                        TEXT("K1 control or light displacement"));
+                    TArray<FString> Errors;
+                    const bool Valid = Contract.ValidateWorld(Scene.Get(),Errors);
+                    Q.Check(Valid,TEXT("K1 walk contract: ")+FString::Join(Errors,TEXT(", ")));
+                }
+            }
+        }
         Capture(TEXT("initial"));
         MoveSlidingDoors(1);
         Q.Enter(Phase::SlideOpen);
@@ -394,6 +426,7 @@ void UBreziHome::TickQA(float Delta)
             CheckMotion(I,1.f);
             Q.Curtains->SetNumberField(Items[I].Id,State[I].Actual);
         }
+        if (HasChimneyVariants()) Q.Check(SetChimneyVariant(1),TEXT("Show terrace cleanout for motion test"));
         if (HasTechnicalLayouts()) Q.Check(SetTechnicalLayout(1),TEXT("Show original cabinet for motion test"));
         for (int32 I=0; I<Items.Num(); ++I)
             if (!State[I].Parts.IsEmpty() && State[I].SharedTrack.IsNone() && Items[I].Kind!=TEXT("curtain"))
@@ -413,6 +446,13 @@ void UBreziHome::TickQA(float Delta)
             if (!State[I].Parts.IsEmpty() && State[I].SharedTrack.IsNone())
                 CheckMotion(I,Items[I].Kind==TEXT("curtain") && !State[I].Clearance.IsEmpty() ? 0.f : 1-State[I].Initial);
             if (State[I].Parent != INDEX_NONE) ApplyState(I,1);
+        }
+        if (HasChimneyVariants())
+        {
+            for (const auto& Part : State[Cleanout].Parts)
+                Q.Check(Part.Mesh.IsValid() && Part.Mesh->Bounds.Origin.Y < -886., TEXT("Cleanout must open toward terrace"));
+            Q.Check(SetChimneyVariant(0) && !State[Cleanout].bAvailable && State[Cleanout].Actual==0.f &&
+                !Activate(TEXT("K1-CLEANOUT")), TEXT("Disable hidden cleanout"));
         }
         CheckTechnicalLayouts(false);
         if (HasTechnicalLayouts()) Q.Check(SetTechnicalLayout(0),TEXT("Restore main layout after motion test"));

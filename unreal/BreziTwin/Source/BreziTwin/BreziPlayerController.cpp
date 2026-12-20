@@ -329,6 +329,8 @@ void ABreziPlayerController::BeginPlay()
         const bool bTechnicalQA = FParse::Param(FCommandLine::Get(), TEXT("BreziTechnicalQA"));
         bTechnicalPanelEnabled = bTechnicalQA || (!bDiagnostic && !FParse::Param(FCommandLine::Get(), TEXT("BreziRealtimeWalk")));
         if (bTechnicalQA) FParse::Value(FCommandLine::Get(), TEXT("BreziTechnicalLayout="), TechnicalQALayout);
+        bTestChimneySwitch = bTechnicalQA && FParse::Param(FCommandLine::Get(), TEXT("BreziChimneyCycle"));
+        bTestChimneyWalk = bTestChimneySwitch && FParse::Param(FCommandLine::Get(), TEXT("BreziChimneyWalk"));
         if (FParse::Param(FCommandLine::Get(), TEXT("BreziAvatarHeightCaptureAutomation")))
         {
             FString Context, UserDirectory;
@@ -367,6 +369,15 @@ void ABreziPlayerController::BeginPlay()
         Atmosphere->Initialize(GetWorld(), ExteriorLighting);
         Home = NewObject<UBreziHome>(this);
         bHomeReady = Home->Initialize(GetWorld());
+        // A dedicated preview is an explicit choice for this visit only.
+        FString K1View;
+        if (bHomeReady && Home->HasChimneyVariants() &&
+            FParse::Value(FCommandLine::Get(),TEXT("BreziView="),K1View) && K1View.StartsWith(TEXT("living-plewa")))
+        {
+            Home->SetChimneyVariant(1);
+            bTestCleanout = FParse::Param(FCommandLine::Get(), TEXT("BreziTechnicalQA")) && K1View == TEXT("living-plewa-cleanout") &&
+                FParse::Param(FCommandLine::Get(), TEXT("BreziCleanoutOpen"));
+        }
         if (!bHomeReady) UE_LOG(LogTemp, Error, TEXT("BreziHome: equipment unavailable, check the scene inventory."));
         FString HourText;
         if (FParse::Value(FCommandLine::Get(), TEXT("BreziHour="), HourText))
@@ -425,6 +436,7 @@ void ABreziPlayerController::EndPlay(const EEndPlayReason::Type Reason)
     FlightMovementAXContainer.Reset();
     ToolbarAXContainer.Reset();
     TechnicalPanel.Reset(); TechnicalControls.Reset();
+    ChimneyPanel.Reset(); ChimneyControls.Reset();
     WeatherChip.Reset(); WeatherPanel.Reset(); WeatherScroll.Reset(); WeatherControls.Reset();
     HomeAXContainer.Reset();
     SceneControls.Reset(); SavedSceneControls.Reset(); ItemControls.Reset(); GroupControls.Reset();
@@ -489,6 +501,9 @@ void ABreziPlayerController::Tick(float DeltaSeconds)
         Doors->Tick(DeltaSeconds, this);
     if (Atmosphere) Atmosphere->Tick(DeltaSeconds);
     if (bHomeReady) Home->Tick(DeltaSeconds, this, bWalking && !bWalkthroughAutomation && !bHudCursor);
+    // Home binds the walker in Tick. Both the placement check and a first-frame
+    // interaction need that binding before changing the chimney or the hatch.
+    UpdateChimneyPanel();
     if (bWalking && bHudCursor) UpdateCursorTarget();
     ObserveInteraction(false);
     if (SaveInputAfter > 0 && FPlatformTime::Seconds() >= SaveInputAfter) SaveInputPreferences();
@@ -518,7 +533,8 @@ void ABreziPlayerController::TryCompleteInitialTour()
                 || FParse::Value(FCommandLine::Get(), TEXT("BreziWeatherStrength="), Weather));
         if (FParse::Value(FCommandLine::Get(), TEXT("BreziView="), ViewId) && ViewId != TEXT("interior")
             && (bWeatherView || FParse::Param(FCommandLine::Get(), TEXT("BreziTechnicalQA"))
-                || (bTechnicalPanelEnabled && (ViewId == TEXT("room-1-07") || ViewId == TEXT("boiler")))))
+                || (bTechnicalPanelEnabled && (ViewId == TEXT("room-1-07") || ViewId == TEXT("boiler")
+                    || ViewId.StartsWith(TEXT("living-"))))))
         {
             if (const auto* View = TwinPawn()->GetViewpoints().FindByPredicate(
                 [&ViewId](const FBreziViewpoint& Entry) { return Entry.Id == ViewId; }))
@@ -553,6 +569,7 @@ void ABreziPlayerController::UpdateAccessibleSubtrees()
     if (FeedbackAXContainer.IsValid()) FeedbackAXContainer->SetCanChildrenBeAccessible(bShowFeedback);
     if (GameplayAXContainer.IsValid()) GameplayAXContainer->SetCanChildrenBeAccessible(!bControlsOpen);
     if (TechnicalPanel) TechnicalPanel->SetCanChildrenBeAccessible(IsTechnicalRoomPanelVisible());
+    if (ChimneyPanel) ChimneyPanel->SetCanChildrenBeAccessible(IsChimneyPanelVisible());
     if (WeatherPanel) WeatherPanel->SetCanChildrenBeAccessible(!bControlsOpen && bWeatherPanelOpen);
     if (ToolbarAXContainer.IsValid()) ToolbarAXContainer->SetCanChildrenBeAccessible(!bControlsOpen && bHudCursor && !bWeatherPanelOpen);
     if (HomeAXContainer.IsValid()) HomeAXContainer->SetCanChildrenBeAccessible(bControlsOpen && MenuSection == 3);
@@ -587,7 +604,7 @@ void ABreziPlayerController::SetupInputComponent()
     InputComponent->BindKey(EKeys::RightMouseButton, IE_Released, this, &ABreziPlayerController::EndPointerNavigation);
     InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ABreziPlayerController::HandleEscape);
     InputComponent->BindKey(EKeys::T, IE_Pressed, this, &ABreziPlayerController::ToggleWeatherShortcut);
-    InputComponent->BindKey(EKeys::K, IE_Pressed, this, &ABreziPlayerController::CycleTechnicalLayout).bConsumeInput = false;
+    InputComponent->BindKey(EKeys::K, IE_Pressed, this, &ABreziPlayerController::CycleNearbyLayout).bConsumeInput = false;
     InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ABreziPlayerController::ToggleHudCursor);
     InputComponent->BindKey(EKeys::F1, IE_Pressed, this, &ABreziPlayerController::ToggleControls);
     InputComponent->BindKey(EKeys::F2, IE_Pressed, this, &ABreziPlayerController::ToggleNavigation);
@@ -814,13 +831,85 @@ bool ABreziPlayerController::ChooseTechnicalLayout(int32 Layout)
     return Home->SetTechnicalLayout(Layout);
 }
 
-void ABreziPlayerController::CycleTechnicalLayout()
+bool ABreziPlayerController::IsNearStove() const
 {
-    if (!IsTechnicalRoomPanelVisible() || IsEditingText()) return;
+    const ABreziPawn* Pawn = TwinPawn();
+    if (!Pawn || !Pawn->HasViewpoints()) return false;
+    // Use the walker, not the third-person camera. Clip to the actual room
+    // faces: the terrace and the other side of the west wall are very close.
+    const FVector P = Pawn->GetActorLocation();
+    if (P.X < 634.3 || P.Y < -823.5 || P.Z < 0 || P.Z > 250.) return false;
+    constexpr double ApproachCm = 205.;
+    const double Range = ApproachCm + (bNearStove ? 34. : 0.);
+    const double FrontY = bHomeReady && Home->GetChimneyVariant()==1 ? -733.3 : -761.8;
+    return FVector::DistSquared2D(P,FVector(685.5,FrontY,74.)) <= Range*Range;
+}
+
+bool ABreziPlayerController::IsChimneyPanelVisible() const
+{
+    return bTechnicalPanelEnabled && bNearStove && bHomeReady && Home->HasChimneyVariants()
+        && !bControlsOpen && !bWeatherPanelOpen && (!DestinationAnchor || !DestinationAnchor->IsOpen());
+}
+
+void ABreziPlayerController::UpdateChimneyPanel()
+{
+    if (!bTechnicalPanelEnabled || !bHomeReady || !Home->HasChimneyVariants() || InitialTour.IsPending()) return;
+    if (bTestChimneyWalk && TwinPawn() && TwinPawn()->HasViewpoints())
+    {
+        bTestChimneyWalk = false;
+        bTestChimneySwitch = TwinPawn()->SelectWalkingView(TEXT("living-k1-angle"));
+    }
+    // Test the same scoped interaction as E. A close-up is an orbit view,
+    // so stand at the validated deck point before aiming, then restore it.
+    if (bTestCleanout && TwinPawn() && TwinPawn()->HasViewpoints())
+    {
+        bTestCleanout = false;
+        const FString Id = TEXT("living-plewa-cleanout");
+        CleanoutProbe = TEXT("no deck support");
+        if (TwinPawn()->SelectWalkingView(Id))
+        {
+            FVector Eye; FRotator Look;
+            TwinPawn()->GetInteractionView(Eye, Look);
+            const FVector Handle(663.6,-882.7,67.);
+            if (!Home->AimAt(Eye,Handle-Eye)) CleanoutProbe = TEXT("no target");
+            else if (Home->GetTargetId()!=TEXT("K1-CLEANOUT")) CleanoutProbe = Home->GetTargetId();
+            else CleanoutProbe = Home->Interact() ? TEXT("opened") : TEXT("blocked");
+            TwinPawn()->SelectView(Id,true);
+        }
+    }
+    const bool bHere = IsNearStove();
+    if (bHere != bNearStove)
+    {
+        bNearStove = bHere;
+        if (!bHere && bHudCursor && ChimneyPanel && ChimneyPanel->HasFocusedDescendants())
+            FocusControl(DestinationButton);
+        UpdateAccessibleSubtrees();
+    }
+    // Keep the chosen cap and inspection door when the resident goes outside.
+    if (bTestChimneySwitch && IsChimneyPanelVisible())
+    {
+        bTestChimneySwitch = false;
+        CycleNearbyLayout();
+    }
+}
+
+bool ABreziPlayerController::ChooseChimneyVariant(int32 Variant)
+{
+    if (!IsChimneyPanelVisible() || !IsNearStove()) return false;
+    if (Variant == Home->GetChimneyVariant()) return true;
+    InteractionHold.Cancel();
+    HeldTarget.Reset();
+    return Home->SetChimneyVariant(Variant);
+}
+
+void ABreziPlayerController::CycleNearbyLayout()
+{
+    if ((!IsTechnicalRoomPanelVisible() && !IsChimneyPanelVisible()) || IsEditingText()) return;
     if (IsInputKeyDown(EKeys::LeftCommand) || IsInputKeyDown(EKeys::RightCommand)
         || IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl)
         || IsInputKeyDown(EKeys::LeftAlt) || IsInputKeyDown(EKeys::RightAlt)) return;
-    ChooseTechnicalLayout(Home->GetTechnicalLayout() == 0 ? 1 : 0);
+    if (IsChimneyPanelVisible()) ChooseChimneyVariant(1 - Home->GetChimneyVariant());
+    else ChooseTechnicalLayout(Home->GetTechnicalLayout() == 0 ? 1 : 0);
 }
 
 TSharedRef<FJsonObject> ABreziPlayerController::GetGameplayUIDiagnostics() const
@@ -848,6 +937,13 @@ TSharedRef<FJsonObject> ABreziPlayerController::GetGameplayUIDiagnostics() const
     Adaptive->SetNumberField(TEXT("recipeRevision"), BreziRenderQuality::RecipeRevision);
     Result->SetObjectField(TEXT("automaticQuality"), Adaptive);
     Result->SetBoolField(TEXT("homeReady"), bHomeReady);
+    Result->SetBoolField(TEXT("nearStove"), IsNearStove());
+    Result->SetBoolField(TEXT("chimneyPanelVisible"), IsChimneyPanelVisible());
+    Result->SetNumberField(TEXT("chimneyVariant"), bHomeReady ? Home->GetChimneyVariant() : INDEX_NONE);
+    Result->SetBoolField(TEXT("verticalFlueVisible"), bHomeReady && Home->IsChimneyVisible(0));
+    Result->SetBoolField(TEXT("masonryStackVisible"), bHomeReady && Home->IsChimneyVisible(1));
+    if (!CleanoutProbe.IsEmpty()) Result->SetStringField(TEXT("cleanoutProbe"),CleanoutProbe);
+    Result->SetNumberField(TEXT("cleanoutLevel"), bHomeReady ? Home->GetLevel(TEXT("K1-CLEANOUT")) : 0.);
     Result->SetBoolField(TEXT("technicalInRoom"), IsInTechnicalRoom());
     Result->SetBoolField(TEXT("technicalPanelVisible"), IsTechnicalRoomPanelVisible());
     Result->SetNumberField(TEXT("technicalLayout"), bHomeReady ? Home->GetTechnicalLayout() : INDEX_NONE);
@@ -1099,6 +1195,7 @@ FReply ABreziPlayerController::HandleInterfaceKey(const FKeyEvent& Event)
             if (NavigationFeedback.IsValid() && TwinPawn() && !TwinPawn()->GetNavigationMessage().IsEmpty()) Controls.Add(NavigationFeedback);
         }
         else if (IsTechnicalRoomPanelVisible()) Controls.Append(TechnicalControls);
+        else if (IsChimneyPanelVisible()) Controls.Append(ChimneyControls);
         Controls.RemoveAll([](const TSharedPtr<SWidget>& Widget) { return !Widget.IsValid() || !Widget->IsEnabled()
             || !Widget->GetVisibility().IsVisible() || !Widget->SupportsKeyboardFocus(); });
         if (!Controls.IsEmpty())
@@ -1131,7 +1228,7 @@ FReply ABreziPlayerController::HandleInterfaceKey(const FKeyEvent& Event)
     if (Key == EKeys::F1) { ToggleControls(); return FReply::Handled(); }
     if (Key == EKeys::F2) { ToggleNavigation(); return FReply::Handled(); }
     if (Key == EKeys::T) { ToggleWeatherPanel(); return FReply::Handled(); }
-    if (Key == EKeys::K && IsTechnicalRoomPanelVisible()) { CycleTechnicalLayout(); return FReply::Handled(); }
+    if (Key == EKeys::K && (IsTechnicalRoomPanelVisible() || IsChimneyPanelVisible())) { CycleNearbyLayout(); return FReply::Handled(); }
     if (Key == EKeys::N) { ToggleTimeOfDay(); return FReply::Handled(); }
     if (Key == EKeys::M) { ToggleCameraMode(); return FReply::Handled(); }
     if (Key == EKeys::H) { ToggleFreeFlight(); return FReply::Handled(); }
@@ -1228,6 +1325,7 @@ void ABreziPlayerController::ToggleHudCursor()
     if (ABreziPawn* Pawn = TwinPawn()) { Pawn->SetNavigating(true); Pawn->SetMouseLookEnabled(false); }
     UpdateAccessibleSubtrees();
     if (IsTechnicalRoomPanelVisible() && !TechnicalControls.IsEmpty()) FocusControl(TechnicalControls[0]);
+    else if (IsChimneyPanelVisible() && !ChimneyControls.IsEmpty()) FocusControl(ChimneyControls[Home->GetChimneyVariant()]);
     else FocusControl(DestinationButton);
 }
 
@@ -2280,18 +2378,25 @@ TSharedRef<SWidget> ABreziPlayerController::BuildVisibleControls()
             .Font(Font("Medium", 8, 90)).ColorAndOpacity(Ink).ShadowOffset(FVector2D(0, 1)).ShadowColorAndOpacity(FLinearColor::Black)];
 }
 
-TSharedRef<SWidget> ABreziPlayerController::BuildTechnicalRoomPanel()
+TSharedRef<SWidget> ABreziPlayerController::BuildVariantPanel(bool bChimney)
 {
     const auto Choices = SNew(SHorizontalBox);
-    const auto AddChoice = [this, Choices](int32 Layout, const FText& Label, const FText& Description)
+    const auto AddChoice = [this, Choices, bChimney](int32 Layout, const FText& Label, const FText& Description)
     {
-        const auto Selected = [this, Layout] { return bHomeReady && Home->GetTechnicalLayout() == Layout; };
+        const auto Selected = [this, Layout, bChimney]
+        {
+            return bHomeReady && (bChimney ? Home->GetChimneyVariant() : Home->GetTechnicalLayout()) == Layout;
+        };
         TSharedPtr<SCheckBox> Choice;
         Choices->AddSlot().FillWidth(1).Padding(Layout == 0 ? FMargin(0, 0, 4, 0) : FMargin(4, 0, 0, 0))
         [SAssignNew(Choice, BreziUI::SGameCheckBox).Style(&QuietToggleStyle()).HAlign(HAlign_Center).Padding(FMargin(8, 6))
             .AccessibleParams(AccessibleControl(Description)).ToolTipText(Description)
             .IsChecked_Lambda([Selected] { return Selected() ? ECheckBoxState::Checked : ECheckBoxState::Unchecked; })
-            .OnCheckStateChanged_Lambda([this, Layout](ECheckBoxState) { ChooseTechnicalLayout(Layout); })
+            .OnCheckStateChanged_Lambda([this, Layout, bChimney](ECheckBoxState)
+            {
+                if (bChimney) ChooseChimneyVariant(Layout);
+                else ChooseTechnicalLayout(Layout);
+            })
             [SNew(SHorizontalBox)
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
                 [SNew(SBox).Padding(FMargin(0, 0, 6, 0))
@@ -2300,25 +2405,42 @@ TSharedRef<SWidget> ABreziPlayerController::BuildTechnicalRoomPanel()
                 + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
                 [SNew(STextBlock).Text(Label).Font(Font("Medium", 11))
                     .ColorAndOpacity_Lambda([Selected] { return FSlateColor(Selected() ? Accent : Ink); })]]];
-        TechnicalControls.Add(Choice);
+        (bChimney ? ChimneyControls : TechnicalControls).Add(Choice);
     };
-    AddChoice(0, LOCTEXT("TechnicalWall", "Čelom k bojleru"),
-        LOCTEXT("TechnicalWallAX", "Kotol čelom k bojleru, zásobník peliet pri bočných dverách a nádrž pri kuchyni. Predvolené rozloženie."));
-    AddChoice(1, LOCTEXT("TechnicalOriginal", "Pôvodné"),
-        LOCTEXT("TechnicalOriginalAX", "Pôvodné rozloženie kotla a zásobníka."));
-
-    return SAssignNew(TechnicalPanel, SBox).WidthOverride(344)
-        .Visibility_Lambda([this]
+    if (bChimney)
+    {
+        AddChoice(0, LOCTEXT("K1Straight", "Americký"),
+            LOCTEXT("K1StraightAX", "Americký komín. Rovná rúra cez strechu. Hlavný návrh."));
+        AddChoice(1, LOCTEXT("K1Masonry", "Murovaný"),
+            LOCTEXT("K1MasonryAX", "Murovaný komín PLEWA s čistiacimi dvierkami z terasy."));
+    }
+    else
+    {
+        AddChoice(0, LOCTEXT("TechnicalWall", "Čelom k bojleru"),
+            LOCTEXT("TechnicalWallAX", "Kotol čelom k bojleru, zásobník peliet pri bočných dverách a nádrž pri kuchyni. Predvolené rozloženie."));
+        AddChoice(1, LOCTEXT("TechnicalOriginal", "Pôvodné"),
+            LOCTEXT("TechnicalOriginalAX", "Pôvodné rozloženie kotla a zásobníka."));
+    }
+    auto& Panel = bChimney ? ChimneyPanel : TechnicalPanel;
+    return SAssignNew(Panel, SBox).WidthOverride(344)
+        .Visibility_Lambda([this, bChimney]
         {
-            if (!IsTechnicalRoomPanelVisible()) return EVisibility::Collapsed;
+            if (!(bChimney ? IsChimneyPanelVisible() : IsTechnicalRoomPanelVisible())) return EVisibility::Collapsed;
             return bShowMouseCursor ? EVisibility::SelfHitTestInvisible : EVisibility::HitTestInvisible;
         })
         [SNew(SBorder).BorderImage_Lambda([this] { return &BreziUI::PanelBrush(bIncreaseContrast); }).Padding(12)
             [SNew(SVerticalBox)
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-                [SNew(STextBlock).Text(LOCTEXT("TechnicalVariants", "Technická miestnosť · varianty"))
+                [SNew(STextBlock).Text(bChimney ? LOCTEXT("K1Variants", "Krb · varianty komína") :
+                    LOCTEXT("TechnicalVariants", "Technická miestnosť · varianty"))
                     .Font(Font("Medium", 12)).ColorAndOpacity(Ink)]
                 + SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 9)[Choices]
+                + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, bChimney ? 8 : 0)
+                [SNew(STextBlock).Visibility(bChimney ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
+                    .Text_Lambda([this] { return bHomeReady && Home->GetChimneyVariant()==1 ?
+                        LOCTEXT("K1Terrace", "PLEWA · čistiace dvierka na terase") :
+                        LOCTEXT("K1Default", "Hlavný návrh · rúra priamo cez strechu"); })
+                    .Font(Font("Regular", 10)).ColorAndOpacity(Ink)]
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
                 [SNew(SHorizontalBox)
                     + SHorizontalBox::Slot().AutoWidth()[KeyHint(TEXT("K"), TEXT("Prepnúť"))]
@@ -2351,7 +2473,9 @@ void ABreziPlayerController::BuildInterface()
                     + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top)
                         .Padding(TAttribute<FMargin>::CreateLambda([this]
                         { return FMargin(18, bHudCursor || GetViewDockWidth() < 510 ? 70.f : 16.f, 18, 0); }))
-                    [BuildTechnicalRoomPanel()]
+                    [SNew(SOverlay)
+                        + SOverlay::Slot()[BuildVariantPanel(false)]
+                        + SOverlay::Slot()[BuildVariantPanel(true)]]
                     + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(18, 16)
                     [SAssignNew(ControlsButton, BreziUI::SGameButton).ButtonStyle(&QuietButtonStyle()).ContentPadding(FMargin(10, 7))
                         .Visibility_Lambda([this] { return bHudCursor && !bWeatherPanelOpen ? EVisibility::Visible : EVisibility::Collapsed; })
@@ -2399,8 +2523,10 @@ void ABreziPlayerController::BuildInterface()
                     + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)
                         .Padding(TAttribute<FMargin>::CreateLambda([this]
                         {
-                            if (!IsTechnicalRoomPanelVisible() || !TechnicalPanel) return FMargin(20, 70, 20, 0);
-                            const auto Size = TechnicalPanel->GetDesiredSize();
+                            const auto Panel = IsChimneyPanelVisible() ? ChimneyPanel :
+                                (IsTechnicalRoomPanelVisible() ? TechnicalPanel : nullptr);
+                            if (!Panel) return FMargin(20, 70, 20, 0);
+                            const auto Size = Panel->GetDesiredSize();
                             return GetViewDockWidth() < 620 ? FMargin(20, 80 + Size.Y, 20, 0) : FMargin(20, 70, 30 + Size.X, 0);
                         }))
                     [SNew(SBorder).BorderImage(&BreziUI::InsetBrush()).Padding(FMargin(12, 7))
