@@ -1,12 +1,29 @@
 """Refit the existing double-depth steel rack to the R15 fence line (UE cm)."""
-import json
 import math
 from pathlib import Path
 import dom_fittings as fittings
 
 require = fittings.require
 SOURCE = Path(__file__).resolve().parents[2] / 'lib/side-access.json'
-RACK = json.loads(SOURCE.read_bytes())['firewoodRack']
+# R15 is a historical four-bay importer. Its geometry tests must keep the
+# actual R15 dimensions when the active site moves to the joined R17 roof.
+# dom-access-import.py still checks SOURCE against this before editing a map.
+RACK = {
+    "centerMm": {
+        "x": 30434.797415155444,
+        "y": 5558.915215
+    },
+    "along": {
+        "x": -0.0036283893824784466,
+        "y": 0.999993417373579
+    },
+    "widthMm": 4122.677170342662,
+    "depthMm": 970,
+    "heightMm": 1600,
+    "baseMm": -65,
+    "bays": 4,
+    "chimneyGapMm": 100
+}
 CENTER = ((RACK['centerMm']['x']-15200)/10, (10800-RACK['centerMm']['y'])/10, 0.)
 WIDTH = RACK['widthMm']/10
 YAW = math.degrees(math.atan2(RACK['along']['x'], RACK['along']['y']))

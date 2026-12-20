@@ -1,11 +1,11 @@
 # Dom pre macOS
 
-Aktuálna verzia **R16 z 20. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+Aktuálna verzia **R17 z 20. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Kláves **T** rozbalí čas a počasie priamo v scéne. Pre pohľad na Mliečnu cestu vyberte **Jasno** a **23:00**.
 
 * [Prechádzka, počasie, Môj dom, scény a kvalita obrazu](dom-prechadzka.md)
-* [Kontrola vydania R16 a staršie merania výkonu](dom-overenie.md)
+* [Kontrola vydania R17 a staršie merania výkonu](dom-overenie.md)
 * [Obnova editovateľnej scény C/B/B](unreal-main-recovery.md)
 
 ## Pracovňa 1.04
@@ -14,19 +14,19 @@ Jediné okno pracovne smeruje do ulice. Veľká pevná tabuľa **FRONT-07** má 
 
 Na bočnej stene je druhá vnútorná klimatizačná jednotka **Daikin Stylish FTXA20CW**. Má rozmery 798 × 295 × 189 mm. Jej spodná hrana je vo výške 2 200 mm, nad jednotkou ostáva 105 mm po strop. Pred realizáciou treba overiť montážne odstupy, odvod kondenzátu a trasu rozvodov.
 
-Pod klimatizáciou stojí [svetlosivý ušiak s podnožkou](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-pracovnu.command). Má vysoké operadlo s bočnými krídlami, kosoštvorcové prešitie, oblé podrúčky a nízke drevené nohy. Sedadlo je vo výške 450 mm a podnožka vo výške 410 mm. Obe časti sú pootočené o 12° smerom k ulici. Pri prechádzke sa postavte vedľa podnožky, namierte na ušiak a stlačte **E**. Postava si sadne a vyloží obe nohy na podnožku. Opätovným **E** sa postaví na pôvodné miesto. Pracovné kreslo pri stole funguje samostatne.
+Pod klimatizáciou stojí [svetlosivý ušiak s podnožkou](../output/unreal/dom-drevnik-20261220-r17/Otvorit-pracovnu.command). Má vysoké operadlo s bočnými krídlami, kosoštvorcové prešitie, oblé podrúčky a nízke drevené nohy. Sedadlo je vo výške 450 mm a podnožka vo výške 410 mm. Obe časti sú pootočené o 12° smerom k ulici. Pri prechádzke sa postavte vedľa podnožky, namierte na ušiak a stlačte **E**. Postava si sadne a vyloží obe nohy na podnožku. Opätovným **E** sa postaví na pôvodné miesto. Pracovné kreslo pri stole funguje samostatne.
 
 ## Bočný vstup do technickej miestnosti
 
-Bočné dvere, [bránka a chodník](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-branku.command) majú spoločnú os Y 9 750 mm. Chodník má šírku 1 800 mm a medzi stĺpikmi bránky je 1 200 mm. Bránku môžete otvoriť pri kľučke alebo z panela **Môj dom → Záhrada**.
+Bočné dvere, [bránka a chodník](../output/unreal/dom-drevnik-20261220-r17/Otvorit-branku.command) majú spoločnú os Y 9 750 mm. Chodník má šírku 1 800 mm a medzi stĺpikmi bránky je 1 200 mm. Bránku môžete otvoriť pri kľučke alebo z panela **Môj dom → Záhrada**.
 
-[Drevník do L](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-drevnik.command) má štyri dvojradové polia pozdĺž bočného plota a dve jednoradové polia pri ulici. Dlhé rameno meria približne 4 123 × 970 mm. Jeho roh pri bránke končí v pôdoryse 100 mm pred úrovňou konzoly komína. Kratšie rameno meria 1 760 × 485 mm a končí 140 mm pred stenou pracovne. Z ulice ho zakrýva [plný antracitový plot](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-plny-plot.command). Obe ramená aj plot sú vysoké 1 600 mm.
+[Drevník do L](../output/unreal/dom-drevnik-20261220-r17/Otvorit-drevnik.command) siaha až k bránke. Pri bočnom plote má šesť dvojradových polí na dĺžke 5 870 mm. Pri [plnom plote do ulice](../output/unreal/dom-drevnik-20261220-r17/Otvorit-plny-plot.command) na ne nadväzujú dve jednoradové polia dlhé spolu 1 450 mm. Obe ramená spája [spoločná plechová strecha](../output/unreal/dom-drevnik-20261220-r17/Otvorit-strechu-drevnika.command). Končí 80 mm od stĺpika bránky. Pred bránkou ostáva voľných 1 700 mm, pri dome celý štrkový pás široký 450 mm.
 
-V tráve pri pracovni je [klát so zaseknutou sekerou](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-klat.command). Priemer aj výška kláta sú 520 mm. Medzi kôrou a dlhým ramenom ostáva približne 724 mm. Sekera je pevnou súčasťou modelu. Priestor na švih sa neposudzoval.
+Pod drevníkom aj na pracovnej ploche je svetlosivá betónová dlažba so škárami širokými 4 mm. Na dlažbe stojí [klát so zaseknutou sekerou](../output/unreal/dom-drevnik-20261220-r17/Otvorit-klat.command). Priemer aj výška kláta sú 520 mm. Medzi kôrou a dlhým ramenom ostáva približne 713 mm. Sekera je pevnou súčasťou modelu. Priestor na švih sa neposudzoval.
 
 ## Sprcha v kúpeľni 1.05
 
-[Termostatická batéria a hlavová sprcha](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-sprchu.command) sú na stene spoločnej s technickou miestnosťou. Na čiernu batériu nadväzuje tyč spojená s horným ramenom. Vodu spustíte aj zastavíte klávesom **E** pri batérii. Sklenená zástena, podlaha a odtok zostali na mieste.
+[Termostatická batéria a hlavová sprcha](../output/unreal/dom-drevnik-20261220-r17/Otvorit-sprchu.command) sú na stene spoločnej s technickou miestnosťou. Na čiernu batériu nadväzuje tyč spojená s horným ramenom. Vodu spustíte aj zastavíte klávesom **E** pri batérii. Sklenená zástena, podlaha a odtok zostali na mieste.
 
 ## Klimatizácia a odťah digestora
 
@@ -38,14 +38,14 @@ Model ukazuje trasu a manžety prestupov. Pred realizáciou treba preveriť výr
 
 ## Technická miestnosť 1.07 s prepínačom rozloženia
 
-[Pozrieť bojler medzi nádržou a rekuperáciou](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-bojler-a-rekuperaciu.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-woodcourt-20261220-r16/Project/BreziTwin/BreziTwin.uproject)
+[Pozrieť bojler medzi nádržou a rekuperáciou](../output/unreal/dom-drevnik-20261220-r17/Otvorit-bojler-a-rekuperaciu.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-drevnik-20261220-r17/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-drevnik-20261220-r17/Project/BreziTwin/BreziTwin.uproject)
 
 Pri vstupe do miestnosti sa vpravo hore zobrazí panel **Technická miestnosť · varianty**. Dom začne s voľbou **V rade**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť.
 
 | Voľba | Rozloženie |
 | --- | --- |
-| [V rade](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/10-od-dveri.png) | Pri fasáde stojí kotol. Zásobník peliet je medzi kotlom a akumulačnou nádržou s objemom 800 l. Bojler visí na priečke s WC presne v strede medzi nádržou a rekuperáciou. Kút medzi oboma dverami je voľný. |
-| [Pôvodné](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/14-od-dveri-povodne.png) | Kúrenie z 12. decembra pred prvým otočením kotla. Vráti sa pôvodný dymovod a skriňa pri sprche. Regál pri kuchyni má teraz šírku 45 cm. |
+| [V rade](../output/unreal/dom-drevnik-20261220-r17/Nahlady/10-od-dveri.png) | Pri fasáde stojí kotol. Zásobník peliet je medzi kotlom a akumulačnou nádržou s objemom 800 l. Bojler visí na priečke s WC presne v strede medzi nádržou a rekuperáciou. Kút medzi oboma dverami je voľný. |
+| [Pôvodné](../output/unreal/dom-drevnik-20261220-r17/Nahlady/14-od-dveri-povodne.png) | Kúrenie z 12. decembra pred prvým otočením kotla. Vráti sa pôvodný dymovod a skriňa pri sprche. Regál pri kuchyni má teraz šírku 45 cm. |
 
 V oboch rozloženiach je priečka posunutá o 15 cm smerom k WC a kúpeľni. Bočné dvere a obe klimatizácie sú o 10 cm bližšie ku kuchyni ako v R9, spolu o 30 cm oproti R6. Dvere z kuchyne ostali na pôvodnom mieste. Pri odchode panel zmizne a rozloženie ostane viditeľné zvonka až do ďalšieho vstupu. Ak by nové umiestnenie zariadenia zasiahlo postavu, ustúpte ku dverám a prepnite znova. Výber v Dome nemení hlavný návrh na webe.
 
@@ -59,13 +59,13 @@ Podávač je zrkadlovo otočený a zachováva pôvodnú dĺžku. Vývody nádrž
 
 [Pôdorys priechodu](http://localhost:5173/archiv/podorys/technicka?passage=1) ukazuje priamy pás široký 60 cm s rezervou 21 cm pri motore a 28,2 cm pri horáku. V Dome prejdete týmto otvorom rovno po osi bočných dverí. Tu je pás o 4,8 cm bližšie ku kúreniu a pri motore zostáva 16,2 cm.
 
-**Pohľady z nainštalovanej aplikácie R16**
+**Pohľady z nainštalovanej aplikácie R17**
 
-* [Ušiak a podnožka v pracovni](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/20-pracovna.png) · [Sedenie pri výške 161 cm](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/23-usiak-161.png) · [Sedenie pri výške 198 cm](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/24-usiak-198.png)
-* [Bránka a bočný vstup](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/25-branka.png) · [Otvorená bránka](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/27-otvorena-branka.png) · [Dlhé rameno od komína](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/26-drevnik.png)
-* [Drevník do L](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/28-drevnik-L.png) · [Detail kláta a sekery](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/29-klat.png) · [Plný plot z ulice](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/30-plny-plot.png)
-* [Sprchová súprava](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/22-sprcha.png)
-* [Od dverí](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/10-od-dveri.png) · [Pôvodný pohľad](../output/unreal/dom-woodcourt-20261220-r16/Nahlady/14-od-dveri-povodne.png)
+* [Ušiak a podnožka v pracovni](../output/unreal/dom-drevnik-20261220-r17/Nahlady/20-pracovna.png) · [Sedenie pri výške 161 cm](../output/unreal/dom-drevnik-20261220-r17/Nahlady/23-usiak-161.png) · [Sedenie pri výške 198 cm](../output/unreal/dom-drevnik-20261220-r17/Nahlady/24-usiak-198.png)
+* [Bránka a bočný vstup](../output/unreal/dom-drevnik-20261220-r17/Nahlady/25-branka.png) · [Otvorená bránka](../output/unreal/dom-drevnik-20261220-r17/Nahlady/27-otvorena-branka.png) · [Dlhé rameno od komína](../output/unreal/dom-drevnik-20261220-r17/Nahlady/26-drevnik.png)
+* [Strecha a dlažba zhora](../output/unreal/dom-drevnik-20261220-r17/Nahlady/31-strecha.png) · [Drevník do L](../output/unreal/dom-drevnik-20261220-r17/Nahlady/28-drevnik-L.png) · [Detail kláta a sekery](../output/unreal/dom-drevnik-20261220-r17/Nahlady/29-klat.png) · [Plný plot z ulice](../output/unreal/dom-drevnik-20261220-r17/Nahlady/30-plny-plot.png)
+* [Sprchová súprava](../output/unreal/dom-drevnik-20261220-r17/Nahlady/22-sprcha.png)
+* [Od dverí](../output/unreal/dom-drevnik-20261220-r17/Nahlady/10-od-dveri.png) · [Pôvodný pohľad](../output/unreal/dom-drevnik-20261220-r17/Nahlady/14-od-dveri-povodne.png)
 
 **Ďalšie pohľady z R14**
 
@@ -94,28 +94,29 @@ Ide o priestorovú štúdiu. [Odstupy, komín, preprava nádrže a vzduchotechni
 
 Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. Všetky odkazy otvárajú tú istú aplikáciu. Z koreňa projektu funguje aj `npm run unreal:open -- room-1-07`.
 
-| Pohľad | Otvoriť v R16 |
+| Pohľad | Otvoriť v R17 |
 | --- | --- |
-| Ušiak a podnožka v pracovni | [Pracovňa](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-pracovnu.command) |
-| Bočná bránka a chodník | [Bočný vstup](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-branku.command) |
-| Obe ramená a klát pri pracovni | [Drevník do L](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-drevnik.command) |
-| Kôra, letokruhy a zaseknutá sekera | [Klát](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-klat.command) |
-| Čelo pri pracovni z ulice | [Plný plot](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-plny-plot.command) |
-| Štyri polia pri bočnom plote | [Drevník od komína](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-drevnik-od-komina.command) |
-| Hlavová sprcha a batéria | [Sprcha](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-sprchu.command) |
-| Bočná stena bez okna | [Pracovňa zvonka](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-pracovnu-zvonka.command) |
-| Pohľad z kuchyne | [Klimatizácia nad dverami](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-klimu.command) |
-| Potrubie nad dverami zvnútra technickej | [Odťah digestora](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-odtah.command) |
-| Ukončenie potrubia nad vonkajšími jednotkami | [Výustka](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-vyustku.command) |
-| Kotol so zásobníkom a bočné koleno | [Kotol](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-technicku.command) |
-| Priestor pri bočných dverách | [Bočné dvere](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-priestor.command) |
-| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-komin.command) |
-| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-dom-zboku.command) |
-| Stena pri WC s akumulačnou nádržou | [Bojler a rekuperácia](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-bojler-a-rekuperaciu.command) |
-| Detail bojlera a rekuperácie | [Zavesené zariadenia](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-rekuperaciu.command) |
-| Vonkajšie jednotky | [Klimatizácie](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-klimatizacie.command) |
-| Posunuté umývadlo | [WC](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-wc.command) |
-| Užšia skrinka a veža | [Kúpeľňa](../output/unreal/dom-woodcourt-20261220-r16/Otvorit-kupelnu.command) |
+| Ušiak a podnožka v pracovni | [Pracovňa](../output/unreal/dom-drevnik-20261220-r17/Otvorit-pracovnu.command) |
+| Bočná bránka a chodník | [Bočný vstup](../output/unreal/dom-drevnik-20261220-r17/Otvorit-branku.command) |
+| Obe ramená a klát pri pracovni | [Drevník do L](../output/unreal/dom-drevnik-20261220-r17/Otvorit-drevnik.command) |
+| Kôra, letokruhy a zaseknutá sekera | [Klát](../output/unreal/dom-drevnik-20261220-r17/Otvorit-klat.command) |
+| Čelo pri pracovni z ulice | [Plný plot](../output/unreal/dom-drevnik-20261220-r17/Otvorit-plny-plot.command) |
+| Strecha a dlažba zhora | [Spoločná strecha](../output/unreal/dom-drevnik-20261220-r17/Otvorit-strechu-drevnika.command) |
+| Šesť polí pri bočnom plote | [Drevník od komína](../output/unreal/dom-drevnik-20261220-r17/Otvorit-drevnik-od-komina.command) |
+| Hlavová sprcha a batéria | [Sprcha](../output/unreal/dom-drevnik-20261220-r17/Otvorit-sprchu.command) |
+| Bočná stena bez okna | [Pracovňa zvonka](../output/unreal/dom-drevnik-20261220-r17/Otvorit-pracovnu-zvonka.command) |
+| Pohľad z kuchyne | [Klimatizácia nad dverami](../output/unreal/dom-drevnik-20261220-r17/Otvorit-klimu.command) |
+| Potrubie nad dverami zvnútra technickej | [Odťah digestora](../output/unreal/dom-drevnik-20261220-r17/Otvorit-odtah.command) |
+| Ukončenie potrubia nad vonkajšími jednotkami | [Výustka](../output/unreal/dom-drevnik-20261220-r17/Otvorit-vyustku.command) |
+| Kotol so zásobníkom a bočné koleno | [Kotol](../output/unreal/dom-drevnik-20261220-r17/Otvorit-technicku.command) |
+| Priestor pri bočných dverách | [Bočné dvere](../output/unreal/dom-drevnik-20261220-r17/Otvorit-priestor.command) |
+| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-drevnik-20261220-r17/Otvorit-komin.command) |
+| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-drevnik-20261220-r17/Otvorit-dom-zboku.command) |
+| Stena pri WC s akumulačnou nádržou | [Bojler a rekuperácia](../output/unreal/dom-drevnik-20261220-r17/Otvorit-bojler-a-rekuperaciu.command) |
+| Detail bojlera a rekuperácie | [Zavesené zariadenia](../output/unreal/dom-drevnik-20261220-r17/Otvorit-rekuperaciu.command) |
+| Vonkajšie jednotky | [Klimatizácie](../output/unreal/dom-drevnik-20261220-r17/Otvorit-klimatizacie.command) |
+| Posunuté umývadlo | [WC](../output/unreal/dom-drevnik-20261220-r17/Otvorit-wc.command) |
+| Užšia skrinka a veža | [Kúpeľňa](../output/unreal/dom-drevnik-20261220-r17/Otvorit-kupelnu.command) |
 
 ## Predchádzajúce návrhy R1 a R2
 
@@ -135,16 +136,16 @@ Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unr
 
 [Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **V rade**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
 
-[Obnova editovateľnej mapy a zdrojov R16](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
+[Obnova editovateľnej mapy a zdrojov R17](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-woodcourt-20261220-r16
+export DOM_VISUAL_OUTPUT=output/unreal/dom-drevnik-20261220-r17
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
-node scripts/unreal/dom-boiler-qa.mjs --installed woodcourt axe privacy reading161 reading198 officeComfort showerFixture sideEntry shortenedRack entry originalEntry walkDefault walk controlsWithPhotos
-node output/unreal/final-20261220-r16-audit/office-walk.mjs --installed --side
+node scripts/unreal/dom-boiler-qa.mjs --installed woodcourt roof axe privacy reading161 reading198 officeComfort showerFixture sideEntry shortenedRack entry originalEntry walkDefault walk controlsWithPhotos
+node output/unreal/final-20261220-r17-audit/office-walk.mjs --installed --side
 ```
 
-[Záznam overenia inštalácie](../output/unreal/dom-woodcourt-20261220-r16/native-installed-review.json) spája kontroly štartu, panela Môj dom a oboch rozložení s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
+[Záznam overenia inštalácie](../output/unreal/dom-drevnik-20261220-r17/native-installed-review.json) spája kontroly štartu, panela Môj dom a oboch rozložení s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
 
 ## Pôvodná verzia r46a z októbra 2026
 
