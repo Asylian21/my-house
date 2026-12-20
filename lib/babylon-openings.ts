@@ -33,8 +33,9 @@ export interface FacadeOpeningStyleInput {
 export interface OpeningInteraction {
   readonly id: string;
   readonly label: string;
-  /** Outward-opening solid leaves without a sidelight; the single leaf hinges at the lower jamb. */
+  /** Outward-opening solid leaves without a sidelight. */
   readonly layout?: 'DOUBLE_LEAF_OUTWARD' | 'SINGLE_LEAF_OUTWARD';
+  readonly hinge?: 'NORTH_JAMB' | 'SOUTH_JAMB';
 }
 
 const OUTWARD_LAYOUTS = new Set(['DOUBLE_LEAF_OUTWARD', 'SINGLE_LEAF_OUTWARD']);
@@ -628,7 +629,8 @@ export function buildOpening(context: OpeningBuildContext, spec: OpeningSpec): M
     frameRing(context,spec,'zárubňa',start,end,0,top,FRAME_WIDTH_MM,150,planeAcross,frame,true);
     const innerStart=start+FRAME_WIDTH_MM,innerEnd=end-FRAME_WIDTH_MM;
     const half=single?innerEnd-innerStart:(innerEnd-innerStart)/2;
-    const leaves=(single?[-1]:[-1,1]).map(side=>{
+    const hingeSide=spec.interaction.hinge==='NORTH_JAMB'?1:-1;
+    const leaves=(single?[hingeSide]:[-1,1]).map(side=>{
       const hingeAlong=side===-1?innerStart:innerEnd;
       const farAlong=hingeAlong-side*half;
       const leaf=solid(context,spec,`${spec.name} · ${single?'plné krídlo otvárané von':`transportné krídlo ${side===-1?'ľavé':'pravé'}`}`,
@@ -650,7 +652,7 @@ export function buildOpening(context: OpeningBuildContext, spec: OpeningSpec): M
     const clearMm=innerEnd-innerStart-(single?96:192);
     context.registerAnimatedDoor?.({id:spec.interaction.id,label:spec.interaction.label,kind:'HINGED',
       interactionPoint:placedWorld(spec,spec.centerMm,planeAcross),
-      passage:facadePassage(spec,spec.interaction.id,spec.centerMm+(single?48:0),clearMm,spec.faceMm-outward*spec.wallThicknessMm/2),
+      passage:facadePassage(spec,spec.interaction.id,spec.centerMm-(single?hingeSide*48:0),clearMm,spec.faceMm-outward*spec.wallThicknessMm/2),
       apply:progress=>{for(const part of leaves){part.hinge.rotation.y=progress===0?0:part.angle*progress;for(const mesh of [part.leaf,...part.handles])mesh.computeWorldMatrix(true);}},
       canOpen:(actor,progress=0)=>leaves.every(p=>hingedDoorSweepIsClear(actor,p.pivot,p.endPoint,p.angle,.048,progress,1)),
       canClose:(actor,progress=1)=>leaves.every(p=>hingedDoorSweepIsClear(actor,p.pivot,p.endPoint,p.angle,.048,progress,0)),

@@ -115,15 +115,18 @@ export const WOODCOURT_FENCE = SITE_FENCE.physicalFixedRuns.find(run=>run.id.end
 // The opening is measured between posts. The moving leaf leaves a reveal at
 // each post and pivots off its house-facing edge rather than the fence axis.
 const reveal=(gate.clearWidthMm-gate.leafWidthMm)/2;
-const startMm=move(gate.physicalStartMm,reveal),endMm=move(gate.physicalEndMm,-reveal);
+// Leaf points run from the hinge to the latch. Boundary points keep their survey order.
+const south=move(gate.physicalStartMm,reveal), north=move(gate.physicalEndMm,-reveal);
+const [startMm,endMm]=gate.hingeAtEnd?[north,south]:[south,north];
+const swingSign=gate.hingeAtEnd?-1:1;
 const hingeMm=move(startMm,0,gate.hingeInsetMm);
 export function rotateSideGatePoint(p:Point2Mm,angleDeg=gate.openingDeg):Point2Mm {
-  const radians=angleDeg*Math.PI/180,c=Math.cos(radians),s=Math.sin(radians);
+  const radians=swingSign*angleDeg*Math.PI/180,c=Math.cos(radians),s=Math.sin(radians);
   const x=p.x-hingeMm.x,y=p.y-hingeMm.y;
   return {x:hingeMm.x+c*x-s*y,y:hingeMm.y+s*x+c*y};
 }
 export const SIDE_GATE_LEAF=Object.freeze({
-  startMm,endMm,hingeMm,widthMm:gate.leafWidthMm,openingDeg:gate.openingDeg,
+  startMm,endMm,hingeMm,widthMm:gate.leafWidthMm,openingDeg:gate.openingDeg,swingSign,
   openStartMm:rotateSideGatePoint(startMm),openEndMm:rotateSideGatePoint(endMm),
 });
 

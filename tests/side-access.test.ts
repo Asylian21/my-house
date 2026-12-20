@@ -139,29 +139,34 @@ describe('EAST-03 side approach',()=>{
     try {
       const [bed,...slabs]=createWoodcourtPaving(scene);
       const {x0,y0,x1,y1,topMm,columns,rows}=WOODCOURT_PAVING;
-      expect([x0,y0,x1,y1,topMm]).toEqual([28490,3040,30960,9050,-45]);
+      expect([x0,y0,x1,y1,topMm]).toEqual([28490,3040,30960,9150,-45]);
       expect(x0).toBe(RETURN_RACK.footprintMm[0].x);
       expect(y1).toBe(Math.min(...SIDE_ENTRY_APPROACH.privatePolygonMm.map(p=>p.y)));
       const base=vertices(bed),pavers=slabs.flatMap(vertices);
       const [,outer,inner]=rack.footprintMm;
-      // The final 100 mm below the gate-end feet continues past the slab grid.
-      const extension=base.filter(p=>p.y>y1+.01);
-      expect(extension.length).toBeGreaterThan(0);
-      expect(extension.every(p=>Math.abs(p.y-outer.y)<.01 && p.x>=inner.x-.01 && p.x<=x1+.01)).toBe(true);
-      expect(Math.max(...extension.map(p=>p.z))).toBeCloseTo(topMm,2);
-      const grid=base.filter(p=>p.y<=y1+.01);
-      for (const [points,inset] of [[grid,0],[pavers,2]] as const) {
+      expect(outer.y).toBe(y1);
+      expect(inner.y).toBe(y1);
+      expect(base.every(p=>p.y<=y1+.01)).toBe(true);
+      const path=SIDE_ENTRY_APPROACH.polygonMm.map(p=>p.x);
+      for (const [points,inset] of [[base,0],[pavers,2]] as const) {
         const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
         expect(Math.min(...xs)).toBeCloseTo(x0+inset,2);
         expect(Math.max(...xs)).toBeCloseTo(x1-inset,2);
         expect(Math.min(...ys)).toBeCloseTo(y0+inset,2);
         expect(Math.max(...ys)).toBeCloseTo(y1-inset,2);
+        // Match every exposed edge to the ramp. A flat slab can disappear
+        // inside its own graded bed even though both normals face upwards.
+        for(const x of new Set(points.filter(p=>p.y>y1-3).map(p=>p.x))){
+          const z=Math.max(...points.filter(p=>p.x===x && p.y>y1-3).map(p=>p.z));
+          const pathTop=-15-95*(x-Math.min(...path))/(Math.max(...path)-Math.min(...path));
+          expect(z).toBeCloseTo(Math.max(topMm,pathTop)-2+inset,2);
+        }
         // Only the walking edge rises slightly to meet the sloped entrance path.
         const level=points.filter(p=>p.y<y1-3);
         expect(Math.max(...level.map(p=>p.z))).toBeCloseTo(topMm-2+inset,2);
       }
       expect(Math.max(...pavers.filter(p=>p.x>=inner.x).map(p=>p.z))).toBeCloseTo(topMm,2);
-      expect(Math.max(...pavers.filter(p=>p.x<inner.x).map(p=>p.z))).toBeGreaterThan(topMm);
+      expect(Math.max(...pavers.filter(p=>p.x<inner.x).map(p=>p.z))).toBeGreaterThan(topMm+20);
       const corners=new Set(pavers.map(p=>[Math.round(p.x),Math.round(p.y)].join(',')));
       expect(corners.size).toBe(columns*rows*4);
       for(const fixture of [rack,RETURN_RACK,CHOPPING_BLOCK])expect(fixture.baseMm).toBe(topMm);
@@ -182,9 +187,16 @@ describe('EAST-03 side approach',()=>{
       expect(edge.every(p=>Math.hypot(p.x-centerMm.x,p.y-centerMm.y)<diameterMm/2)).toBe(true);
       expect([collider,handleCollider].every(p=>p.checkCollisions && !p.isVisible)).toBe(true);
       const points=[...parts,collider,handleCollider].flatMap(vertices);
-      expect(Math.min(...points.map(p=>p.x))-HOUSE.facades.east.faceXmm).toBeGreaterThan(450);
-      expect(Math.min(...points.map(p=>p.y))-RETURN_RACK.footprintMm[2].y).toBeGreaterThan(1050);
-      expect(Math.min(...points.map(p=>projection(p,rack.centerMm,rack.inward)))-rack.depthMm/2).toBeGreaterThan(700);
+      expect(centerMm).toEqual({x:29200,y:4460});
+      expect(centerMm.x-diameterMm/2-HOUSE.facades.east.faceXmm).toBe(900);
+      expect(Math.min(...points.map(p=>p.x))-HOUSE.facades.east.faceXmm).toBeGreaterThan(775);
+      expect(Math.min(...points.map(p=>p.y))-RETURN_RACK.footprintMm[2].y).toBeGreaterThan(500);
+      const office=equipment.find(i=>i.id.endsWith('OUTDOOR-AC-2'))!;
+      expect(office.rect.y0-Math.max(...points.map(p=>p.y))).toBeGreaterThan(545);
+      const gap=Math.hypot(centerMm.x-office.nominal!.x1,office.nominal!.y0-centerMm.y)-diameterMm/2;
+      expect(gap).toBeGreaterThan(750);
+      expect(rack.footprintMm[2].x-office.rect.x1).toBeGreaterThan(1350);
+      expect(Math.min(...points.map(p=>projection(p,rack.centerMm,rack.inward)))-rack.depthMm/2).toBeGreaterThan(455);
     } finally {scene.dispose();engine.dispose();}
   });
 
@@ -195,7 +207,7 @@ describe('EAST-03 side approach',()=>{
     expect(gate.clearWidthMm).toBe(1200);
     expect(gate.postSizeMm).toBe(SITE_FENCE.visualProposal.gatePostSizeMm);
     expect(gate.heightMm).toBe(SITE_FENCE.visualProposal.proposedHeightMm);
-    const edges=[midY-900,midY+900];
+    const edges=[midY-800,midY+800];
     for(const ring of [SIDE_ENTRY_APPROACH.privatePolygonMm,SIDE_ENTRY_APPROACH.roadReservePolygonMm]){
       expect(new Set(ring.map(p=>p.y))).toEqual(new Set(edges));
     }
@@ -222,15 +234,15 @@ describe('EAST-03 side approach',()=>{
         register:identity,realisticOnly:identity,castShadow:identity,appearance:identity,registerAnimatedDoor:d=>doors.push(d)};
       buildOpening(context,{name:door.id,axis:'X',faceMm:HOUSE.facades.east.faceXmm,centerMm:midY,widthMm:door.widthMm,
         heightMm:door.heightMm,sillMm:door.sillMm,outward:1,wallThicknessMm:530,kind:'door',frameMaterial:material,curtains:false,
-        interaction:{id:door.id,label:'Technická',layout:SERVICE_CORE_REVISION.exteriorDoorRevision.layout}});
+        interaction:{id:door.id,label:'Technická',...SERVICE_CORE_REVISION.exteriorDoorRevision}});
       const moving=scene.meshes.filter(m=>m.metadata?.doorId===door.id);
       expect(moving.length).toBeGreaterThan(1);
       const {body,handles,door:wicket,panel}=createSideGate(scene);
       const condensers=equipment.filter(item=>item.id.includes('OUTDOOR-AC'));
       expect(condensers).toHaveLength(2);
-      const acX=Math.max(...condensers.map(i=>i.rect.x1)),acY=Math.min(...condensers.map(i=>i.rect.y0));
+      const {x1:acX,y0:acY}=condensers.find(i=>i.id.endsWith('-1'))!.rect;
       let maxDoorX=-Infinity,maxDoorY=-Infinity,minGateX=Infinity,minGateY=Infinity,maxGateY=-Infinity;
-      let postGap=Infinity,nearestX=Infinity,frameMinY=Infinity,handleMinY=Infinity;
+      let postGap=Infinity;
       for(let step=0;step<=384;step++){
         const progress=step/384;
         doors[0].apply(progress,0);
@@ -243,31 +255,23 @@ describe('EAST-03 side approach',()=>{
           const points=vertices(m);
           for(const p of points){
             minGateX=Math.min(minGateX,p.x);
-            if(p.y<minGateY){minGateY=p.y;nearestX=p.x;}
-            if(handles.includes(m))handleMinY=Math.min(handleMinY,p.y);
-            else frameMinY=Math.min(frameMinY,p.y);
+            minGateY=Math.min(minGateY,p.y);
             maxGateY=Math.max(maxGateY,p.y);
           }
-          const angle=progress*SIDE_GATE_LEAF.openingDeg*Math.PI/180;
+          const angle=progress*SIDE_GATE_LEAF.swingSign*SIDE_GATE_LEAF.openingDeg*Math.PI/180;
           for(const post of gate.supportPostCentersMm)postGap=Math.min(postGap,clearance(points,post,angle));
         }
       }
       expect(postGap).toBeGreaterThan(0);
-      // The handle with the lowest Y is directly over the end span. Its
-      // separation along Y is the minimum plan distance to the rack envelope.
-      const [,outer,inner]=rack.footprintMm;
-      expect(nearestX).toBeGreaterThan(inner.x);
-      expect(nearestX).toBeLessThan(outer.x);
-      expect(minGateY).toBe(handleMinY);
-      expect(minGateY-inner.y).toBeCloseTo(49.43,1);
-      expect(frameMinY-inner.y).toBeGreaterThan(78);
-      expect(minGateY).toBeGreaterThan(midY-900);
-      expect(maxGateY).toBeLessThan(midY+900);
+      expect(SIDE_GATE_LEAF.startMm.y).toBeGreaterThan(midY);
+      expect(minGateY-rack.footprintMm[2].y).toBeGreaterThan(190);
+      expect(maxGateY).toBeLessThan(midY+800);
+      expect(maxDoorY).toBeGreaterThan(midY+300);
       expect(minGateX-maxDoorX).toBeGreaterThan(900);
       expect(acY-maxDoorY).toBeGreaterThan(100);
       expect(minGateX-acX).toBeGreaterThan(1000);
       const open=vertices(panel);
-      expect(Math.max(...open.map(p=>p.y))).toBeLessThan(midY-450);
+      expect(Math.min(...open.map(p=>p.y))).toBeGreaterThan(midY+450);
       expect(Math.min(...open.map(p=>p.x))).toBeCloseTo(SIDE_GATE_LEAF.openEndMm.x,-1);
     } finally {scene.dispose();engine.dispose();}
   });

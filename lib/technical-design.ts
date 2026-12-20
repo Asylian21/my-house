@@ -1,4 +1,5 @@
 import equipment from './technical-equipment.json';
+import { cooling as officeCooling } from './office-comfort.json';
 import r18 from './archive/technical-equipment-r18.json';
 import { BATHROOM_FITOUT as bathroom, TECHNICAL_HEATING_FITOUT as heating, WC_FITOUT as wc, type RectMm } from './twin-interior-baseline';
 
@@ -34,7 +35,7 @@ export const SERVICE_CORE_REVISION={
   ...PREVIOUS_SERVICE_CORE, id:'C-SERVICE-CORE-2026-12-20', shiftMm, southShiftMm, exteriorDoor,
   bathroomNorthMm:7601+southShiftMm, technicalSouthMm:7741+southShiftMm,
   exteriorDoorRevision:{...PREVIOUS_SERVICE_CORE.exteriorDoorRevision,
-    sourceId:'C-TECHNICAL-ENTRY-2026-12-20',shiftTowardKitchenMm:equipment.exteriorDoorShiftMm},
+    sourceId:'C-TECHNICAL-ENTRY-2026-12-20',hinge:'NORTH_JAMB',shiftTowardKitchenMm:equipment.exteriorDoorShiftMm},
   technicalWestMm:PREVIOUS_SERVICE_CORE.technicalWestMm-shiftMm,
   boilerBayWestMm:PREVIOUS_SERVICE_CORE.boilerBayWestMm-shiftMm,
   bathroomEastMm:PREVIOUS_SERVICE_CORE.bathroomEastMm-shiftMm,
@@ -42,20 +43,21 @@ export const SERVICE_CORE_REVISION={
   bathroomReturnShiftMm:PREVIOUS_SERVICE_CORE.bathroomReturnShiftMm+shiftMm,
 } as const;
 
-// The open leaf and handle take up the south side, shifting the centre of the clear opening.
+// Mirror the clear band with the open leaf. Archived studies specify their original jamb.
 export const PASSAGE_WIDTH_MM=600;
-export function sidePassage(door=exteriorDoor) {
+export function sidePassage(door=exteriorDoor,hinge:'NORTH_JAMB'|'SOUTH_JAMB'=SERVICE_CORE_REVISION.exteriorDoorRevision.hinge) {
   const frameMm=78,openLeafMm=96;
   const clearWidthMm=door.widthMm-2*frameMm-openLeafMm;
-  return {frameMm,clearWidthMm,axisY:door.startYmm+door.widthMm-frameMm-clearWidthMm/2};
+  return {frameMm,clearWidthMm,axisY:door.startYmm+door.widthMm/2+(hinge==='NORTH_JAMB'?-1:1)*openLeafMm/2};
 }
 
 // DEFRO DRX installation manual, §6.1, approximate space on the controller side.
 export const DRX_CONTROL_SERVICE_MM=400;
 
 /** The wall hanger and lower support are part of the installed projection. */
-export function serviceEquipment(westFaceMm:number,withRack=true,condenserYmm=equipment.condensers.centerYmm,dhwCenterYmm=equipment.dhw.centerYmm) {
-  const {dhw,condensers:ac}=equipment;
+export function serviceEquipment(westFaceMm:number,withRack=true,condenserYmm=r18.condensers.centerYmm,dhwCenterYmm=equipment.dhw.centerYmm) {
+  const {dhw}=equipment;
+  const ac=r18.condensers;
   const {ventilation:v,rack}=r18;
   const wallXmm=westFaceMm, y=dhwCenterYmm, r=dhw.widthMm/2;
   const mountWall='wc' as 'wc'|'kitchen';
@@ -271,8 +273,21 @@ const activeRow=wallHeatingFitout({
   bufferGapMm:equipment.buffer.wallGapMm, bufferCenterYmm:equipment.buffer.centerYmm,
   dhwCenterYmm:equipment.dhw.centerYmm, condenserYmm:equipment.condensers.centerYmm,
 });
+// The archived wall pair still shares one set of brackets. Each current
+// outdoor unit has its own XY footprint, mounting height and collision body.
+function outdoorUnit(centerYmm:number,centerHeightMm:number,mount:'wall'|'ground'){
+  const {wallXmm,widthMm,depthMm,heightMm}=equipment.condensers;
+  return {wallXmm,widthMm,depthMm,heightMm,centerHeightMm,centerYmm,mount,
+    footprintMm:rect(wallXmm,centerYmm-widthMm/2,wallXmm+depthMm,centerYmm+widthMm/2)};
+}
+const outdoor=equipment.condensers;
+export const OUTDOOR_UNITS=[
+  outdoorUnit(outdoor.centerYmm,outdoor.centerHeightsMm[0],'wall'),
+  outdoorUnit(officeCooling.centerYmm,outdoor.officeCenterHeightMm,'ground'),
+] as const;
 export const HEATING_MODELS={...HEATING_LAYOUTS,'B-wall':{
-  ...activeRow,equipment:{...activeRow.equipment!,ventilation:null,rack:null},
+  ...activeRow,equipment:{...activeRow.equipment!,ventilation:null,rack:null,
+    condensers:{...activeRow.equipment!.condensers,centerHeightsMm:outdoor.centerHeightsMm},outdoorUnits:OUTDOOR_UNITS},
 }};
 export type HeatingModelId=keyof typeof HEATING_MODELS;
 export type TechnicalHeatingFitout=typeof HEATING_MODELS[HeatingModelId]|ReturnType<typeof wallHeatingFitout>;
@@ -312,7 +327,7 @@ function wallHeatingNotes(h:typeof HEATING_MODELS['B-wall']){
     catalogue:'DEFRO Firewood Duo Plus 15 kW a DBO-S 800 l. Zostava s násypkou má 1 188 × 1 296 × 1 391 mm a stojí na 50 mm podstavci.',
     flue:`Dymovod Ø159 mm sa vo výške ${stack.branchElevationMm} mm stáča k východnej fasáde. Po os komína vedie vodorovne ${stack.centerMm.x-h.flue.centerMm.x} mm. Vonkajší komín Ø${stack.diameterMm} mm má čistiace dvierka a hornú hranu vo výške ${stack.topElevationMm} mm.`,
     clearances:`Od čela kotla po stenu je ${b.frontServiceClearanceMm} mm, od horáka ${b.clearFloorBeyondBurnerMm} mm. Za telesom je ${b.modeledRearClearanceMm} mm, medzi kotlom a fasádou len ${b.sideClearancesMm.east} mm. Návod uvádza 2 000 mm pred kotlom a 500 mm vzadu i po bokoch. Tieto odstupy nevychádzajú. Ide o priestorovú štúdiu. Pred realizáciou treba vyriešiť servisné odstupy, napojenie komína, prívod vzduchu a požiarnu bezpečnosť.`,
-    entry:`Vonkajšie dvere sa posunuli o ďalších 20 cm ku kuchyni. Po nosnú stenu zostáva 312 mm muriva. Podlaha pri dverách ostáva voľná. Od okraja priameho pásu širokého ${PASSAGE_WIDTH_MM/10} cm po motor podávača zostáva ${motorMarginMm} mm. Na fasáde vedľa otvoru sú dve klimatizačné jednotky nad sebou.`,
+    entry:`Vonkajšie dvere sa otvárajú do dvora k obývačke. Pánt je na strane klimatizácie. Po nosnú stenu zostáva 312 mm muriva. Podlaha pri dverách ostáva voľná. Od okraja priameho pásu širokého ${PASSAGE_WIDTH_MM/10} cm po motor podávača zostáva ${motorMarginMm} mm. Od otvoru po vonkajšiu jednotku zostáva 406 mm. Jednotka pracovne stojí na nízkych pätkách priamo za stenou s vnútornou jednotkou.`,
     service:`Na stene za WC visí bojler ${equipment.dhw.model} (${equipment.dhw.capacityL} l). Spodná hrana je ${equipment.dhw.bottomMm/10} cm nad podlahou, pod prípojkami treba zachovať ${equipment.dhw.serviceBelowMm/10} cm na servis. Od nádrže po bojler zostáva v pôdoryse ${bufferGapMm} mm. Roh pri kuchyni aj podlaha pod bojlerom sú voľné. Preveriť únosnosť priečky WC, potrubia a montáž izolácie pri medzere 50 mm za nádržou.`,
   };
 }

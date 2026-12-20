@@ -1,5 +1,6 @@
 import { memo, useId, type ReactNode, type SVGProps } from 'react';
-import { SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
+import { SideDoorSwing } from '@/app/site-drawing';
+import { OUTDOOR_UNITS, SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
 import { BATHROOM_FITOUT, INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
 import { ACTIVE_SHOWER_ID, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
@@ -121,6 +122,19 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       </MeshSilhouette>;
     })}</g>
     {drawing?.overlay}
+    {heatingLayout==='B-wall'&&!siteVisible&&layers.openings&&!drawing&&<SideDoorSwing/>}
+    {heatingLayout==='B-wall'&&layers.equipment&&!drawing&&OUTDOOR_UNITS.map(unit=>{
+      const office=unit.mount==='ground';
+      if(roomId&&roomId!==(office?'ROOM-1-04':'ROOM-1-07'))return null;
+      return <g key={unit.mount} data-outdoor-unit={unit.mount} pointerEvents="none"
+        transform={`translate(${unit.wallXmm+333} ${-unit.centerYmm}) rotate(-90)`}>
+        <rect x="-424" y="-167" width="848" height="334" rx="26" fill="#e1edf2" stroke="#526c7c" strokeWidth="10"/>
+        <path d="M-359 101H358 M-359 130H358" stroke="#557588" strokeWidth="10"/>
+        <text y="12" fontSize="118" fill="#294a60" fontWeight="600" textAnchor="middle">
+          {unitsPerPixel>18?'Klíma':office?'Pracovňa':'Obývačka'}
+        </text>
+      </g>;
+    })}
     {layers.openings&&<g className="pd-doors">{(drawing?.doors??INTERIOR_DOORS).map(door=>{
       const item=PLAN_ITEMS.find(item=>item.id===door.label.split(' · ')[0]);
       return <g key={door.id} data-item={item?.id}><Door door={door}/></g>;
@@ -174,7 +188,7 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
     })}</g>}
     {layers.walls&&<><AcousticWallMarks roomId={roomId} fontSize={Math.min(110,unitsPerPixel*11)}/><BathroomDoorAxis roomId={roomId} minX={clipRect?.x0}/></>}
     {dimensions&&<>{!roomId&&<PlanDimensions rect={{x0:6440,y0:3000,x1:28040,y1:22035}} unit="m" size={150} left={siteVisible} sideOffsetMm={heatingLayout==='B-wall'&&!siteVisible?660:undefined}/>}{rooms.filter(r=>r.id===roomId).map(r=><PlanDimensions key={r.id} rect={r.bounds} unit={unit}
-      offsetMm={roomId==='ROOM-1-03'&&airVisible?r.bounds.y0-exhaustEdgeY+100:600} sideOffsetMm={600} left={roomId==='ROOM-1-07'}/>)}</>}
+      offsetMm={roomId==='ROOM-1-03'&&airVisible?r.bounds.y0-exhaustEdgeY+100:600} sideOffsetMm={600} left={roomId==='ROOM-1-07'||(roomId==='ROOM-1-04'&&heatingLayout==='B-wall')}/>)}</>}
     <g pointerEvents="none" fill="#7c889a" fontSize="130" letterSpacing="20" textAnchor="middle"><text x="15350" y="-11800">ZÁHRADA</text><text x="17300" y="-2100">ULICA · VSTUP</text></g>
   </>;
 });
@@ -206,9 +220,6 @@ export function TechnicalClearances({heatingLayout=DEFAULT_HEATING_LAYOUT_ID}:{h
           Bojler<tspan x={service.dhw.centerMm.x} dy="98">{service.dhw.capacityL} l</tspan>
           <tspan x={service.dhw.centerMm.x} dy="98">+{numberSk(service.dhw.bottomMm/10)} cm</tspan>
         </text>
-      </g>
-      <g transform={`translate(${service.condensers.wallXmm+352} ${-service.condensers.centerYmm}) rotate(-90)`}>
-        <text y="25">2× klíma</text>
       </g>
     </g>}
     {zones.map(({rect:r,color,label})=><g key={color}>

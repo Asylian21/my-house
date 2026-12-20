@@ -10,20 +10,20 @@ import { sceneXM, sceneZM, MM_TO_M as mm } from './twin-render-frame';
 const world=(p:Point2Mm)=>({x:sceneXM(p.x),z:sceneZM(p.y)});
 
 /** Separate the moving metalwork from the two fixed supports. Gate-local
- * X follows the fence towards the latch and +Z points into the road. */
+ * X runs from hinge to latch. Offset the leaf back to the fence axis. */
 export function createSideGate(scene:Scene) {
-  const {startMm,endMm,hingeMm,widthMm:w,openingDeg}=SIDE_GATE_LEAF;
+  const {startMm,endMm,hingeMm,widthMm:w,openingDeg,swingSign}=SIDE_GATE_LEAF;
   const {id,leafHeightMm:h,leafBottomMm:bottom,leafDepthMm:d,hingeInsetMm:inset}=SITE_FENCE.sidePedestrianGate;
   const pivot=world(hingeMm),tip=world(endMm);
   const angle=Math.atan2(endMm.y-startMm.y,endMm.x-startMm.x);
-  const travel=openingDeg*Math.PI/180;
+  const travel=swingSign*openingDeg*Math.PI/180;
   const hinge=new TransformNode('Bočná bránka · záves',scene);
   hinge.position.set(pivot.x,0,pivot.z);
   hinge.rotation.y=angle;
   const body:Mesh[]=[],handles:Mesh[]=[];
   function part(mesh:Mesh,x:number,z:number,offset:number,metal=false){
     mesh.parent=hinge;
-    mesh.position.set(x*mm,z*mm,(inset+offset)*mm);
+    mesh.position.set(x*mm,z*mm,(swingSign*inset+offset)*mm);
     mesh.metadata={entityId:id,doorId:id,doorMotion:'HINGED',dynamicCameraOccluder:true};
     mesh.receiveShadows=true;
     (metal?handles:body).push(mesh);

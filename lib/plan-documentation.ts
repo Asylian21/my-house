@@ -244,7 +244,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     const duct=air.exhaust;
     item.roomId='ROOM-1-07';
     item.product={label:duct.model+' · samostatný odťah',dimensions:`Ø ${duct.diameterMm} mm`,source:duct.source};
-    item.note='Potrubie prejde z horných skriniek cez stenu, nad dverami v technickej miestnosti sa tiahne až k fasáde. Výduch nad klimatizáciami smeruje von. Rozmery v pôdoryse označujú obálku trasy. Treba preveriť prestupy, čistenie, prúdenie pri vonkajších jednotkách a prívod vzduchu pri kúrení.';
+    item.note='Potrubie prejde z horných skriniek cez stenu, nad dverami v technickej miestnosti sa tiahne až k fasáde. Výduch medzi bočnými dverami a jednotkou obývačky smeruje von. Rozmery v pôdoryse označujú obálku trasy. Treba preveriť prestupy, čistenie, prúdenie pri vonkajších jednotkách a prívod vzduchu pri kúrení.';
   }
   if(item.id==='kitchen-island'){
     item.nominal=KITCHEN_ISLAND.worktopRectMm;
@@ -261,7 +261,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   if(opening&&CHILDREN_WINDOW_DESIGN[opening.id])Object.assign(item,CHILDREN_WINDOW_DESIGN[opening.id]);
   if(opening?.id==='EAST-03'){
     item.opening!.clearWidth=HEATING_MODELS.A.accumulator.transport.clearWidthMm;
-    item.note='Otvor široký 900 mm je posunutý o ďalších 200 mm ku kuchyni. Krídlo sa otvára von. Po nosnú stenu zostáva 312 mm muriva. Čistý pás súčasného modelu rámu a otvoreného krídla je 648 mm. Pre nádrž s demontovanou izoláciou treba overiť skutočný voľný otvor: Ø897 mm pri 1 000 l, Ø745 mm pri 800 l. Nominálne dvere „90“ nie sú zárukou 900 mm čistého priechodu.';
+    item.note='Otvor široký 900 mm je posunutý o ďalších 200 mm ku kuchyni. Krídlo sa otvára von smerom ku klimatizácii. Po nosnú stenu zostáva 312 mm muriva. Čistý pás súčasného modelu rámu a otvoreného krídla je 648 mm. Pre nádrž s demontovanou izoláciou treba overiť skutočný voľný otvor: Ø897 mm pri 1 000 l, Ø745 mm pri 800 l. Nominálne dvere „90“ nie sú zárukou 900 mm čistého priechodu.';
   }
   if(item.heatingLayout && item.id.startsWith('TECHNICAL')){
     const h=HEATING_MODELS[item.heatingLayout],b=h.boiler,t=h.accumulator;
@@ -293,7 +293,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
       item.note='Oceľový regál 250 × 300 × 2 000 mm s piatimi policami a prístupom 600 mm zľava stojí v kúte medzi vonkajšími dverami a kuchyňou. Bez výklopných dvierok v priechode.';
     }
     if('equipment' in h && h.equipment) {
-      const {dhw,condensers}=h.equipment;
+      const {dhw,outdoorUnits}=h.equipment;
       if(item.id==='TECHNICAL-SERVICE-DHW'){
         item.name='Závesný bojler '+dhw.model;
         item.nominal=dhw.footprintMm;
@@ -301,9 +301,12 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
         item.note=`Nepriamy ohrev vody, ${dhw.capacityL} l. Bojler visí na priečke s WC vo výške od ${dhw.bottomMm/10} do ${dhw.topMm/10} cm nad podlahou. V pôdoryse je od nádrže vzdialený ${(dhw.footprintMm.y0-t.centerMm.y-t.outerDiameterMm/2)} mm. Projektant navrhne prívod a spiatočku od výmenníka ku susednej nádrži. Pod bojlerom treba ponechať aspoň ${dhw.serviceBelowMm/10} cm na servis a prístup k spodným prípojkám. Únosnosť steny a kotvenie musí potvrdiť statik.`;
       }
       if(item.id.startsWith('TECHNICAL-SERVICE-OUTDOOR-AC-')){
-        item.name='Vonkajšia klimatizačná jednotka · '+(item.id.endsWith('-1')?'dolná':'horná');
-        item.nominal=condensers.footprintMm;
-        item.note='Obe jednotky sú nad sebou na fasáde pri dverách. Spolu s dverami sa posunuli o ďalších 200 mm ku kuchyni. Osadenie, servisné odstupy a konzoly musí potvrdiť dodávateľ.';
+        const office=item.id.endsWith('-2');
+        item.name='Vonkajšia klimatizačná jednotka · '+(office?'pracovňa':'obývačka');
+        item.nominal=outdoorUnits[office?1:0].footprintMm;
+        if(office)item.roomId='ROOM-1-04';
+        item.note=(office?'Na nízkych pätkách pri pracovni, v osi vnútornej jednotky.':'Na konzolách medzi dverami a kuchynským oknom, 406 mm od otvoru dverí.')+
+          ' Pred montážou preveriť odstupy, tlmenie vibrácií a odvod kondenzátu.';
       }
     }
     if(item.id.endsWith('-STORAGE-CABINET'))item.note='Servisná skriňa 720 × 261 × 1 750 mm vpravo dole pri východnej stene, čelom doľava do miestnosti. Priestor pre tri vrecia a vysávač; požiarne oddelenie ešte nie je navrhnuté.';

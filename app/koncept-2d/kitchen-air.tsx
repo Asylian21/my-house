@@ -35,7 +35,7 @@ export function KitchenAir({id,exhaust=mainExhaust,compact=false,selected=false,
       {!compact&&<text textAnchor="middle" y={size*.34+16} fontSize={size} fontWeight="650" fill={ink}>Klíma</text>}
     </g>;
   }
-  const title=`${exhaust.model} · odťah Ø${diameter} mm cez technickú miestnosť na fasádu nad klimatizáciami`;
+  const title=`${exhaust.model} · odťah Ø${diameter} mm cez technickú miestnosť na fasádu vedľa bočných dverí`;
   return <g data-overhead={id} aria-label={title} stroke="none" fill={ink}>
     <title>{title}</title>
     <g fill="none" strokeLinecap="round">

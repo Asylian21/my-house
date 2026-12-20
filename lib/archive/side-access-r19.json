@@ -1,0 +1,65 @@
+{
+  "axisYmm": 9950,
+  "widthMm": 1800,
+  "doorFaceXmm": 28038,
+  "boundaryStartMm": { "x": 31087.13469428083, "y": 9050 },
+  "boundaryEndMm": { "x": 31080.603550400287, "y": 10850 },
+  "curb": {
+    "transitionStart": { "x": 34192.948900914314, "y": 8550 },
+    "gateStart": { "x": 34191.13469428083, "y": 9050 },
+    "gateEnd": { "x": 34184.60355040029, "y": 10850 },
+    "transitionEnd": { "x": 34182.7893437668, "y": 11350 }
+  },
+  "gate": {
+    "along": { "x": -0.0036283893824784466, "y": 0.999993417373579 },
+    "physicalStartMm": { "x": 30986.04549770307, "y": 9350.003949575852 },
+    "physicalEndMm": { "x": 30981.691430444098, "y": 10549.996050424148 },
+    "supportPostCentersMm": [
+      { "x": 30986.26320106602, "y": 9290.004344533438 },
+      { "x": 30981.47372708115, "y": 10609.995655466562 }
+    ],
+    "clearWidthMm": 1200,
+    "leafWidthMm": 1187,
+    "leafHeightMm": 1530,
+    "leafDepthMm": 52,
+    "leafBottomMm": 35,
+    "hingeInsetMm": 30,
+    "openingDeg": 96,
+    "postSizeMm": 120,
+    "heightMm": 1600
+  },
+  "woodcourtPaving": {
+    "x0": 28490,
+    "x1": 30960,
+    "y0": 3040,
+    "y1": 9050,
+    "columns": 3,
+    "rows": 7,
+    "topMm": -45
+  },
+  "returnRack": {
+    "centerMm": { "x": 29215, "y": 3322.5 },
+    "along": { "x": 1, "y": 0 },
+    "widthMm": 1450,
+    "depthMm": 485,
+    "bays": 2
+  },
+  "choppingBlock": {
+    "centerMm": { "x": 28950, "y": 5060 },
+    "diameterMm": 520,
+    "heightMm": 520,
+    "axeLengthMm": 570,
+    "axeYawDeg": 226,
+    "axeLiftDeg": 29
+  },
+  "firewoodRack": {
+    "centerMm": { "x": 30425, "y": 6115 },
+    "along": { "x": 0, "y": 1 },
+    "widthMm": 6070,
+    "roofDropMm": 75,
+    "depthMm": 970,
+    "heightMm": 1600,
+    "baseMm": -45,
+    "bays": 6
+  }
+}

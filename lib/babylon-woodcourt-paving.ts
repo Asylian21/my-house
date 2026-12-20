@@ -3,7 +3,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.pure';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
-import { FIREWOOD_RACK, SITE_SURFACES, WOODCOURT_PAVING } from './twin-active-site';
+import { SITE_SURFACES, WOODCOURT_PAVING } from './twin-active-site';
 import { MM_TO_M as mm, sceneXM, sceneZM } from './twin-render-frame';
 
 // Large concrete units on a continuous bed. The 4 mm joints stop just below
@@ -14,9 +14,9 @@ export function createWoodcourtPaving(scene:Scene) {
   // Meet the sloping entrance at the walkable edge. Keep the rack's feet level.
   const approachX=SITE_SURFACES.sideEntryApproach.polygonMm.map(p=>p.x);
   const approachSpan=Math.max(...approachX)-Math.min(...approachX);
-  function box(x:number,y:number,width:number,depth:number,top:number,h:number) {
+  function box(x:number,y:number,width:number,depth:number,top:number,h:number,graded:boolean) {
     const mesh=CreateBox('Drevník · betónová dlažba',{width:width*mm,depth:depth*mm,height:h*mm},scene);
-    if(y+depth/2>=y1-2 && x<x1-dx){
+    if(graded){
       const xyz=mesh.getVerticesData('position')!;
       for(let k=0;k<xyz.length;k+=3)if(xyz[k+2]<0){
         const edgeX=x+xyz[k]/mm;
@@ -30,12 +30,13 @@ export function createWoodcourtPaving(scene:Scene) {
     return mesh;
   }
   const groups:Mesh[][]=[[],[],[],[]];
-  const [,{y:end},{x:inner}]=FIREWOOD_RACK.footprintMm;
-  groups[0].push(box((inner+x1)/2,(end+y1)/2,x1-inner,end-y1,topMm,60));
   for(let i=0;i<columns;i++) for(let j=0;j<rows;j++){
     const tone=1+((i*5+j*7+Math.floor(j/2))%3);
-    groups[0].push(box(x0+dx*(i+.5),y0+dy*(j+.5),dx,dy,topMm-2,58));
-    groups[tone].push(box(x0+dx*(i+.5),y0+dy*(j+.5),dx-4,dy-4,topMm,4));
+    // Use the same row for the bed and its inset slab. Dividing the run into
+    // seven parts can put a computed edge just below the exact 2 mm inset.
+    const graded=j===rows-1 && i<columns-1;
+    groups[0].push(box(x0+dx*(i+.5),y0+dy*(j+.5),dx,dy,topMm-2,58,graded));
+    groups[tone].push(box(x0+dx*(i+.5),y0+dy*(j+.5),dx-4,dy-4,topMm,4,graded));
   }
   return groups.map((group,i)=>{
     const mesh=group.length===1 ? group[0] : Mesh.MergeMeshes(group,true)!;

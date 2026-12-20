@@ -158,13 +158,13 @@ describe('Service core dimensional and access contracts',()=>{
     expect(dhw.footprintMm.y0-tank.y1).toBe(221);
     expect(10702-dhw.footprintMm.y1).toBe(942);
     const passageEdge=sidePassage().axisY-PASSAGE_WIDTH_MM/2;
-    expect(passageEdge-part('motor s prevodovkou').rect.y1).toBe(201);
-    expect(passageEdge-part('automaticky čistený peletový horák').rect.y1).toBe(273);
+    expect(passageEdge-part('motor s prevodovkou').rect.y1).toBe(105);
+    expect(passageEdge-part('automaticky čistený peletový horák').rect.y1).toBe(177);
     expect(h.flue.wallClearanceMm).toBe(10.5);
     const ac=h.equipment!.condensers;
-    expect(ac.centerYmm).toBe(10890);
-    expect(ac.footprintMm.y0-(SERVICE_CORE_REVISION.exteriorDoor.startYmm+SERVICE_CORE_REVISION.exteriorDoor.widthMm)).toBe(46);
-    expect(HOUSE.facades.east.openings.find(o=>o.id==='EAST-04')!.startYmm-ac.footprintMm.y1).toBe(466);
+    expect(ac.centerYmm).toBe(11250);
+    expect(ac.footprintMm.y0-(SERVICE_CORE_REVISION.exteriorDoor.startYmm+SERVICE_CORE_REVISION.exteriorDoor.widthMm)).toBe(406);
+    expect(HOUSE.facades.east.openings.find(o=>o.id==='EAST-04')!.startYmm-ac.footprintMm.y1).toBe(106);
     expect(part('stredné spaľovacie dvierka').rect.y0).toBeGreaterThan(body.rect.y1);
     for(const m of meshes.filter(m=>/PELLET-AUGER|PELLET-FEED-HOSE/.test(m.name))){
       expect(contains(b.assemblyFootprintMm,m.rect),m.name).toBe(true);
@@ -269,7 +269,8 @@ describe('Service core dimensional and access contracts',()=>{
     expect(searchPlanItems('Servisná skriňa',room,'all',living,active)).toEqual([]);
     expect(searchPlanItems('Dražice',room,'all',living,active)[0].product?.dimensions).toBe('520 × 540 × 1 050 mm');
     expect(searchPlanItems('DRX 300 V',room,'all',living,active)).toEqual([]);
-    expect(searchPlanItems('klimatizačná',room,'all',living,active)).toHaveLength(2);
+    expect(searchPlanItems('klimatizačná',room,'all',living,active).map(i=>i.id)).toEqual(['TECHNICAL-SERVICE-OUTDOOR-AC-1']);
+    expect(searchPlanItems('klimatizačná','ROOM-1-04','all',living,active).map(i=>i.id)).toContain('TECHNICAL-SERVICE-OUTDOOR-AC-2');
     expect(searchPlanItems('komin',room,'all',living,active).map(i=>i.id)).toContain(chimney);
     for(const items of [inventory,drawnItems(4,living,active),codedItems(4,living,active).map(row=>row.item)]){
       expect(items.filter(i=>/STORAGE-CABINET|PELLET-BAG|VACUUM|HYDRAULIC-RESERVE|SAFETY-GROUP|SERVICE-RACK|HRV/.test(i.id))).toHaveLength(0);
@@ -420,12 +421,12 @@ describe('Service core dimensional and access contracts',()=>{
     const houseEdge=SIDE_ENTRY_APPROACH.polygonMm.filter(p=>Math.abs(p.x-face)<=2);
     expect(houseEdge).toHaveLength(2);
     expect(new Set(SIDE_ENTRY_APPROACH.polygonMm.map(p=>p.y))).toEqual(new Set(houseEdge.map(p=>p.y)));
-    expect(Math.min(...houseEdge.map(p=>p.y))).toBeLessThan(door.startYmm-400);
-    expect(Math.max(...houseEdge.map(p=>p.y))).toBeGreaterThan(door.startYmm+door.widthMm+400);
+    expect(Math.min(...houseEdge.map(p=>p.y))).toBe(door.startYmm-350);
+    expect(Math.max(...houseEdge.map(p=>p.y))).toBe(door.startYmm+door.widthMm+350);
     const gateEnd=(points:readonly {x:number;y:number}[])=>points.filter(p=>p.x>30000);
     expect(gateEnd(SIDE_ENTRY_APPROACH.polygonMm)).toEqual(gateEnd(SITE_SURFACES.sideEntryApproach.polygonMm));
     expect(SIDE_ENTRY_APPROACH.roadReservePolygonMm).toEqual(SITE_SURFACES.sideEntryApproach.roadReservePolygonMm);
-    expect(SIDE_ENTRY_APPROACH.areaM2).toBeGreaterThan(10);
+    expect(SIDE_ENTRY_APPROACH.areaM2).toBeCloseTo(9.84,2);
   });
   it.each(HEATING_LAYOUT_IDS)('groups tank %s above the boiler along the west wall with fittings clear of equipment',(layout)=>{
     const h=HEATING_LAYOUTS[layout],tank=h.accumulator,r=tank.outerDiameterMm/2;
@@ -458,9 +459,9 @@ describe('Service core dimensional and access contracts',()=>{
       // 12. 9. 2026: 900 mm single leaf for the statics of the east facade beside the load-bearing kitchen wall.
       expect(opening).toEqual({id:'EAST-03',startYmm:9500,widthMm:900,heightMm:2250,sillMm:0});
       expect(opening.startYmm-PREVIOUS_SERVICE_CORE.exteriorDoor.startYmm).toBe(500);
-      expect(SERVICE_CORE_REVISION.exteriorDoorRevision).toMatchObject({shiftTowardKitchenMm:500,previousWidthMm:1700,layout:'SINGLE_LEAF_OUTWARD',hinge:'SOUTH_JAMB'});
+      expect(SERVICE_CORE_REVISION.exteriorDoorRevision).toMatchObject({shiftTowardKitchenMm:500,previousWidthMm:1700,layout:'SINGLE_LEAF_OUTWARD',hinge:'NORTH_JAMB'});
       expect(INTERIOR_WALLS.find(w=>w.id==='C-KITCHEN-BEARING-WALL-E')!.rectMm.y0-(opening.startYmm+opening.widthMm)).toBe(312);
-      buildOpening(context,{name:opening.id,axis:'X',faceMm:HOUSE.facades.east.faceXmm,centerMm:opening.startYmm+opening.widthMm/2,widthMm:opening.widthMm,heightMm:opening.heightMm,sillMm:0,outward:1,wallThicknessMm:530,kind:'door',frameMaterial:material,curtains:false,interaction:{id:opening.id,label:'Technická',layout:SERVICE_CORE_REVISION.exteriorDoorRevision.layout}});
+      buildOpening(context,{name:opening.id,axis:'X',faceMm:HOUSE.facades.east.faceXmm,centerMm:opening.startYmm+opening.widthMm/2,widthMm:opening.widthMm,heightMm:opening.heightMm,sillMm:0,outward:1,wallThicknessMm:530,kind:'door',frameMaterial:material,curtains:false,interaction:{id:opening.id,label:'Technická',...SERVICE_CORE_REVISION.exteriorDoorRevision}});
       expect(doors).toHaveLength(1);
       expect(doors[0].passage!.halfClearWidthM*2).toBeCloseTo(heating.accumulator.transport.clearWidthMm/1000,6);
       expect(scene.meshes.some(m=>/svetlík|transportné krídlo/.test(m.name))).toBe(false);
@@ -485,10 +486,25 @@ describe('Service core dimensional and access contracts',()=>{
       // Open, it stands outside the facade beside the south jamb, leaving the north side of the approach free.
       const open=shape(leaves[0]);
       expect(Math.max(...open.polygon.map(p=>p[0]))).toBeGreaterThan(HOUSE.facades.east.faceXmm+600);
-      expect(Math.max(...open.polygon.map(p=>p[1]))).toBeLessThan(opening.startYmm+78+60);
+      expect(Math.min(...open.polygon.map(p=>p[1]))).toBeGreaterThan(opening.startYmm+opening.widthMm-78-60);
       const exteriorMeshes=[...scene.meshes],interiorDoors:AnimatedDoorRegistration[]=[];
-      buildInterior({scene,anisotropy:1,wall:material,soffit:material,glassFrame:material,chimneyMetal:material,timber:material,
+      buildInterior({scene,heatingLayout:'B-wall',anisotropy:1,wall:material,soffit:material,glassFrame:material,chimneyMetal:material,timber:material,
         register:identity,realisticOnly:identity,castShadow:identity,registerAnimatedDoor:d=>interiorDoors.push(d)});
+      // Each condenser has its own support and walk blocker. A single
+      // enclosure spanning the two units would block the side entrance.
+      const unitPart=(index:number,name:string)=>scene.meshes.filter(m=>
+        m.name==='TECHNICAL-SERVICE · OUTDOOR-AC-'+index+' · '+name);
+      for(const [index,bottom,label] of [[1,50,'nástenná konzola'],[2,-45,'zemná pätka']] as const){
+        const supports=unitPart(index,label);
+        expect(supports).toHaveLength(2);
+        for(const support of supports)expect(shape(support).bottom).toBeCloseTo(bottom,1);
+        const guards=unitPart(index,'navigačný obrys');
+        expect(guards).toHaveLength(1);
+        const guard=shape(guards[0]);
+        expect(guards[0].checkCollisions).toBe(true);
+        expect(guard.bottom).toBeCloseTo(bottom,1);
+        expect(guard.polygon.every(([,y])=>index===1?y>10805:y<6157)).toBe(true);
+      }
       const kitchenDoor=interiorDoors.find(d=>d.id==='DOOR-103-107')!;
       expect(kitchenDoor).toBeDefined();
       const kitchenSpec=INTERIOR_DOORS.find(d=>d.id==='DOOR-103-107')!;

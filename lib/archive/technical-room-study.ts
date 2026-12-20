@@ -52,7 +52,7 @@ export { PASSAGE_WIDTH_MM } from '../technical-design';
 export function studyEntrance(door:SideDoor) {
   const endY = door.startYmm + door.widthMm;
   return {
-    door, ...sidePassage(door),
+    door, ...sidePassage(door,'SOUTH_JAMB'),
     moveMm:door.startYmm-PREVIOUS_SERVICE_CORE.exteriorDoor.startYmm,
     wallReturnMm:utility.y1-endY, facadeWalls:facadeWalls(door),
   };

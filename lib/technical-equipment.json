@@ -26,8 +26,9 @@
   },
   "condensers": {
     "wallXmm": 28040,
-    "centerYmm": 10890,
-    "centerHeightsMm": [550, 1390],
+    "centerYmm": 11250,
+    "centerHeightsMm": [550],
+    "officeCenterHeightMm": 420,
     "widthMm": 888,
     "depthMm": 547,
     "heightMm": 612

@@ -1,14 +1,14 @@
 {
   "axisYmm": 9950,
-  "widthMm": 1800,
+  "widthMm": 1600,
   "doorFaceXmm": 28038,
-  "boundaryStartMm": { "x": 31087.13469428083, "y": 9050 },
-  "boundaryEndMm": { "x": 31080.603550400287, "y": 10850 },
+  "boundaryStartMm": { "x": 31086.771852954134, "y": 9150 },
+  "boundaryEndMm": { "x": 31080.966391726983, "y": 10750 },
   "curb": {
-    "transitionStart": { "x": 34192.948900914314, "y": 8550 },
-    "gateStart": { "x": 34191.13469428083, "y": 9050 },
-    "gateEnd": { "x": 34184.60355040029, "y": 10850 },
-    "transitionEnd": { "x": 34182.7893437668, "y": 11350 }
+    "transitionStart": { "x": 34192.586059587615, "y": 8650 },
+    "gateStart": { "x": 34190.77185295413, "y": 9150 },
+    "gateEnd": { "x": 34184.966391726986, "y": 10750 },
+    "transitionEnd": { "x": 34183.1521850935, "y": 11250 }
   },
   "gate": {
     "along": { "x": -0.0036283893824784466, "y": 0.999993417373579 },
@@ -25,6 +25,7 @@
     "leafBottomMm": 35,
     "hingeInsetMm": 30,
     "openingDeg": 96,
+    "hingeAtEnd": true,
     "postSizeMm": 120,
     "heightMm": 1600
   },
@@ -32,7 +33,7 @@
     "x0": 28490,
     "x1": 30960,
     "y0": 3040,
-    "y1": 9050,
+    "y1": 9150,
     "columns": 3,
     "rows": 7,
     "topMm": -45
@@ -45,7 +46,7 @@
     "bays": 2
   },
   "choppingBlock": {
-    "centerMm": { "x": 28950, "y": 5060 },
+    "centerMm": { "x": 29200, "y": 4460 },
     "diameterMm": 520,
     "heightMm": 520,
     "axeLengthMm": 570,

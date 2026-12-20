@@ -145,7 +145,7 @@ function ExteriorOpenings({pal,envelope}:EnvelopeProps) {
         let hingeAtLow:boolean;
         if(leaves.length>1)hingeAtLow=index===0;
         else if(sidelight){const s=def.axis==='x'?(sidelight.rect.x0+sidelight.rect.x1)/2:(sidelight.rect.y0+sidelight.rect.y1)/2;hingeAtLow=s>lb;}
-        else hingeAtLow=true;
+        else hingeAtLow=!swingOut;
         const h=hingeAtLow?la:lb,free=hingeAtLow?lb:la;
         const P=(alongV:number,acrossV:number):[number,number]=>def.axis==='x'?[alongV,-acrossV]:[acrossV,-alongV];
         const hinge=P(h,face),closed=P(free,face),open=P(h,face+dir*L);

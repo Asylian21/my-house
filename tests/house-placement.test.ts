@@ -75,8 +75,8 @@ describe('client placement: street and right boundary at 3 m', () => {
     const rackEnd = Math.max(...rack.footprintMm.map(p => p.y));
     const gate = site.SITE_FENCE.sidePedestrianGate;
     expect(gate.supportPostCentersMm[0].y-gate.postSizeMm/2-rackEnd).toBeCloseTo(80,1);
-    expect(rackEnd - Math.min(...approach.map(p => p.y))).toBe(100);
-    expect(Math.max(...approach.map(p => p.y))-rackEnd).toBe(1700);
+    expect(rackEnd - Math.min(...approach.map(p => p.y))).toBe(0);
+    expect(Math.max(...approach.map(p => p.y))-rackEnd).toBe(1600);
   });
 
   it('keeps the entire side access on the centre of EAST-03, including the gate and dropped kerb', () => {
@@ -85,7 +85,7 @@ describe('client placement: street and right boundary at 3 m', () => {
     for (const key of ['polygonMm', 'privatePolygonMm'] as const) {
       const active = SIDE_ENTRY_APPROACH[key], original = site.SITE_SURFACES.sideEntryApproach[key];
       const houseYs = active.filter(p => Math.abs(p.x-face)<=2).map(p=>p.y).sort((a,b)=>a-b);
-      expect(houseYs).toEqual([9050,10850]);
+      expect(houseYs).toEqual([9150,10750]);
       expect((houseYs[0]+houseYs[1])/2).toBe(door.startYmm + door.widthMm/2);
       expect(new Set(active.map(p=>p.y))).toEqual(new Set(houseYs));
       expect(active.filter(p=>p.x>face+2)).toEqual(original.filter(p=>p.x>face+2));

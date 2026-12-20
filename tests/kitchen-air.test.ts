@@ -47,15 +47,14 @@ describe('Kitchen and utility room air systems',()=>{
     expect(turn[1]-r).toBeGreaterThan(HEATING_MODELS['B-wall'].equipment.dhw.footprintMm.y1);
   });
 
-  it('terminates on the east wall above both outdoor units and beside the side door',()=>{
+  it('terminates on the east wall between the relocated living room condenser and the side door',()=>{
     const [x,y,z]=grille, side=SERVICE_CORE_REVISION.exteriorDoor;
     expect(x).toBe(HOUSE.facades.east.faceXmm);
     expect(y).toBe(turn[1]);
     expect(y-exhaust.terminalWidthMm/2-side.startYmm-side.widthMm).toBe(26);
     expect(y+exhaust.terminalWidthMm/2).toBeLessThan(KITCHEN_BEARING_WALL.y0);
-    expect(y).toBeGreaterThan(condensers.footprintMm.y0);
-    expect(y).toBeLessThan(condensers.footprintMm.y1);
-    expect(z-exhaust.terminalHeightMm/2-Math.max(...condensers.centerHeightsMm)-condensers.heightMm/2).toBe(561);
+    expect(condensers.footprintMm.y0-y-exhaust.terminalWidthMm/2).toBe(140);
+    expect(z-exhaust.terminalHeightMm/2-Math.max(...condensers.centerHeightsMm)-condensers.heightMm/2).toBe(1401);
   });
 
   it('keeps the archive return grille out of the active plan, search and exports',()=>{

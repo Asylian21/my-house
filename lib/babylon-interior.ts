@@ -2012,14 +2012,24 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
     guard('SERVICE-RACK',r,0,rack.heightMm);
   }
 
-  // The two condensers share a wall position. In plan the upper one masks the lower one.
-  for(const [i,z] of ac.centerHeightsMm.entries()) {
-    const tag='OUTDOOR-AC-'+(i+1)+' · ', x=ac.wallXmm+ac.depthMm, y=ac.centerYmm;
+  const units='outdoorUnits' in equipment?equipment.outdoorUnits:
+    ac.centerHeightsMm.map(centerHeightMm=>({...ac,centerHeightMm,mount:'wall'}));
+  for (const [i,unit] of units.entries()) {
+    const {centerYmm:y,centerHeightMm:z,wallXmm,depthMm}=unit;
+    const tag='OUTDOOR-AC-'+(i+1)+' · ', x=wallXmm+depthMm;
     box(tag+'plášť',x-214,y,364,870,z-300,z+300,white);
     for(const side of [-1,1]){
-      box(tag+'nástenná konzola',ac.wallXmm+13,y+side*321,26,48,z-500,z+115,materials.steel);
-      box(tag+'nosník',x-290,y+side*321,505,42,z-352,z-311,materials.steel);
-      box(tag+'tlmič',x-220,y+side*321,320,46,z-311,z-299,graphite);
+      if(unit.mount==='ground'){
+        const feet=y+side*260;
+        box(tag+'zemná pätka',x-207,feet,410,106,-45,z-354,grey);
+        box(tag+'pružné uloženie',x-207,feet,390,88,z-354,z-334,graphite);
+        box(tag+'nosník',x-207,feet,390,58,z-334,z-311,materials.steel);
+        box(tag+'tlmič',x-207,feet,342,46,z-311,z-299,graphite);
+      }else{
+        box(tag+'nástenná konzola',wallXmm+13,y+side*321,26,48,z-500,z+115,materials.steel);
+        box(tag+'nosník',x-290,y+side*321,505,42,z-352,z-311,materials.steel);
+        box(tag+'tlmič',x-220,y+side*321,320,46,z-311,z-299,graphite);
+      }
     }
     round(tag+'ventilátor',x-30,y-105,z,517,22,graphite,true);
     for(const diameter of [140,244,354,455,517]){
@@ -2032,8 +2042,13 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
     for(let n=0;n<6;n++)box(tag+'výstuž',x-12,y-105,9,510,z-3,z+3,grey).rotation.x=n*Math.PI/6;
     box(tag+'kryt prípojok',x-26,y+290,16,226,z-282,z+282,grey);
     box(tag+'označenie',x-15,y+290,8,170,z+168,z+206,blue);
+    if('outdoorUnits' in equipment){
+      // Service pipes cross the gravel strip, distinct from the planted feet.
+      for(const lift of [-190,-113])box(tag+'izolované vedenie',wallXmm+106,y+423,212,26,z+lift-13,z+lift+13,graphite);
+      guard('OUTDOOR-AC-'+(i+1),unit.footprintMm,unit.mount==='ground'?-45:z-500,z+unit.heightMm/2);
+    }
   }
-  guard('OUTDOOR-AC',ac.footprintMm,50,ac.centerHeightsMm[1]+ac.heightMm/2);
+  if(!('outdoorUnits' in equipment))guard('OUTDOOR-AC',ac.footprintMm,50,ac.centerHeightsMm[1]+ac.heightMm/2);
 }
 
 

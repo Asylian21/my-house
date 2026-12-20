@@ -387,7 +387,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
         </>:sideEntry?<>
           <div className="pd-inspector-heading"><span className="pd-overline">TECHNICKÁ MIESTNOSŤ · 1.07</span></div>
           <h2 ref={inspectorTitle} tabIndex={-1}>Bočný vstup</h2>
-          <p className="pd-object-note">Dvere, bránka a znížený obrubník sú na jednej osi. Chodník vedie rovno až k ulici.</p>
+          <p className="pd-object-note">Dvere aj bránka sa otvárajú do dvora smerom k obývačke. Stred chodníka spája dvere, bránku a znížený obrubník.</p>
           <Link className="pd-focus-item" href={sideEntryScene}>Bočný vstup v 3D<ArrowUpRight size={15} aria-hidden="true"/></Link>
           <h3>Šírky</h3>
           <dl className="pd-dimension-grid">
@@ -395,10 +395,12 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
             <div><dt>Bránka</dt><dd>{formatMm(SITE_FENCE.sidePedestrianGate.clearWidthMm,unit)}</dd></div>
             <div><dt>Chodník</dt><dd>{formatMm(sideAccess.widthMm,unit)}</dd></div>
           </dl>
+          <h3>Vonkajšie jednotky</h3>
+          <p className="pd-object-note">Jednotka pracovne stojí na pätkách oproti vnútornej klíme. Jednotka obývačky je na konzolách 40,6 cm od dverí.</p>
           <h3>Drevník do L</h3>
           <p className="pd-object-note">Od bránky po roh má drevník {formatMm(FIREWOOD_RACK.widthMm,unit)}. Pri čelnom plote pokračuje ďalších {formatMm(RETURN_RACK.widthMm,unit)} po štrkový pás pri dome.</p>
           <p className="pd-object-note">Šípky ukazujú spád pultovej strechy. Na oboch ramenách klesá od otvorenej strany k plotu o {formatMm(FIREWOOD_RACK.roofDropMm,unit)}.</p>
-          <p className="pd-object-note">Pod drevníkom aj okolo kláta so sekerou je veľkoformátová betónová dlažba s úzkymi škárami.</p>
+          <p className="pd-object-note">Hrana dlažby pri chodníku lícuje s koncom drevníka. Medzi stenou domu a klátom je 90 cm.</p>
           <Link className="pd-focus-item" href={`${designHref('/3d')}&view=firewood`}>Drevník v 3D<ArrowUpRight size={15} aria-hidden="true"/></Link>
           <Link className="pd-focus-item" href={`${designHref('/podorys')}&site=1`}>Celá parcela<ChevronRight size={16} aria-hidden="true"/></Link>
         </>:<div className="pd-selection-empty">

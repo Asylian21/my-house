@@ -12,6 +12,7 @@ Otvorenie archívnej zostavy nemení hlavný návrh projektu.
 
 [Technická miestnosť 1.07](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) má **7,10 m²**. Dvere na dvor sa v R19 posunuli o 20 cm k obývačke, WC má **3,54 m²** a kúpeľňa **8,02 m²**.
 Pri priečke so sprchou sú v jednom rade akumulačná nádrž, zásobník peliet a kotol pri fasáde. Na priečke s WC visí bojler. Rekuperácia a malý regál sú zrušené.
+V R20 sa [dvere aj bočná bránka](http://localhost:5173/podorys?variant=c&heating=b&living=b&site=1&view=side-entry) otvárajú do dvora k obývačke. Chodník široký 1,60 m lícuje s koncom drevníka a jeho dlažby. Vonkajšia jednotka obývačky je 40,6 cm od dverí, druhá stojí na pätkách pod stenou pracovne. [Peň so sekerou](http://localhost:5173/3d?variant=c&heating=b&living=b&view=firewood) delí od jednotky pracovne približne 75 cm.
 [Odstupy kotla](docs/active-design.md) nevyhovujú návodu výrobcu. Ide o priestorovú štúdiu.
 [Staršie porovnanie dispozícií R18](http://localhost:5173/archiv/podorys/technicka) zachováva vtedajšiu zostavu.
 [Pôvodné kúrenie](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zostáva vo webovom archíve.

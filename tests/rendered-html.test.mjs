@@ -854,7 +854,7 @@ test('keeps the path straight from EAST-03 through the side gate to the dropped 
     const polygon=overview.match(new RegExp(attribute+'="EAST-03" points="([^"]+)"'));
     assert.ok(polygon, 'Missing side entrance polygon '+attribute);
     const points=polygon[1].split(' ').map(pair=>pair.split(',').map(Number));
-    assert.deepEqual([...new Set(points.map(([,y])=>-y))].sort((a,b)=>a-b),[9050,10850]);
+    assert.deepEqual([...new Set(points.map(([,y])=>-y))].sort((a,b)=>a-b),[9150,10750]);
     return points;
   }
   const inside=approach('data-approach');
@@ -875,6 +875,20 @@ test('links the main side entry plan and exterior view without changing room or 
   const plan=await markup(detailedPlan);
   assert.ok(plan.includes('href="'+scene+'"'));
   assert.match(plan,/Bočný vstup v 3D/);
+  // The hidden full-house export has its own complete copy of the scene.
+  const visiblePlan=html=>html.match(/<svg class="pd-plan"[\s\S]*?<\/svg>/)?.[0]??'';
+  const siteDrawing=visiblePlan(plan);
+  assert.equal(siteDrawing.match(/data-opening-swing="EAST-03"/g)?.length,1);
+  for (const mount of ['wall','ground']) {
+    assert.equal(siteDrawing.split('data-outdoor-unit="'+mount+'"').length,2);
+  }
+  const utility=visiblePlan(await markup('/podorys'+query+'&room=1.07'));
+  assert.match(utility,/data-outdoor-unit="wall"/);
+  assert.doesNotMatch(utility,/data-outdoor-unit="ground"/);
+  assert.equal(utility.match(/data-opening-swing="EAST-03"/g)?.length,1);
+  const office=visiblePlan(await markup('/podorys'+query+'&room=1.04'));
+  assert.match(office,/data-outdoor-unit="ground"/);
+  assert.doesNotMatch(office,/data-outdoor-unit="wall"/);
   const firewood='/3d'+query+'&view=firewood';
   assert.ok(plan.includes('href="'+firewood+'"'));
   for (const id of ['SITE-WOODCOURT-PAVING','SITE-WOODCOURT-ROOF','SITE-FIREWOOD-RETURN','SITE-CHOPPING-BLOCK','FENCE-PHYSICAL-FRONT-RIGHT'])

@@ -1,4 +1,4 @@
-import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, heatingModelFor, type HeatingModelId } from './technical-design';
+import { SERVICE_CORE_REVISION, DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, heatingModelFor, type HeatingModelId } from './technical-design';
 import { DEFAULT_LIVING_LAYOUT_ID, houseFluesForLiving, livingWalkArrival, type LivingLayoutId } from './twin-living-layouts';
 import type { TwinDesignSelection } from './twin-design-selection';
 import showerColumn from './shower-column.json';
@@ -5384,7 +5384,8 @@ export class TwinSceneController {
         opening.id === "EAST-03" ? "door" : "window",
         530,
         opening.id === "EAST-03"
-          ? { id: opening.id, label: "Bočné dvere technickej miestnosti", layout:'SINGLE_LEAF_OUTWARD' }
+          ? { id: opening.id, label: "Bočné dvere technickej miestnosti", layout:'SINGLE_LEAF_OUTWARD',
+              hinge:this.archiveRoof?'SOUTH_JAMB':SERVICE_CORE_REVISION.exteriorDoorRevision.hinge }
           : undefined,
         undefined,
         opening.id === "EAST-04" ? KITCHEN_ISLAND.eastReturnWorktopRectMm.x1 + 2 : undefined,
@@ -7876,10 +7877,11 @@ export class TwinSceneController {
       const { centerMm } = CHOPPING_BLOCK;
       const portrait = aspect < 1;
       this.orbitCamera.alpha = portrait ? -1.7 : -1.69;
-      this.orbitCamera.beta = portrait ? 0.53 : 0.84;
-      this.orbitCamera.radius = Math.max(5.15, 2.45 / Math.max(.32, aspect));
+      this.orbitCamera.beta = portrait ? 0.53 : 0.74;
+      this.orbitCamera.radius = Math.max(5.65, 2.82 / Math.max(.32, aspect));
       this.orbitCamera.fov = portrait ? 1.04 : .71;
-      this.orbitCamera.target.set(xM(centerMm.x + 395), .68, zM(centerMm.y - 345));
+      // Frame the block between the return rack and the ground-mounted office unit.
+      this.orbitCamera.target.set(xM(centerMm.x + (portrait ? 255 : 395)), .68, zM(centerMm.y + 275));
       return;
     }
     if (preset === "side-entry") {
