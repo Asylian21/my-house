@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir, rm, stat } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharedAssets from '../worker/shared-assets.json' with { type: 'json' };
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = resolve(root, 'dist');
@@ -43,14 +44,15 @@ collect(library);
 assert(documentPaths.size > 0, 'Document library has no downloadable assets');
 for (const path of documentPaths) assert((await stat(path)).size > 0, `Missing document asset: ${path}`);
 let removedBytes = 0;
-// Sites limits the expanded archive to 256 MiB. Keep both pinned snapshots
-// intact and serve the legacy panorama URLs from the identical v1 files.
-for (const size of ['2k', '4k', '8k']) {
-  const name = `environment/suburban-field-01-${size}.jpg`;
-  const duplicate = resolve(client, 'assets', name);
+// Keep both snapshots intact. The Worker serves the original URLs through
+// their identical snapshot copies to fit the 256 MiB expanded Sites limit.
+for (const [name, target] of Object.entries(sharedAssets)) {
+  assert(/^\/(assets|archviz)\//.test(name) && /^\/v[12]-assets\//.test(target));
+  assert(!name.includes('..') && !target.includes('..'));
+  const duplicate = resolve(client, name.slice(1));
   const bytes = await readFile(duplicate);
-  const pinned = await readFile(resolve(client, 'v1-assets', name));
-  assert(bytes.equals(pinned), `Cannot share different panoramas: ${name}`);
+  const pinned = await readFile(resolve(client, target.slice(1)));
+  assert(bytes.equals(pinned), `Cannot share different assets: ${name} and ${target}`);
   await rm(duplicate);
   removedBytes += bytes.length;
 }

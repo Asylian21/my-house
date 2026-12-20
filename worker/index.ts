@@ -1,6 +1,9 @@
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
+import sharedAssets from "./shared-assets.json";
+
+const sharedPaths = new Map(Object.entries(sharedAssets));
 
 interface Env {
   ASSETS: Fetcher;
@@ -29,10 +32,10 @@ const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
-    // prepare-web-build verifies these files against the frozen v1 snapshot.
-    if ((request.method === "GET" || request.method === "HEAD") &&
-        /^\/assets\/environment\/suburban-field-01-[248]k\.jpg$/.test(url.pathname)) {
-      url.pathname = url.pathname.replace("/assets/", "/v1-assets/");
+    // The production build compares bytes before sharing a frozen asset.
+    const shared = sharedPaths.get(url.pathname);
+    if (shared && (request.method === "GET" || request.method === "HEAD")) {
+      url.pathname = shared;
       return Response.redirect(url.href, 307);
     }
 

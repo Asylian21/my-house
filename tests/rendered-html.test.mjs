@@ -3,13 +3,14 @@ import { createHash } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 
-async function render(path = "/archiv/model") {
+async function render(path = "/archiv/model", method = "GET") {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
     new Request(`http://localhost${path}`, {
+      method,
       headers: { accept: "text/html" },
     }),
     {
@@ -137,6 +138,20 @@ test("legacy panorama URLs still resolve to identical bytes in the compact web b
     const bundled = await readFile(new URL(`../dist/client${target.pathname}`, import.meta.url));
     assert.ok(original.equals(bundled), path);
   }
+});
+
+test("keeps the original 4K garden link while packaging the photo once", async () => {
+  const path = "/archviz/garden-4k.jpg";
+  const shared = "/v2-assets/archviz/garden-4k.jpg";
+  for (const method of ["GET", "HEAD"]) {
+    const response = await render(`${path}?v=4k`, method);
+    assert.equal(response.status, 307);
+    assert.equal(response.headers.get("location"), `http://localhost${shared}?v=4k`);
+  }
+  await assert.rejects(access(new URL(`../dist/client${path}`, import.meta.url)), { code: "ENOENT" });
+  const original = await readFile(new URL(`../public${path}`, import.meta.url));
+  const bundled = await readFile(new URL(`../dist/client${shared}`, import.meta.url));
+  assert.ok(original.equals(bundled));
 });
 
 test("server-renders the Slovak digital-twin product shell", async () => {
