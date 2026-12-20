@@ -100,3 +100,53 @@
   .design-preview-details>div { right:-120px; top:52px; }
 }
 @media(prefers-reduced-motion:reduce) { .design-preview-bar * { transition:none; } }
+
+.chimney-study {
+  position:absolute;
+  z-index:6;
+  width:min(334px,calc(100% - 2*var(--hud-gutter)));
+  top:calc(var(--hud-gutter) + env(safe-area-inset-top, 0px) + 56px);
+  left:calc(var(--hud-gutter) + env(safe-area-inset-left, 0px));
+  border-radius:20px;
+  padding:15px;
+  color:var(--text-hi);
+  background:var(--glass-bg-strong);
+}
+.chimney-study header { display:flex; align-items:center; justify-content:space-between; margin:0 3px 11px; }
+.chimney-study header span { text-transform:uppercase; font-weight:650; letter-spacing:.13em; color:#f1c493; font-size:11px; }
+.chimney-study header strong { font-size:14px; font-weight:600; }
+.chimney-study [role="group"] { display:flex; gap:4px; padding:3px; border-radius:13px; background:rgb(0 0 0 / 28%); }
+.chimney-study button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  flex:1;
+  min-height:38px;
+  border:1px solid transparent;
+  border-radius:10px;
+  background:transparent;
+  color:var(--text-hi);
+  cursor:pointer;
+  font:inherit;
+  font-size:12px;
+  font-weight:550;
+}
+.chimney-study button:hover { background:#ffffff19; }
+.chimney-study button[aria-pressed="true"] { background:#ffffff20; border-color:#ffffff30; }
+.chimney-study header + [role="group"] button[aria-pressed="true"] { color:#251d16; background:#f1c493; border-color:#ffdcbb; font-weight:700; font-size:13px; }
+.chimney-study p { text-align:center; font-size:12px; line-height:1.45; color:#e4e6e3; margin:10px 0; }
+.chimney-study button:focus-visible { outline:2px solid white; outline-offset:2px; }
+.chimney-study button.chimney-hatch { width:100%; margin-top:9px; background:#f1c493; color:#251d16; }
+@media (max-width:740px) {
+  .chimney-study { left:50%; transform:translateX(-50%); top:auto; bottom:calc(82px + env(safe-area-inset-bottom,0px)); padding:10px; }
+  .chimney-study header { display:none; }
+  .chimney-study p { font-size:11px; margin:6px 0; }
+  .chimney-study button { min-height:36px; gap:4px; font-size:11px; }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  .chimney-study { top:70px; bottom:auto; left:12px; transform:none; padding:9px; width:243px; }
+  .chimney-study header,.chimney-study svg { display:none; }
+  .chimney-study p { margin:5px 0; font-size:11px; }
+  .chimney-study button { min-height:32px; }
+}

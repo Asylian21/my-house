@@ -8,6 +8,8 @@ import { matchingSource, sourceRestBounds } from '../lib/babylon-archviz';
 import { LIVING_DINING_FITOUT, type RectMm } from '../lib/twin-interior';
 import { LIVING_LAYOUTS } from '../lib/twin-living-layouts';
 import { sceneXM, sceneZM } from '../lib/twin-render-frame';
+import { createChimneyStudy } from '../lib/babylon-chimney';
+import { K1 } from '../lib/kylie-masonry';
 
 const buildContext=(scene:Scene):InteriorBuildContext=>{
   const material=(name:string)=>new PBRMaterial(name,scene);
@@ -24,6 +26,38 @@ const planBounds=(mesh:Scene['meshes'][number]):RectMm=>{
   return {x0:b.minimumWorld.x*1000+15200,x1:b.maximumWorld.x*1000+15200,y0:10800-b.maximumWorld.z*1000,y1:10800-b.minimumWorld.z*1000};
 };
 const within=(rect:RectMm,outer:RectMm,tolerance=1)=>rect.x0>=outer.x0-tolerance&&rect.x1<=outer.x1+tolerance&&rect.y0>=outer.y0-tolerance&&rect.y1<=outer.y1+tolerance;
+
+it('swaps both ends of K1, the lit appliance, the guard and the cleanout as one reversible study',()=>{
+  const engine=new NullEngine(),scene=new Scene(engine);
+  try {
+    const context=buildContext(scene);
+    buildLivingFireplace(context,createInteriorMaterials(context),LIVING_LAYOUTS.B.stove);
+    const body=scene.meshes.filter(m=>m.metadata?.kyliePart);
+    const pipe=body.filter(m=>['Throat','Collar'].includes(m.metadata.kyliePart));
+    const fixed=body.filter(m=>!pipe.includes(m));
+    const sourceZ=fixed.map(m=>m.position.z);
+    const light=scene.lights.find(l=>l.name.startsWith(LIVING_LAYOUTS.B.stove.id+' · FIRE-LIGHT'))!;
+    const origin=light.getAbsolutePosition().z;
+    expect(pipe).toHaveLength(2);
+    expect(fixed.some(m=>m.metadata.kyliePart==='Guard' && m.checkCollisions)).toBe(true);
+    const study=createChimneyStudy(scene,()=>{});
+    const stack=scene.meshes.filter(m=>m.metadata?.chimneyPart);
+    const leaf=stack.find(m=>m.metadata.chimneyPart==='Leaf')!;
+    expect(stack).toHaveLength(11);
+    for (const alternate of [false,true,false,true,false]) {
+      study.select(alternate,true);
+      study.sync(true);
+      expect(stack.every(m=>m.isEnabled()===alternate)).toBe(true);
+      expect(pipe.every(m=>m.isEnabled()!==alternate)).toBe(true);
+      const shift=alternate ? K1.stoveTravel/1000 : 0;
+      fixed.forEach((m,i)=>expect(m.position.z).toBeCloseTo(sourceZ[i]+shift,6));
+      expect(light.getAbsolutePosition().z).toBeCloseTo(origin+shift,6);
+      expect(leaf.rotation.y).toBeCloseTo(alternate ? -K1.hatch.swing*Math.PI/180 : 0,6);
+      study.sync(false);
+      expect([...stack,...pipe].some(m=>m.isEnabled())).toBe(false);
+    }
+  } finally { scene.dispose();engine.dispose(); }
+});
 
 describe('tailored living-room sofa',()=>{
   let engine:NullEngine, scene:Scene;

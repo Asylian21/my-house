@@ -1,9 +1,11 @@
 import { SERVICE_CORE_REVISION, DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, heatingModelFor, type HeatingModelId } from './technical-design';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, houseFluesForLiving, livingWalkArrival, type LivingLayoutId } from './twin-living-layouts';
 import type { TwinDesignSelection } from './twin-design-selection';
+import { createChimneyStudy, type ChimneyView } from "./babylon-chimney";
 import showerColumn from './shower-column.json';
 
 export interface TwinSceneOptions extends Partial<TwinDesignSelection> {
+  readonly chimneyStudy?: boolean;
   readonly loadArchviz?: boolean;
   readonly archive?: boolean;
   readonly showFirewoodRack?: boolean;
@@ -1004,6 +1006,7 @@ export class TwinSceneController {
   private readonly heatingLayout:HeatingModelId;
   private readonly livingLayout: LivingLayoutId;
   private readonly archiveRoof: boolean;
+  private readonly chimneyStudy?: ReturnType<typeof createChimneyStudy>;
   private readonly showFirewoodRack: boolean;
   private roofGeometry?: JoinedRoofGeometry;
   // Plan extraction reuses the prototype builders without the browser constructor.
@@ -1842,6 +1845,9 @@ export class TwinSceneController {
         if (status !== "loading" && this.snapshot) this.update(this.snapshot);
       },
     });
+    if (options.chimneyStudy && this.livingLayout === "B") {
+      this.chimneyStudy = createChimneyStudy(this.scene, mesh => this.castShadow(mesh));
+    }
     if (this.cascadedShadowGenerator) {
       this.cascadedShadowGenerator.freezeShadowCastersBoundingInfo =
         EXTERIOR_RENDER_STABILITY.freezeDynamicShadowCasterBounds;
@@ -7759,6 +7765,7 @@ export class TwinSceneController {
       for (const mesh of meshes) mesh.setEnabled(visible);
     }
     this.applyViewMode(snapshot.viewMode);
+    this.chimneyStudy?.sync(snapshot.visibleLayers.building || this.navigationMode === "walk");
     if (snapshot.selectionId) {
       for (const mesh of this.entityMeshes.get(snapshot.selectionId) ?? []) {
         if (mesh.isEnabled() && mesh.visibility > 0.01) {
@@ -7857,6 +7864,59 @@ export class TwinSceneController {
     this.materials.roof.alpha = 0.34;
     this.scene.getMeshByName("Terén · DMR 5G kontext")?.setEnabled(realistic);
     this.archviz?.applyViewMode(realistic);
+  }
+
+  compareChimney(masonry:boolean,open:boolean) {
+    if (!this.chimneyStudy) return false;
+    if (this.navigationMode==="walk") {
+      const {x,z}=this.avatar.eyePosition;
+      const dz=masonry ? .285 : 0;
+      const overlaps=(x0:number,z0:number,x1:number,z1:number)=>
+        Math.hypot(Math.max(0,x0-x,x-x1),Math.max(0,z0-z,z-z1))<.24;
+      if (overlaps(6.456,-8.017+dz,7.019,-7.454+dz) ||
+          (masonry && overlaps(6.343,-8.235,6.743,-7.835))) return false;
+    }
+    this.chimneyStudy.select(masonry,open);
+    this.chimneyStudy.sync(this.snapshot?.visibleLayers.building !== false || this.navigationMode === "walk");
+    return true;
+  }
+
+  inspectChimney(view:ChimneyView) {
+    if (!this.chimneyStudy || this.garageCinematicActive) return;
+    this.setCameraPreset("kylie");
+    const camera=this.orbitCamera;
+    const portrait=this.canvas.clientWidth<this.canvas.clientHeight;
+    // Keep the stove and the door in the area above the bottom toolbar.
+    const shortScreen = portrait ? Math.max(0, Math.min(1, (780-this.canvas.clientHeight)/220)) : 0;
+    if (view==="stove") {
+      // Frame both stove positions without hiding the plinth behind either
+      // the table on desktop or the bottom controls on narrow screens.
+      camera.alpha=portrait ? .54 : .59;
+      camera.radius=portrait ? 2.45 : 2.66;
+      camera.fov=portrait ? 1.24 + .13 * shortScreen : 1.04;
+      camera.target.y=portrait ? .66 - .29 * shortScreen : 1.01;
+      if (portrait) camera.target.z+=.044;
+    } else if (view==="terrace") {
+      camera.target.set(6.56,portrait ? .64 - .37 * shortScreen : .76,-8.81);
+      camera.alpha=-1.38;
+      camera.beta=1.36;
+      camera.radius=portrait?1.66:1.55;
+      camera.fov=portrait?1.28:.97;
+    } else {
+      camera.target.set(6.54,4.78,-8.32);
+      camera.alpha=-2.22;
+      camera.beta=1.09;
+      camera.radius=portrait?7.4:6.14;
+      camera.fov=portrait?1.03:.78;
+    }
+  }
+
+  chimneyApproach() {
+    if (!this.chimneyStudy || this.navigationMode!=="walk") return null;
+    const {x,z}=this.avatar.eyePosition;
+    if (x>=6.343 && z>=-8.235 && Math.hypot(x-6.855,z+7.475)<=2.05) return "stove";
+    if (z<=-8.771 && Math.hypot(x-6.543,z+8.827)<=1.9) return "terrace";
+    return null;
   }
 
   /** Fixture dimming for inspection; does not imply a night sky or solar model. */
@@ -8149,6 +8209,7 @@ export class TwinSceneController {
     for (const mesh of this.layerMeshes.get("building") ?? []) {
       mesh.setEnabled(true);
     }
+    this.chimneyStudy?.sync(true);
     const yaw = Math.atan2(xM(look.x) - xM(standing.x), zM(look.y) - zM(standing.y));
     avatar.place(xM(standing.x), zM(standing.y), yaw);
     this.flightHeading = { x: Math.sin(yaw), z: Math.cos(yaw) };

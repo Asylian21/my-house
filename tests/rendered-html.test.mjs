@@ -959,6 +959,22 @@ test('the living room stove view returns to 1.03 and does not replace room or ar
   assert.ok(!(await markup('/archiv'+view)).includes('Krb · Kylie Xtra'));
 });
 
+test('exposes the two K1 chimneys exclusively in the C/B/B comparison under the archive', async () => {
+  const query='?variant=c&heating=b&living=b&view=komin';
+  const markup=async path=>(await (await render(path)).text()).replaceAll('&amp;','&');
+  const archive=await markup('/archiv');
+  assert.ok(archive.includes('href="/archiv/3d'+query+'"'));
+  assert.ok(archive.includes('Kylie Xtra a dva komíny'));
+  const study=await markup('/archiv/3d'+query);
+  assert.ok(study.includes('Krb · Kylie Xtra'));
+  assert.ok(study.includes('archive-k1'));
+  for (const path of ['/3d'+query,'/archiv/3d'+query.replace('living=b','living=a'),'/archiv/3d'+query.replace('heating=b','heating=a')]) {
+    // The main toolbar includes a shortcut to the stove. Only the explicit
+    // archive study can mount the second chimney and its switch.
+    assert.ok(!(await markup(path)).includes('archive-k1'),path);
+  }
+});
+
 test('links the R21 and R20 comparison from the archive and opens the approved layout', async () => {
   const path = '/archiv/podorys/technicka/otocenie';
   const archive = await (await render('/archiv')).text();

@@ -14,13 +14,21 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
-### Obývačka 1.03 · R22
+### Obývačka 1.03 · R23
 
 V [pôdoryse](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03), [3D pri okne](http://localhost:5173/3d?variant=c&heating=b&living=b&view=kylie), manuáli aj Dome je v severozápadnom rohu **[Austroflamm Kylie Xtra 2.0](https://www.austroflamm.com/en/our-stoves/stoves/kylie-xtra-2-0-196264)**. Antracitový plášť so skosenými bokmi má pri podlahe drevený sokel. Zaoblené liatinové dvierka smerujú pod uhlom 45° k sedačke. Drevená rukoväť je vpravo, regulátor pod sklom. Tvar detailov vychádza z dvoch referenčných pohľadov stavebníka z 20. 12. 2026. Archívna obývačka A si ponecháva valcové kachle.
 
 [Technický list 077101](https://www.austroflamm.com/products/Kylie-Xtra-2.0-IT/technical-data/Kylie-Xtra-2.0-Productdatasheet-077101-en.pdf) udáva šírku 604 mm, hĺbku 406 mm, výšku 1 401 mm, hmotnosť 276 kg a menovitý výkon 7,4 kW. [Spoločný model](../lib/kylie-xtra.ts) kotví os horného hrdla 126 mm od chrbta kachlí na pôvodný bod **X 21 853 mm, Y 18 620 mm**. Dymovod K1 zostáva zvislý bez kolena až do výšky 6 160 mm. Na hrdlo Ø130 mm nadväzuje v modeli priamy súosový prechod na pôvodnú rúru Ø150 mm. Prestup strechou aj výška nad strechou sú bez zmeny. Rez B–B pretína os hrdla.
 
 Obrys plášťa po natočení zaberá približne 563 × 563 mm. Od rovín stien v modeli zostáva na západe 113 mm a pri štíte 218 mm. Rozmery sú pred započítaním miestnych výstupkov a povrchov. Číra podložka hrubá 8 mm je návrh pre vizualizáciu. [Návod, kapitola 7](https://www.austroflamm.com/products/Kylie-Xtra/technical-data/Kylie-Xtra-Operating-manual-en-077101-945047-V7.0.pdf#page=19) je podkladom na kontrolu odstupov a napojenia. Zmenu priemeru a návrh celej spalinovej cesty musí posúdiť kominár. Pred realizáciou preveriť ochranu podlahy, jej únosnosť, odstupy od vybavenia a presklenia aj prívod vzduchu pri chode digestora.
+
+#### Porovnanie komínov K1
+
+**Americký** zostáva hlavným návrhom v pôdoryse, reze B–B, manuáli, webovom 3D aj pri bežnom spustení Domu. [Štúdia oboch komínov](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin) je v archíve. V nainštalovanom Dome sa po príchode ku kachliam zobrazí [ovládanie komína](dom-prechadzka.md). Voľba nemení technickú miestnosť ani jej samostatný komín.
+
+**Murovaný** vychádza z vizualizácie od projektanta krbov. Ako rozmerový podklad pre [model](../lib/kylie-masonry.ts) slúži [PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf). Pri svetlom priereze 160 × 160 mm má celé teleso 400 × 400 mm. Biely stĺp stojí v kúte od podlahy po šikmý strop. Do miestnosti vystupuje celých 400 mm. Horný dymovod Ø130 mm vstupuje oblúkom do čela stĺpa vo výške približne 1 740 mm. V tejto štúdii sa kachle s podložkou posunú o 285 mm k jedálni. Os hrdla je na X 21 853 mm, Y 18 335 mm, os murovaného telesa na X 21 743 mm, Y 18 835 mm. Na terase vedľa pevného presklenia sú otváravé čistiace dvierka so stredom približne 670 mm nad vzťažnou rovinou podlahy.
+
+V modeli je od rámu ohniska k rohu stola aj k najbližšej zasunutej stoličke približne 820 mm. [Návod, kap. 7](https://www.austroflamm.com/products/Kylie-Xtra/technical-data/Kylie-Xtra-Operating-manual-en-077101-945047-V7.0.pdf#page=19) uvádza vpredu pri horľavom zariadení 800 mm. Rezerva je malá a vysunutie stoličky ju môže vyčerpať. Ide o porovnanie priestoru. Pred realizáciou treba s projektantom a kominárom potvrdiť typ a dimenzovanie komína, odstupy, statiku, prestup strechou a napojenie čistiaceho otvoru cez obvodovú stenu až do prieduchu. Vonkajšie dvierka v modeli ukazujú miesto prístupu, vnútorný stavebný detail zostáva otvorený.
 
 ### Technická miestnosť 1.07 a bočný dvor
 

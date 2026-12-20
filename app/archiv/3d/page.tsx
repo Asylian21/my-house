@@ -1,5 +1,5 @@
 import { TwinStudio } from '../../twin-studio';
-import { ARCHIVE_DESIGN, designFromSearch } from '@/lib/twin-design-selection';
+import { ACTIVE_DESIGN, ARCHIVE_DESIGN, designFromSearch } from '@/lib/twin-design-selection';
 import type { DesignPageProps } from '../../active-design-route';
 import '../../globals.css';
 import '../../navrh-3d/preview.css';
@@ -16,5 +16,9 @@ export async function generateMetadata(props: DesignPageProps) {
 
 export default async function ArchivedPreview(props: DesignPageProps) {
   const design = await selectedDesign(props);
+  const {view}=await props.searchParams;
+  if (view === 'komin' && design.livingLayout === ACTIVE_DESIGN.livingLayout && design.heatingLayout === ACTIVE_DESIGN.heatingLayout) {
+    return <TwinStudio key="archive-k1" design={design} archive initialSiteView="kylie"/>;
+  }
   return <TwinStudio key={`archive-${design.livingLayout}-${design.heatingLayout}`} archive design={design}/>;
 }

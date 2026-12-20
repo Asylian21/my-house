@@ -1,5 +1,7 @@
 "use client";
 
+import type { ChimneyView } from "@/lib/babylon-chimney";
+import { ChimneyPanel } from "./chimney-panel";
 import { designFromSearch, type TwinDesignSelection } from '@/lib/twin-design-selection';
 import {
   forwardRef,
@@ -150,7 +152,15 @@ export const BabylonViewport = forwardRef<
   const onWalkAvatarChangeRef = useRef(onWalkAvatarChange);
   const onWalkViewChangeRef = useRef(onWalkViewChange);
   const onReadyRef = useRef(onReady);
-  const initialDesignRef = useRef({design, archive, initialRoomId, initialSiteView});
+  // This route is an archived K1 detail on the current C/B/B shell. The
+  // historical archive scenes keep their own roof, boiler and openings.
+  const chimneyStudy = Boolean(archive && initialSiteView==="kylie");
+  const initialDesignRef = useRef({design, archive, initialRoomId, initialSiteView, chimneyStudy});
+  const [approach,setApproach]=useState<"stove"|"terrace"|null>(null);
+  const [studyView,setStudyView]=useState<ChimneyView>("stove");
+  const [masonry,setMasonry]=useState(false);
+  const [cleanout,setCleanout]=useState(false);
+  const [studyBlocked,setStudyBlocked]=useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [archvizUnavailable, setArchvizUnavailable] = useState(false);
   const [quality, setQuality] = useState<RenderQualityProfile | null>(null);
@@ -276,7 +286,8 @@ export const BabylonViewport = forwardRef<
           (profile) => setQuality(profile),
           {
             ...(initialDesignRef.current.design ?? designFromSearch(new URLSearchParams(window.location.search))),
-            archive: initialDesignRef.current.archive,
+            archive: initialDesignRef.current.archive && !initialDesignRef.current.chimneyStudy,
+            chimneyStudy: initialDesignRef.current.chimneyStudy,
             showFirewoodRack: Boolean(initialDesignRef.current.design),
           },
         );
@@ -312,7 +323,9 @@ export const BabylonViewport = forwardRef<
         if (!active) return;
         createdController.update(snapshotRef.current);
         setArchvizUnavailable(createdController.getArchvizStatus().status === "fallback");
-        if (initialDesignRef.current.initialSiteView) {
+        if (initialDesignRef.current.chimneyStudy) {
+          createdController.inspectChimney("stove");
+        } else if (initialDesignRef.current.initialSiteView) {
           createdController.setCameraPreset(initialDesignRef.current.initialSiteView);
         } else if (initialDesignRef.current.initialRoomId) {
           createdController.enterWalkthrough(initialDesignRef.current.initialRoomId);
@@ -353,6 +366,7 @@ export const BabylonViewport = forwardRef<
 
   useEffect(() => {
     if (status !== "ready" || navigationMode !== "walk") {
+      setApproach(null);
       setWalkRoom("");
       setWalkRoomId(null);
       setWalkBlocked(false);
@@ -361,6 +375,7 @@ export const BabylonViewport = forwardRef<
       return;
     }
     const read = () => {
+      if(initialDesignRef.current.chimneyStudy) setApproach(controllerRef.current?.chimneyApproach()??null);
       const room = controllerRef.current?.getWalkRoom();
       setWalkRoom(
         room ? `${room.number} · ${room.name}` : "Exteriér · terasa a záhrada",
@@ -401,6 +416,22 @@ export const BabylonViewport = forwardRef<
     if (!setMode("orbit")) return;
     setShowingKylie(preset === "kylie");
     controllerRef.current?.setCameraPreset(preset);
+  };
+
+  const inspectChimney=(view:ChimneyView)=>{
+    if(!setMode("orbit"))return;
+    controllerRef.current?.inspectChimney(view);
+    setStudyView(view);
+    setShowingKylie(view==="stove");
+  };
+  const changeChimney=(next:boolean,open=false)=>{
+    if(!controllerRef.current?.compareChimney(next,open)){
+      setStudyBlocked(true);
+      return;
+    }
+    setMasonry(next);
+    setCleanout(next&&open);
+    setStudyBlocked(false);
   };
 
   const toggleWalkView = () => {
@@ -501,6 +532,12 @@ export const BabylonViewport = forwardRef<
         tabIndex={0}
         aria-label="Ovládanie 3D modelu"
         onKeyDown={(event) => {
+          if (chimneyStudy && !sceneBusy && !event.repeat && !event.metaKey && !event.ctrlKey &&
+              !event.altKey && event.key.toLowerCase()==="k" &&
+              (navigationMode==="orbit" || approach==="stove")) {
+            event.preventDefault();
+            changeChimney(!masonry);
+          }
           if (event.key === "1") applyPreset("axonometric");
           if (event.key === "2") applyPreset("top");
           if (event.key === "3") applyPreset("street");
@@ -531,6 +568,11 @@ export const BabylonViewport = forwardRef<
         {walkAvatarMessage}
       </span>
 
+      {chimneyStudy && status==="ready" && !sceneBusy &&
+        (navigationMode==="orbit" || approach==="stove" || (masonry && approach==="terrace")) &&
+        <ChimneyPanel view={approach??studyView} walking={navigationMode==="walk"} masonry={masonry}
+          open={cleanout} blocked={studyBlocked} onSelect={changeChimney} onView={inspectChimney}/>}
+
       {exitHref && <PreviewToolbar
         exitHref={exitHref}
         roomId={navigationMode === "walk" ? walkRoomId : null}
@@ -538,7 +580,7 @@ export const BabylonViewport = forwardRef<
         ready={status === "ready"}
         busy={sceneBusy}
         onRoomChange={enterRoom}
-        onKylie={design && !archive ? () => applyPreset("kylie") : undefined}
+        onKylie={chimneyStudy ? () => inspectChimney("stove") : design && !archive ? () => applyPreset("kylie") : undefined}
         onFirewood={design && !archive ? () => applyPreset("firewood") : undefined}
         onSideEntry={design && !archive ? () => applyPreset("side-entry") : undefined}
         onDocumentation={() => onWorkspaceChange("documentation")}
