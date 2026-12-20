@@ -140,19 +140,20 @@ test("legacy panorama URLs still resolve to identical bytes in the compact web b
   }
 });
 
-test("keeps the original 4K garden link while packaging the photo once", async () => {
-  const path = "/archviz/garden-4k.jpg";
-  const shared = "/v2-assets/archviz/garden-4k.jpg";
-  for (const method of ["GET", "HEAD"]) {
-    const response = await render(`${path}?v=4k`, method);
-    assert.equal(response.status, 307);
-    assert.equal(response.headers.get("location"), `http://localhost${shared}?v=4k`);
-  }
-  await assert.rejects(access(new URL(`../dist/client${path}`, import.meta.url)), { code: "ENOENT" });
-  const original = await readFile(new URL(`../public${path}`, import.meta.url));
-  const bundled = await readFile(new URL(`../dist/client${shared}`, import.meta.url));
-  assert.ok(original.equals(bundled));
-});
+for (const path of ["/archviz/garden-4k.jpg", "/assets/textures/hedge-privet-albedo.png"]) {
+  test(`keeps ${path} available while packaging the identical image once`, async () => {
+    const shared = `/v2-assets${path}`;
+    for (const method of ["GET", "HEAD"]) {
+      const response = await render(`${path}?v=4k`, method);
+      assert.equal(response.status, 307);
+      assert.equal(response.headers.get("location"), `http://localhost${shared}?v=4k`);
+    }
+    await assert.rejects(access(new URL(`../dist/client${path}`, import.meta.url)), { code: "ENOENT" });
+    const original = await readFile(new URL(`../public${path}`, import.meta.url));
+    const bundled = await readFile(new URL(`../dist/client${shared}`, import.meta.url));
+    assert.ok(original.equals(bundled));
+  });
+}
 
 test("server-renders the Slovak digital-twin product shell", async () => {
   const response = await render();
