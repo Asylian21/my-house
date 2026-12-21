@@ -19,14 +19,14 @@ const shots = {
 const bound = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 export interface Room {
-  setParts: (top: Top, seat: Seat) => void;
+  setParts: (top: Top, seat: Seat, tv: boolean) => void;
   reset: (view: View) => void;
   zoom: (direction: number) => void;
   dispose: () => void;
 }
 
 export async function roomBytes(signal: AbortSignal) {
-  const res = await fetch(base + "/izba.bin", { signal });
+  const res = await fetch(base + "/izba.bin?v=2", { signal });
   if (!res.ok) throw new Error("Missing study geometry");
   const buffer = new Uint8Array(await res.arrayBuffer());
   if (buffer[0] !== 31) return buffer;
@@ -74,6 +74,9 @@ export async function createRoom(
     });
     signal.throwIfAborted();
     data.addAllToScene();
+    const art = scene.getNodeByName("art");
+    const cassette = scene.getNodeByName("cassette");
+    if (!art || !cassette) throw new Error("Missing roller artwork");
     const groups = [...keys(tops).map((t) => "top-" + t), ...keys(seats).map((s) => "seat-" + s)].map(
       (name) => {
         const node = scene.getNodeByName(name);
@@ -106,7 +109,9 @@ export async function createRoom(
     observer = new ResizeObserver(resize);
     observer.observe(canvas);
     resize();
-    const setParts = (top: Top, seat: Seat) => {
+    const setParts = (top: Top, seat: Seat, tv: boolean) => {
+      art.setEnabled(!tv);
+      cassette.setEnabled(top !== "platno" && !tv);
       for (const node of groups) node.setEnabled(node.name === "top-" + top || node.name === "seat-" + seat);
       draw();
     };

@@ -5,8 +5,9 @@ import "../../../globals.css";
 import "./study.css";
 
 export const metadata = {
-  title: "Obývačka · Osem návrhov steny pri terase",
-  description: "Porovnanie steny pri kachliach, knižnice a murovanej lavice v 3D štúdii domu v Březí.",
+  title: "Obývačka · Jedenásť návrhov steny pri terase",
+  description:
+    "Porovnaj jedenásť riešení od knižnice cez okno v tvare mesiaca až po závesné kreslo. Poskladaj si vlastnú kombináciu v 3D.",
   openGraph: { title: "Obývačka · Štúdia steny pri terase", images: ["/studie/obyvacka/citanie-celok.webp"] },
 };
 

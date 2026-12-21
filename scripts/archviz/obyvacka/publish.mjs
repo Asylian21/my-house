@@ -9,28 +9,30 @@ const source = "output/archviz/obyvacka";
 const target = "public/studie/obyvacka";
 const modelOnly = process.argv.includes("--model-only");
 await mkdir(target, { recursive: true });
-for (const name of modelOnly ? [] : Object.keys(config.concepts)) {
+for (const [name, { top }] of modelOnly ? [] : Object.entries(config.concepts)) {
   for (const shot of ["celok", "stit", "detail", "pohovka", "vecer"]) {
-    const key = name + "-" + shot;
-    const input = join(source, key + ".png");
-    const image = sharp(input);
-    const { width, height } = await image.metadata();
-    if (width !== 1920 || height !== 1200) throw new Error("Unexpected render " + key);
-    await image
-      .clone()
-      .webp({ quality: 91, effort: 5 })
-      .toFile(join(target, key + ".webp"));
-    await image
-      .clone()
-      .resize(880)
-      .webp({ quality: 87, effort: 5 })
-      .toFile(join(target, key + "-m.webp"));
-    if (shot === "celok") {
+    for (const suffix of top === "platno" ? ["", "-tv"] : [""]) {
+      const key = name + "-" + shot + suffix;
+      const input = join(source, key + ".png");
+      const image = sharp(input);
+      const { width, height } = await image.metadata();
+      if (width !== 1920 || height !== 1200) throw new Error("Unexpected render " + key);
       await image
         .clone()
-        .resize(352)
-        .webp({ quality: 85, effort: 5 })
-        .toFile(join(target, name + "-mini.webp"));
+        .webp({ quality: 91, effort: 5 })
+        .toFile(join(target, key + ".webp"));
+      await image
+        .clone()
+        .resize(880)
+        .webp({ quality: 87, effort: 5 })
+        .toFile(join(target, key + "-m.webp"));
+      if (shot === "celok" && !suffix) {
+        await image
+          .clone()
+          .resize(352)
+          .webp({ quality: 85, effort: 5 })
+          .toFile(join(target, name + "-mini.webp"));
+      }
     }
   }
 }

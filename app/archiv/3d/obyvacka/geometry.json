@@ -5,7 +5,10 @@
     "kamen": { "sill": 440, "deck": 440, "pad": 0, "depth": 742 },
     "lan": { "sill": 390, "deck": 390, "pad": 60, "depth": 570 },
     "vyska": { "sill": 500, "deck": 390, "pad": 60, "depth": 520 },
-    "salvia": { "sill": 390, "deck": 390, "pad": 60, "depth": 570 }
+    "salvia": { "sill": 390, "deck": 390, "pad": 60, "depth": 570 },
+    "mesiac": { "sill": 390, "deck": 390, "pad": 60, "depth": 540, "diameter": 1660, "center": 1510 },
+    "pult": { "sill": 0, "deck": 395, "pad": 55, "depth": 410, "counter": 740, "worktopDepth": 520 },
+    "kreslo": { "sill": 0, "deck": 355, "pad": 85, "depth": 530, "seatWidth": 690, "basketWidth": 860 }
   },
   "concepts": {
     "dnes": { "top": "dnes", "seat": "sklo" },
@@ -16,6 +19,9 @@
     "citanie": { "top": "police", "seat": "lan" },
     "obluk": { "top": "obluk", "seat": "vyska" },
     "stit": { "top": "lamely", "seat": "salvia" },
-    "klub": { "top": "knihy", "seat": "vyska" }
+    "klub": { "top": "knihy", "seat": "vyska" },
+    "mesiac": { "top": "nika", "seat": "mesiac" },
+    "krajina": { "top": "platno", "seat": "pult" },
+    "hniezdo": { "top": "vlna", "seat": "kreslo" }
   }
 }

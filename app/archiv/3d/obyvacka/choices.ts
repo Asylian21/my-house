@@ -12,6 +12,9 @@ export const tops = {
   police: "Svetlo a bočné police",
   obluk: "Oblé ostenie",
   lamely: "Dubové lamely",
+  nika: "Svetlá stena s nikou",
+  platno: "Obraz pred televízorom",
+  vlna: "Drevená vlna",
 } as const;
 export type Top = keyof typeof tops;
 export const seatNames: Record<Seat, string> = {
@@ -20,6 +23,9 @@ export const seatNames: Record<Seat, string> = {
   lan: "Ľanový sedák",
   vyska: "Vyšší parapet",
   salvia: "Šalviový sedák",
+  mesiac: "Kruhová clona a lavica",
+  pult: "Pult s taburetkou",
+  kreslo: "Závesné kreslo",
 };
 
 export const views = {
@@ -34,8 +40,9 @@ export const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & str
 export const ids = keys(concepts);
 export const gallery = keys(views);
 export const base = "/studie/obyvacka";
-export const asset = (id: Concept, view: View, small = false) =>
-  base + "/" + id + "-" + view + (small ? "-m" : "") + ".webp";
+export const asset = (id: Concept, view: View, small = false, tv = false) =>
+  base + "/" + id + "-" + view + (tv && id === "krajina" ? "-tv" : "") + (small ? "-m" : "") + ".webp";
+export const numberLabel = (index: number) => String(index).padStart(2, "0");
 
 export const descriptions: Record<Concept, { title: string; short: string; idea: string; trade: string }> = {
   dnes: {
@@ -92,6 +99,24 @@ export const descriptions: Record<Concept, { title: string; short: string; idea:
     idea: "Horná galéria a plná lavica vytvoria okolo okna rám. Na strane pri TV je mäkké operadlo, za ním zostáva parapet na drobnosti.",
     trade: "Najútulnejšia uzavretá nika. Zároveň je tu najviac vecí nad hlavou a menej skla pri podlahe.",
   },
+  mesiac: {
+    title: "Mesačné okno",
+    short: "Mesiac",
+    idea: "V kruhu nad lavicou vidíš koruny stromov. Večer rám jemne svieti a jeho oblúk sa opakuje vo výklenku na keramiku.",
+    trade: "Sklo ostáva obdĺžnikové. Clonu treba pri umývaní otvoriť a do izby prenikne menej svetla.",
+  },
+  krajina: {
+    title: "Krajina na plátne",
+    short: "Krajina",
+    idea: "Cez deň visí pred TV obraz, večer sa zroluje do skrinky. Pod oknom máš pult na kávu, zápisník a chvíľu pre seba.",
+    trade: "Pohľad do záhrady zostane otvorený aj pod pultom. Vysunutá taburetka zúži priechod pri stole.",
+  },
+  hniezdo: {
+    title: "Hniezdo pri okne",
+    short: "Hniezdo",
+    idea: "Drevená vlna vedie od komína ponad výplet kresla až do štítu. Pod ňou máš miesto na čítanie s výhľadom do záhrady.",
+    trade: "Sklo siaha po zem. Kreslo potrebuje nosný záves a spodné zaistenie, ktoré obmedzí pohyb ku sklu.",
+  },
 };
 
 export type StudyState = {
@@ -99,6 +124,7 @@ export type StudyState = {
   view: View;
   compare: Concept | null;
   orbit: boolean;
+  tv: boolean;
   top: Top;
   seat: Seat;
 };
@@ -110,8 +136,23 @@ export function spec(id: Concept) {
   return { top: top as Top, seat: seat as Seat };
 }
 
-export const chosen = (top: Top, seat: Seat) =>
-  ids.find((key) => concepts[key].top === top && concepts[key].seat === seat);
+export const chosen = (top: Top, seat: Seat, tv = true) =>
+  !tv && top !== "platno"
+    ? undefined
+    : ids.find((key) => concepts[key].top === top && concepts[key].seat === seat);
+
+export function primaryMetric(seat: Seat): [string, number] {
+  switch (seat) {
+    case "mesiac":
+      return ["Priemer kruhu", seats.mesiac.diameter / 10];
+    case "pult":
+      return ["Výška pultu", seats.pult.counter / 10];
+    case "kreslo":
+      return ["Šírka koša", seats.kreslo.basketWidth / 10];
+    default:
+      return ["Parapet", seats[seat].sill / 10];
+  }
+}
 
 export function readSelection(query: URLSearchParams): StudyState {
   const id = ids.find((i) => i === query.get("navrh")) ?? "citanie";
@@ -121,7 +162,8 @@ export function readSelection(query: URLSearchParams): StudyState {
   const preset = spec(id);
   const top = orbit ? (keys(tops).find((t) => t === query.get("vrch")) ?? preset.top) : preset.top;
   const seat = orbit ? (keys(seats).find((s) => s === query.get("okno")) ?? preset.seat) : preset.seat;
-  return { id, view: orbit && view === "vecer" ? "celok" : view, compare, orbit, top, seat };
+  const tv = top === "platno" ? query.get("tv") === "1" : !orbit || query.get("tv") !== "0";
+  return { id, view: orbit && view === "vecer" ? "celok" : view, compare, orbit, tv, top, seat };
 }
 
 export function linkFor(s: StudyState) {
@@ -132,11 +174,15 @@ export function linkFor(s: StudyState) {
     p.set("vrch", s.top);
     p.set("okno", s.seat);
   } else if (s.compare && s.compare !== s.id) p.set("s", s.compare);
+  if (s.tv && s.top === "platno") p.set("tv", "1");
+  if (!s.tv && s.orbit && s.top !== "platno") p.set("tv", "0");
   return studyHref + "&" + p;
 }
 
 export function selectConcept(s: StudyState, id: Concept): StudyState {
-  return { ...s, id, ...spec(id), compare: s.compare === id ? s.id : s.compare };
+  const preset = spec(id);
+  const tv = preset.top !== "platno" || (s.top === "platno" && s.tv);
+  return { ...s, id, ...preset, tv, compare: s.compare === id ? s.id : s.compare };
 }
 
 export function size(seat: Seat) {
@@ -149,7 +195,13 @@ export function size(seat: Seat) {
     depth: depth / 10,
     openingHeight: (opening.head - sill) / 10,
     width: opening.width / 10,
-    softWidth: (opening.width - opening.end - 8) / 10,
+    softWidth:
+      (seat === "pult"
+        ? depth
+        : seat === "kreslo"
+          ? seats.kreslo.seatWidth
+          : opening.width - opening.end - 8) / 10,
+    bench: sill > 0,
   };
 }
 export const cm = (n: number) => String(n).replace(".", ",") + " cm";

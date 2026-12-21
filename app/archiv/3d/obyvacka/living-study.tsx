@@ -23,6 +23,7 @@ import {
   RotateCcw,
   Ruler,
   Shrink,
+  Tv,
   X,
 } from "lucide-react";
 import Link from "@/app/project-link";
@@ -39,6 +40,8 @@ import {
   ids,
   keys,
   linkFor,
+  numberLabel,
+  primaryMetric,
   readSelection,
   seatNames,
   seats,
@@ -57,7 +60,7 @@ import {
 // serves both as static assets without an image proxy.
 /* eslint-disable @next/next/no-img-element */
 
-function Render({ id, view }: { id: Concept; view: View }) {
+function Render({ id, view, tv = false }: { id: Concept; view: View; tv?: boolean }) {
   const [failed, setFailed] = useState(false);
   if (failed)
     return (
@@ -69,14 +72,14 @@ function Render({ id, view }: { id: Concept; view: View }) {
   return (
     <img
       className="ls-render"
-      src={asset(id, view)}
-      srcSet={asset(id, view, true) + " 880w, " + asset(id, view) + " 1920w"}
+      src={asset(id, view, false, tv)}
+      srcSet={asset(id, view, true, tv) + " 880w, " + asset(id, view, false, tv) + " 1920w"}
       sizes="(max-width: 930px) 100vw, 78vw"
       width="1920"
       height="1200"
       fetchPriority="high"
       onError={() => setFailed(true)}
-      alt={descriptions[id].title + " · " + views[view]}
+      alt={descriptions[id].title + (tv && id === "krajina" ? " · odkrytá TV" : "") + " · " + views[view]}
       draggable={false}
     />
   );
@@ -86,7 +89,7 @@ function Orbit({ state, onBack, onRetry }: { state: StudyState; onBack: () => vo
   const ref = useRef<HTMLCanvasElement>(null);
   const [room, setRoom] = useState<Room | null>(null);
   const [failed, setFailed] = useState(false);
-  const { top, seat, view } = state;
+  const { top, seat, view, tv } = state;
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
@@ -113,7 +116,7 @@ function Orbit({ state, onBack, onRetry }: { state: StudyState; onBack: () => vo
       active?.dispose();
     };
   }, []);
-  useEffect(() => room?.setParts(top, seat), [room, top, seat]);
+  useEffect(() => room?.setParts(top, seat, tv), [room, top, seat, tv]);
   useEffect(() => room?.reset(view), [room, view]);
   return (
     <>
@@ -156,15 +159,18 @@ function Orbit({ state, onBack, onRetry }: { state: StudyState; onBack: () => vo
 type Change = (patch: Partial<StudyState>) => void;
 function Selection({ state, change }: { state: StudyState; change: Change }) {
   const { top, seat } = state;
-  const combo = chosen(top, seat);
+  const combo = chosen(top, seat, state.tv);
   return (
     <div className="ls-controls">
       <p className="ls-label">{combo ? descriptions[combo].title : "Vlastná kombinácia"}</p>
       <h2>Poskladaj si stenu</h2>
       <label>
-        Horná časť
+        Stena a horná časť
         <span className="ls-select">
-          <select value={top} onChange={(e) => change({ top: e.target.value as Top })}>
+          <select
+            value={top}
+            onChange={(e) => change({ top: e.target.value as Top, tv: e.target.value !== "platno" })}
+          >
             {keys(tops).map((t) => (
               <option value={t} key={t}>
                 {tops[t]}
@@ -310,7 +316,9 @@ function Steps({ index, move }: { index: number; move: (direction: number) => vo
       <button className="ls-icon" aria-label="Predchádzajúci návrh" onClick={() => move(-1)}>
         <ArrowLeft size={17} />
       </button>
-      <span>{String(index).padStart(2, "0")} / 08</span>
+      <span>
+        {numberLabel(index)} / {numberLabel(ids.length - 1)}
+      </span>
       <button className="ls-icon" aria-label="Ďalší návrh" onClick={() => move(1)}>
         <ArrowRight size={17} />
       </button>
@@ -320,16 +328,17 @@ function Steps({ index, move }: { index: number; move: (direction: number) => vo
 
 export function LivingStudy({ initial }: { initial: StudyState }) {
   const [state, setState] = useState(initial);
-  const { id, view, orbit, top, seat, compare } = state;
+  const { id, view, orbit, top, seat, compare, tv } = state;
   const [expanded, setExpanded] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const custom = useRef<Pick<StudyState, "id" | "top" | "seat"> | null>(null);
+  const custom = useRef<Pick<StudyState, "id" | "top" | "seat" | "tv"> | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   const index = ids.indexOf(id);
   const current = descriptions[id];
   const dims = size(seat);
-  const matched = orbit ? chosen(top, seat) : id;
+  const [dimension, value] = primaryMetric(seat);
+  const matched = orbit ? chosen(top, seat, tv) : id;
   const url = linkFor(state);
 
   function change(patch: Partial<StudyState>) {
@@ -355,7 +364,7 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
         ...(custom.current?.id === id ? custom.current : {}),
       });
     } else {
-      custom.current = matched ? null : { id, top, seat };
+      custom.current = matched ? null : { id, top, seat, tv };
       change({ ...selectConcept(state, matched ?? id), orbit: false, compare: null });
     }
   }
@@ -443,7 +452,7 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
                 />
               ) : (
                 <>
-                  <Render key={id + view} id={id} view={view} />
+                  <Render key={id + view + tv} id={id} view={view} tv={tv} />
                   {compare ? (
                     <Compare left={compare} id={id} view={view} change={change} />
                   ) : (
@@ -456,6 +465,16 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
                     </button>
                   )}
                 </>
+              )}
+              {(orbit || (top === "platno" && !compare && view !== "detail")) && (
+                <button
+                  type="button"
+                  className="ls-blind ls-glass"
+                  onClick={() => change({ tv: !tv, view: view === "detail" ? "celok" : view })}
+                >
+                  {tv ? <ImageIcon size={16} /> : <Tv size={16} />}
+                  {tv ? (top === "platno" ? "Spustiť obraz" : "Zakryť TV") : "Odkryť TV"}
+                </button>
               )}
               <button
                 className="ls-full ls-glass"
@@ -499,9 +518,11 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
                       ? "Hlavný návrh"
                       : id === "citanie"
                         ? "Odporúčam"
-                        : dims.height
-                          ? "So sedením"
-                          : "Sklo po podlahu"}
+                        : index >= 9
+                          ? "Experiment"
+                          : dims.height
+                            ? "So sedením"
+                            : "Sklo po podlahu"}
                   </p>
                   <Steps index={index} move={move} />
                 </div>
@@ -510,11 +531,11 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
               </div>
             )}
             <div className="ls-metrics">
-              <Elevation top={top} seat={seat} />
+              <Elevation top={top} seat={seat} tv={tv} />
               <dl>
                 <div>
-                  <dt>Parapet</dt>
-                  <dd>{cm(dims.sill)}</dd>
+                  <dt>{dimension}</dt>
+                  <dd>{cm(value)}</dd>
                 </div>
                 <div>
                   <dt>{dims.height ? "Výška sedu" : "Výška otvoru"}</dt>
@@ -558,7 +579,7 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
                   )}
                 </span>
                 <span className="ls-tile-name">
-                  <small>0{i}</small>
+                  <small>{numberLabel(i)}</small>
                   {descriptions[key].short}
                 </span>
               </button>
@@ -568,7 +589,7 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
         <footer>
           <span>Dom v Březí · Obývacia izba 1.03</span>
           {!orbit && (
-            <a href={asset(id, view)} target="_blank" rel="noreferrer">
+            <a href={asset(id, view, false, tv)} target="_blank" rel="noreferrer">
               <Maximize2 size={13} />
               Otvoriť záber v plnom rozlíšení
             </a>
@@ -576,7 +597,7 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
           <span>Štúdia nemení hlavný návrh C / B / B.</span>
         </footer>
       </main>
-      <Details top={top} seat={seat} dialog={dialog} />
+      <Details top={top} seat={seat} tv={tv} dialog={dialog} />
     </div>
   );
 }

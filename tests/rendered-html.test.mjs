@@ -996,6 +996,14 @@ test('keeps the window-seat concepts in a separate archive with deep links', asy
   const hero = await markup(path);
   assert.ok(hero.includes('citanie-celok.webp'));
   assert.ok(hero.includes('href="/3d?variant=c&heating=b&living=b"'));
+  const moon = await markup(path+'&navrh=mesiac&pohlad=stit');
+  assert.ok(moon.includes('mesiac-stit.webp') && moon.includes('166 cm') && moon.includes('Mesačné okno'));
+  const roll = await markup(path+'&navrh=krajina&tv=1');
+  assert.ok(roll.includes('krajina-celok-tv.webp') && roll.includes('Spustiť obraz') && roll.includes('74 cm'));
+  const nest = await markup(path+'&navrh=hniezdo&s=mesiac');
+  assert.ok(nest.includes('hniezdo-celok.webp') && nest.includes('mesiac-celok.webp') && nest.includes('44 cm'));
+  const mix = await markup(path+'&navrh=citanie&rezim=3d&tv=0');
+  assert.ok(mix.includes('Vlastná kombinácia') && mix.includes('Odkryť TV'));
   const pair = await markup(path+'&navrh=obluk&pohlad=detail&s=linia');
   assert.ok(pair.includes('obluk-detail.webp'));
   assert.ok(pair.includes('linia-detail.webp'));

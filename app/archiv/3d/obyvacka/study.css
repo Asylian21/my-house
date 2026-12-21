@@ -183,6 +183,13 @@
   width: 38px;
   height: 38px;
 }
+.ls-blind {
+  right: 64px;
+  top: 18px;
+  min-height: 38px;
+  padding-inline: 14px !important;
+}
+.ls-blind:hover,
 .ls-compare:hover,
 .ls-full:hover {
   background: #1b201bea;
@@ -535,7 +542,8 @@
 }
 .ls-film {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(94px, 1fr);
   gap: clamp(9px, 1vw, 22px);
   padding: 4px;
   margin: -4px;
@@ -876,7 +884,7 @@
     grid-area: trade;
   }
   .ls-film {
-    grid-template-columns: repeat(9, 124px);
+    grid-auto-columns: 124px;
     gap: 13px;
   }
   .ls-study footer {
@@ -1030,7 +1038,7 @@
     margin: 0;
     gap: 12px;
     scroll-padding-inline: var(--gutter);
-    grid-template-columns: repeat(9, clamp(98px, 27vw, 140px));
+    grid-auto-columns: clamp(98px, 27vw, 140px);
   }
   .ls-film button {
     gap: 8px;
@@ -1163,6 +1171,26 @@
   }
   .ls-tile-name {
     font-size: 11px;
+  }
+}
+@media (max-width: 700px) {
+  .ls-blind {
+    top: 10px;
+    right: 49px;
+    min-height: 33px;
+    padding-inline: 10px !important;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .ls-blind svg {
+    display: none;
+  }
+}
+@media (max-width: 920px) and (min-width: 701px) {
+  .is-expanded .ls-blind {
+    top: 64px;
+    right: 18px;
   }
 }
 @media (max-height: 480px) and (orientation: landscape) {

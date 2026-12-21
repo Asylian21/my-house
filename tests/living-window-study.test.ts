@@ -11,6 +11,7 @@ import {
   ids,
   keys,
   linkFor,
+  numberLabel,
   opening,
   readSelection,
   seats,
@@ -77,15 +78,53 @@ describe("Living room window study", () => {
     expect(aperture.x0 + opening.end - rightEdge).toBeGreaterThan(800);
     for (const seat of keys(seats)) {
       const s = size(seat);
-      if (s.pad) expect(s.softWidth).toBeCloseTo(93.2);
+      if (s.bench && s.pad) expect(s.softWidth).toBeCloseTo(93.2);
       expect(10 * s.depth).toBeLessThanOrEqual(opening.depth);
     }
+  });
+
+  it("keeps the original eight choices and adds three distinct uses of the same window", () => {
+    expect(ids).toEqual([
+      "dnes",
+      "linia",
+      "skrinky",
+      "galeria",
+      "lavica",
+      "citanie",
+      "obluk",
+      "stit",
+      "klub",
+      "mesiac",
+      "krajina",
+      "hniezdo",
+    ]);
+    expect(ids.slice(-3).map((id) => numberLabel(ids.indexOf(id)))).toEqual(["09", "10", "11"]);
+    expect(size("mesiac")).toMatchObject({ sill: 39, height: 45, depth: 54, bench: true });
+    const { diameter, center, sill } = seats.mesiac;
+    expect(diameter).toBeLessThan(opening.width - 156);
+    expect(center - diameter / 2).toBeGreaterThan(sill + 78);
+    expect(center + diameter / 2).toBeLessThan(opening.head - 78);
+    expect(size("pult")).toMatchObject({ sill: 0, height: 45, softWidth: 41, bench: false });
+    expect(seats.pult.worktopDepth).toBeGreaterThan(seats.pult.depth);
+    expect(seats.pult.worktopDepth).toBeLessThan(opening.depth);
+    expect(size("kreslo")).toMatchObject({ sill: 0, height: 44, softWidth: 69, depth: 53, bench: false });
+    expect(seats.kreslo.basketWidth).toBeLessThan(opening.width - opening.end);
+  });
+
+  it("shares the blind position and only uses the additional stills for the art concept", () => {
+    const art = parse(studyHref + "&navrh=krajina");
+    expect(art.tv).toBe(false);
+    expect(parse(linkFor({ ...art, tv: true }))).toEqual({ ...art, tv: true });
+    expect(parse(studyHref + "&navrh=dnes&tv=0").tv).toBe(true);
+    expect(selectConcept(art, "dnes").tv).toBe(true);
+    expect(asset("mesiac", "detail", true, true)).toBe(asset("mesiac", "detail", true));
+    expect(asset("krajina", "stit", true, true)).toBe(base + "/krajina-stit-tv-m.webp");
+    expect(asset("krajina", "stit", false, true)).toBe(base + "/krajina-stit-tv.webp");
   });
 
   it("supports all camera, comparison and mix links without changing the source", () => {
     const start = parse(studyHref);
     expect(start.id).toBe("citanie");
-    expect(ids).toHaveLength(9);
     expect(Object.keys(descriptions)).toEqual(ids);
     for (const key of ids) {
       expect(chosen(spec(key).top, spec(key).seat)).toBe(key);
@@ -99,12 +138,13 @@ describe("Living room window study", () => {
         expect(selectConcept(selected, selected.compare).compare).toBe(key);
       }
     }
-    expect(keys(tops).length * keys(seats).length).toBe(35);
+    expect(keys(tops).length * keys(seats).length).toBe(80);
     for (const top of keys(tops))
-      for (const seat of keys(seats)) {
-        const selected = { ...start, top, seat, orbit: true };
-        expect(parse(linkFor(selected))).toEqual(selected);
-      }
+      for (const seat of keys(seats))
+        for (const tv of [true, false]) {
+          const selected = { ...start, top, seat, orbit: true, tv };
+          expect(parse(linkFor(selected))).toEqual(selected);
+        }
     expect(
       parse(studyHref + "&navrh=toString&rezim=3d&vrch=__proto__&okno=chybne&pohlad=vecer&s=dnes"),
     ).toEqual({ ...start, orbit: true });
@@ -116,8 +156,11 @@ describe("Living room window study", () => {
     const paths = ids.flatMap((id) => [
       base + "/" + id + "-mini.webp",
       ...gallery.flatMap((view) => [asset(id, view), asset(id, view, true)]),
+      ...(id === "krajina"
+        ? gallery.flatMap((view) => [asset(id, view, false, true), asset(id, view, true, true)])
+        : []),
     ]);
-    expect(new Set(paths).size).toBe(ids.length * (1 + gallery.length * 2));
+    expect(new Set(paths).size).toBe(ids.length * (1 + gallery.length * 2) + gallery.length * 2);
     for (const path of paths) {
       const image = assetBytes(path);
       expect(image.toString("ascii", 8, 12), path).toBe("WEBP");
@@ -131,9 +174,48 @@ describe("Living room window study", () => {
     expect(bytes.readUInt32LE(8)).toBe(bytes.length);
     const scene = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
     expect(scene.nodes.map((n: { name: string }) => n.name).sort()).toEqual(
-      ["base", ...keys(tops).map((t) => "top-" + t), ...keys(seats).map((s) => "seat-" + s)].sort(),
+      [
+        "base",
+        "art",
+        "cassette",
+        ...keys(tops).map((t) => "top-" + t),
+        ...keys(seats).map((s) => "seat-" + s),
+      ].sort(),
     );
     expect(scene.images.every((i: { bufferView: number }) => Number.isInteger(i.bufferView))).toBe(true);
     expect(Object.values(concepts).length).toBe(ids.length);
+  });
+
+  it("measures the resting chair against the glass and cabinet in the delivered scene", () => {
+    const bytes = gunzipSync(assetBytes(base + "/izba.bin"));
+    const jsonEnd = 20 + bytes.readUInt32LE(12);
+    const scene = JSON.parse(bytes.toString("utf8", 20, jsonEnd));
+    const chair = scene.nodes.find((node: { name: string }) => node.name === "seat-kreslo");
+    const jamb = aperture.x1 - K1_PLAN.finish.x0;
+    let left = Infinity,
+      right = -Infinity,
+      rear = -Infinity,
+      glass = Infinity;
+    for (const primitive of scene.meshes[chair.mesh].primitives) {
+      const positions = scene.accessors[primitive.attributes.POSITION];
+      const view = scene.bufferViews[positions.bufferView];
+      const start = jsonEnd + 8 + (view.byteOffset ?? 0) + (positions.byteOffset ?? 0);
+      if (scene.materials[primitive.material].name === "Glass") {
+        glass = -positions.max[2] * 1000;
+        continue;
+      }
+      for (let i = 0; i < positions.count; i++) {
+        const offset = start + i * (view.byteStride ?? 12);
+        const x = bytes.readFloatLE(offset) * 1000;
+        const depth = -bytes.readFloatLE(offset + 8) * 1000;
+        if (depth >= opening.depth - 0.1) continue; // O8 frame shares the seating node.
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        rear = Math.max(rear, depth);
+      }
+    }
+    expect(Math.round((right - left) / 10)).toBe(seats.kreslo.basketWidth / 10);
+    expect(Math.round((jamb - right) / 10)).toBe(5);
+    expect(Math.round((glass - rear) / 10)).toBe(13);
   });
 });

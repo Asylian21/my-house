@@ -60,6 +60,7 @@ def parse():
     cli.add_argument("--suffix", default="")
     cli.add_argument("--metal", action="store_true")
     cli.add_argument("--web", action="store_true")
+    cli.add_argument("--uncover", action="store_true", help="Render the landscape rolled up above the TV")
     cli.add_argument("--garden", action="store_true")
     cli.add_argument("--skip", action="store_true")
     return cli.parse_args(sys.argv[sys.argv.index("--") + 1 :])
@@ -255,6 +256,14 @@ def palette():
     material("garden", "789359", 0.76)
     material("leafA", "55703a", 0.72)
     material("leafB", "7b914a", 0.72)
+    material("kaolin", "dfd3bf", 0.75, bump=0.15)
+    material("umber", "8e624c", 0.82, bump=0.16)
+    material("moss", "5a6356", 0.56, bump=0.14)
+    material("cane", "c49259", 0.46, bump=0.12)
+    material("band", "efd1a1", 0.51)
+    material("sienna", "ac6040", 0.84, tex="living-boucle-ecru", repeat=(430, 430), bump=0.41)
+    material("lagoon", "476264", 0.81, tex="living-boucle-ecru", repeat=(480, 480), bump=0.47)
+    material("honey", "ffc486", emit=1.6, night=2.8)
 
 
 def assign(ob):
@@ -712,24 +721,170 @@ def gallery():
                 magazine(X - 219, 136, z + 26 * k, 248, 184, 26, ["book4", "book3", "book5"][k], k * 2 - 1)
 
 
+def canopy():
+    # Bent horizontal oak leaves rise from the thin beam to the tall part of
+    # the gable. The two fixed windows and the pitched return stay exposed.
+    steps = 80 if ARGS.web else 148
+    xs = [WEST + 18 + (WIDTH - 46 - WEST) * i / steps for i in range(steps + 1)]
+
+    def profile(x, t):
+        rise = 146 + 538 * math.exp(-(((x - 3470) / 733) ** 2)) + 188 * math.exp(-(((x - 4790) / 470) ** 2))
+        limit = (BEAM if x <= EAST else ceiling(x)) - HEAD
+        h = min(rise, limit - 5)
+        depth = 98 + 44 * cos(x / 371 - 3 * t) + 67 * sin(pi * t)
+        return x, -depth, HEAD + t * h
+
+    for j in range(6):
+        vertices, faces = [], []
+        for i, x in enumerate(xs):
+            low, high = profile(x, j / 6), profile(x, (j + 0.92) / 6)
+            vertices.extend([low, (x, 0, low[2]), (x, 0, high[2]), high])
+            if i:
+                for k in range(4):
+                    a, b = (i - 1) * 4 + k, (i - 1) * 4 + (k + 1) % 4
+                    faces.append((a, b, b + 4, a + 4))
+        end = steps * 4
+        faces.extend([(3, 2, 1, 0), (end, end + 1, end + 2, end + 3)])
+        mesh("Bent oak ribbon", vertices, faces, "oak" if j % 2 else "veneer", 0.9, remesh=True)
+    if not ARGS.web:
+        for i in range(40):
+            x = WEST + 72 + i * 126
+            _, y, z = profile(x, 1)
+            lamp(
+                "Reflected canopy light", (x, y - 8, z + 35), 0.41, "ffd097", 276, (x, 0, z + 119), factor=2.8
+            )
+
+
+def picture_rail():
+    # The projecting cornice hides the roll. A lower guide on each side
+    # holds the cloth in front of both the panel and the soundbar.
+    box("Head shadow", (WEST + 14, WIDTH - 12, -57, 0, HEAD + 4, HEAD + 21), "bronze", 1.8)
+    box("Walnut line", (WEST + 14, WIDTH - 12, -73, 0, HEAD - 52, HEAD + 4), "walnut", 4)
+    box("Lintel glow", (WEST + 22, WIDTH - 25, -51, -29, HEAD + 6, HEAD + 12), "led", 1)
+    lamp("Gable wash", (3300, -69, HEAD + 16), 18, "ffcc91", 5040, (3300, 0, HEAD + 430), 13, 1.8)
+    roller_case(HEAD - 52)
+
+
+def roller_case(top):
+    box("Pelmet", (BAY, END, -200, 0, 2320, top), "walnut", 3)
+    box("Blind slot", (BAY + 14, END - 14, -170, -106, 2317, 2320), "shadow")
+    for x in (BAY + 9, END - 9):
+        box("Bronze guide", (x - 8, x + 8, -156, -127, 277, 2318), "bronze", 2)
+        for z in (280, 2311):
+            box("Guide bracket", (x - 8, x + 8, -128, 32, z, z + 8), "bronze", 1)
+    box("Picture lamp", (BAY + 58, END - 58, -196, -186, 2316, 2320), "led", 1)
+    lamp(
+        "Art light", ((BAY + END) / 2, -204, 2312), 5, "ffdbb0", 1990, ((BAY + END) / 2, -138, 1050), 25, 2.4
+    )
+
+
+def landscape():
+    # Our own layered landscape. Each silhouette is a single planar mesh
+    # on the cloth, so the web viewer never needs to fetch an external print.
+    colors = ("ecddc6", "ce6c44", "d9bf9f", "c79464", "9b9680", "647268", "304c48", "213735", "484638")
+    for i, c in enumerate(colors):
+        material("ink%d" % i, c, 0.86, bump=0.1)
+    lo, hi, bottom, head = BAY + 15, END - 15, 288, 2320
+    width, height = hi - lo, head - bottom
+
+    def layer(color, contour):
+        points = [(lo + u * width, -139 - color * 0.72, bottom + v * height) for u, v in contour]
+        mesh("Paint", points, [tuple(range(len(points)))], "ink%d" % color)
+
+    box("Roller canvas", (lo, hi, -139, -135, bottom, head), "ink0")
+    box("Weighted hem", (lo - 2, hi + 2, -152, -123, bottom - 12, bottom + 9), "bronze", 3)
+    layer(
+        1,
+        [
+            (0.697 + 0.123 * cos(i * pi / 40), 0.715 + 0.123 * width / height * sin(i * pi / 40))
+            for i in range(80)
+        ],
+    )
+
+    def hills(color, heights, phase):
+        points = []
+        for i in range(97):
+            u = i / 96
+            k = (len(heights) - 1) * u
+            j = min(int(k), len(heights) - 2)
+            v = heights[j] + (heights[j + 1] - heights[j]) * (1 - cos(pi * (k - j))) / 2
+            ripple = sin(29 * u + phase) + 0.4 * sin(76 * u + phase) + 0.25 * cos(203 * u)
+            points.append((u, v + 0.006 * ripple))
+        layer(color, [(0, 0), (1, 0), *reversed(points)])
+
+    hills(2, [0.61, 0.56, 0.57, 0.64, 0.60, 0.58, 0.52, 0.51, 0.59, 0.63, 0.70], 0)
+    hills(3, [0.53, 0.44, 0.445, 0.38, 0.45, 0.46, 0.55, 0.59, 0.56], 3)
+    hills(4, [0.54, 0.52, 0.43, 0.39, 0.35, 0.32, 0.30, 0.38, 0.42], 1)
+    hills(5, [0.25, 0.28, 0.25, 0.25, 0.30, 0.38, 0.40, 0.48], 4)
+    hills(6, [0.36, 0.33, 0.28, 0.21, 0.18, 0.15, 0.14, 0.13], 2)
+    hills(7, [0.04, 0.06, 0.11, 0.16, 0.17, 0.21, 0.23], 3)
+    for x, y, w in [(0.188, 0.70, 0.023), (0.239, 0.737, 0.018), (0.31, 0.762, 0.013), (0.292, 0.726, 0.010)]:
+        layer(
+            8,
+            [
+                (x + w * u, y + w * v)
+                for u, v in [
+                    (-1, 0.46),
+                    (-0.45, 0.39),
+                    (0, 0.1),
+                    (0.45, 0.4),
+                    (1, 0.52),
+                    (0.5, 0.24),
+                    (0, -0.23),
+                    (-0.48, 0.20),
+                ]
+            ],
+        )
+
+
+def moon_tower():
+    # A lit recess at eye level. Its rounded head repeats the window motif.
+    mid = (EAST + BAY) / 2
+    r = 220
+    box("Niche back", (EAST, BAY, 293, FACE, 0, HEAD), "umber")
+    for left, right in ((EAST, mid - r), (mid + r, BAY)):
+        box("Stone cheek", (left, right, 0, 294, 850, 1770), "kaolin", 2)
+    for low, high in ((15, 848), (1770, HEAD)):
+        box("Limewashed front", (EAST, BAY, 0, 294, low, high), "kaolin", 2)
+    box("Foot", (EAST, BAY, 28, 294, 0, 16), "shadow")
+    for sign in (-1, 1):
+        arch = [(mid + sign * r, 1770)]
+        arch.extend((mid + sign * r * cos(t * pi / 48), 1550 + r * sin(t * pi / 48)) for t in range(25))
+        solid("Vaulted niche", arch, 0, 294, "kaolin")
+    box("Shelf", (mid - r, mid + r, -6, 293, 848, 876), "travertine", 3)
+    ceramic(mid, 148, 876, 2.08, "teal", 2)
+    leaves(mid, 148, 1130, 0.91)
+    lamp("Pool of light", (mid, 123, 1730), 6, "ffdaac", 140, (mid, 220, 990), factor=2.1)
+
+
 def upper(kind):
     top = TV["heightMm"] if kind == "dnes" else HEAD
+    front = {"nika": "kaolin", "platno": "walnut", "vlna": "moss"}.get(kind, "oak")
     if kind == "police":
         reading_tower()
+    elif kind == "nika":
+        moon_tower()
     else:
-        panels(EAST, BAY, top)
-    panels(END, WIDTH, top)
+        panels(EAST, BAY, top, front)
+    panels(END, WIDTH, top, front)
     box("Bridge", (BAY, END, 25, FACE, 2325, top), "shadow", 1)
     for i in range(3):
         a = BAY + (END - BAY) * i / 3
         box(
             "TV overpanel",
             (a + 1.3, a + (END - BAY) / 3 - 1.3, 0, 26, 2326, top - 1.4),
-            "oak",
+            front,
             1.3,
             uv_shift=(i * 0.163, 0.48),
         )
     if kind == "dnes":
+        return
+    if kind in ["nika", "platno", "vlna"]:
+        clean_front()
+        if kind == "platno":
+            picture_rail()
+        elif kind == "vlna":
+            canopy()
         return
     if kind in ["rovina", "police", "obluk"]:
         clean_front(kind == "police")
@@ -837,12 +992,226 @@ def cushion(name, center, size, mat, tilt=(0, 0, 0), power=0.48, pleats=0.015):
     return ob
 
 
+def moon_window(dims):
+    # A demountable circular mask in front of the rectangular O8. Splitting
+    # the outer panel along horizontal radii keeps the inner edge truly round.
+    mid, z, r = (WEST + EAST) / 2, dims["center"], dims["diameter"] / 2
+    rear, face = GLASS - 75, 574
+    assert 2 * r < EAST - WEST - 2 * 78 and dims["sill"] + 78 < z - r < z + r < HEAD - 78
+    for end, sign in ((HEAD, 1), (dims["sill"], -1)):
+        arc = [(mid + (r + 32) * cos(i * pi / 96), z + sign * (r + 32) * sin(i * pi / 96)) for i in range(97)]
+        solid(
+            "Mineral moon screen",
+            [(WEST, z), (WEST, end), (EAST, end), (EAST, z), *arc],
+            face,
+            rear,
+            "kaolin",
+        )
+
+    def ring(name, inside, outside, y, back, mat):
+        verts, faces = [], []
+        n = 96 if ARGS.web else 192
+        for i in range(n):
+            a = 2 * pi * i / n
+            for rad, depth in ((inside, y), (outside, y), (outside, back), (inside, back)):
+                verts.append((mid + rad * cos(a), depth, z + rad * sin(a)))
+            for j in range(4):
+                p, q = i * 4 + j, i * 4 + (j + 1) % 4
+                faces.append((p, q, (q + 4) % (4 * n), (p + 4) % (4 * n)))
+        mesh(name, verts, faces, mat, 0.8, 2, remesh=True)
+
+    ring("Deep bronze reveal", r, r + 16, face - 16, rear, "bronze")
+    ring("Soft circular light", r + 16, r + 26, face + 4, rear, "honey")
+    ring("Brushed reveal edge", r + 26, r + 33, face - 3, rear, "brass")
+    if not ARGS.web:
+        for i in range(48):
+            a = i * 2 * pi / 48
+            p = (mid + (r + 19) * cos(a), face - 55, z + (r + 19) * sin(a))
+            lamp(
+                "Halo on plaster",
+                p,
+                0.15,
+                "ffcc91",
+                280,
+                (p[0] + 124 * cos(a), face, p[2] + 124 * sin(a)),
+                factor=3,
+            )
+
+
+def cane(name, points, radius, finish, closed=False):
+    # Parallel-transport the cross section over the curve, including near
+    # vertical tangents. Use one swept tube per cane in both renderers.
+    points = [Vector(p) for p in points]
+    n = len(points)
+    m = 6 if ARGS.web else 10
+    verts, faces = [], []
+    normal = None
+    for i, p in enumerate(points):
+        a = points[i - 1] if i or closed else p
+        b = points[(i + 1) % n] if i + 1 < n or closed else p
+        axis = (b - a).normalized()
+        if normal is None:
+            normal = axis.orthogonal().normalized()
+        side = axis.cross(normal).normalized()
+        normal = side.cross(axis).normalized()
+        for j in range(m):
+            angle = 2 * pi * j / m
+            verts.append(p + radius * (cos(angle) * normal + sin(angle) * side))
+            if i + 1 < n or closed:
+                u, v = i * m + j, i * m + (j + 1) % m
+                faces.append((u, v, (v + m) % (m * n), (u + m) % (m * n)))
+    if not closed:
+        faces.extend([tuple(reversed(range(m))), tuple(range((n - 1) * m, n * m))])
+    mesh(name, verts, faces, finish, smooth=True)
+
+
+def suspended_chair(dims):
+    # Bifilar suspension on the structural side of the reveal, clear of the
+    # decorative soffit. A lower restraint limits the travel toward the pane.
+    x = 2018
+    radius = dims["basketWidth"] / 2 - 15
+
+    def shell(a, b):
+        z = cos(a) * cos(b)
+        u, v = sin(a) * cos(b), sin(b)
+        # Give the lower third a wider, flatter cradle. A plain ellipsoid
+        # narrows below the cushion and cuts through the front of the pad.
+        blend = min(1, max(0, (-z - 0.12) / 0.70))
+        blend = blend * blend * (3 - 2 * blend)
+        length = max(1e-12, (abs(u) ** 3 + abs(v) ** 3) ** (1 / 3))
+        scale = length ** (-0.77 * blend)
+        return (
+            x + radius * u * scale * (1 - 0.155 * max(0, z)),
+            134 + 103 * z + (505 + 85 * blend) * v * scale,
+            960 + 696 * z,
+        )
+
+    def loop(b, r, finish):
+        steps = 48 if ARGS.web else 96
+        cane("Rattan hoop", [shell(2 * pi * i / steps, b) for i in range(steps)], r, finish, True)
+
+    loop(0, 15, "cane")
+    loop(0.066, 8, "band")
+    loop(0.19, 7, "cane")
+    for j in range(1, 10):
+        loop(0.21 + j * 0.132, 5 if j % 3 == 0 else 3.2, "cane")
+    # Every second rib curves back through the pole to form the open weave.
+    segments = 16 if ARGS.web else 34
+    for i in range(18):
+        a = i * pi / 18
+        cane(
+            "Bent cane",
+            [shell(a, j * pi / segments) for j in range(segments + 1)],
+            5.4 if i % 3 == 0 else 3.6,
+            "cane",
+        )
+    for i in range(24):
+        a = i * pi / 12
+        cane(
+            "Diagonal weave",
+            [shell(a + 0.67 * sin(b), b) for b in (j * pi / (segments * 2) for j in range(segments + 1))],
+            2.8,
+            "band",
+        )
+    for sign in (-1, 1):
+        x1 = x + sign * 171
+        # Both mount plates remain inside the ring beam above the O8 reveal.
+        box("Anchor", (x1 - 65, x1 + 65, 448, 640, HEAD - 20, HEAD), "bronze", 5)
+        rod("Anchor pin", (x1, 517, HEAD - 20), (x1, 517, HEAD - 92), 15, "brass")
+        rod("Hanger", (x1, 517, HEAD - 84), (x1, 341, 1758), 9, "bronze")
+        rod("Ferrule", (x1, 341, 1758), (x1, 353, 1820), 16, "brass")
+        for b in (0.0, 0.606):
+            p = shell(sign * 0.52, b)
+            rod("Bridle", p, (x1, 341, 1763), 8, "cane")
+            ellipsoid("Binding", p, (19, 18, 16), "bronze", 12)
+    tie = shell(pi, 0.26)
+    rod("Lower restraint", tie, (tie[0], tie[1], 11), 7, "bronze")
+    lathe("Restraint plate", (tie[0], tie[1], 0), [(40, 0), (40, 7), (15, 14)], "bronze")
+    d, p = dims["deck"], dims["pad"]
+    cushion("Inner seat shell", (x, 286, d - 20), (616, 412, 51), "cane", power=0.71)
+    cushion("Chair cushion", (x, 282, d + p / 2), (dims["seatWidth"], dims["depth"], p), "linen", power=0.66)
+    cushion("Egg back", (x, 446, d + p + 232), (609, 177, 560), "linen", (-10, 0, 0), 0.78)
+    cushion("Lichen pillow", (x + 98, 299, d + p + 134), (372, 175, 319), "olive", (-12, 7, -21))
+    cushion("Brick bolster", (x - 151, 274, d + p + 88), (272, 138, 178), "sienna", (-15, -4, 19))
+
+
+def coffee_counter(dims):
+    # The desk bridges its own two stone fins, independent of K1 and O8.
+    top, depth = dims["counter"], dims["worktopDepth"]
+    box("Writing desk", (WEST + 14, EAST - 14, 0, depth, top - 38, top), "travertine", 8, 6)
+    for x in [WEST + 50, EAST - 95]:
+        box("Stone fin", (x, x + 45, 30, depth - 22, 0, top - 38), "travertine", 5)
+    box("Subframe", (WEST + 95, EAST - 95, depth - 92, depth - 44, top - 87, top - 38), "bronze", 4)
+    # The stool tucks completely below the counter when not in use.
+    x, y = 1980, 232
+    r = dims["depth"] / 2
+    d, p = dims["deck"], dims["pad"]
+    lathe(
+        "Turned foot",
+        (x, y, 0),
+        [
+            (173, 0),
+            (185, 9),
+            (187, 19),
+            (180, 34),
+            (93, 84),
+            (66, 148),
+            (64, 227),
+            (78, 273),
+            (111, 314),
+            (181, d - 35),
+            (195, d - 25),
+            (196, d - 6),
+            (191, d),
+        ],
+        "walnut",
+        48,
+    )
+    lathe("Brass band", (x, y, d - 10), [(196, 0), (197, 1), (197, 7), (196, 8)], "brass", 48)
+    lathe(
+        "Round cushion",
+        (x, y, d),
+        [(r - 17, 0), (r - 6, 4), (r, 12), (r, p - 20), (r - 4, p - 10), (r - 15, p - 2), (r * 0.71, p)],
+        "sienna",
+        48,
+    )
+    # A thin bronze table light. The spines and cup are clear of the glass.
+    x, y = 2320, 360
+    lathe(
+        "Reading light",
+        (x, y, top),
+        [(86, 0), (91, 7), (89, 13), (27, 16), (15, 29), (11, 50), (11, 318), (24, 326)],
+        "brass",
+    )
+    lathe(
+        "Dome",
+        (x, y, top + 299),
+        [(134, 0), (132, 23), (120, 53), (97, 81), (63, 100), (18, 109)],
+        "teal",
+        48,
+    )
+    lathe("Frosted lens", (x, y, top + 294), [(127, 0), (130, 5)], "honey", 48)
+    lamp("Desk glow", (x, y, top + 282), 2.4, "ffe2b7", 180, (x - 115, y - 70, top), factor=2.2)
+    magazine(1920, 251, top, 269, 312, 17, "book1", -9)
+    rod("Pen", (1912, 163, top + 22), (1865, 301, top + 22), 5, "brass")
+    lathe("Saucer", (1660, 185, top), [(58, 0), (79, 8), (80, 12), (57, 6)], "teal")
+    cup(1660, 185, top + 6, "porcelain", -0.4)
+
+
 def bench(kind):
     dims = STUDY["seats"][kind]
     sill, deck, pad, depth = [dims[k] for k in ("sill", "deck", "pad", "depth")]
     glazing(sill)
     if kind == "sklo":
         return
+    if kind == "kreslo":
+        suspended_chair(dims)
+        return
+    if kind == "pult":
+        coffee_counter(dims)
+        return
+    if kind == "mesiac":
+        moon_window(dims)
     back = GLASS - 45
     seat0 = WEST + OPENING["end"]
     edge = 548 if kind == "vyska" else back
@@ -857,7 +1226,7 @@ def bench(kind):
         leaves(EAST - 180, 535, deck + 270, 1.14)
         return
     x = (seat0 + EAST - 8) / 2
-    fabric = "sage" if kind == "salvia" else "linen"
+    fabric = {"salvia": "sage", "mesiac": "lagoon"}.get(kind, "linen")
     cushion(
         "Padded seat",
         (x, 12 + depth / 2, deck + pad / 2),
@@ -868,7 +1237,11 @@ def bench(kind):
     )
     # Back cushions stay at the TV end. The whole west end remains mineral.
     level = deck + pad
-    if kind == "vyska":
+    if kind == "mesiac":
+        cushion("Side back", (2368, 334, level + 190), (177, 413, 408), "lagoon", (0, 8, 2), 0.31)
+        cushion("Sun pillow", (2193, 322, level + 143), (277, 170, 317), "sienna", (-12, -6, -42))
+        cushion("Stone pillow", (2019, 424, level + 155), (365, 162, 339), "linen", (-12, 4, -10))
+    elif kind == "vyska":
         cushion("Linen back", (x, 517, level + 186), (855, 164, 407), "camel", (-13, 0, 0), 0.34)
         cushion("Lumbar", (2196, 347, level + 129), (455, 177, 280), "terracotta", (-16, -4, -12))
     elif kind == "salvia":
@@ -1148,7 +1521,14 @@ def generate():
         if "seat-" + seat not in GROUPS:
             GROUP = "seat-" + seat
             bench(seat)
+    if "top-platno" in GROUPS and not ARGS.uncover:
+        GROUP = "art"
+        landscape()
     if ARGS.web:
+        # A compact cassette fits even the original, lower TV cabinet.
+        # It is only shown when adding the canvas to another treatment.
+        GROUP = "cassette"
+        roller_case(2490)
         sys.path.insert(0, str(HERE))
         from realtime import write_web_scene
 
@@ -1162,9 +1542,12 @@ def generate():
     cam.sensor_width = 36
     for d in designs:
         for key, col in GROUPS.items():
-            col.hide_render = key not in ("base", "top-" + concepts[d]["top"], "seat-" + concepts[d]["seat"])
+            top = concepts[d]["top"]
+            visible = key in ("base", "top-" + top, "seat-" + concepts[d]["seat"])
+            col.hide_render = not (visible or key == "art" and top == "platno")
         for view in CAMERAS if ARGS.views == "all" else ARGS.views.split(","):
-            dest = BUILD / (d + "-" + view + ARGS.suffix + ".png")
+            suffix = "-tv" if ARGS.uncover else ""
+            dest = BUILD / (d + "-" + view + suffix + ARGS.suffix + ".png")
             if ARGS.skip and dest.is_file():
                 continue
             start = time.perf_counter()
