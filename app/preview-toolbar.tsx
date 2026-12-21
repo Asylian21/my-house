@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Axe, BookOpen, ChevronDown, CircleHelp, DoorOpen, Flame, Fullscreen, MapPin, MoreHorizontal, X } from "lucide-react";
+import { Axe, BookOpen, ChevronDown, CircleHelp, CloudRain, DoorOpen, Flame, Fullscreen, MapPin, MoreHorizontal, X } from "lucide-react";
 import { INTERIOR_ROOMS } from "@/lib/twin-interior";
 
 interface PreviewToolbarProps {
@@ -14,11 +14,12 @@ interface PreviewToolbarProps {
   readonly showingKylie?: boolean;
   readonly onKylie?: () => void;
   readonly onFirewood?: () => void;
+  readonly onDrainage?: () => void;
   readonly onSideEntry?: () => void;
   readonly onHelp: () => void;
 }
 
-export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, onDocumentation, onSideEntry, onFirewood, onKylie, showingKylie, onHelp }: PreviewToolbarProps) {
+export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, onDocumentation, onDrainage, onSideEntry, onFirewood, onKylie, showingKylie, onHelp }: PreviewToolbarProps) {
   const optionsRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -69,6 +70,7 @@ export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, on
           <div className="preview-options-panel glass">
             {onKylie && <button type="button" disabled={!ready || busy} onClick={() => chooseOption(onKylie)}><Flame size={18} aria-hidden="true" />Krb · Kylie Xtra</button>}
             {onSideEntry && <button type="button" disabled={!ready || busy} onClick={() => chooseOption(onSideEntry)}><DoorOpen size={18} aria-hidden="true" />Bočný vstup</button>}
+            {onDrainage && <button type="button" disabled={!ready || busy} onClick={() => chooseOption(onDrainage)}><CloudRain size={18} aria-hidden="true" />Strecha a dažďová voda</button>}
             {onFirewood && <button type="button" disabled={!ready || busy} onClick={() => chooseOption(onFirewood)}><Axe size={18} aria-hidden="true" />Drevník</button>}
             <button type="button" disabled={!ready || busy} onClick={() => chooseOption(onDocumentation)}><BookOpen size={18} aria-hidden="true" />Dokumentácia</button>
             <button type="button" onClick={() => chooseOption(() => {

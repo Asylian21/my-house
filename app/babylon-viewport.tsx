@@ -1,5 +1,6 @@
 "use client";
 
+import { DRAINAGE_VIEWS, drainageViewFor, type SiteView } from "@/lib/site-views";
 import type { ChimneyView } from "@/lib/babylon-chimney";
 import { ChimneyPanel } from "./chimney-panel";
 import { designFromSearch, type TwinDesignSelection } from '@/lib/twin-design-selection';
@@ -83,7 +84,7 @@ interface BabylonViewportProps {
   readonly archive?: boolean;
   readonly exitHref?: string;
   readonly initialRoomId?: string;
-  readonly initialSiteView?: "side-entry" | "firewood" | "kylie";
+  readonly initialSiteView?: SiteView;
   readonly onReady?: () => void;
   readonly foundations: readonly FoundationStrip[];
   readonly selectionId: string | null;
@@ -164,6 +165,7 @@ export const BabylonViewport = forwardRef<
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [archvizUnavailable, setArchvizUnavailable] = useState(false);
   const [quality, setQuality] = useState<RenderQualityProfile | null>(null);
+  const [drainView, setDrainView] = useState(() => drainageViewFor(initialSiteView));
   const [showingKylie, setShowingKylie] = useState(initialSiteView === "kylie");
   const [walkRoom, setWalkRoom] = useState("");
   const [walkRoomId, setWalkRoomId] = useState<string | null>(null);
@@ -191,6 +193,7 @@ export const BabylonViewport = forwardRef<
   const enterRoom = (roomId?: string) => {
     const controller=controllerRef.current;
     if (!controller || controller.isGarageCinematicActive()) return;
+    setDrainView(undefined);
     setShowingKylie(false);
     controller.enterWalkthrough(roomId);
     const room=controller.getWalkRoom();
@@ -228,10 +231,12 @@ export const BabylonViewport = forwardRef<
 
   useImperativeHandle(ref, () => ({
     setCameraPreset(preset) {
+      setDrainView(undefined);
       setShowingKylie(false);
       controllerRef.current?.setCameraPreset(preset);
     },
     setNavigationMode(mode) {
+      if (mode !== "orbit") setDrainView(undefined);
       controllerRef.current?.setNavigationMode(mode);
     },
     enterWalkthrough(roomId) {
@@ -406,15 +411,17 @@ export const BabylonViewport = forwardRef<
   const setMode = (mode: NavigationMode) => {
     const controller = controllerRef.current;
     if (controller?.isGarageCinematicActive()) return false;
+    if (mode !== "orbit") setDrainView(undefined);
     controller?.setNavigationMode(mode);
     onNavigationModeChangeRef.current(mode);
     return true;
   };
 
-  const applyPreset = (preset: CameraPreset | "side-entry" | "firewood" | "kylie") => {
+  const applyPreset = (preset: CameraPreset | SiteView) => {
     if (controllerRef.current?.isGarageCinematicActive()) return;
     if (preset === "parcels") onParcelOverviewRequest();
     if (!setMode("orbit")) return;
+    setDrainView(drainageViewFor(preset));
     setShowingKylie(preset === "kylie");
     controllerRef.current?.setCameraPreset(preset);
   };
@@ -575,6 +582,17 @@ export const BabylonViewport = forwardRef<
         <ChimneyPanel view={navigationMode==="walk" ? "stove" : studyView} walking={navigationMode==="walk"} masonry={masonry}
           open={cleanout} blocked={studyBlocked} onSelect={changeChimney} onView={inspectChimney}/>}
 
+      {exitHref && !archive && status==="ready" && navigationMode==="orbit" &&
+        drainView &&
+        <div className="rain-presets glass" role="group" aria-label="Odvodnenie domu">
+          {DRAINAGE_VIEWS.map(([id,text])=><button type="button" key={id} disabled={sceneBusy}
+            aria-pressed={drainView===id} onClick={()=>applyPreset(id)}>{text}</button>)}
+          <button type="button" className="rain-presets-close" onClick={() => applyPreset("garden")}
+            disabled={sceneBusy} title="Späť k domu" aria-label="Späť k domu"><X size={16}/></button>
+          {drainView==='rain-tank'&&<div className="rain-presets-key">
+            <span>Strecha a zásoba</span><span>Retencia</span><span>Vjazd a prepad</span><span>Výtlak</span>
+          </div>}
+        </div>}
       {exitHref && <PreviewToolbar
         exitHref={exitHref}
         roomId={navigationMode === "walk" ? walkRoomId : null}
@@ -583,6 +601,7 @@ export const BabylonViewport = forwardRef<
         busy={sceneBusy}
         onRoomChange={enterRoom}
         onKylie={chimneyStudy ? () => inspectChimney("stove") : design && !archive ? () => applyPreset("kylie") : undefined}
+        onDrainage={design && !archive ? () => applyPreset("roof-rain") : undefined}
         onFirewood={design && !archive ? () => applyPreset("firewood") : undefined}
         onSideEntry={design && !archive ? () => applyPreset("side-entry") : undefined}
         onDocumentation={() => onWorkspaceChange("documentation")}

@@ -1,4 +1,6 @@
 "use client";
+import { buffer as rainBuffer, gardenTank } from '@/lib/rainwater-site';
+import type { SiteView } from '@/lib/site-views';
 
 import { ARCHIVED_HOUSE_SOURCE_IDS, HOUSE } from "../lib/twin-active-house";
 import { ACTIVE_DESIGN, designHref, type TwinDesignSelection } from '@/lib/twin-design-selection';
@@ -328,8 +330,9 @@ function getEntityDetail(
         { label: "Pozdĺžny pás do záhrady", value: fmt(POOL_SURROUND_DECK.longitudinalWidthMm), unit: "mm" },
         { label: "Zadný pás za bazénom", value: fmt(POOL_SURROUND_DECK.rearWidthMm), unit: "mm" },
         { label: "Nová čistá plocha dreva", value: fmt(POOL_SURROUND_DECK.netDeckAreaM2), unit: "m²" },
-        { label: "Odstup od najbližšieho dažďového potrubia", value: fmt(GARDEN_POOL.modelledClearancesMm.closestRainPipeShell), unit: "mm" },
-        { label: "Odstup od plášťa dažďovej nádrže", value: fmt(GARDEN_POOL.modelledClearancesMm.rainTankShell), unit: "mm" },
+        ...(archiveDesign ? [{ label: "Odstup od najbližšieho dažďového potrubia", value: fmt(GARDEN_POOL.modelledClearancesMm.closestRainPipeShell), unit: "mm" }] : []),
+        { label: "Odstup lemu od plášťa dažďovej nádrže", value: fmt(archiveDesign ? GARDEN_POOL.modelledClearancesMm.rainTankShell :
+          gardenTank.y - gardenTank.radius - Math.max(...GARDEN_POOL.copingFootprintMm.map(p=>p.y))), unit: "mm" },
         { label: "Odstup od šachty", value: fmt(GARDEN_POOL.modelledClearancesMm.technologyShaftShell), unit: "mm" },
         { label: "Orientácia", value: "dlhšia strana rovnobežne s terasou" },
       ],
@@ -362,7 +365,8 @@ function getEntityDetail(
           unit: "mm",
         },
         { label: "Poloha", value: "vonkajší záhradný roh smerom od domu" },
-        { label: "Odstup od dažďového potrubia", value: fmt(shaft.coordinationClearancesMm.rainPipeShell), unit: "mm" },
+        archiveDesign ? { label: "Odstup od dažďového potrubia", value: fmt(shaft.coordinationClearancesMm.rainPipeShell), unit: "mm" } :
+          { label: "Od komory retencie", value: fmt(rainBuffer.y0-shaft.outerFootprintMm.y1), unit: "mm" },
         { label: "Rebrík", value: `${shaft.ladder.rungCount} nerezových priečok` },
         { label: "Piesková filtrácia", value: `Ø ${fmt(shaft.sandFilter.vesselDiameterMm)}`, unit: "mm" },
         { label: "Obehové čerpadlo", value: fmt(shaft.circulationPump.motorPowerKw), unit: "kW" },
@@ -458,6 +462,21 @@ function getEntityDetail(
 
   if (id === "OBJ-RAIN-TANK" || id === "OBJ-INFILTRATION") {
     const tank = id === "OBJ-RAIN-TANK";
+    if(!archiveDesign)return {
+      id, code:tank?"AN":"RN", eyebrow:"DAŽĎOVÁ VODA", title:tank?"Zásoba na polievanie":"Retenčná komora",
+      subtitle:"Pod trávnikom za bazénom",status:"Koordinačná štúdia",statusTone:"design",
+      rows:tank?[
+        {label:"Menovitý objem",value:fmt(gardenTank.volume),unit:"m³"},
+        {label:"Priemer",value:fmt(gardenTank.radius*2),unit:"mm"},
+        {label:"Prepad",value:"do samostatnej retencie"},
+      ]:[
+        {label:"Cieľový voľný objem",value:fmt(rainBuffer.reserve),unit:"m³"},
+        {label:"Priestorová rezerva",value:"4,80 × 2,40 × 1,50",unit:"m"},
+        {label:"Výtlak",value:"do dažďového záhona po skúške vsaku"},
+      ],
+      sourceIds:[SOURCES.rainwater.id],
+      note:"Zmena po IO 01. Overiť krytie, vztlak, hydrogeológiu a bezpečné vyústenie. Vodu z vjazdu predčistiť a oddeliť od zásoby na polievanie.",
+    };
     return {
       id,
       code: tank ? "AN" : "VS",
@@ -545,7 +564,7 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
   readonly archive?: boolean;
   readonly initialWorkspace?: WorkspaceMode;
   readonly initialRoomId?: string;
-  readonly initialSiteView?: "side-entry" | "firewood" | "kylie";
+  readonly initialSiteView?: SiteView;
 } = {}) {
   const viewportRef = useRef<BabylonViewportHandle>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -1096,7 +1115,8 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
               {[
                 ["UTIL-WATER", "VO", "Vodovodná prípojka", "IO 03", "water"],
                 ["UTIL-SEWER", "SK", "Splašková kanalizácia", "IO 02", "sewer"],
-                ["OBJ-RAIN-TANK", "DA", "Dažďová voda + vsakovanie", "IO 01", "rainwater"],
+                ["OBJ-RAIN-TANK", "DA", archive?"Dažďová voda + vsakovanie":"Akumulácia dažďa", archive?"IO 01":"Štúdia IO 01", "rainwater"],
+                ...(!archive?[["OBJ-INFILTRATION","RN","Retencia dažďa","Štúdia IO 01","rainwater"]]:[]),
                 ["UTIL-ELECTRICITY", "NN", "Elektrina NN", "C3 · konflikt", "electricity"],
                 ["UTIL-WATER-STREET", "IS", "Verejné siete v komunikácii", "DMVS", "contextNetworks"],
               ].filter(([, , label]) => matches(label)).map(([id, code, label, source, layer]) => (
@@ -1137,7 +1157,7 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
           ref={viewportRef}
           design={design}
           archive={archive}
-          exitHref={immersivePreview && design ? designHref('/podorys', design, archive)+(initialSiteView==='kylie'?'&room=1.03':initialSiteView?'&site=1&view=side-entry':'') : undefined}
+          exitHref={immersivePreview && design ? designHref('/podorys', design, archive)+(initialSiteView==='kylie'?'&room=1.03':initialSiteView?.startsWith('roof-')?'&view=roof':initialSiteView?.startsWith('rain-')?'&view=rain':initialSiteView?'&site=1&view=side-entry':'') : undefined}
           initialRoomId={design&&initialWorkspace==='experience'&&!initialSiteView ? initialRoomId ?? 'ROOM-1-03' : undefined}
           initialSiteView={initialSiteView}
           onReady={()=>setPreviewReady(true)}

@@ -14,6 +14,14 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
+### Strecha a dažďová voda · R27
+
+Hlavný návrh C/B/B má od 21. 12. 2026 zapustené žľaby na všetkých štyroch odkvapových hranách. Cez oba štíty pokračuje falcovaný lem. Desať skrytých zvodov Z01 až Z10 vedie cez tri zberače a filter k akumulačnej nádrži pod trávnikom za bazénom. Vjazd má vlastnú vetvu s predčistením do samostatnej retencie. Osadenie domu, sklon strechy aj okná ostávajú podľa R26.
+
+[Strecha](/podorys?variant=c&heating=b&living=b&view=roof) a [Dažďová voda](/podorys?variant=c&heating=b&living=b&view=rain) sú vrstvy hlavného pôdorysu. V [3D pohľade pod povrch](/3d?variant=c&heating=b&living=b&view=rain-tank) sa dajú porovnať podzemné trasy s domom, bazénom a záhradou. Na koordináciu odvodnenia majú tieto vrstvy prednosť pred starším zakreslením v IO 01.
+
+**Rozhodnutie o vzhľade a polohe je schválené.** Objem AN 8,5 m³ je menovitý. Cieľ RN 14 m³ závisí od preukázaného odtoku. Pri plnej AN a modelovom daždi 71,8 mm za 72 hodín bez odtoku vychádza vrátane vjazdu potreba 20,58 m³. Pred realizáciou overiť miestny vsak, hladinu vody, bezpečný prepad, vzájomné odstupy sietí a hydrauliku žľabov.
+
 ### Obývačka 1.03 · R26
 
 Od 21. 12. 2026 je hlavným riešením **murovaný komín K1 s kachľami Austroflamm Kylie Xtra 2.0**. Rovnakú zostavu otvára [pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03), [3D pohľad pri okne](http://localhost:5173/3d?variant=c&heating=b&living=b&view=kylie), [manuál](http://localhost:5173/docs/manual?variant=c&heating=b&living=b) aj Dom pre macOS. Kachle stoja v severozápadnom kúte pri pevnom presklení. Liatinové dvierka smerujú pod uhlom 45° k sedačke. Antracitový plášť so skosenými bokmi má pri podlahe drevený sokel, rukoväť je vpravo a regulátor pod sklom.

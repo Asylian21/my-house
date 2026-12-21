@@ -51,6 +51,7 @@ interface NativeSource {
 }
 
 interface ArchvizHost {
+  nativeRoofSources?: ReadonlyMap<string, number>;
   scene: Scene;
   layers: ReadonlyMap<LayerId, AbstractMesh[]>;
   technicalVisibility: (mesh: AbstractMesh) => number;
@@ -334,6 +335,8 @@ export class ArchvizPresentation {
     type Registration = { mesh: AbstractMesh; source: NativeSource | null; layer: LayerId };
     const registrations: Registration[] = [];
     const nodeSources = new Map<TransformNode, NativeSource>();
+    const nativeRoof = new Set<TransformNode>();
+    const pending = new Map(this.host.nativeRoofSources);
     for (const container of this.containers) {
       for (const material of container.materials) {
         if (material instanceof PBRMaterial) {
@@ -360,6 +363,22 @@ export class ArchvizPresentation {
         if (mesh.getTotalVertices() === 0) continue;
         if (container === this.grassContainer) continue;
         const provenance = sourceNode(mesh);
+        // Consume an old roof node only once and only when its named
+        // replacement exists. Its stale surface never enters the scene.
+        const old = provenance?.extras;
+        if (provenance && old?.source_group === "Roof" && old.source_enabled !== false &&
+            old.source_name && old.source_id === old.source_name &&
+            this.host.nativeRoofSources?.has(old.source_name)) {
+          // Four PV clamps share a name on each panel. Consume their
+          // individual nodes, bounded by the number in the current array.
+          const left = pending.get(old.source_name) ?? 0;
+          if (left > 0 && !nativeRoof.has(provenance.node)) {
+            nativeRoof.add(provenance.node);
+            pending.set(old.source_name, left - 1);
+          }
+          mesh.setEnabled(false);
+          continue;
+        }
         const source = provenance ? matchingSource(this.sourcesByName.get(provenance.extras.source_name ?? "") ?? [], provenance.extras) : null;
         if (provenance && (
           provenance.extras.source_enabled === false ||
@@ -379,7 +398,7 @@ export class ArchvizPresentation {
         registrations.push({ mesh, source, layer: source?.layer ?? "street" });
       }
     }
-    if (nodeSources.size < 500) throw new Error("ArchViz house does not match the architectural model");
+    if (nodeSources.size + nativeRoof.size < 500) throw new Error("ArchViz house does not match the architectural model");
     for (const container of this.containers) container.addAllToScene();
     for (const [node, source] of nodeSources) {
       if (isMovingSource(source.mesh)) {

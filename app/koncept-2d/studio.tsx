@@ -8,6 +8,7 @@ import { StandardFloorPlanStudio } from './standard-studio';
 import { ExperimentalFloorPlanStudio } from './experiment-studio';
 import { normalizeVariant, usePlanView, type PlanVariant } from './variant-tabs';
 import { DocumentationStudio } from './documentation-studio';
+import { RoofStudio } from './roof-studio';
 import { ACTIVE_DESIGN, ARCHIVE_DESIGN, designFromSearch } from '@/lib/twin-design-selection';
 
 export function FloorPlanStudio({archive=false}:{archive?:boolean}) {
@@ -27,6 +28,8 @@ export function FloorPlanStudio({archive=false}:{archive?:boolean}) {
   };
   const navigation={variant,onVariantChange,view};
   const design=archive?designFromSearch(searchParams,ARCHIVE_DESIGN):ACTIVE_DESIGN;
+  const sheet = searchParams.get('view');
+  if(!archive&&(sheet==='roof'||sheet==='rain'))return <RoofStudio key={sheet} water={sheet==='rain'} outletId={searchParams.get('z')}/>;
   if(!archive||(variant==='c'&&searchParams.get('mode')!=='study'))return <DocumentationStudio key={`${archive}-${searchParams.get('view')}`} archive={archive} initialManual={searchParams.get('view')==='manual'} initialLivingLayout={design.livingLayout} initialHeatingLayout={design.heatingLayout}/>;
   return variant==='e'
     ? <ExperimentalFloorPlanStudio {...navigation} rawSettings={experimentSettings} setSettings={setExperimentSettings}/>

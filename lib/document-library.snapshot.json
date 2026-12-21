@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "manifestSha256": "0de4f245b4649d96e355534dd6b2cd0c43f1b46eadd96960235ab02caa3a5bbb",
+  "manifestSha256": "9e2e2bb916467a3f3ef9b05377042e78044cdc8fbed958b49b3a76cf79628c11",
   "sources": {
     "docs/acoustic-walls.md": "e66dba77b96098a7aa6ae3b0a0b38161375f88b6f8dae9f2e963d1e4ae6cc917",
-    "docs/active-design.md": "1709eb693aa9fd1e92e67edbcc1352e52bcc73213f3b89dbd15e0c4fbc62b4ce",
+    "docs/active-design.md": "1a4d75f92b7e02ce61edbc000fbbfc0e23c36d3c8c5c1ef1a984d6e160d8707d",
     "docs/construction-drawings.md": "bc91be537292351cdc6bb8ee7b8e0499fbb74bbeaf3bf3cb573de1971c191757",
     "docs/construction-entry-basis.md": "dec05f09336df09cc88fd01bc9d7dafedd3c5d15f90d277ddcdc4e3e70461fb0",
     "docs/construction-foundation-axon.md": "18646ddf526655caf64556ef40ac598936454a6d3e4e3be5c664d8dde88b6a08",
@@ -32,7 +32,7 @@
     "lib/shower-column.json": "3e0665dd68010c18a0a91283557dade8299f593e74ff8da13475a9cce89561e6",
     "lib/side-access.json": "00d35a387ad317d7249c9b21d70973ff2c4446df19b8f7604eea6098a7595612",
     "lib/acoustic-walls.ts": "daeb3277b9bb9b4fc8984d2282c846ae1aa1c1cfcfc6a3a71022927276636e8f",
-    "lib/babylon-archviz.ts": "9cead45a03ed0bffc5c7187c5c01b28eeb3d75c8b0d1fdbed233ac497781acdf",
+    "lib/babylon-archviz.ts": "fdcfc431e1b0597a3ef7133645ec9febd427e6ac1e87fd0c05e902521d442432",
     "lib/babylon-avatar.ts": "90bcb5c0127854968dfe45f6a2b54e9c80eb163016d32fac09e05128f6ea54dd",
     "lib/babylon-chimney.ts": "2758d5f85bd6cd6cae687f9892b0c9c3a26e02a17cbe3120b5e6b1737277164c",
     "lib/babylon-chopping-block.ts": "006eeb4712fcac2807d78d03b66993df702f8888f0b5e4306b986de8a908f260",
@@ -50,7 +50,7 @@
     "lib/babylon-office-comfort.ts": "4dd1e3c19ba6210fbc83cd47267760b315a95acefcaa9b76d22356bde677487b",
     "lib/babylon-openings.ts": "e7a091a5df5a8914c8e90fe1695554646cb75d428dc415a9cec66f224a09ac01",
     "lib/babylon-reading-pose.ts": "e97bee0511bb0342ae61bb8258af01273dbf369b9535a79301e3d722af8ad26a",
-    "lib/babylon-scene.ts": "ce7efb67ffaa1f5f4df72d8a89d49d3b0127fc822e49780472b901d5212bb18c",
+    "lib/babylon-scene.ts": "c734169e844a9d07864f7b9024495642551a7dc5643c9b6289a07ba651a19c17",
     "lib/babylon-side-gate.ts": "d2535ae2378fa7927fc86ab37c089abc10532e7029fca284d1e4fe622a5723cb",
     "lib/babylon-surface-cleanup.ts": "31820d9f5fcb35711eeffaca00e8f4996c9255a720608fbc5e80475c19f1619b",
     "lib/babylon-vehicle-lettering.ts": "1266ccc070b880ee79258e30f787985e2d6f950d879753d1e775f83c41880852",
@@ -74,6 +74,13 @@
     "lib/plan-export.ts": "0944b3e72b146aadfc8e7839204b7a8c9ca04361cf51789258cb45f8a4bbe303",
     "lib/plan-png.ts": "c9623e66a606626f66f0ffbb55075bff9ad8e326b4c31e0db539bf68676fb496",
     "lib/plan-site.ts": "b0f83efd4143d32bcc19bbaac4e914a42940b29671fa3e58739a3fbde31a2ec4",
+    "lib/rainwater-balance.ts": "50dd1e9dd583d79cde88f3a1723fea34087dfbd785531d5b547a4f8c76cb4b21",
+    "lib/rainwater-geometry.ts": "3470eb8bd96f2be1a7443c3107166f465b9b43fda3e8aa3fc8c8f767d95910ff",
+    "lib/rainwater-site.ts": "dbea49e4459efc950a3136e193fbed91fd9602531bea428f894f5d1c920a3fc4",
+    "lib/roof-catchments.ts": "c46905dba2570b00b1e1d7fb8096bf5276e49c579a9a693dda9ef2f884f058bd",
+    "lib/roof-drainage.ts": "9cd58e45e425187f73d671c509eec4e906ec8498e3a90e40df55a96893ca4367",
+    "lib/roof-metalwork.ts": "46da84eb4b212e114f63515a8364df58e74f1e4dd66de375d148db1c3b6ccd64",
+    "lib/site-views.ts": "38460a4fc9effe1344c3326a779eb4baf1aabe4b7fea3436add154660a47b1b6",
     "lib/surface-face-clipping.mjs": "54f1d04f591023731296e73ffc3bc30b49012aa490726ac5486e792b8c322b18",
     "lib/surface-float32-self-guard.mjs": "b615ba8592fdc62d4efd69349222ed1a2622d03dc6f320638175cb6108a3db69",
     "lib/technical-design.ts": "046109ef1a1453513eb6ee9d204f7ab82c46909ec59af6a192cea5c32fd29589",
@@ -747,115 +754,115 @@
       "bytes": 204634,
       "sha256": "10b0329738c3775a22ce8f3d19ea262e4edde82e875611f48704149ff52718e6"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/acoustic-walls.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/acoustic-walls.md": {
       "bytes": 5073,
       "sha256": "e66dba77b96098a7aa6ae3b0a0b38161375f88b6f8dae9f2e963d1e4ae6cc917"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/active-design.md": {
-      "bytes": 30778,
-      "sha256": "1709eb693aa9fd1e92e67edbcc1352e52bcc73213f3b89dbd15e0c4fbc62b4ce"
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/active-design.md": {
+      "bytes": 31976,
+      "sha256": "1a4d75f92b7e02ce61edbc000fbbfc0e23c36d3c8c5c1ef1a984d6e160d8707d"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/construction-drawings.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/construction-drawings.md": {
       "bytes": 22580,
       "sha256": "bc91be537292351cdc6bb8ee7b8e0499fbb74bbeaf3bf3cb573de1971c191757"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/construction-entry-basis.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/construction-entry-basis.md": {
       "bytes": 11882,
       "sha256": "dec05f09336df09cc88fd01bc9d7dafedd3c5d15f90d277ddcdc4e3e70461fb0"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/construction-foundation-axon.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/construction-foundation-axon.md": {
       "bytes": 9694,
       "sha256": "18646ddf526655caf64556ef40ac598936454a6d3e4e3be5c664d8dde88b6a08"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/construction-garage-partition.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/construction-garage-partition.md": {
       "bytes": 3958,
       "sha256": "d0d7b646cb8e5378e0d66bdedb24c8e7ab9940734ace437d8b6472b37b1aa795"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/construction-height-basis.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/construction-height-basis.md": {
       "bytes": 23435,
       "sha256": "c496ab8a0da1a072a337ed9fcace0227159b62aee038a470b7bfe6e8368c7b6d"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/construction-openings.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/construction-openings.md": {
       "bytes": 1602,
       "sha256": "8884c9b200684c287943be62f0376981889888c484e30e7b0088f443d3ce36c9"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/construction-roof-heating-basis.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/construction-roof-heating-basis.md": {
       "bytes": 18198,
       "sha256": "0340ac74c86f2aafc82b1a315fdc82260f4b3e1b4594843fa862d2e5ab97f24d"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/construction-structural-basis.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/construction-structural-basis.md": {
       "bytes": 22173,
       "sha256": "ede4c9e97a28334f8390cbdcfa297f869891ed808c000124a630305655ca638d"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/kitchen-island.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/kitchen-island.md": {
       "bytes": 16893,
       "sha256": "02167ae07a78cdc9e2cb5243b252392f4e85506abcccf697d520dee5665de883"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/office-acoustic-wall-junction.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/office-acoustic-wall-junction.md": {
       "bytes": 6687,
       "sha256": "334169c5453986996c367378239c5165b8aabdd822c91034a2baa0f775c081ef"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/office-acoustic-wall-scientific-rationale.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/office-acoustic-wall-scientific-rationale.md": {
       "bytes": 9788,
       "sha256": "7efbc0b04d1cb2b6d5d4df1494e9da24fb862600dc220680ecd2c35c0dbe4720"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/archive/office-acoustic-wall-study.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/archive/office-acoustic-wall-study.md": {
       "bytes": 19819,
       "sha256": "222f4fe0fe76fc1bfdcf9e53b3cdefc01b055e412c70adf7b3c8c4d34e56e979"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/office-acoustic-wall-thinner-options.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/office-acoustic-wall-thinner-options.md": {
       "bytes": 11059,
       "sha256": "d1205fa0e72720c9f443e8b7917f3bd8710a744a68d93dfe52848609ac1e26e7"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/office-desk.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/office-desk.md": {
       "bytes": 5699,
       "sha256": "ded4aa8ae2bad57abc5fd1632795733184de281cb1f334ffe64ad8b91c9abdbb"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/archive/sa30-acoustic-wall-study.md": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/archive/sa30-acoustic-wall-study.md": {
       "bytes": 6258,
       "sha256": "924944f9cfc519acbf07fdb854abb4144fb62be49e8bba34573166c0ad3aa201"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/reports/h200-odborne-zdovodnenie.pdf": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/reports/h200-odborne-zdovodnenie.pdf": {
       "bytes": 563975,
       "sha256": "e69d0573587c40997c6cb00e44d41b52fa3e7380e0cf42b3ca473c90cd3877f4"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/previews/h200-odborne-zdovodnenie-01.svg": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/previews/h200-odborne-zdovodnenie-01.svg": {
       "bytes": 501050,
       "sha256": "bbedaadf5dbb1de1b61ac0263a2fc3d82093879ae0dbddae6477d8f9dee411bb"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/thumbnails/h200-odborne-zdovodnenie.jpg": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/thumbnails/h200-odborne-zdovodnenie.jpg": {
       "bytes": 74327,
       "sha256": "0f4c505a860a55f8ce397d59592e6b1a5c23f9d58506c57d9520b2bf28e89ec7"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/previews/h200-odborne-zdovodnenie-02.svg": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/previews/h200-odborne-zdovodnenie-02.svg": {
       "bytes": 458181,
       "sha256": "3d1239bb1fbf1384b3cfdbb84719c4d5375895be8b9310d4f2c6a4118c84ab45"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/previews/h200-odborne-zdovodnenie-03.svg": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/previews/h200-odborne-zdovodnenie-03.svg": {
       "bytes": 463097,
       "sha256": "491a904bdfbb68ac5225bd0b47b982f168202375ba47e19cb88fc8db07f3bf91"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/previews/h200-odborne-zdovodnenie-04.svg": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/previews/h200-odborne-zdovodnenie-04.svg": {
       "bytes": 501129,
       "sha256": "15e3e3508ab1c1988dedae508013ebb8e2877bf35509eaeedff26fc33887733b"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/previews/h200-odborne-zdovodnenie-05.svg": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/previews/h200-odborne-zdovodnenie-05.svg": {
       "bytes": 560507,
       "sha256": "da9705c8126dcf3215ed1b1dad78d0f508e8f2cbbae7e30b4d48c92f690ed5ed"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/model/model-snapshot.json": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/model/model-snapshot.json": {
       "bytes": 636927,
       "sha256": "43532ca061720ce7fce09249277a3331d03f68ed2da118f4b90490ce9cae4a64"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/model/drawing-register.json": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/model/drawing-register.json": {
       "bytes": 3585,
       "sha256": "c0fe267574fe0e8b37923db9dd3c4520b675572e804e4d3f264f45d522b8caa0"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/model/partition-loads.json": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/model/partition-loads.json": {
       "bytes": 6423,
       "sha256": "5f93d9cacdd7ade694a3a0d8c51926e086e9f2812c89c417b8f5ff50512f7b2f"
     },
-    "/documents/g-2e3d9cbad6ca-372c78acd319/model/client-brief.json": {
+    "/documents/g-f475b2578837-ae14d8cc31ac/model/client-brief.json": {
       "bytes": 3830,
       "sha256": "a36c8f46b24e86984e86519f886d84db91d6948f4469fdd96bec15ba05d9fd6b"
     }

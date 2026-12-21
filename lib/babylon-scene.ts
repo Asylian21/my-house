@@ -1,8 +1,12 @@
+import type { SiteView } from './site-views';
+import { siteMetalwork } from './rainwater-geometry';
 import { SERVICE_CORE_REVISION, DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, heatingModelFor, type HeatingModelId } from './technical-design';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, houseFluesForLiving, livingWalkArrival, type LivingLayoutId } from './twin-living-layouts';
 import type { TwinDesignSelection } from './twin-design-selection';
 import { blocksChimneyChange, chimneyMode, createChimneyStudy, type ChimneyView } from "./babylon-chimney";
 import { K1 } from "./kylie-masonry";
+import { roofMetalwork } from "./roof-metalwork";
+import { skins, solar } from "./roof-drainage";
 import showerColumn from './shower-column.json';
 
 export interface TwinSceneOptions extends Partial<TwinDesignSelection> {
@@ -1008,6 +1012,9 @@ export class TwinSceneController {
   private readonly heatingLayout:HeatingModelId;
   private readonly livingLayout: LivingLayoutId;
   private readonly archiveRoof: boolean;
+  private readonly rainOverlay = new Map<Mesh,{normal:Material;study:Material;drop:boolean}>();
+  private inspectingDrains = false;
+  private readonly nativeRoofSources = new Map<string, number>();
   private readonly chimneyStudy?: ReturnType<typeof createChimneyStudy>;
   private readonly chimneyMode: ReturnType<typeof chimneyMode>;
   private readonly showFirewoodRack: boolean;
@@ -1828,6 +1835,7 @@ export class TwinSceneController {
     // The Blender layer replaces appearance; these meshes retain navigation,
     // collision, floor heights and every existing animated mechanism.
     this.archviz = options.loadArchviz === false ? null : new ArchvizPresentation({
+      nativeRoofSources:this.nativeRoofSources,
       scene: this.scene,
       layers: this.layerMeshes,
       // Archviz grass is streamed after the paving. Exclude its roots on the
@@ -4361,6 +4369,8 @@ export class TwinSceneController {
       this.register(rainCap, "building", flueSpec.id);
     }
 
+    // IO01 previously had two exposed drops. Preserve them in the archived house.
+    if (!this.archiveRoof) return;
     for (const downpipe of HOUSE.rainwaterDownpipes) {
       const heightM = HOUSE.eavesElevationMm * MM_TO_M - 0.03;
       const porch = this.wingEnd;
@@ -4555,7 +4565,9 @@ export class TwinSceneController {
     const roof = this.roof;
     const renderPlan = deriveJoinedRoofRenderPlan(roof);
 
-    for (const face of renderPlan.topFaces) {
+    const weatherSkin = this.archiveRoof ? renderPlan.topFaces
+      : skins.map(({face,vertices})=>({faceId:face,vertices}));
+    for (const face of weatherSkin) {
       const panel = createRoofFace(
         this.scene,
         `Spojená strešná rovina · ${face.faceId}`,
@@ -4592,7 +4604,8 @@ export class TwinSceneController {
       this.register(underside, "building", HOUSE.id);
     }
 
-    for (const seamSegment of renderPlan.seamSegments) {
+    if (!this.archiveRoof) this.buildRainwater();
+    else for (const seamSegment of renderPlan.seamSegments) {
       const seam = this.createRoofLine(
         `Orezaný falc · ${seamSegment.id}`,
         seamSegment.start,
@@ -4611,7 +4624,17 @@ export class TwinSceneController {
     }
 
     this.buildRoofEdges(roof);
+    const solarStart = this.scene.meshes.length;
     this.buildSolarArray();
+    // The pre-built web asset has separate seam and PV nodes. Keep an exact
+    // inventory of their live replacements without drawing either set twice.
+    if (!this.archiveRoof) {
+      for (const seam of renderPlan.seamSegments) this.nativeRoofSources.set(`Orezaný falc · ${seam.id}`, 1);
+      for (const face of weatherSkin) this.nativeRoofSources.set(`Spojená strešná rovina · ${face.faceId}`, 1);
+      for (const mesh of this.scene.meshes.slice(solarStart)) {
+        this.nativeRoofSources.set(mesh.name, (this.nativeRoofSources.get(mesh.name) ?? 0) + 1);
+      }
+    }
   }
 
   private createRoofLine(
@@ -4790,8 +4813,73 @@ export class TwinSceneController {
     this.register(apexPlate, "building");
   }
 
-  private buildRoofEdges(roof: JoinedRoofGeometry) {
-    const { parameters } = roof;
+  private buildRainwater() {
+    const metal = pbrMaterial(this.scene, "roof-zinc", "#414851", .42, .45);
+    const shadow = pbrMaterial(this.scene, "roof-liner", "#12161b", .57, .15);
+    const finishes = {roof:this.realisticMaterials.roof, fold:this.realisticMaterials.roofEdge, metal, shadow};
+    const natural:Record<string,Material> = {
+      GardenGrass:surfaceMaterial(this.scene, "dažďová tráva", "#778449"),
+      GardenHeads:surfaceMaterial(this.scene, "klasy", "#ccbc95"),
+      GardenStone:surfaceMaterial(this.scene, "kameň pri výuste", "#928f87"),
+      DeckCovers:pbrMaterial(this.scene,"terasa · servis","#b59774",.84),
+      Covers:pbrMaterial(this.scene,"poklopy · olivový lak","#495b4c",.62,.16),
+    };
+    const colours:Record<string,string> = {
+      Network:"#32b7da", Storage:"#1c97cb", Retention:"#9480dc", Bypass:"#d88c42", Pump:"#65bd74", Pipes:"#32b7da",
+    };
+    const roofKit = roofMetalwork();
+    for (const [part, sheet] of Object.entries({...roofKit,...siteMetalwork()})) {
+      if (part === "Skin") continue;
+      const mesh = new Mesh((part in roofKit ? "Strecha · " : "Záhrada · ") + sheet.label, this.scene);
+      const data = new VertexData();
+      const positions = sheet.vertices.flatMap(([x,y,z])=>[xM(x),z*MM_TO_M,zM(y)]);
+      const indices = sheet.indices.slice().reverse();
+      const normals:number[]=[];
+      VertexData.ComputeNormals(positions, indices, normals);
+      data.positions=positions;
+      data.indices=indices;
+      data.normals=normals;
+      data.uvs=sheet.uvs.flat();
+      data.applyToMesh(mesh);
+      const normal = natural[part] ?? finishes[sheet.finish];
+      mesh.material=normal;
+      mesh.metadata={cameraOccluder:part in roofKit,roofPart:part};
+      mesh.receiveShadows=true;
+      mesh.isPickable=false;
+      if (colours[part]) {
+        const study=surfaceMaterial(this.scene, "IO 01 · "+part, colours[part]);
+        study.emissiveColor=study.diffuseColor.scale(.5);
+        this.rainOverlay.set(mesh,{normal,study,drop:part==="Pipes"});
+      }
+      if (part in roofKit) {
+        this.realisticOnly(mesh);
+        if (part!=="Pipes") this.castShadow(mesh);
+        this.register(mesh, "building");
+      } else if (colours[part]) {
+        const id=part==="Storage"?"OBJ-RAIN-TANK":part==="Retention"?"OBJ-INFILTRATION":undefined;
+        this.register(mesh, "rainwater", id);
+      } else {
+        this.register(mesh, "street");
+      }
+    }
+  }
+
+  /** Render the actual buried assembly through the lawn only for the study.
+   * Keep site layers and normal walks independent of the inspection camera. */
+  private renderDrainage(inspect:boolean) {
+    this.inspectingDrains=inspect;
+    const visible=inspect || (this.snapshot?.viewMode==="technical" && this.snapshot.visibleLayers.rainwater);
+    for(const [mesh,part] of this.rainOverlay){
+      mesh.renderingGroupId=visible?3:0;
+      mesh.material=visible?part.study:part.normal;
+      mesh.setEnabled(visible || (part.drop && this.snapshot?.visibleLayers.building!==false));
+      mesh.visibility=1;
+      mesh.isPickable=visible && Boolean(mesh.metadata?.entityId);
+    }
+    this.canvas.dataset.rainStudy=inspect?"on":"off";
+  }
+
+  private buildArchiveGutters(parameters: JoinedRoofGeometry["parameters"]) {
     const rakeFrontYmm = HOUSE.porches.wingEnd.portalFrame.rakeFrontFaceYmm;
     const specs = [
       {
@@ -4850,6 +4938,11 @@ export class TwinSceneController {
       this.register(edge, "building");
     }
 
+  }
+
+  private buildRoofEdges(roof: JoinedRoofGeometry) {
+    const {parameters}=roof;
+    if (this.archiveRoof) this.buildArchiveGutters(parameters);
     const ridgeJointClearanceMm = 90;
     for (const ridge of [
       {
@@ -4916,6 +5009,7 @@ export class TwinSceneController {
     this.castShadow(ridgeJunction);
     this.register(ridgeJunction, "building");
 
+    if (!this.archiveRoof) return;
     for (const feature of [roof.valley, roof.hip]) {
       const profile = this.createRoofLine(
         feature.kind === "VALLEY"
@@ -4963,7 +5057,7 @@ export class TwinSceneController {
   private buildSolarArray() {
     const roof = this.roof;
     const { parameters } = roof;
-    const photovoltaics = HOUSE.photovoltaics;
+    const photovoltaics = this.archiveRoof ? HOUSE.photovoltaics : solar;
     if (
       photovoltaics.rows * photovoltaics.columns !==
       photovoltaics.moduleCount
@@ -7550,6 +7644,7 @@ export class TwinSceneController {
 
   private buildUtilities() {
     for (const route of UTILITY_ROUTES) {
+      if (!this.archiveRoof && route.layer==="rainwater") continue;
       const path = route.pointsMm.map((point) => point3(point, 0.105));
       let mesh: AbstractMesh;
       if (
@@ -7596,38 +7691,40 @@ export class TwinSceneController {
     this.technicalOverlay(meter);
     this.register(meter, "water", "OBJ-WATER-METER");
 
-    const rainTank = CreateCylinder(
-      `Akumulačná nádrž dažďovej vody · ${RAINWATER_COORDINATION.tank.volumeM3.toLocaleString("sk-SK")} m³`,
-      {
-        diameter: RAINWATER_COORDINATION.tank.diameterMm * MM_TO_M,
-        height: 0.34,
-        tessellation: 28,
-      },
-      this.scene,
-    );
-    // The tank and infiltration field move only far enough south to keep the
-    // corner technology shaft and all rain routes physically clear.
-    rainTank.position.set(
-      xM(RAINWATER_COORDINATION.tank.centerMm.x),
-      0.12,
-      zM(RAINWATER_COORDINATION.tank.centerMm.y),
-    );
-    rainTank.material = this.materials.rainwater;
-    this.technicalOverlay(rainTank);
-    this.register(rainTank, "rainwater", "OBJ-RAIN-TANK");
+    if (this.archiveRoof) {
+      const rainTank = CreateCylinder(
+        `Akumulačná nádrž dažďovej vody · ${RAINWATER_COORDINATION.tank.volumeM3.toLocaleString("sk-SK")} m³`,
+        {
+          diameter: RAINWATER_COORDINATION.tank.diameterMm * MM_TO_M,
+          height: 0.34,
+          tessellation: 28,
+        },
+        this.scene,
+      );
+      // The tank and infiltration field move only far enough south to keep the
+      // corner technology shaft and all rain routes physically clear.
+      rainTank.position.set(
+        xM(RAINWATER_COORDINATION.tank.centerMm.x),
+        0.12,
+        zM(RAINWATER_COORDINATION.tank.centerMm.y),
+      );
+      rainTank.material = this.materials.rainwater;
+      this.technicalOverlay(rainTank);
+      this.register(rainTank, "rainwater", "OBJ-RAIN-TANK");
 
-    const infiltration = boxAtPlan(
-      this.scene,
-      `Podzemný vsakovací objekt · ${RAINWATER_COORDINATION.infiltration.volumeM3.toLocaleString("sk-SK")} m³`,
-      RAINWATER_COORDINATION.infiltration.centerMm,
-      RAINWATER_COORDINATION.infiltration.widthMm,
-      RAINWATER_COORDINATION.infiltration.lengthMm,
-      0.2,
-      -0.02,
-    );
-    infiltration.material = this.materials.rainwater;
-    this.technicalOverlay(infiltration);
-    this.register(infiltration, "rainwater", "OBJ-INFILTRATION");
+      const infiltration = boxAtPlan(
+        this.scene,
+        `Podzemný vsakovací objekt · ${RAINWATER_COORDINATION.infiltration.volumeM3.toLocaleString("sk-SK")} m³`,
+        RAINWATER_COORDINATION.infiltration.centerMm,
+        RAINWATER_COORDINATION.infiltration.widthMm,
+        RAINWATER_COORDINATION.infiltration.lengthMm,
+        0.2,
+        -0.02,
+      );
+      infiltration.material = this.materials.rainwater;
+      this.technicalOverlay(infiltration);
+      this.register(infiltration, "rainwater", "OBJ-INFILTRATION");
+    }
 
     const sewerTank = boxAtPlan(
       this.scene,
@@ -7856,6 +7953,7 @@ export class TwinSceneController {
     this.materials.roof.alpha = 0.34;
     this.scene.getMeshByName("Terén · DMR 5G kontext")?.setEnabled(realistic);
     this.archviz?.applyViewMode(realistic);
+    if (!this.archiveRoof) this.renderDrainage(this.inspectingDrains);
   }
 
   get cleanoutOpen() { return this.chimneyStudy?.cleanoutOpen ?? false; }
@@ -7912,7 +8010,7 @@ export class TwinSceneController {
     setKitchenTaskLightingNightAlpha(this.scene, alpha);
   }
 
-  setCameraPreset(preset: CameraPreset | "side-entry" | "firewood" | "kylie") {
+  setCameraPreset(preset: CameraPreset | SiteView) {
     if (this.garageCinematicActive) return;
     this.setNavigationMode("orbit");
     this.resetOrbitInertia();
@@ -7922,9 +8020,32 @@ export class TwinSceneController {
     this.cancelOrbitZoomGlide();
   }
 
-  private applyCameraPreset(preset: CameraPreset | "side-entry" | "firewood" | "kylie") {
+  private applyCameraPreset(preset: CameraPreset | SiteView) {
     // Interior inspection uses a shorter lens distance than a site overview.
-    this.orbitCamera.lowerRadiusLimit = preset === "kylie" ? 0.85 : ORBIT_ZOOM.lowerRadiusLimitM;
+    this.orbitCamera.lowerRadiusLimit = preset === "kylie" || preset === "roof-edge" ? 0.85 : ORBIT_ZOOM.lowerRadiusLimitM;
+    if (!this.archiveRoof) this.renderDrainage(preset === "rain-tank");
+    // Match the horizontal span even on tall screens. The cameras look from
+    // the garden towards the street, leaving the tank clear of the legend.
+    const aspect = Math.max(.25, this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight));
+    if (preset === "rain-tank" || preset === "rain-garden") {
+      const wide = preset === "rain-tank";
+      this.orbitCamera.alpha = wide ? -Math.PI / 2 : -2.15;
+      this.orbitCamera.beta = wide ? .29 : .73;
+      this.orbitCamera.radius = wide ? Math.max(33, 33 / aspect) : Math.max(16, 17 / aspect);
+      this.orbitCamera.fov = wide ? 1 : .86;
+      this.orbitCamera.target.set(xM(wide ? 15150 : 13400), wide ? 1 : 0, zM(wide ? 12100 : 20450));
+      return;
+    }
+    if (preset === "roof-edge" || preset === "roof-rain") {
+      const detail = preset === "roof-edge";
+      this.orbitCamera.alpha = detail ? 2.59 : -2.22;
+      this.orbitCamera.beta = detail ? .84 : .68;
+      this.orbitCamera.radius = detail ? Math.max(3.05, 1.8 / aspect) : Math.max(28, 31 / aspect);
+      this.orbitCamera.fov = detail ? .62 : 1.04;
+      if (detail) this.orbitCamera.target.set(xM(14900), 3.22, zM(3075));
+      else this.orbitCamera.target.set(1.95, 3.04, -.76);
+      return;
+    }
     if (preset === "kylie") {
       const portrait = this.canvas.clientWidth < this.canvas.clientHeight;
       const { centerMm } = LIVING_LAYOUTS.B.stove;
@@ -8070,6 +8191,7 @@ export class TwinSceneController {
   }
 
   setNavigationMode(mode: NavigationMode) {
+    if(this.inspectingDrains && mode!=="orbit")this.renderDrainage(false);
     if (this.garageCinematicActive) return;
     if (mode === this.navigationMode) return;
     this.restoreReadingView();
@@ -8170,6 +8292,7 @@ export class TwinSceneController {
    * doors and the glazed terrace doors stay passable.
    */
   enterWalkthrough(roomId?: string) {
+    if(this.inspectingDrains)this.renderDrainage(false);
     if (this.garageCinematicActive) return;
     this.restoreReadingView();
     const room =

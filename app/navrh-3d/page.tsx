@@ -1,3 +1,4 @@
+import { siteViewFor } from '@/lib/site-views';
 import { TwinStudio } from '../twin-studio';
 import { ACTIVE_DESIGN } from '@/lib/twin-design-selection';
 import { INTERIOR_ROOMS } from '@/lib/twin-interior';
@@ -16,7 +17,7 @@ export default async function DesignPreview({searchParams}: DesignPageProps) {
   await requireActiveDesign('/3d', searchParams);
   const {room,view} = await searchParams;
   const initialRoomId = INTERIOR_ROOMS.find(item => item.number === room)?.id;
-  const siteView = !initialRoomId && (view === 'side-entry' || view === 'firewood' || view === 'kylie') ? view : undefined;
+  const siteView = initialRoomId ? undefined : siteViewFor(view);
   return <TwinStudio key={initialRoomId ?? siteView ?? 'main-design'} design={ACTIVE_DESIGN}
     initialRoomId={initialRoomId} initialSiteView={siteView}/>;
 }
