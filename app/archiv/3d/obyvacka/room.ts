@@ -6,7 +6,7 @@ import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader";
 import "@babylonjs/loaders/glTF";
-import { base, hasBookcase, keys, seats, tops, type Seat, type Top, type View } from "./choices";
+import { base, hasBookcase, keys, seats, tops, type Seat, type Top, type Shot } from "./choices";
 
 // Eye and point of interest in the same frame as the Cycles cameras.
 // Convert Blender (X,Y,Z) to right-handed glTF (X,Z,-Y), in metres.
@@ -15,18 +15,19 @@ const shots = {
   stit: [2.997, 1.9, 6.7, 2.997, 2.48, 29],
   pohovka: [4.325, 1.15, 3.19, 2.4, 1.64, 18.6],
   detail: [2.5, 1.13, 1.59, 1.465, 0.995, 22.5],
+  bok: [1.1, 1.1, 0.895, 2.025, 0.953, 23],
 } as const;
 const bound = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 export interface Room {
   setParts: (top: Top, seat: Seat, tv: boolean) => void;
-  reset: (view: View) => void;
+  reset: (view: Shot) => void;
   zoom: (direction: number) => void;
   dispose: () => void;
 }
 
 export async function roomBytes(signal: AbortSignal) {
-  const res = await fetch(base + "/izba.bin?v=3", { signal });
+  const res = await fetch(base + "/izba.bin?v=4", { signal });
   if (!res.ok) throw new Error("Missing study geometry");
   const buffer = new Uint8Array(await res.arrayBuffer());
   if (buffer[0] !== 31) return buffer;
@@ -137,7 +138,7 @@ export async function createRoom(
       camera.setTarget(new Vector3(aimX, aimY, 0));
       draw();
     };
-    const reset = (view: View) => {
+    const reset = (view: Shot) => {
       const [x, y, z, tx, ty, lens] = shots[view === "vecer" ? "celok" : view];
       camera.fov = 2 * Math.atan(18 / lens);
       aimX = tx;

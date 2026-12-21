@@ -13,15 +13,44 @@ import {
   type Seat,
 } from "./choices";
 
+const oak = "#d1ac7d";
+const kaolin = "#e5d7c4";
+const fronts: Partial<Record<Top, string>> = {
+  nika: kaolin,
+  vlna: "#777f6f",
+  platno: "#ae805b",
+  polica: kaolin,
+  relief: kaolin,
+};
+const openRows: Partial<Record<Top, number>> = { os: 2, pas: 1, relief: 3 };
+
+// At thumbnail size, use a coarser pitch so the slat gaps stay visible.
+function SlatPanel({ x, y, width, height }: { x: number; y: number; width: number; height: number }) {
+  const pitch = width / Math.round(width / 90);
+  return (
+    <g>
+      <rect x={x} y={y} width={width} height={height} fill={oak} />
+      <path
+        d={`M${x} ${y + height / 2}h${width}`}
+        strokeWidth={height}
+        strokeDasharray={`22 ${pitch - 22}`}
+      />
+    </g>
+  );
+}
+
 // Front elevation in millimetres. Keep the 1.85 m opening and the triangular light fixed.
 export function Elevation({ top, seat, tv }: { top: Top; seat: Seat; tv: boolean }) {
   const edge = opening.head,
     h = top === "dnes" ? 2600 : edge;
   const { sill, deck, pad } = size(seat);
   const ledge = sill ? deck * 10 : 0;
-  const fronts: Partial<Record<Top, string>> = { nika: "#e5d7c4", vlna: "#777f6f", platno: "#ae805b" };
+  const rows = hasBookcase(top) ? 6 : openRows[top] ?? 0;
+  const firstShelf = top === "pas" ? 860 : 450;
+  const shelfHeight = hasBookcase(top) ? edge - firstShelf : rows * 374;
+  const pitch = top === "relief" ? 132 : 78;
+  const ribBase = top === "os" || top === "relief" ? edge + 24 : edge;
   const accent = "#ad512c",
-    oak = "#d1ac7d",
     sky = "#d4e0de";
   return (
     <svg
@@ -43,7 +72,13 @@ export function Elevation({ top, seat, tv }: { top: Top; seat: Seat; tv: boolean
         <rect x="647" y={sill * 10} width="1850" height={edge - sill * 10} fill={sky} strokeWidth="42" />
         <rect x="2497" y="0" width="3501" height={h} fill={fronts[top] ?? oak} />
         <path d="M3198 0V2340H5498V0M3198 2340V2600M5498 2340V2600" fill="#e1d3bb" />
-        <path d="M2497 860H3198M2497 1720H3198M5498 860H5998M5498 1720H5998" strokeWidth="11" />
+        <path d="M5498 860H5998M5498 1720H5998" strokeWidth="11" />
+        {top !== "relief" && (
+          <path
+            d={top === "os" || top === "pas" ? "M2497 1946H3198" : "M2497 860H3198M2497 1720H3198"}
+            strokeWidth="11"
+          />
+        )}
         <rect x="3264" y="570" width="2170" height="1220" rx="18" fill="#4a4945" />
         <path d="M3828 506H4868" strokeWidth="59" />
         {top === "nika" && (
@@ -85,27 +120,40 @@ export function Elevation({ top, seat, tv }: { top: Top; seat: Seat; tv: boolean
           </g>
         )}
         {top === "dnes" && <path d="M2497 2750H5998" strokeDasharray="78 52" />}
-        {hasSlats(top) && (
-          <>
-            <path d="M2497 2750V4500L2997 4850L5998 2750Z" fill={oak} />
-            {Array.from({ length: 44 }, (_, i) => (
-              <path
-                key={i}
-                d={"M" + (2514 + i * 78) + " 2750V" + (4850 - Math.abs(2514 + i * 78 - 2997) * 0.701)}
-                strokeWidth="17"
-              />
-            ))}
-          </>
+        {(hasSlats(top) || top === "os" || top === "relief") && (
+          <g stroke={top === "relief" ? "#bdb5a8" : undefined}>
+            <path
+              d={
+                top === "os"
+                  ? "M2497 2774V4500L2997 4850L3198 4709V2774Z"
+                  : "M2497 2750V4500L2997 4850L5998 2750Z"
+              }
+              fill={top === "relief" ? "#f5f0e9" : oak}
+            />
+            {Array.from({ length: top === "os" ? 9 : Math.floor(3501 / pitch) }, (_, i) => {
+              const x = 2514 + i * pitch;
+              const ceiling = 4850 - Math.abs(x - 2997) * 0.701;
+              return <path key={i} d={`M${x} ${ribBase}V${ceiling}`} strokeWidth="17" />;
+            })}
+          </g>
         )}
-        {(top === "knihy" || top === "dub") && (
+        {top === "pas" && <SlatPanel x={647} y={edge} width={4851} height={opening.beamTop - edge} />}
+        {(top === "ostenie" || top === "polica") && (
+          <SlatPanel x={2497} y={18} width={top === "ostenie" ? 273 : 701} height={edge - 18} />
+        )}
+        {(top === "knihy" || top === "dub" || top === "polica") && (
           <g>
-            <path d="M657 2750V3047H5569L5996 2750Z" fill={top === "dub" ? oak : "#b88057"} stroke={accent} />
-            {Array.from({ length: 7 }, (_, i) => (
-              <g key={i}>
-                <path d={"M" + (659 + i * 693) + " 2750v296"} />
-                {top === "knihy" && (
+            <path
+              d={top === "polica" ? "M647 2750V3050H2497V2750Z" : "M657 2750V3047H5569L5996 2750Z"}
+              fill={top === "dub" ? oak : "#b88057"}
+              stroke={accent}
+            />
+            {Array.from({ length: top === "polica" ? 2 : 7 }, (_, i) => (
+              <g key={i} transform={`translate(${top === "polica" ? 647 + i * 925 : 659 + i * 693} 2750)`}>
+                <path d="M0 0v296" />
+                {top !== "dub" && (
                   <path
-                    d={"M" + (755 + i * 693) + " 2778v180m80 -180v215m80 -215v155m80 -155v188"}
+                    d="M96 28v180m80 -180v215m80 -215v155m80 -155v188"
                     stroke="#fdf1dd"
                     strokeWidth="62"
                   />
@@ -114,20 +162,20 @@ export function Elevation({ top, seat, tv }: { top: Top; seat: Seat; tv: boolean
             ))}
           </g>
         )}
-        {hasBookcase(top) && (
+        {rows > 0 && (
           <g>
-            <rect x="2497" y="450" width="701" height="2300" fill="#ae7d55" />
-            {Array.from({ length: 6 }, (_, i) => (
-              <g key={i}>
-                <path d={"M2497 " + (450 + i * 374) + "h701"} strokeWidth="27" />
+            <rect x="2497" y={firstShelf} width="701" height={shelfHeight} fill="#ae7d55" />
+            {Array.from({ length: rows }, (_, i) => (
+              <g key={i} transform={`translate(2497 ${firstShelf + i * 374})`}>
+                <path d="M0 0h701" strokeWidth="27" />
                 <path
-                  d={"M2586 " + (462 + i * 374) + "v214m88 -214v257m88 -257v202m88 -202v231"}
+                  d="M89 12v214m88 -214v257m88 -257v202m88 -202v231"
                   strokeWidth="58"
                   stroke="#fff1d9"
                 />
               </g>
             ))}
-            <path d="M660 2778H5920" stroke={accent} strokeWidth="41" />
+            {top !== "pas" && <path d="M660 2778H5920" stroke={accent} strokeWidth="41" />}
           </g>
         )}
         {top === "obluk" && (

@@ -660,12 +660,33 @@ def fill_slope(x, X, y, Y, z, mat, name):
     solid(name, poly, y, Y, mat)
 
 
-def clean_front(lit=False, slatted=False):
+def clean_front(lit=False, slatted=False, treatment=None):
     # Bring the lintel and the wall over the TV to a single face, without
     # covering either aperture or extending the chimney system shaft.
     z = HEAD + 24 if lit else HEAD
     x = 2 * RIDGE - (z - HEAD) * RIDGE / 2100
-    if slatted:
+    if treatment in ("os", "relief"):
+        # A narrow oak strip aligned to the cabinet, or pale ribs in the
+        # same finish as the wall. Neither crosses the high window.
+        box("Soffit", (WEST, EAST, 0, FACE, z, BEAM), "chalk", 1)
+        narrow = treatment == "os"
+        end = BAY if narrow else WIDTH
+        fill_slope(EAST, end, 24, FACE, z, "walnut" if narrow else "chalk", "Rib backing")
+        if narrow:
+            fill_slope(BAY, WIDTH, 0, FACE, z, "chalk", "Plaster over TV")
+        pitch, width = (54, 35) if narrow else (92, 48)
+        for a in range(EAST + (pitch - width) // 2, end - width, pitch):
+            fill_slope(a, a + width, 0, 24, z, "oak" if narrow else "chalk", "Gable rib")
+    elif treatment in ("pas", "polica"):
+        if treatment == "pas":
+            fill_slope(EAST, END, 0, FACE, BEAM, "chalk", "Plaster above frieze")
+            fill_slope(END, WIDTH, 0, FACE, HEAD, "chalk", "Plaster return")
+            box("Frieze backing", (WEST, END, 18, FACE, HEAD, BEAM), "oak")
+            battens(WEST, END, HEAD, BEAM, 0, 18, 88)
+        else:
+            fill_slope(EAST, WIDTH, 0, FACE, HEAD, "chalk", "Plaster over TV")
+            window_gallery()
+    elif slatted:
         # Stop at the right jamb of O11. The reading version starts just
         # above the light reveal and leaves the bookcase open below it.
         box("Soffit", (WEST, EAST, 0, FACE, z, BEAM), "chalk", 1)
@@ -865,14 +886,105 @@ def moon_tower():
     lamp("Pool of light", (mid, 123, 1730), 6, "ffdaac", 140, (mid, 220, 990), factor=2.1)
 
 
+def battens(x, X, z, Z, y, Y, count):
+    pitch = (X - x) / count
+    for i in range(count):
+        a = x + (i + 0.18) * pitch
+        box("Oak batten", (a, a + 0.64 * pitch, y, Y, z, Z), "oak", 1.8)
+
+
+def reading_cabinet(bottom, count, finish):
+    # Keep most of the tower closed. A shelf at the height of the cushion
+    # doubles as a continuation of the window seat.
+    top = bottom + 374 * count
+    box("Inset back", (EAST, BAY, 310, FACE, 0, HEAD), "oak")
+    for a in (EAST, BAY - 24):
+        box("Side", (a, a + 24, 0, 310, bottom - 24, top), "oak", 1.6)
+    closed = [(18, bottom - 24), (top, HEAD)]
+    if HEAD - top > 1350:
+        closed[-1:] = [(top, 1946), (1946, HEAD)]
+    box("Recessed foot", (EAST + 12, BAY - 12, 42, 310, 0, 18), "shadow")
+    for z, Z in closed:
+        box("Closed case", (EAST, BAY, 23, 310, z, Z), "shadow")
+        box("Door", (EAST + 1.5, BAY - 1.5, 0, 23, z + 1.5, Z - 1.5), finish, 1.5)
+    for i in range(count + 1):
+        z = bottom + 374 * i
+        box("Shelf", (EAST + 24, BAY - 24, 2, 310, z - 24, z), "oak", 2)
+        if i == count:
+            break
+        box("Shelf LED", (EAST + 40, BAY - 40, 55, 66, z + 348, z + 350), "led")
+        lamp("Niche light", (2848, 60, z + 338), 2.6, "ffdfb6", 573, (2848, 180, z), 16, 1.6)
+        if i == 0:
+            volumes(EAST + 45, z, 63, 8)
+            for j, mat in enumerate(["book4", "book5"]):
+                magazine(2986, 148, z + j * 28, 230, 160, 28, mat, j * 4 - 2)
+        elif i == 1:
+            ceramic(2690, 151, z, 1.45, "pot", 2)
+            volumes(BAY - 235, z, 56, 5)
+        else:
+            volumes(EAST + 45, z, 53, 6)
+
+
+def reveal_shelves():
+    # Turn the shelves toward the reader. A fixed slatted strip hides the
+    # ends of the shelves from the sofa, with independent doors to its right.
+    split = EAST + 273
+    panels(split, BAY, HEAD)
+    box("Side niche back", (split - 20, split, 22, FACE, 0, HEAD), "oak")
+    box("Screen", (EAST, split, 17, 40, 18, HEAD), "walnut", 1)
+    battens(EAST, split, 18, HEAD, 0, 17, 7)
+    for z, Z in [(0, 426), (1198, HEAD)]:
+        box("Reveal lining", (EAST, split - 20, 40, FACE, z, Z), "oak", 1.5)
+    for z in [450, 824, 1198]:
+        box("Side shelf", (EAST, split - 20, 40, FACE, z - 24, z), "oak", 2)
+        if z == 1198:
+            break
+        lamp("Side light", (EAST + 42, 238, z + 336), 1.3, "ffdfb6", 90, (EAST + 120, 238, z), 272, 1.6)
+    # Spines face -X toward the reader, in order from the window into the room.
+    for i, c in enumerate([5, 4, 1, 0, 5, 3, 4]):
+        y = 410 - 32 * i
+        h = [222, 239, 251, 213][i % 4]
+        box("Side book", (EAST + 35, EAST + 206, y - 29, y, 450, 450 + h), "book%d" % c, 1.5)
+        box("Spine", (EAST + 34, EAST + 35, y - 23, y - 6, 496, 499), "paper")
+    for i, c in enumerate(["book4", "book5", "book1"]):
+        magazine(EAST + 129, 252, 824 + i * 27, 170, 234, 27, c, i * 3 - 3)
+
+
+def window_gallery():
+    mid = (WEST + EAST) / 2
+    box("Gallery back", (WEST, EAST, 294, FACE, HEAD, BEAM), "oak")
+    for z in [HEAD, BEAM - 24]:
+        box("Gallery rail", (WEST, EAST, 0, 294, z, z + 24), "oak", 1.8)
+    for a in [WEST, mid - 12, EAST - 24]:
+        box("Gallery cheek", (a, a + 24, 0, 294, HEAD + 24, BEAM - 24), "oak", 1.8)
+    for x in (mid - 462, mid + 462):
+        lamp("Reading ledge", (x, 47, BEAM - 36), 3.2, "ffdfb6", 800, (x, 177, HEAD + 24), 22, 1.6)
+    volumes(WEST + 54, HEAD + 24, 73, 8, True)
+    for i, c in enumerate(["book1", "book5", "book4"]):
+        magazine(mid - 245, 142, HEAD + 24 + i * 27, 259, 185, 27, c, i * 2)
+    volumes(mid + 34, HEAD + 24, 46, 5, True)
+    ceramic(EAST - 262, 140, HEAD + 24, 1.12, "pot", 1)
+
+
 READING_TOPS = {"police", "police-lamely"}
+SHORT_SHELVES = {"os": (450, 2), "pas": (860, 1), "relief": (450, 3)}
 
 
 def upper(kind):
     top = TV["heightMm"] if kind == "dnes" else HEAD
-    front = {"nika": "kaolin", "platno": "walnut", "vlna": "moss"}.get(kind, "oak")
+    front = {
+        "nika": "kaolin", "platno": "walnut", "vlna": "moss", "polica": "kaolin", "relief": "kaolin"
+    }.get(kind, "oak")
     if kind == "nika":
         moon_tower()
+    elif kind in SHORT_SHELVES:
+        reading_cabinet(*SHORT_SHELVES[kind], front)
+    elif kind == "ostenie":
+        reveal_shelves()
+    elif kind == "polica":
+        panels(EAST, BAY, top, "walnut")
+        for z, Z in [(18, 860), (860, 1720), (1720, HEAD)]:
+            battens(EAST, BAY, z + 2, Z - 2, -13, 0, 16)
     elif kind not in READING_TOPS:
         panels(EAST, BAY, top, front)
     panels(END, WIDTH, top, front)
@@ -887,6 +999,9 @@ def upper(kind):
             uv_shift=(i * 0.163, 0.48),
         )
     if kind == "dnes":
+        return
+    if kind in SHORT_SHELVES or kind in ("polica", "ostenie"):
+        clean_front(lit=kind in ("os", "relief"), treatment=kind)
         return
     if kind in ["nika", "platno", "vlna"]:
         clean_front()
@@ -1473,6 +1588,7 @@ CAMERAS = {
     "celok": ((2480, -5650, 1610), (2920, 0), 25, 0.017),
     "stit": ((2997, -6700, 1900), (2997, 0), 29, 0.070),
     "detail": ((2500, -1590, 1130), (1465, 0), 22.5, -0.043),
+    "bok": ((1100, -895, 1100), (2025, 0), 23, -0.073),
     "pohovka": ((4325, -3190, 1150), (2400, 0), 18.6, 0.068),
     "vecer": ((2480, -5650, 1610), (2920, 0), 25, 0.017),
 }
@@ -1551,6 +1667,8 @@ def generate():
             show_tower = key == "reading-tower" and top in READING_TOPS
             col.hide_render = not (visible or show_tower or key == "art" and top == "platno")
         for view in CAMERAS if ARGS.views == "all" else ARGS.views.split(","):
+            if view == "bok" and top != "ostenie":
+                continue
             suffix = "-tv" if ARGS.uncover else ""
             dest = BUILD / (d + "-" + view + suffix + ARGS.suffix + ".png")
             if ARGS.skip and dest.is_file():

@@ -35,6 +35,7 @@ import {
   base,
   chosen,
   cm,
+  comparisonFor,
   descriptions,
   gallery,
   ids,
@@ -43,14 +44,17 @@ import {
   numberLabel,
   primaryMetric,
   readSelection,
+  readingStudies,
   seatNames,
   seats,
   selectConcept,
+  shotFor,
   size,
   tops,
   views,
   type Concept,
   type Seat,
+  type Shot,
   type Top,
   type StudyState,
   type View,
@@ -60,7 +64,7 @@ import {
 // serves both as static assets without an image proxy.
 /* eslint-disable @next/next/no-img-element */
 
-function Render({ id, view, tv = false }: { id: Concept; view: View; tv?: boolean }) {
+function Render({ id, view, tv = false }: { id: Concept; view: Shot; tv?: boolean }) {
   const [failed, setFailed] = useState(false);
   if (failed)
     return (
@@ -79,7 +83,12 @@ function Render({ id, view, tv = false }: { id: Concept; view: View; tv?: boolea
       height="1200"
       fetchPriority="high"
       onError={() => setFailed(true)}
-      alt={descriptions[id].title + (tv && id === "krajina" ? " · odkrytá TV" : "") + " · " + views[view]}
+      alt={
+        descriptions[id].title +
+        (tv && id === "krajina" ? " · odkrytá TV" : "") +
+        " · " +
+        (view === "bok" ? "Bočné police pri lavici" : views[view])
+      }
       draggable={false}
     />
   );
@@ -89,7 +98,8 @@ function Orbit({ state, onBack, onRetry }: { state: StudyState; onBack: () => vo
   const ref = useRef<HTMLCanvasElement>(null);
   const [room, setRoom] = useState<Room | null>(null);
   const [failed, setFailed] = useState(false);
-  const { top, seat, view, tv } = state;
+  const { top, seat, tv } = state;
+  const view = shotFor(state);
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
@@ -336,6 +346,7 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
   const strip = useRef<HTMLDivElement>(null);
   const index = ids.indexOf(id);
   const current = descriptions[id];
+  const shot = shotFor(state);
   const dims = size(seat);
   const [dimension, value] = primaryMetric(seat);
   const matched = orbit ? chosen(top, seat, tv) : id;
@@ -452,15 +463,13 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
                 />
               ) : (
                 <>
-                  <Render key={id + view + tv} id={id} view={view} tv={tv} />
+                  <Render key={id + shot + tv} id={id} view={shot} tv={tv} />
                   {compare ? (
                     <Compare left={compare} id={id} view={view} change={change} />
                   ) : (
                     <button
                       className="ls-compare ls-glass"
-                      onClick={() =>
-                        change({ compare: id === "dnes" || id === "citanie-lamely" ? "citanie" : "dnes" })
-                      }
+                      onClick={() => change({ compare: comparisonFor(id) })}
                     >
                       <Columns2 size={16} />
                       Porovnať
@@ -522,11 +531,13 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
                         ? "Odporúčam"
                         : id === "citanie-lamely"
                           ? "Spojenie 05 + 07"
-                          : index >= 9
-                            ? "Experiment"
-                            : dims.height
-                              ? "So sedením"
-                              : "Sklo po podlahu"}
+                          : readingStudies.includes(id)
+                            ? "Čitateľský kút"
+                            : index >= 9
+                              ? "Experiment"
+                              : dims.height
+                                ? "So sedením"
+                                : "Sklo po podlahu"}
                   </p>
                   <Steps index={index} move={move} />
                 </div>
@@ -593,7 +604,7 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
         <footer>
           <span>Dom v Březí · Obývacia izba 1.03</span>
           {!orbit && (
-            <a href={asset(id, view, false, tv)} target="_blank" rel="noreferrer">
+            <a href={asset(id, shot, false, tv)} target="_blank" rel="noreferrer">
               <Maximize2 size={13} />
               Otvoriť záber v plnom rozlíšení
             </a>

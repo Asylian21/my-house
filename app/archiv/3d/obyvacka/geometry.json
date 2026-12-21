@@ -23,6 +23,11 @@
     "mesiac": { "top": "nika", "seat": "mesiac", "format": "avif" },
     "krajina": { "top": "platno", "seat": "pult", "format": "avif" },
     "hniezdo": { "top": "vlna", "seat": "kreslo", "format": "avif" },
-    "citanie-lamely": { "top": "police-lamely", "seat": "lan", "format": "avif" }
+    "citanie-lamely": { "top": "police-lamely", "seat": "lan", "format": "avif" },
+    "os": { "top": "os", "seat": "lan", "format": "avif" },
+    "pas": { "top": "pas", "seat": "lan", "format": "avif" },
+    "ostenie": { "top": "ostenie", "seat": "lan", "format": "avif" },
+    "polica": { "top": "polica", "seat": "lan", "format": "avif" },
+    "relief": { "top": "relief", "seat": "lan", "format": "avif" }
   }
 }

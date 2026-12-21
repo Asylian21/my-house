@@ -541,18 +541,38 @@
   margin-top: clamp(20px, 2vw, 38px);
 }
 .ls-film {
+  --slots: 9;
+  --film-gap: clamp(8px, 0.7vw, 16px);
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(83px, 1fr);
-  gap: clamp(8px, 0.7vw, 16px);
+  grid-auto-columns: calc((100% + var(--film-gap)) / var(--slots) - var(--film-gap));
+  gap: var(--film-gap);
   padding: 4px;
   margin: -4px;
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: #bcb8af transparent;
   scroll-snap-type: x proximity;
 }
-.ls-film::-webkit-scrollbar {
-  display: none;
+@media (min-width: 1150px) {
+  .ls-film {
+    --slots: 11;
+  }
+}
+@media (min-width: 1350px) {
+  .ls-film {
+    --slots: 13;
+  }
+}
+@media (min-width: 1550px) {
+  .ls-film {
+    --slots: 15;
+  }
+}
+@media (min-width: 1780px) {
+  .ls-film {
+    --slots: 18;
+  }
 }
 .ls-film button {
   min-width: 0;

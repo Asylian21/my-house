@@ -5,6 +5,7 @@ import {
   asset,
   base,
   chosen,
+  comparisonFor,
   concepts,
   descriptions,
   gallery,
@@ -16,8 +17,10 @@ import {
   numberLabel,
   opening,
   readSelection,
+  readingStudies,
   seats,
   selectConcept,
+  shotFor,
   size,
   spec,
   studyHref,
@@ -100,8 +103,15 @@ describe("Living room window study", () => {
       "krajina",
       "hniezdo",
       "citanie-lamely",
+      "os",
+      "pas",
+      "ostenie",
+      "polica",
+      "relief",
     ]);
-    expect(ids.slice(9).map((id) => numberLabel(ids.indexOf(id)))).toEqual(["09", "10", "11", "12"]);
+    expect(ids.slice(9).map((id) => numberLabel(ids.indexOf(id)))).toEqual([
+      "09", "10", "11", "12", "13", "14", "15", "16", "17",
+    ]);
     expect(size("mesiac")).toMatchObject({ sill: 39, height: 45, depth: 54, bench: true });
     const { diameter, center, sill } = seats.mesiac;
     expect(diameter).toBeLessThan(opening.width - 156);
@@ -134,7 +144,21 @@ describe("Living room window study", () => {
     expect(parse(linkFor(combined))).toEqual(combined);
   });
 
-  it("shares the blind position and only uses the additional stills for the art concept", () => {
+  it("compares the five quieter reading studies to 12 with the same seat and camera", () => {
+    expect(ids.slice(13)).toEqual(readingStudies);
+    for (const id of readingStudies) {
+      expect(spec(id)).toEqual({ seat: spec("citanie-lamely").seat, top: id });
+      expect(comparisonFor(id)).toBe("citanie-lamely");
+      const solo = parse(studyHref + "&navrh=" + id + "&pohlad=detail");
+      expect(shotFor(solo)).toBe(id === "ostenie" ? "bok" : "detail");
+      expect(shotFor({ ...solo, compare: comparisonFor(id) })).toBe("detail");
+      expect(hasBookcase(solo.top)).toBe(false); // The original six shelves must stay hidden.
+    }
+    expect(comparisonFor("citanie-lamely")).toBe("citanie");
+    expect(comparisonFor("dnes")).toBe("citanie");
+  });
+
+  it("shares the blind position and only uses the additional TV stills for the art concept", () => {
     const art = parse(studyHref + "&navrh=krajina");
     expect(art.tv).toBe(false);
     expect(parse(linkFor({ ...art, tv: true }))).toEqual({ ...art, tv: true });
@@ -161,7 +185,7 @@ describe("Living room window study", () => {
         expect(selectConcept(selected, selected.compare).compare).toBe(key);
       }
     }
-    expect(keys(tops).length * keys(seats).length).toBe(88);
+    expect(keys(tops).length * keys(seats).length).toBe(128);
     for (const top of keys(tops))
       for (const seat of keys(seats))
         for (const tv of [true, false]) {
@@ -179,11 +203,12 @@ describe("Living room window study", () => {
     const paths = ids.flatMap((id) => [
       base + "/" + id + "-mini.webp",
       ...gallery.flatMap((view) => [asset(id, view), asset(id, view, true)]),
+      ...(id === "ostenie" ? [asset(id, "bok"), asset(id, "bok", true)] : []),
       ...(id === "krajina"
         ? gallery.flatMap((view) => [asset(id, view, false, true), asset(id, view, true, true)])
         : []),
     ]);
-    expect(new Set(paths).size).toBe(ids.length * (1 + gallery.length * 2) + gallery.length * 2);
+    expect(new Set(paths).size).toBe(ids.length * (1 + gallery.length * 2) + gallery.length * 2 + 2);
     for (const path of paths) {
       const image = assetBytes(path);
       expect(image.toString("ascii", 8, 12), path).toBe(path.endsWith(".avif") ? "avif" : "WEBP");

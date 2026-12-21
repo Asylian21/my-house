@@ -1006,6 +1006,15 @@ test('keeps the window-seat concepts in a separate archive with deep links', asy
   assert.ok(slats.includes('citanie-lamely-stit.avif') && slats.includes('citanie-stit.webp'));
   assert.ok(slats.includes('Čítanie + lamely') && slats.includes('Knižnica a lamely v štíte'));
   assert.ok(slats.includes('39 cm') && slats.includes('45 cm'));
+  const reveal = await markup(path+'&navrh=ostenie&pohlad=detail');
+  assert.ok(reveal.includes('ostenie-bok.avif') && reveal.includes('Knihy zboku'));
+  const reading = await markup(path+'&navrh=ostenie&pohlad=detail&s=citanie-lamely');
+  assert.ok(reading.includes('ostenie-detail.avif') && reading.includes('citanie-lamely-detail.avif'));
+  assert.ok(!reading.includes('ostenie-bok.avif'));
+  for (const id of ['os','pas','ostenie','polica','relief']) {
+    const study = await markup(path+'&navrh='+id+'&pohlad=stit');
+    assert.ok(study.includes(id+'-stit.avif') && study.includes('45 cm'),id);
+  }
   const mix = await markup(path+'&navrh=citanie&rezim=3d&tv=0');
   assert.ok(mix.includes('Vlastná kombinácia') && mix.includes('Odkryť TV'));
   const pair = await markup(path+'&navrh=obluk&pohlad=detail&s=linia');

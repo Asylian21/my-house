@@ -233,7 +233,7 @@ def triangles(vertices, max_length):
         yield tri
 
 
-def populate(batches, rows, shade):
+def populate(batches, rows, shade, *, wall=False):
     for name, pos, norm, uv, faces, mat, corners in rows:
         alpha = mat.get("alpha", 1.0)
         texture = mat.get("texture", "")
@@ -241,12 +241,17 @@ def populate(batches, rows, shade):
         emit = mat.get("emission", 0)
         cache = {}
         batch = batches[texture, alpha]
-        large = max(max(p) for p in pos) - min(min(p) for p in pos)
+        large = max(max(axis) - min(axis) for axis in zip(*pos))
         step = 0
         if len(faces) <= 64 and alpha == 1 and not emit and large > 0.6:
-            # Each narrow oak slat already has its own edges. Only subdivide
-            # along its length enough to interpolate the light up the gable.
-            step = 0.38 if name.startswith("Oak fin") else 0.19
+            # Flat fronts above the TV have a gradual daylight gradient.
+            # Keep fine shading around shelf openings, but avoid subdividing
+            # every thin rib or door like a large wall in the base scene.
+            step = 0.19
+            if wall and (name.startswith(("Oak fin", "Gable rib", "Oak batten")) or min(p.z for p in pos) >= 2.74):
+                step = 0.55
+            elif wall and min(p.y for p in pos) < 0.03:
+                step = 0.32
         if name.startswith(
             ("Lawn", "South", "Garden walk", "Side garden", "Side frame", "Trunk", "Support", "Deck")
         ):
@@ -312,7 +317,7 @@ def write_web_scene(groups, build, scene):
             base = tree
         shade = bake([tree] if tree is base else [base, tree])
         batches = defaultdict(Batch)
-        populate(batches, rows, shade)
+        populate(batches, rows, shade, wall=name.startswith("top-"))
         if name == "base":
             distant_garden(batches["garden", 1.0])
         doc.group(name, batches)

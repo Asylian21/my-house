@@ -8,9 +8,13 @@ const config = JSON.parse(await readFile("app/archiv/3d/obyvacka/geometry.json",
 const source = "output/archviz/obyvacka";
 const target = "public/studie/obyvacka";
 const modelOnly = process.argv.includes("--model-only");
+const selection = process.argv.find((arg) => arg.startsWith("--designs="))?.slice(10).split(",");
 await mkdir(target, { recursive: true });
 for (const [name, { top, format = "webp" }] of modelOnly ? [] : Object.entries(config.concepts)) {
-  for (const shot of ["celok", "stit", "detail", "pohovka", "vecer"]) {
+  if (selection && !selection.includes(name)) continue;
+  const shots = ["celok", "stit", "detail", "pohovka", "vecer"];
+  if (top === "ostenie") shots.push("bok");
+  for (const shot of shots) {
     for (const suffix of top === "platno" ? ["", "-tv"] : [""]) {
       const key = name + "-" + shot + suffix;
       const input = join(source, key + ".png");
@@ -22,7 +26,7 @@ for (const [name, { top, format = "webp" }] of modelOnly ? [] : Object.entries(c
       for (const small of [false, true]) {
         const output = small ? image.clone().resize(880) : image.clone();
         if (format === "avif") output.avif({ quality: small ? 60 : 65, effort: 5 });
-        else output.webp({ quality: small ? 87 : 91, effort: 5 });
+        else output.webp({ quality: small ? 87 : 85, effort: small ? 5 : 6 });
         await output.toFile(join(target, key + (small ? "-m." : ".") + format));
       }
       if (shot === "celok" && !suffix) {

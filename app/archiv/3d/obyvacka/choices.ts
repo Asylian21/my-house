@@ -16,6 +16,11 @@ export const tops = {
   platno: "Obraz pred televízorom",
   vlna: "Drevená vlna",
   "police-lamely": "Knižnica a lamely v štíte",
+  os: "Lamely nad dvoma policami",
+  pas: "Lamelový pás a jedna nika",
+  ostenie: "Knižnica otočená k lavici",
+  polica: "Knižnica len nad oknom",
+  relief: "Svetlé lamely a tri police",
 } as const;
 export type Top = keyof typeof tops;
 export const hasBookcase = (top: Top) => top === "police" || top === "police-lamely";
@@ -39,11 +44,16 @@ export const views = {
   vecer: "Večer",
 };
 export type View = keyof typeof views;
+export type Shot = View | "bok";
+// A side view reveals the books. Always match cameras on both sides of the comparison slider.
+export function shotFor({ top, view, compare }: StudyState): Shot {
+  return top === "ostenie" && view === "detail" && !compare ? "bok" : view;
+}
 export const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
 export const ids = keys(concepts);
 export const gallery = keys(views);
 export const base = "/studie/obyvacka";
-export function asset(id: Concept, view: View, small = false, tv = false) {
+export function asset(id: Concept, view: Shot, small = false, tv = false) {
   const design = concepts[id];
   const extension = "format" in design ? design.format : "webp";
   const name = id + "-" + view + (tv && design.top === "platno" ? "-tv" : "") + (small ? "-m" : "");
@@ -130,7 +140,43 @@ export const descriptions: Record<Concept, { title: string; short: string; idea:
     idea: "Z lavice dosiahneš na knihy. Nad svetelnou líniou stúpajú dubové lamely až po šikmý strop. Trojuholníkové okno zostáva celé voľné.",
     trade: "Dub nad knižnicou a TV zútulní izbu. Štít bude výraznejší než pri bielej omietke v návrhu 05.",
   },
+  os: {
+    title: "Dubová os",
+    short: "Os",
+    idea: "Lamely stúpajú k hrebeňu len nad skrinkou širokou 70 cm. Pri sedadle zostávajú dve police, nad televízorom hladká omietka.",
+    trade: "Na obľúbené knihy dosiahneš z lavice. Zvyšok zbierky sa schová za dubové dvierka.",
+  },
+  pas: {
+    title: "Pás nad oknom",
+    short: "Pás",
+    idea: "Nízky pás dubových lamiel spája okno s TV v jednej línii. V skrinke zostáva otvorená jediná polica vo výške 86 cm.",
+    trade: "Vrchol štítu zostane voľný. Na otvorenú policu sa zmestí len menší výber kníh.",
+  },
+  ostenie: {
+    title: "Knihy zboku",
+    short: "Zboku",
+    idea: "Dve police smerujú k lavici. Z pohovky vidíš len úzky pruh lamiel a dubové dvierka. Knihy uvidíš v pohľade Pri okne.",
+    trade: "Knihy máš pri ramene. Vankúš pri skrinke bude treba pri vyberaní spodnej knihy odsunúť.",
+  },
+  polica: {
+    title: "Polica nad oknom",
+    short: "Polica",
+    idea: "Knihy lemujú len horný okraj okna. Dubové lamely na dvierkach spájajú policu s lavicou a svetlé skrinky ustupujú do pozadia.",
+    trade: "Knihy sú vo výške takmer 2,8 m. Polica sa hodí na zbierku, po ktorej siahaš len občas.",
+  },
+  relief: {
+    title: "Jemný reliéf",
+    short: "Reliéf",
+    idea: "Lamely majú farbu steny a väčšie rozstupy. Večer ich zvýrazní svetlo zdola. Dub ostáva iba v troch otvorených policiach pri lavici.",
+    trade: "Svetlá zostava nechá vyniknúť výhľad do záhrady. V šikmom svetle bude na štíte vidieť viac tieňov.",
+  },
 };
+
+export const readingStudies: readonly Concept[] = ["os", "pas", "ostenie", "polica", "relief"];
+export function comparisonFor(id: Concept): Concept {
+  if (id === "dnes" || id === "citanie-lamely") return "citanie";
+  return readingStudies.includes(id) ? "citanie-lamely" : "dnes";
+}
 
 export type StudyState = {
   id: Concept;
