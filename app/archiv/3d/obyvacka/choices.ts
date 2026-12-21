@@ -1,0 +1,155 @@
+import { ACTIVE_DESIGN, designHref } from "../../../../lib/twin-design-selection";
+import geometry from "./geometry.json";
+
+export const { concepts, seats, opening } = geometry;
+export type Concept = keyof typeof concepts;
+export type Seat = keyof typeof seats;
+export const tops = {
+  dnes: "Pôvodné ukončenie",
+  rovina: "Rovná omietka",
+  dub: "Dubové skrinky",
+  knihy: "Horná knižnica",
+  police: "Svetlo a bočné police",
+  obluk: "Oblé ostenie",
+  lamely: "Dubové lamely",
+} as const;
+export type Top = keyof typeof tops;
+export const seatNames: Record<Seat, string> = {
+  sklo: "Sklo po podlahu",
+  kamen: "Kameň bez čalúnenia",
+  lan: "Ľanový sedák",
+  vyska: "Vyšší parapet",
+  salvia: "Šalviový sedák",
+};
+
+export const views = {
+  celok: "Z kuchyne",
+  stit: "Celý štít",
+  pohovka: "Zo sedačky",
+  detail: "Pri okne",
+  vecer: "Večer",
+};
+export type View = keyof typeof views;
+export const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
+export const ids = keys(concepts);
+export const gallery = keys(views);
+export const base = "/studie/obyvacka";
+export const asset = (id: Concept, view: View, small = false) =>
+  base + "/" + id + "-" + view + (small ? "-m" : "") + ".webp";
+
+export const descriptions: Record<Concept, { title: string; short: string; idea: string; trade: string }> = {
+  dnes: {
+    title: "Dnešný stav",
+    short: "Dnes",
+    idea: "Čelo komína a TV skrinka už lícujú. Nad nimi zostáva stena odsadená dozadu a skrinka končí 15 cm pod hornou hranou okna.",
+    trade: "Cez pevné sklo vidíš terasu až po podlahu. Pohľad však prerušia tri rôzne hrany.",
+  },
+  linia: {
+    title: "Jedna línia",
+    short: "Jedna línia",
+    idea: "Skrinka dorastie po hornú hranu okna. Svetlá omietka nad nimi sa vysunie po čelo komína a plynulo pokračuje do štítu.",
+    trade: "Najčistejšie riešenie s celým výhľadom. Horné okno dostane hlbšie ostenie.",
+  },
+  skrinky: {
+    title: "Dubový pás",
+    short: "Skrinky",
+    idea: "Plytké uzavreté skrinky prepoja okno s TV zostavou. Dub sa vpravo prispôsobí sklonu stropu a nad sklom skryje svetlo.",
+    trade: "Hodí sa na sezónne veci. Na prístup k hornému radu vo výške 275 cm treba schodíky.",
+  },
+  galeria: {
+    title: "Knižná galéria",
+    short: "Galéria",
+    idea: "Otvorená dubová polica vedie ponad okno aj televízor. Medzi knihami zostáva miesto na keramiku, aby pás nepôsobil ťažko.",
+    trade: "Horná polica sa hodí na menšie knihy a predmety, po ktorých siahaš len občas.",
+  },
+  lavica: {
+    title: "Kamenná lavica",
+    short: "Kameň",
+    idea: "Minerálna doska premostí celý priestor od komína po TV. Hore stačí rovná biela plocha. Vynikne tak samotný tvar okna.",
+    trade: "Na krátke posedenie alebo ako široký parapet. Na dlhšie čítanie bude tvrdá a bez opierky.",
+  },
+  citanie: {
+    title: "Čitateľské okno",
+    short: "Čítanie",
+    idea: "Tenká línia svetla spojí komín so skrinkou. Knihy sú priamo pri sedadle a horná časť steny nechá vyniknúť trojuholníkové okno.",
+    trade: "Knihu vezmeš zo sedu. Pri TV ubudne časť uzavretého úložného priestoru.",
+  },
+  obluk: {
+    title: "Mäkké rohy",
+    short: "Oblúk",
+    idea: "Dva oblúky zjemnia prechod medzi komínom a skrinkou. Za sedadlom vznikne vyšší parapet, na ktorý sa dá odložiť šálka.",
+    trade: "Parapet má 50 cm, sed zostane na 45 cm. Zaoblenie je len v ostení, sklo ostáva rovné.",
+  },
+  stit: {
+    title: "Dubový štít",
+    short: "Lamely",
+    idea: "Zvislé lamely vytiahnu TV stenu až po strechu. Rovnaký rytmus pokračuje pri okne a pod sedákom sa zopakuje drevo.",
+    trade: "Šalviový sedák nadviaže na záhradu. Drevo v celej výške bude najvýraznejším prvkom miestnosti.",
+  },
+  klub: {
+    title: "Knižnica s lavicou",
+    short: "Knižnica",
+    idea: "Horná galéria a plná lavica vytvoria okolo okna rám. Na strane pri TV je mäkké operadlo, za ním zostáva parapet na drobnosti.",
+    trade: "Najútulnejšia uzavretá nika. Zároveň je tu najviac vecí nad hlavou a menej skla pri podlahe.",
+  },
+};
+
+export type StudyState = {
+  id: Concept;
+  view: View;
+  compare: Concept | null;
+  orbit: boolean;
+  top: Top;
+  seat: Seat;
+};
+
+export const studyHref = designHref("/3d", ACTIVE_DESIGN, true).replace("/3d?", "/3d/obyvacka?");
+
+export function spec(id: Concept) {
+  const { top, seat } = concepts[id];
+  return { top: top as Top, seat: seat as Seat };
+}
+
+export const chosen = (top: Top, seat: Seat) =>
+  ids.find((key) => concepts[key].top === top && concepts[key].seat === seat);
+
+export function readSelection(query: URLSearchParams): StudyState {
+  const id = ids.find((i) => i === query.get("navrh")) ?? "citanie";
+  const view = gallery.find((v) => v === query.get("pohlad")) ?? "celok";
+  const orbit = query.get("rezim") === "3d";
+  const compare = (!orbit && ids.find((i) => i === query.get("s") && i !== id)) || null;
+  const preset = spec(id);
+  const top = orbit ? (keys(tops).find((t) => t === query.get("vrch")) ?? preset.top) : preset.top;
+  const seat = orbit ? (keys(seats).find((s) => s === query.get("okno")) ?? preset.seat) : preset.seat;
+  return { id, view: orbit && view === "vecer" ? "celok" : view, compare, orbit, top, seat };
+}
+
+export function linkFor(s: StudyState) {
+  const p = new URLSearchParams({ navrh: s.id });
+  if (s.view !== "celok") p.set("pohlad", s.view);
+  if (s.orbit) {
+    p.set("rezim", "3d");
+    p.set("vrch", s.top);
+    p.set("okno", s.seat);
+  } else if (s.compare && s.compare !== s.id) p.set("s", s.compare);
+  return studyHref + "&" + p;
+}
+
+export function selectConcept(s: StudyState, id: Concept): StudyState {
+  return { ...s, id, ...spec(id), compare: s.compare === id ? s.id : s.compare };
+}
+
+export function size(seat: Seat) {
+  const { sill, deck, pad, depth } = seats[seat];
+  return {
+    height: (deck + pad) / 10,
+    deck: deck / 10,
+    pad: pad / 10,
+    sill: sill / 10,
+    depth: depth / 10,
+    openingHeight: (opening.head - sill) / 10,
+    width: opening.width / 10,
+    softWidth: (opening.width - opening.end - 8) / 10,
+  };
+}
+export const cm = (n: number) => String(n).replace(".", ",") + " cm";

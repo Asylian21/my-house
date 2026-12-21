@@ -987,6 +987,26 @@ test('exposes the two K1 chimneys exclusively in the C/B/B comparison under the 
   }
 });
 
+test('keeps the window-seat concepts in a separate archive with deep links', async () => {
+  const path = '/archiv/3d/obyvacka?variant=c&heating=b&living=b';
+  const markup = async url => (await (await render(url)).text()).replaceAll('&amp;','&');
+  assert.ok((await markup('/archiv')).includes('href="'+path+'"'));
+  const hero = await markup(path);
+  assert.ok(hero.includes('citanie-celok.webp'));
+  assert.ok(hero.includes('href="/3d?variant=c&heating=b&living=b"'));
+  const pair = await markup(path+'&navrh=obluk&pohlad=detail&s=linia');
+  assert.ok(pair.includes('obluk-detail.webp'));
+  assert.ok(pair.includes('linia-detail.webp'));
+  assert.ok(pair.includes('Rozdelenie porovnania'));
+  const custom = await markup(path+'&rezim=3d&vrch=dub&okno=vyska');
+  assert.ok(custom.includes('Poskladaj si stenu'));
+  assert.ok(custom.includes('50 cm'));
+  for(const main of ['/3d','/podorys','/docs/manual']) {
+    const html = await markup(main+'?variant=c&heating=b&living=b&navrh=obluk&rezim=3d');
+    assert.ok(!html.includes('ls-study') && !html.includes('citanie-celok.webp'),main);
+  }
+});
+
 test('links the R21 and R20 comparison from the archive and opens the approved layout', async () => {
   const path = '/archiv/podorys/technicka/otocenie';
   const archive = await (await render('/archiv')).text();
