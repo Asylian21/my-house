@@ -140,9 +140,11 @@ test("legacy panorama URLs still resolve to identical bytes in the compact web b
   }
 });
 
-for (const path of ["/archviz/garden-4k.jpg", "/assets/textures/hedge-privet-albedo.png"]) {
-  test(`keeps ${path} available while packaging the identical image once`, async () => {
-    const shared = `/v2-assets${path}`;
+const sharedFiles = JSON.parse(await readFile(new URL("../worker/shared-assets.json", import.meta.url), "utf8"));
+for (const [path, shared] of Object.entries(sharedFiles)) {
+  if (!shared.startsWith("/v2-assets/")) continue;
+  test(`keeps ${path} available while packaging the identical asset once`, async () => {
+    assert.equal(shared, `/v2-assets${path}`);
     for (const method of ["GET", "HEAD"]) {
       const response = await render(`${path}?v=4k`, method);
       assert.equal(response.status, 307);
