@@ -39,21 +39,28 @@ describe('current C / B / B web preview', () => {
     expect(standing.y-KITCHEN_RUN.peninsulaRectMm.y1-KITCHEN_RUN.peninsulaOverhangMm).toBeGreaterThan(300);
   });
 
-  it('matches measured B/B parts within 0.02 mm and keeps fire effects inside their appliance', () => {
+  it.each(['B','B-wall'] as const)('matches measured living geometry within 0.02 mm and contains fire effects with %s', (heatingLayout) => {
     const engine=new NullEngine();
     const scene=new Scene(engine);
     scene.useRightHandedSystem=true;
     const material=new PBRMaterial('preview-parity',scene);
     try {
-      buildInterior({scene,...PREVIEW_DESIGN,anisotropy:1,wall:material,soffit:material,glassFrame:material,chimneyMetal:material,timber:material,
+      const current = heatingLayout==='B-wall';
+      buildInterior({scene,...PREVIEW_DESIGN,heatingLayout,archivedLiving:!current,anisotropy:1,wall:material,soffit:material,glassFrame:material,chimneyMetal:material,timber:material,
         register:mesh=>mesh,realisticOnly:mesh=>mesh,castShadow:mesh=>mesh});
-      const plan=generated.meshes.filter(m=>(!m.layout||m.layout==='B')&&(!m.heatingLayout||m.heatingLayout==='B'));
+      // buildInterior emits the straight assembly before the scene applies
+      // the chimney switch. Its surroundings follow the active or archived bay.
+      const revisedNames=new Set(generated.meshes.filter(m=>m.revision==='R25').map(m=>m.name));
+      const plan=generated.meshes.filter(m=>(!m.layout||m.layout==='B')&&
+        (current && revisedNames.has(m.name) ? m.revision==='R25' : !m.heatingLayout||m.heatingLayout==='B'));
       const byName=new Map<string,typeof plan>();
       for(const part of plan) byName.set(part.name,[...(byName.get(part.name)??[]),part]);
       const stove=LIVING_LAYOUTS.B.stove;
       const enclosed:string[]=[];
       let checked=0;
+      let revisedCount=0;
       for(const mesh of scene.meshes.filter(m=>m.isVisible&&m.visibility>0&&!m.metadata?.walkCollisionOnly&&!m.metadata?.navigationGuard&&m.getTotalVertices()>0)) {
+        if(current && !revisedNames.has(mesh.name) && !mesh.name.startsWith(stove.id))continue;
         const {minimum:min,maximum:max}=sourceRestBounds(mesh);
         const actual=[min.x*1000+15200,10800-max.z*1000,max.x*1000+15200,10800-min.z*1000,min.y*1000,max.y*1000];
         const candidates=byName.get(mesh.name)??[];
@@ -70,10 +77,15 @@ describe('current C / B / B web preview', () => {
         }
         const matches=candidates.some(p=>[p.rect.x0,p.rect.y0,p.rect.x1,p.rect.y1,p.z0,p.z1].every((n,i)=>Math.abs(n-actual[i])<.02));
         expect(matches,`${mesh.name}: ${actual.join(', ')}`).toBe(true);
+        if (revisedNames.has(mesh.name)) revisedCount++;
         checked++;
       }
       expect(enclosed.sort()).toEqual(['Chamber','Embers','Flames','Logs']);
-      expect(checked).toBeGreaterThan(1000);
+      if (current) {
+        expect(revisedCount).toBe(generated.meshes.filter(m=>m.revision==='R25'&&m.source==='interior').length);
+      } else {
+        expect(checked).toBeGreaterThan(1000);
+      }
       expect(scene.meshes.some(m=>m.name.startsWith('TECHNICAL-PLUS19-'))).toBe(false);
       expect(scene.meshes.some(m=>m.name.startsWith(LIVING_LAYOUTS.A.stove.id))).toBe(false);
     } finally {scene.dispose();engine.dispose();}

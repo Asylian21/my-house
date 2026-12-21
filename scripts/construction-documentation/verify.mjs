@@ -15,13 +15,14 @@ const CUTS=drawingCuts(d);
 assert.equal(CUTS.length,3);
 const k1=stoveSection(d,CUTS.find(c=>c.id==='B-B'));
 const stove=d.living.stove;
-assert.deepEqual([stove.product.article,k1.x,CUTS[1].at,k1.base,k1.top,k1.outlet,k1.portX,k1.joint,k1.end],
-  ['077101',21853,18335,8,1409,130,21787,1740,6160]);
+assert.deepEqual([stove.product.article,k1.x,CUTS[1].at,k1.base,k1.top,k1.outlet,k1.joint,k1.end],
+  ['077101',21853,18298,8,1409,130,1740,6160]);
+assert(Math.abs(k1.portX-(21853-110*300/537))<1e-6);
 assert.deepEqual(d.house.flues,[stove.flue]);
 assert.deepEqual(stove.product.axis,stove.centerMm);
 assert.deepEqual(stove.flue.centerMm,{x:21743,y:18835});
 assert.deepEqual(stove.bodyMm,{x0:21543,x1:21943,y0:18635,y1:19035});
-assert.deepEqual(stove.finishMm,{...stove.bodyMm,x1:stove.bodyMm.x1+97});
+assert.deepEqual(stove.finishMm,{...stove.bodyMm,x1:stove.bodyMm.x1+247,y0:stove.bodyMm.y0-37});
 assert.deepEqual(stove.linerMm,{x0:21663,x1:21823,y0:18755,y1:18915});
 assert.deepEqual(stove.hatchMm,{x:stove.flue.centerMm.x,y:19571});
 assert.deepEqual(stove.hatch,{widthMm:240,heightMm:330,centerElevationMm:670});
@@ -226,8 +227,21 @@ assert.deepEqual([officeGlazing.start,officeGlazing.end,officeGlazing.sill,offic
 assert.equal(rows.filter(o=>o.room==='1.04'&&o.code.startsWith('O')).length,1);
 assert(!rows.some(o=>o.code==='O5'||o.id.includes('EAST-01')));
 assert.deepEqual(rows.filter(o=>o.facade==='E').map(o=>o.code),['O6','D3','O7']);
-assert.equal(rows.find(o=>o.code==='O8').id,'Krytá terasa-glazing');
-assert.equal(rows.find(o=>o.code==='O8').start,stove.finishMm.x1);
+const fixedPane=rows.find(o=>o.code==='O8'),{tvWall,dining}=d.living.fitout;
+assert.equal(fixedPane.id,'Krytá terasa-glazing-R25');
+assert.deepEqual([fixedPane.start,fixedPane.end,fixedPane.width],[22190,24040,1850]);
+assert.deepEqual([fixedPane.item.rect.x0,fixedPane.item.rect.x1],[fixedPane.start,fixedPane.end]);
+assert.equal(fixedPane.start,stove.finishMm.x1);
+assert.deepEqual(tvWall.rectMm,{x0:fixedPane.end,x1:27541,y0:stove.finishMm.y0,y1:stove.finishMm.y1});
+assert.deepEqual(tvWall.centralBayMm,[24741,27041]);
+assert.deepEqual(dining.tableCenterMm,{x:22950,y:16363});
+assert.deepEqual(dining.chairs.map(c=>c.centerMm.y).sort(),[15713,15713,16363,16363,17013,17013]);
+assert.deepEqual(d.triangle.vertices.slice(0,2),[[fixedPane.start,3050],[fixedPane.end,3050]]);
+assert.equal(d.triangle.vertices[2][0],fixedPane.end);
+assert.equal(d.triangle.frame.length,3);
+assert.equal(d.upperMeshes.filter(m=>m.name.includes('štít nad vencom')).length,1);
+assert.equal(d.shellMeshes.find(m=>m.name.includes('murovaný pilier pri rohu · murivo')).rect.x1,fixedPane.start);
+for(const [x,z] of d.triangle.pane)assert(x>fixedPane.start&&x<fixedPane.end&&z>3050&&z<d.triangle.vertices[2][1]);
 assert.deepEqual(d.house.facades.east.openings.map(o=>o.id),['EAST-02','EAST-03','EAST-04']);
 assert.equal(d.officeComfort.cooling.centerYmm,5712);
 const {armchair,footstool}=d.officeComfort;
@@ -262,7 +276,7 @@ assert.equal(d.h200Joints.J2.y1-d.h200Joints.J2.y0,5);
 assert.equal(sectionPorchEnvelope(d,CUTS[0]).filter(p=>p.kind==='LARCH_GABLE').at(-1).points[2][1],5500);
 for(const c of CUTS){const points=sectionDimensionPoints(d,c);assert(points.every(Number.isFinite));assert(points.every((v,i)=>!i||v>points[i-1]));}
 const report={sheetCount:register.length,checks:['codes and opening chains','three shared cuts','active B/B','R21 equipment, straight K2 and 1:20 detail','no historical foundation input','O4 fixed','O11 profile','real cut roof height','full cast L and unreflected view','R7 own-weight intervals and unchanged partition role','SM30 single masonry layer and explicitly unknown mass pending product selection'],partitionSelfWeight:{status:d.partitionLoads.status,unplasteredKg:d.partitionLoads.totals.unplasteredKg,bricksOnlyKg:d.partitionLoads.totals.bricksOnlyKg,finalDesignApproved:false},color:{},mono:{}};
-report.checks.push('K1 masonry, 1:10 flush finish at O8, B-B through stove outlet, roof penetration and terrace cleanout');
+report.checks.push('R25 K1 masonry, 1:10 finish, 1:20 K1/O8/TV alignment, O11 profile, B-B through stove outlet, roof penetration and terrace cleanout');
 const browser=await chromium.launch({headless:true});
 try{for(const variant of ['color','mono']){
   const page=await browser.newPage();await page.goto(new URL(`file://${resolve(out,`drawing-set-${variant}.html`)}`).href);await page.evaluate(()=>document.fonts.ready);
@@ -279,12 +293,18 @@ try{for(const variant of ['color','mono']){
   const section=page.locator('[data-sheet="D1.1.RE-02"]');
   const panel=section.locator('[data-detail="K1"][data-scale="10"]');
   const finish=panel.locator('[data-k1-finish] rect');
-  assert.equal(Number(await finish.getAttribute('width')),49.7);
-  assert.equal(Number(await finish.getAttribute('height')),40);
+  assert.equal(Number(await finish.getAttribute('width')),64.7);
+  assert.equal(Number(await finish.getAttribute('height')),43.7);
+  const wall=section.locator('[data-detail="gable"][data-scale="20"] [data-tv-wall] rect');
+  assert.equal(Number(await wall.getAttribute('width')),175.05);
+  assert.equal(Number(await wall.getAttribute('height')),21.85);
+  const windows=await page.locator('[data-sheet="D1.1.OT-01"]').innerText();
+  assert.equal((windows.match(/X 22\s*190 → 24\s*040/g)??[]).length,2);
+  assert(!/22\s*040/.test(windows));
   for(const sheetId of ['D1.1.ZA-01','D1.1.TZ-01']){
     const footprint=page.locator(`[data-sheet="${sheetId}"] [data-k1-footprint] rect`).first();
-    assert.equal(Number(await footprint.getAttribute('width')),9.94);
-    assert.equal(Number(await footprint.getAttribute('height')),8);
+    assert.equal(Number(await footprint.getAttribute('width')),12.94);
+    assert.equal(Number(await footprint.getAttribute('height')),8.74);
   }
   const roofPage=page.locator('[data-sheet="D1.1.ST-01"]');
   for(const sheet of [section,roofPage]){
@@ -301,6 +321,7 @@ try{for(const variant of ['color','mono']){
     assert.equal(Number(await stack.getAttribute('data-axis-mm')),stove.flue.centerMm[axis]);
   }
   const door=page.locator('[data-sheet="D1.1.PO-07"] [data-k1-hatch="NN2"] rect');
+  assert.equal(await page.locator('[data-sheet="D1.1.PO-07"] [data-gable-light="O11"] polygon').count(),4);
   assert.equal(Number(await door.getAttribute('width')),stove.hatch.widthMm/50);
   assert.equal(Number(await door.getAttribute('height')),stove.hatch.heightMm/50);
   for(const view of ['E','S','NN']){

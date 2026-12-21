@@ -150,7 +150,13 @@ describe('active 3D house matches the approved default C plan',()=>{
     }
   });
   it('preserves the envelope, roof and recess and places both small windows in their new rooms',()=>{
-    for(const key of ['footprintMm','roof','porches','lowerBar','wing'] as const) expect(HOUSE[key]).toEqual(originalHouse[key]);
+    for(const key of ['footprintMm','roof','lowerBar','wing'] as const) expect(HOUSE[key]).toEqual(originalHouse[key]);
+    expect(HOUSE.porches.gardenLoggia).toEqual(originalHouse.porches.gardenLoggia);
+    const porch=HOUSE.porches.wingEnd;
+    expect(porch.glazingFaceYmm).toBe(originalHouse.porches.wingEnd.glazingFaceYmm);
+    expect(porch.clearDepthMm).toBe(originalHouse.porches.wingEnd.clearDepthMm);
+    expect(porch.westPier.endXmm).toBe(porch.glazing.startXmm);
+    expect(porch.glazing.startXmm+porch.glazing.widthMm).toBe(porch.backWall.startXmm);
     const garage=HOUSE.facades.front.openings.find(o=>o.id==='FRONT-02')!;
     const bath=HOUSE.facades.front.openings.find(o=>o.id==='FRONT-03')!;
     expect([garage.startXmm,bath.startXmm]).toEqual([10942,13588]);

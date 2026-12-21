@@ -2,13 +2,15 @@
 
 Interaktívny pôdorys hlavného návrhu C/B/B je na `/podorys?variant=c&heating=b&living=b`. Alternatívy sú na `/archiv/podorys`. Aktuálne pravidlá výberu modelu opisuje [hlavný návrh](../../docs/active-design.md). Staršie záznamy o prepínačoch na hlavnej stránke patria k histórii projektu.
 
-## R24 · Murovaný komín K1 v obývačke 1.03
+## R25 · K1 a TV zostava pri pevnom okne v obývačke 1.03
 
-[Hlavný pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03) a [manuál](http://localhost:5173/docs/manual?variant=c&heating=b&living=b) používajú `planItemsFor('B','B-wall')`. Rozmery [zostavy K1](../../lib/kylie-masonry.ts) prenáša do súradníc pôdorysu [K1_PLAN](../../lib/kylie-plan.ts). V miestnosti má obostavba **497 × 400 mm**. Pás široký 97 mm na strane okna končí presne pri ostení na X 22 040 mm. Teleso PLEWA M.KE 16 zostáva široké 400 mm. Prieduch 160 × 160 mm má os X 21 743 mm, Y 18 835 mm. Nad strechou zostáva štvorcový prierez.
+[Hlavný pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03) a [manuál](http://localhost:5173/docs/manual?variant=c&heating=b&living=b) používajú `planItemsFor('B','B-wall')`. Rozmery [zostavy K1](../../lib/kylie-masonry.ts) prenáša do súradníc pôdorysu [K1_PLAN](../../lib/kylie-plan.ts). V miestnosti má obostavba **647 × 437 mm**. Od západnej steny na X 21 543 mm siaha po ľavé ostenie na X 22 190 mm. Pri pravom ostení na X 24 040 mm začína vysoká skriňa TV zostavy. Čelá oboch strán lícujú na Y 18 598 mm.
 
-Vývod kachlí Austroflamm Kylie Xtra 2.0 je na X 21 853 mm, Y 18 335 mm. Dymovod Ø130 mm vedie cez koleno do čela K1. Dvierka sú prístupné z krytej terasy. Ich otváranie je v pôdoryse naznačené oblúkom. Rozmery a [podmienky realizácie](../../docs/active-design.md) musí potvrdiť projektant s kominárom.
+Pevné okno O8 a trojuholníkový svetlík O11 nad ním majú spoločnú šírku **1 850 mm**. Skriňa pri okne je o 100 mm širšia. Priestor pre televízor medzi X 24 741 a 27 041 mm zostal na pôvodnom mieste. Teleso PLEWA M.KE 16 zostáva široké 400 mm. Prieduch 160 × 160 mm má os X 21 743 mm, Y 18 835 mm. Nad strechou zostáva štvorcový prierez.
 
-Generátor `npm run docs:generate` zachová pôvodné identifikátory dielov a na koniec pridá priemet kachlí s podložkou z 3D scény, koleno, čistiace dvierka a rez telesom s prieduchom. Identifikátory prvkov sú v `K1_ITEMS`. Výkresy L1 až L3 zobrazujú pevné teleso a čistiace dvierka, L4 dopĺňa kachle a koleno, L5 aj podložku. Pôvodný priamy dymovod ostáva v archívnom pôdoryse a v [porovnaní komínov](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin).
+Vývod kachlí Austroflamm Kylie Xtra 2.0 je na X 21 853 mm, Y 18 298 mm. Kachle, podložka, jedálenský stôl a šesť stoličiek sa posunuli o 37 mm ku kuchyni. Dymovod Ø130 mm vedie cez koleno do čela K1. Dvierka sú prístupné z krytej terasy. Ich otváranie je v pôdoryse naznačené oblúkom. Rozmery a [podmienky realizácie](../../docs/active-design.md) musí potvrdiť projektant s kominárom.
+
+Generátor `npm run docs:generate` zachová pôvodné identifikátory dielov a na koniec pridá priemet kachlí s podložkou z 3D scény, koleno, čistiace dvierka a rez telesom s prieduchom. Identifikátory prvkov sú v `K1_ITEMS`. Zmenené diely presklenia, piliera, TV zostavy a jedálne dostávajú v aktuálnom modeli príponu `-R25`. Staršie zostavy v archíve si zachovávajú pôvodný otvor široký 2 000 mm, polohu nábytku a identifikátory dielov. Otvor O8 má na všetkých listoch rovnaký kód. Výkresy L1 až L3 zobrazujú pevné teleso a čistiace dvierka, L4 dopĺňa kachle a koleno, L5 aj podložku. Pôvodný priamy dymovod ostáva v archívnom pôdoryse a v [porovnaní komínov](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin).
 
 ## R21 · Čelom k bojleru v technickej miestnosti 1.07
 

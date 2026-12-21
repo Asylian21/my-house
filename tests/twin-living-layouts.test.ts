@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ARCHIVED_LIVING_DINING_FITOUT_B,
   DEFAULT_LIVING_LAYOUT_ID,
   FIREPLACE_STOVE_B,
   LIVING_DINING_FITOUT_B,
@@ -20,7 +21,9 @@ import {
   type RectMm,
 } from "../lib/twin-interior-baseline";
 import { kyliePlan, kylieProfile } from "../lib/kylie-xtra";
-import { HOUSE, SOURCES } from "../lib/twin-site";
+import { SOURCES } from "../lib/twin-site";
+import { ARCHIVED_WING_END, HOUSE } from "../lib/twin-active-house";
+import { K1_PLAN } from "../lib/kylie-plan";
 
 const overlaps = (a: RectMm, b: RectMm) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 const inside = (rect: RectMm, outer: RectMm) =>
@@ -110,10 +113,20 @@ describe("switchable living-room layouts of room 1.03", () => {
     const eastWindow = HOUSE.facades.east.openings.find((o) => o.id === "EAST-04")!;
     const terraceDoor = HOUSE.facades.wingWest.opening;
 
-    // TV wall on the solid gable: 100 mm reveal to the fixed pane, flush with the east wall, facing the sofa.
+    // TV wall on the solid gable: flush with the fixed pane, flush with the east wall, facing the sofa.
     expect(tvWall.facing).toBe("SOUTH");
     expect(tvWall.rectMm.y1).toBe(gableInnerFaceYmm);
-    expect(tvWall.rectMm.x0 - (glazing.startXmm + glazing.widthMm)).toBe(100);
+    expect(tvWall.rectMm.x0).toBe(glazing.startXmm + glazing.widthMm);
+    expect(tvWall.rectMm.y0).toBe(K1_PLAN.finish.y0);
+    expect(K1_PLAN.finish.x1).toBe(glazing.startXmm);
+    expect(glazing.widthMm).toBe(1850);
+    expect(porch.westPier.endXmm).toBe(glazing.startXmm);
+    expect(porch.gableWindow.startXmm).toBe(glazing.startXmm);
+    expect(porch.gableWindow.endXmm).toBe(tvWall.rectMm.x0);
+    expect(ARCHIVED_WING_END.glazing.widthMm).toBe(2000);
+    expect(ARCHIVED_LIVING_DINING_FITOUT_B.tvWall.rectMm.x0-tvWall.rectMm.x0).toBe(100);
+    expect(ARCHIVED_LIVING_DINING_FITOUT_B.tvWall.centralBayMm).toEqual(tvWall.centralBayMm);
+    expect(ARCHIVED_LIVING_DINING_FITOUT_B.dining.tableCenterMm.y-dining.tableCenterMm.y).toBe(37);
     expect(tvWall.rectMm.x1).toBe(livingMain.x1);
     expect(tvWall.rectMm.y1 - tvWall.rectMm.y0).toBe(LIVING_DINING_FITOUT.tvWall.rectMm.x1 - LIVING_DINING_FITOUT.tvWall.rectMm.x0);
     const [bay0, bay1] = tvWall.centralBayMm;

@@ -6,7 +6,7 @@ import { K1_ITEMS, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ITEM_BY_ID, PLAN_ROOMS, PLAN
 import { K1_PLAN, masonryPlan } from '../lib/kylie-plan';
 import { K1 } from '../lib/kylie-masonry';
 import { BEDROOM_FITOUT, CHILDRENS_BEDROOM_FITOUTS, INTERIOR_DOORS, INTERIOR_RENDER_WALLS, KITCHEN_DESIGN, KITCHEN_ISLAND, OFFICE_FITOUT } from '../lib/twin-interior';
-import { LIVING_LAYOUTS, diningTableRectMm } from '../lib/twin-living-layouts';
+import { ARCHIVED_LIVING_DINING_FITOUT_B, LIVING_LAYOUTS, diningTableRectMm } from '../lib/twin-living-layouts';
 import { HEATING_LAYOUTS, HEATING_LAYOUT_IDS, normalizeHeatingLayout } from '../lib/technical-design';
 import { codedItems, drawnItems } from '../lib/plan-export';
 import { HOUSE } from '../lib/twin-active-house';
@@ -94,7 +94,7 @@ describe('Documentation of the active 3D model',()=>{
     const stove=get(K1_ITEMS.stove),chimney=get(K1_ITEMS.chimney);
     expect(stove.nominal).toEqual(K1_PLAN.footprint);
     expect(stove.meshes.some(m=>/ · (THROAT|COLLAR) · /.test(m.name))).toBe(false);
-    expect(masonryPlan(0,126)).toEqual({x:21853,y:18335});
+    expect(masonryPlan(0,126)).toEqual({x:21853,y:18298});
     for(const item of [stove,get(K1_ITEMS.hearth)]){
       for(const m of item.meshes){
         const previous=earlier.flatMap(it=>it.meshes).find(old=>old.name===m.name)!;
@@ -102,17 +102,45 @@ describe('Documentation of the active 3D model',()=>{
         expect(previous.rect.x0).toBeCloseTo(m.rect.x0,1);
       }
     }
-    expect(chimney.rect).toEqual({x0:21543,x1:22040,y0:18635,y1:19035});
+    expect(chimney.rect).toEqual({x0:21543,x1:22190,y0:18598,y1:19035});
     expect(chimney.meshes.find(m=>m.name.includes(' · Liner · '))?.rect).toEqual({x0:21663,x1:21823,y0:18755,y1:18915});
     expect(chimney.product?.source).toBe(K1.source);
     expect(get(K1_ITEMS.elbow).rect.y1).toBeGreaterThan(chimney.rect.y0);
     expect(get(K1_ITEMS.hatch).rect.y0).toBeGreaterThan(chimney.rect.y1);
     expect(searchPlanItems('plewa','ROOM-1-03','equipment','B','B-wall')).toEqual([chimney]);
     const notes=planRoomNotes('ROOM-1-03','B','B-wall')!.join(' ');
-    expect(notes).toContain('497 × 400 mm');
+    expect(notes).toContain('647 × 437 mm');
     expect(notes).toContain('Čistiace dvierka sa otvárajú z terasy');
     expect(notes).not.toContain('Ø150 mm bez kolena');
     expect(planRoomNotes('ROOM-1-03','B','B')!.join(' ')).toContain('Ø150 mm bez kolena');
+  });
+  it('aligns the masonry and TV cabinet with both fixed window jambs and one common front',()=>{
+    const active=planItemsFor('B','B-wall'),archive=planItemsFor('B','B');
+    const get=(id:string)=>active.find(item=>item.id===id)!;
+    const tv=get('LIVING-103-TV-WALL-B-R25');
+    const tower=tv.meshes.find(m=>m.name.includes('skriňa pri presklení terasy'))!;
+    const k1=get(K1_ITEMS.chimney),window=get('Krytá terasa-glazing-R25');
+    const high=get('Štítový trojuholníkový svetlík-R25');
+    expect(tower.rect).toEqual({x0:24040,x1:24741,y0:18598,y1:19035});
+    expect(tv.nominal).toEqual(LIVING_LAYOUTS.B.fitout.tvWall.rectMm);
+    expect(tower.rect.y0).toBe(k1.rect.y0);
+    expect(tower.rect.y1).toBe(k1.rect.y1);
+    const jambs={x0:k1.rect.x1,x1:tower.rect.x0};
+    expect(window.rect).toMatchObject(jambs);
+    expect(window.opening?.width).toBe(1850);
+    expect(high.nominal).toMatchObject(jambs);
+    expect(high.meshes.find(m=>m.name.includes('spodný priečnik'))?.rect).toMatchObject(jambs);
+    expect(get('dining-table-B-R25').nominal).toEqual({x0:22500,x1:23400,y0:15363,y1:17363});
+    const moved=active.filter(i=>i.id.startsWith('DINING-CHAIR-')||i.id.startsWith('dining-table-'));
+    expect(moved).toHaveLength(7);
+    for(const item of moved){
+      const old=archive.find(i=>i.id===item.id.replace(/-R25$/,''))!;
+      expect(item.rect.y0).toBeCloseTo(old.rect.y0-37,1);
+      expect(item.rect.x0).toBeCloseTo(old.rect.x0,1);
+    }
+    expect(archive.find(i=>i.id==='Krytá terasa-glazing')?.opening?.width).toBe(2000);
+    expect(archive.some(i=>i.id.endsWith('-R25'))).toBe(false);
+    expect(active.some(i=>i.id==='Krytá terasa-glazing'||i.id==='LIVING-103-TV-WALL-B')).toBe(false);
   });
   it('documents both living-room layouts side by side and shows exactly one at a time',()=>{
     const A=planItemsFor('A'),B=planItemsFor('B');
@@ -137,9 +165,10 @@ describe('Documentation of the active 3D model',()=>{
     expect(generated.meshes.filter(m=>'layout' in m&&!('heatingLayout' in m)).length).toBe(livingA.concat(livingB).reduce((sum,item)=>sum+item.meshes.length,0));
     for(const [suffix,layout] of [['','A'],['-B','B']] as const){
       const spec=LIVING_LAYOUTS[layout];
+      const fitout=layout==='B'?ARCHIVED_LIVING_DINING_FITOUT_B:spec.fitout;
       expect(PLAN_ITEM_BY_ID.get(`sofa${suffix}`)?.nominal).toEqual({x0:Math.min(spec.fitout.sofa.mainRectMm.x0,spec.fitout.sofa.chaiseRectMm.x0),y0:Math.min(spec.fitout.sofa.mainRectMm.y0,spec.fitout.sofa.chaiseRectMm.y0),x1:Math.max(spec.fitout.sofa.mainRectMm.x1,spec.fitout.sofa.chaiseRectMm.x1),y1:Math.max(spec.fitout.sofa.mainRectMm.y1,spec.fitout.sofa.chaiseRectMm.y1)});
-      expect(PLAN_ITEM_BY_ID.get(`LIVING-103-TV-WALL${suffix}`)?.nominal).toEqual(spec.fitout.tvWall.rectMm);
-      expect(PLAN_ITEM_BY_ID.get(`dining-table${suffix}`)?.nominal).toEqual(diningTableRectMm(spec.fitout.dining));
+      expect(PLAN_ITEM_BY_ID.get(`LIVING-103-TV-WALL${suffix}`)?.nominal).toEqual(fitout.tvWall.rectMm);
+      expect(PLAN_ITEM_BY_ID.get(`dining-table${suffix}`)?.nominal).toEqual(diningTableRectMm(fitout.dining));
       expect(PLAN_ITEM_BY_ID.get(spec.stove.id)?.nominal).toEqual(spec.stove.footprintMm);
       expect(PLAN_ITEM_BY_ID.get(spec.stove.id)?.layout).toBe(layout);
       expect(PLAN_ITEM_BY_ID.get(spec.stove.flue.id)?.layout).toBe(layout);
@@ -150,7 +179,7 @@ describe('Documentation of the active 3D model',()=>{
       // Six numbered chairs per layout, 1–3 on the kitchen/wall side and 4–6 opposite, each on its data footprint.
       const chairs=planItemsFor(layout).filter(item=>item.id.startsWith('DINING-CHAIR-'));
       expect(chairs.map(item=>item.name).sort()).toEqual([1,2,3,4,5,6].map(n=>`Jedálenská stolička ${n}`));
-      for(const chair of spec.fitout.dining.chairs){
+      for(const chair of fitout.dining.chairs){
         const item=PLAN_ITEM_BY_ID.get(`${chair.id}${suffix}`)!;
         expect(item.layout).toBe(layout);
         expect(Math.abs((item.rect.x0+item.rect.x1)/2-chair.centerMm.x)+Math.abs((item.rect.y0+item.rect.y1)/2-chair.centerMm.y)).toBeLessThan(120);

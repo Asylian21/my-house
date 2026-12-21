@@ -37,6 +37,14 @@ describe('active export room-area authority', () => {
     expect(baseline.floorAreaM2).toBe(179.023);
     expect(GARAGE_DEPTH_REVISION.revisedGarageAreaM2).toBe(29.023);
     expect(HOUSE.floorAreaM2).not.toBe(HOUSE.historicalFloorArea.areaM2);
-    for (const key of ['footprintMm','originMm','lowerBar','wing','roof','porches','derivedFootprintAreaM2'] as const) expect(HOUSE[key]).toEqual(baseline[key]);
+    for (const key of ['footprintMm','originMm','lowerBar','wing','roof','derivedFootprintAreaM2'] as const) expect(HOUSE[key]).toEqual(baseline[key]);
+    const old = baseline.porches.wingEnd;
+    // R25 widens the pier inside the same porch. Its footprint stays fixed.
+    expect(HOUSE.porches).toEqual({...baseline.porches,wingEnd:{
+      ...old,
+      westPier:{...old.westPier,endXmm:22190},
+      glazing:{...old.glazing,startXmm:22190,widthMm:1850,sourceId:'SRC-CLIENT-KYLIE-GABLE-R25'},
+      gableWindow:{...old.gableWindow,startXmm:22190,sourceId:'SRC-CLIENT-KYLIE-GABLE-R25'},
+    }});
   });
 });

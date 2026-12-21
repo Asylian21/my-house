@@ -12,10 +12,10 @@ const square = (width:number) => ({
 const body = square(K1.shaft.width);
 const windowX = SCENE_CENTER_MM.x+K1.terrace.window;
 
-/** The finished reveal extends only eastward. The shaft and hatch stay coaxial. */
+/** The interior finish meets both the jamb and the TV front. The shaft and hatch stay coaxial. */
 export const K1_PLAN = {
   shaft, body, windowX,
-  finish:{...body,x1:windowX},
+  finish:{...body,x1:windowX,y0:body.y1-K1.finish.depth},
   liner:square(K1.shaft.liner),
   stove:at(K1.stove.x,K1.stove.y),
   footprint:{...kylieFootprint,

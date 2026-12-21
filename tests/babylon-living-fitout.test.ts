@@ -2,12 +2,14 @@ import { readFileSync } from 'node:fs';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Ray } from '@babylonjs/core/Culling/ray';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildLivingDiningFitout, buildLivingFireplace, createInteriorMaterials, type InteriorBuildContext } from '../lib/babylon-interior';
 import { matchingSource, sourceRestBounds } from '../lib/babylon-archviz';
 import { LIVING_DINING_FITOUT, type RectMm } from '../lib/twin-interior';
-import { LIVING_LAYOUTS } from '../lib/twin-living-layouts';
+import { ARCHIVED_LIVING_DINING_FITOUT_B, LIVING_LAYOUTS } from '../lib/twin-living-layouts';
 import { sceneXM, sceneZM } from '../lib/twin-render-frame';
 import { blocksChimneyChange, chimneyMode, createChimneyStudy } from '../lib/babylon-chimney';
 import { K1 } from '../lib/kylie-masonry';
@@ -105,7 +107,9 @@ it('opens on the flush masonry chimney and swaps both ends, fire, guard and clea
     const finish=planBounds(chase);
     expect(finish.x0).toBeCloseTo(21543,1);
     expect(finish.x1).toBeCloseTo(HOUSE.porches.wingEnd.glazing.startXmm,1);
-    expect(finish.x1-finish.x0).toBeCloseTo(497,1);
+    expect(finish.x1-finish.x0).toBeCloseTo(647,1);
+    expect(finish.y0).toBeCloseTo(18598,1);
+    expect(finish.y1).toBeCloseTo(19035,1);
     fixed.forEach((m,i)=>expect(m.position.z).toBeCloseTo(sourceZ[i]+K1.stoveTravel/1000,6));
     expect(light.getAbsolutePosition().z).toBeCloseTo(origin+K1.stoveTravel/1000,6);
     for (const alternate of [false,true,false,true,false]) {
@@ -123,6 +127,58 @@ it('opens on the flush masonry chimney and swaps both ends, fire, guard and clea
     }
   } finally { scene.dispose();engine.dispose(); }
 });
+
+it.each([['B-wall',22190,24040],['B',22040,24140]] as const)(
+  'aligns the O8 and O11 joinery and the TV tower on the %s shell',(heatingLayout,west,eastTower)=>{
+    const engine=new NullEngine(),scene=new Scene(engine);
+    scene.useRightHandedSystem=true;
+    try {
+      const context=buildContext(scene);
+      const materials=new Proxy({},{get:()=>context.wall});
+      const shell=Object.assign(Object.create(TwinSceneController.prototype),{
+        scene,heatingLayout,materials,realisticMaterials:materials,
+        register:context.register,realisticOnly:context.realisticOnly,castShadow:context.castShadow,
+        larchFor:()=>context.wall,appearance:()=>{},
+      });
+      shell.buildPorchCurtainWall();
+      const archived=heatingLayout==='B';
+      expect(shell.wingEnd.glazing.startXmm).toBe(west);
+      const fitout=archived ? ARCHIVED_LIVING_DINING_FITOUT_B : LIVING_LAYOUTS.B.fitout;
+      buildLivingDiningFitout(context,createInteriorMaterials(context),{...LIVING_LAYOUTS.B,fitout});
+      const mesh=(label:string)=>scene.meshes.find(m=>m.name.includes(label))!;
+      const jambs=scene.meshes.filter(m=>m.name.includes('Krytá terasa · pevné presklenie') && m.name.includes(' · rám ')).map(planBounds);
+      expect(jambs).toHaveLength(4);
+      expect(Math.min(...jambs.map(r=>r.x0))).toBeCloseTo(west,1);
+      expect(Math.max(...jambs.map(r=>r.x1))).toBeCloseTo(24040,1);
+      expect(planBounds(mesh('murovaný pilier pri rohu')).x1).toBeCloseTo(west,1);
+      const bottom=planBounds(mesh('svetlík · spodný priečnik'));
+      expect(bottom.x0).toBeCloseTo(west,1);
+      expect(bottom.x1).toBeCloseTo(24040,1);
+      const tower=planBounds(mesh('vysoká bezúchytková skriňa pri presklení terasy'));
+      expect(tower.x0).toBeCloseTo(eastTower,1);
+      expect(tower.x1).toBeCloseTo(24741,1);
+      expect(tower.y0).toBeCloseTo(18598,1);
+      expect(tower.y1).toBeCloseTo(19035,1);
+      const light=scene.lights.find(l=>l.name.startsWith('LIVING-103-DINING'))!;
+      expect(light.getAbsolutePosition().z).toBeCloseTo(sceneZM(archived?16400:16363),5);
+      if (archived) return;
+      const rake=planBounds(mesh('svetlík · šikmý rám'));
+      expect(rake.x0).toBeCloseTo(west,1);
+      expect(rake.x1).toBeCloseTo(24040,1);
+      scene.meshes.forEach(m=>m.computeWorldMatrix(true));
+      // Check physical front faces, not just bounding boxes. The two dark
+      // joints stay inside the flush front and plaster fills the wedge
+      // between the diagonal and the sloped ceiling without covering glass.
+      const hit=(x:number,height:number,name:string)=>scene.pickWithRay(
+        new Ray(new Vector3(sceneXM(x),height,sceneZM(18000)),new Vector3(0,0,-1)),
+        m=>m.name.includes(name))?.pickedPoint?.z;
+      expect(hit(24200,.85,'pri presklení terasy')).toBeCloseTo(sceneZM(18598),5);
+      expect(hit(24200,.865,'pri presklení terasy')).toBeCloseTo(sceneZM(18600),5);
+      expect(hit(24200,1.725,'pri presklení terasy')).toBeCloseTo(sceneZM(18600),5);
+      expect(hit(23115,3.8,'štít nad vencom')).toBeCloseTo(sceneZM(19035),5);
+      expect(hit(23115,3.6,'štít nad vencom')).toBeUndefined();
+    } finally { scene.dispose();engine.dispose(); }
+  });
 
 describe('tailored living-room sofa',()=>{
   let engine:NullEngine, scene:Scene;

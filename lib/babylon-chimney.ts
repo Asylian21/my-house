@@ -27,9 +27,10 @@ export function blocksChimneyChange(x:number,z:number,masonry:boolean) {
     Math.hypot(Math.max(0,x0-x,x-x1),Math.max(0,z0-z,z-z1))<.24;
   const {x0,y0,x1,y1}=kylieFootprint;
   const {shaft,finish,terrace}=K1;
+  const rear=shaft.y-shaft.width/2;
   return overlaps(sceneXM(x0),sceneZM(y1)+dz,sceneXM(x1),sceneZM(y0)+dz) ||
-    (masonry && overlaps((terrace.window-finish.width)*MM_TO_M,(shaft.y-finish.depth/2)*MM_TO_M,
-      terrace.window*MM_TO_M,(shaft.y+finish.depth/2)*MM_TO_M));
+    (masonry && overlaps((terrace.window-finish.width)*MM_TO_M,rear*MM_TO_M,
+      terrace.window*MM_TO_M,(rear+finish.depth)*MM_TO_M));
 }
 
 const finishes:Record<string,[string,number,number]>={

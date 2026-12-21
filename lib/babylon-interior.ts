@@ -59,14 +59,16 @@ import {
   type RectMm,
 } from "./twin-interior";
 import {
+  ARCHIVED_LIVING_DINING_FITOUT_B,
   DEFAULT_LIVING_LAYOUT_ID,
+  LIVING_DINING_FITOUT_B,
   LIVING_LAYOUTS,
   type LivingLayout,
   type LivingLayoutId,
 } from "./twin-living-layouts";
 import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, pelletFeedPath, type HeatingModelId, type ServiceEquipment, type TechnicalHeatingFitout } from "./technical-design";
 import { type LayerId, type Point2Mm } from "./twin-site";
-import { ARCHIVED_EAST_OPENINGS, HOUSE } from "./twin-active-house";
+import { ARCHIVED_EAST_OPENINGS, ARCHIVED_WING_END, HOUSE } from "./twin-active-house";
 import { MM_TO_M, sceneXM as xM, sceneZM as zM } from "./twin-render-frame";
 import {
   hingedDoorActorDisplacement,
@@ -92,6 +94,7 @@ export interface InteriorBuildContext {
   registerAnimatedDoor?(door: AnimatedDoorRegistration): void;
   /** Arrangement of the living/dining zone in 1.03, shared by 2D and 3D. */
   readonly livingLayout?: LivingLayoutId;
+  readonly archivedLiving?: boolean;
   readonly heatingLayout?: HeatingModelId;
   readonly kitchenExhaust?: Exhaust;
 }
@@ -5412,24 +5415,32 @@ export function buildLivingDiningFitout(
     [bay1, wallAlong1, fitout.tvWall.towerLabels[1]],
   ] as const;
   for (const [tower0, tower1, label] of towerRanges) {
-    const tower = wallBox(
-      `LIVING-103-TV-WALL · vysoká bezúchytková skriňa ${label}`,
-      (tower0 + tower1) / 2,
-      tower1 - tower0,
-      -wallDepth / 2,
-      wallDepth,
-      fitout.tvWall.heightMm * MM_TO_M,
-      0,
-      1.2,
-    );
+    const name = `LIVING-103-TV-WALL · vysoká bezúchytková skriňa ${label}`;
+    const centre = (tower0+tower1)/2;
+    const width = tower1-tower0;
+    const height = fitout.tvWall.heightMm * MM_TO_M;
+    const flush = fitout === LIVING_DINING_FITOUT_B && tower0===wallAlong0;
+    const tower = flush ? new Mesh(name,context.scene)
+      : wallBox(name,centre,width,-wallDepth/2,wallDepth,height,0,1.2);
+    if (flush) {
+      // Recess both joints in the 20 mm front instead of laying strips over
+      // it. Keep the continuous window jamb flush with the plaster opposite.
+      const panels = [
+        wallBox(name,centre,width,-(wallDepth+20)/2,wallDepth-20,height,0,1.2),
+        ...[tower0+8.5,tower1-8.5].map(x=>wallBox(name,x,17,-10,20,height,0,1.2)),
+        ...[[0,.86],[.869,1.72],[1.729,height]].map(([base,top])=>
+          wallBox(name,centre,width-34,-10,20,top-base,base,1.2)),
+      ];
+      Mesh.MergeMeshes(panels,true,false,tower);
+    }
     finish(context, tower, materials.livingCabinet, { shadow: true, pickable: true });
     for (const levelM of [0.86, 1.72]) {
       const joint = wallBox(
         `LIVING-103-TV-WALL · tieňová škára skrine ${label}`,
         (tower0 + tower1) / 2,
         tower1 - tower0 - 34,
-        7,
-        14,
+        flush ? -11 : 7,
+        flush ? 18 : 14,
         0.009,
         levelM,
         1,
@@ -5851,7 +5862,7 @@ function exteriorOpeningsOn(axis: "X" | "Y", faceMm: number, active: boolean): I
   const east = HOUSE.facades.east;
   const west = HOUSE.facades.west;
   const wingWest = HOUSE.facades.wingWest;
-  const porch = HOUSE.porches.wingEnd;
+  const porch = active ? HOUSE.porches.wingEnd : ARCHIVED_WING_END;
   const loggia = HOUSE.porches.gardenLoggia;
   if (axis === "X" && near(faceMm, front.faceYmm + 530)) {
     holes.push({ start: front.garageDoor.startXmm, end: front.garageDoor.startXmm + front.garageDoor.widthMm });
@@ -5989,6 +6000,11 @@ export function buildOfficeSkirting(context: InteriorBuildContext, materials: In
   buildSkirting(context, materials, room => room.id === OFFICE_FITOUT.roomId);
 }
 
+/** Separate living bands for the measured-plan extraction at O8. */
+export function buildLivingSkirting(context: InteriorBuildContext, materials: InteriorMaterials) {
+  buildSkirting(context, materials, room => room.id === "ROOM-1-03");
+}
+
 export function buildInterior(context: InteriorBuildContext) {
   const materials = createInteriorMaterials(context);
   const livingLayout = LIVING_LAYOUTS[context.livingLayout ?? DEFAULT_LIVING_LAYOUT_ID];
@@ -6008,7 +6024,8 @@ export function buildInterior(context: InteriorBuildContext) {
   buildChildrensBedroomFitouts(context, materials);
   buildOfficeFitout(context, materials);
   if (context.heatingLayout === 'B-wall') buildOfficeComfort(context, materials);
-  buildLivingDiningFitout(context, materials, livingLayout);
+  buildLivingDiningFitout(context, materials, context.archivedLiving && context.livingLayout==="B"
+    ? {...livingLayout,fitout:ARCHIVED_LIVING_DINING_FITOUT_B} : livingLayout);
   buildSkirting(context, materials, room => !room.wetRoom && room.floor !== "EPOXY");
   buildWallBands(context, {
     label: "keramický obklad v. 2 100",

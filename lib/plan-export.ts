@@ -7,11 +7,11 @@ import { HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '
  * from the generated projection. Sizes are plan millimetres; the sheet itself
  * is laid out in paper millimetres at 1:50 (A1 landscape).
  */
-import { ACTIVE_SHOWER_ID, K1_ITEMS, PLAN_ITEMS, PLAN_ITEM_BY_ID, PLAN_ROOMS, exteriorWallLayer, numberSk, planItemsFor, type PlanItem, type PlanMesh } from './plan-documentation';
+import { ACTIVE_SHOWER_ID, CURRENT_PORCH_GLAZING_ID, K1_ITEMS, PLAN_ITEMS, PLAN_ITEM_BY_ID, PLAN_ROOMS, PORCH_GLAZING_ID, exteriorWallLayer, numberSk, planItemsFor, type PlanItem, type PlanMesh } from './plan-documentation';
 import { ACOUSTIC_ASSEMBLIES, ACOUSTIC_ASSEMBLY, ACOUSTIC_WALL_SPECS, acousticMeshInfo } from './acoustic-walls';
 import { ACTIVE_LAYOUT_ID, INTERIOR_DOORS, INTERIOR_WALLS, type InteriorDoor, type RectMm } from './twin-interior';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUT_IDS, type LivingLayoutId } from './twin-living-layouts';
-import { HOUSE } from './twin-active-house';
+import { ARCHIVED_WING_END, HOUSE } from './twin-active-house';
 import { CADASTRAL_PARCELS, GARDEN_POOL, POOL_SURROUND_DECK, POOL_TECHNOLOGY_SHAFT, TERRACE_ZONES_D1, sjtskToLocalMm, terraceZoneDesignAreaM2 } from './twin-active-site';
 
 export type ExportLevel=1|2|3|4|5;
@@ -159,6 +159,11 @@ function openingAt(def:Pick<FacadeDef,'axis'|'outer'>,a:number,b:number,openings
 }
 const porch=HOUSE.porches.wingEnd;
 const manualSegment=(a:number,b:number,kind:SegmentKind,item?:PlanItem):FacadeSegment=>({a,b,kind,item,meshes:[]});
+const porchSegments=(wing:typeof porch|typeof ARCHIVED_WING_END,id:string)=>[
+  manualSegment(wing.westPier.startXmm,wing.westPier.endXmm,'wall'),
+  manualSegment(wing.glazing.startXmm,wing.glazing.startXmm+wing.glazing.widthMm,'opening',PLAN_ITEM_BY_ID.get(id)),
+  manualSegment(wing.backWall.startXmm,wing.backWall.endXmm,'wall'),
+];
 export const FACADE_DEFS:FacadeDef[]=[
   {id:'S',name:'Južná (uličná) fasáda',prefix:'Južná fasáda',axis:'x',outer:F.y0,inner:F.y0+504,from:F.x0,to:F.x1,outward:-1,rows:['openings','walls','overall'],codes:true},
   {id:'E',name:'Východná fasáda',prefix:'Východná fasáda',axis:'y',outer:F.x1,inner:F.x1-499,from:F.y0,to:F.y1,outward:1,rows:['openings','walls','overall'],codes:true},
@@ -168,7 +173,7 @@ export const FACADE_DEFS:FacadeDef[]=[
   {id:'NN',name:'Štít krídla · portál krytej terasy',axis:'x',outer:F.y1,inner:porch.glazingFaceYmm,from:F.wingX,to:F.x1,outward:1,rows:['openings','walls','overall'],codes:false,
     manual:[manualSegment(porch.portalFrame.supportsMm[0].startXmm,porch.portalFrame.supportsMm[0].endXmm,'wall'),manualSegment(porch.portalFrame.supportsMm[0].endXmm,porch.portalFrame.supportsMm[1].startXmm,'open'),manualSegment(porch.portalFrame.supportsMm[1].startXmm,porch.portalFrame.supportsMm[1].endXmm,'wall')]},
   {id:'NN2',name:'Krytá terasa · zasklená stena',axis:'x',outer:porch.glazingFaceYmm,inner:porch.glazingFaceYmm-500,from:porch.westPier.startXmm,to:porch.eastWallInnerXmm,outward:1,rows:['openings'],codes:true,
-    manual:[manualSegment(porch.westPier.startXmm,porch.westPier.endXmm,'wall'),manualSegment(porch.glazing.startXmm,porch.glazing.startXmm+porch.glazing.widthMm,'opening',PLAN_ITEM_BY_ID.get('Krytá terasa-glazing')),manualSegment(porch.backWall.startXmm,porch.backWall.endXmm,'wall')]},
+    manual:porchSegments(porch,CURRENT_PORCH_GLAZING_ID)},
   {id:'L',name:'Lodžia · zadná stena garáže',prefix:'Lodžia · zadná stena',axis:'x',outer:HOUSE.porches.gardenLoggia.backFaceYmm,inner:HOUSE.porches.gardenLoggia.backFaceYmm-500,from:F.x0+500,to:HOUSE.porches.gardenLoggia.eastInnerXmm,outward:1,rows:['openings'],codes:true},
 ];
 export function facadeSegments(def:FacadeDef,parts=activeParts):FacadeSegment[] {
@@ -200,7 +205,10 @@ export function facadeSegments(def:FacadeDef,parts=activeParts):FacadeSegment[] 
   if(cursor<def.to-1)out.push({a:cursor,b:def.to,kind:'open',meshes:[]});
   return out;
 }
-const buildFacades=(parts:typeof activeParts)=>FACADE_DEFS.map(def=>({def,segments:facadeSegments(def,parts)}));
+const buildFacades=(parts:typeof activeParts)=>FACADE_DEFS.map(base=>{
+  const def=base.id==='NN2'&&parts===archivedParts?{...base,manual:porchSegments(ARCHIVED_WING_END,PORCH_GLAZING_ID)}:base;
+  return {def,segments:facadeSegments(def,parts)};
+});
 export const FACADES=buildFacades(activeParts);
 
 // Exterior bands (600 deep, trimmed by floors when sectioned), porch and
@@ -440,7 +448,10 @@ function buildEnvelope(parts:typeof activeParts,facades:typeof FACADES,existing=
   // Keep the published references for unchanged openings. Retired codes (O5)
   // stay vacant and new openings receive a code after the existing sequence.
   let o=[...existing.values()].filter(entry=>entry.code.startsWith('O')).length,d=existing.size-o;
-  const codeFor=(item:PlanItem,kind:OpeningKind)=>existing.get(item.id)?.code??(kind==='window'||kind==='fixed'?`O${++o}`:`D${++d}`);
+  const codeFor=(item:PlanItem,kind:OpeningKind)=>{
+    const previousId=item.id===CURRENT_PORCH_GLAZING_ID?PORCH_GLAZING_ID:item.id;
+    return existing.get(previousId)?.code??(kind==='window'||kind==='fixed'?`O${++o}`:`D${++d}`);
+  };
   const seen=new Set<string>();
   for(const [id,reverse] of FACADE_ORDER){
     const facade=facades.find(f=>f.def.id===id);if(!facade)continue;

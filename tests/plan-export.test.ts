@@ -16,7 +16,7 @@ describe("export sheet dimensioning stays arithmetically consistent", () => {
       expect(drawnItems(level,'B','B')).toHaveLength(0);
     }
     expect(drawnItems(4,'B','B-wall').map(i=>i.id)).toEqual(expect.arrayContaining([K1_ITEMS.stove,K1_ITEMS.elbow,K1_ITEMS.chimney,K1_ITEMS.hatch]));
-    expect(active.find(c=>c.item.id===K1_ITEMS.chimney)).toMatchObject({width:497,depth:400,height:6160});
+    expect(active.find(c=>c.item.id===K1_ITEMS.chimney)).toMatchObject({width:647,depth:437,height:6160});
     for(const id of Object.values(K1_ITEMS)){
       expect(active.filter(c=>c.item.id===id)).toHaveLength(1);
       expect(drawnItems(5,'B','B-wall').some(i=>i.id===id)).toBe(true);
@@ -137,7 +137,20 @@ describe("export sheet coding is unique and complete", () => {
       expect(archive.byItem.get("Bočná výplň otvoru EAST-01")).toMatchObject({ code: "O5", facade: { id: "E" } });
       expect(eastDimensions(archive.facades)).toEqual(expect.arrayContaining([5212, 6212]));
       expect(archive.openings).toHaveLength(CODED_OPENINGS.length + 1);
-      for (const { item, code } of CODED_OPENINGS) expect(archive.byItem.get(item.id)?.code, item.id).toBe(code);
+      for (const { item, code } of CODED_OPENINGS) expect(archive.byItem.get(item.id.replace(/-R25$/,''))?.code, item.id).toBe(code);
+    }
+  });
+
+  it('preserves O8 on the narrowed opening and uses the matching pier and sheet dimensions',()=>{
+    for(const [model,west] of [['B-wall',22190],['B',22040],['A',22040]] as const){
+      const envelope=exportEnvelope(model);
+      const window=envelope.openings.find(o=>o.code==='O8')!;
+      const nn2=envelope.facades.find(f=>f.def.id==='NN2')!;
+      expect(window.item.opening).toMatchObject({width:24040-west,height:2750,sill:0});
+      expect(window.item.rect).toMatchObject({x0:west,x1:24040});
+      expect(nn2.segments.map(seg=>[seg.a,seg.b])).toEqual([[21540,west],[west,24040],[24040,27540]]);
+      expect(nn2.segments[1].item).toBe(window.item);
+      expect(envelope.shell.find(m=>m.name==='Krytá terasa · murovaný pilier pri rohu · murivo')?.rect.x1).toBe(west);
     }
   });
 
@@ -274,7 +287,7 @@ describe("exterior walls are drawn in their real build-up (300 masonry + 200 ins
     expect(rect(/^Záhradná fasáda · úsek 3 · murivo$/).x0).toBe(10842);
     expect(rect(/^Záhradná fasáda · úsek 3 · izolácia$/).x0).toBe(10640);
     expect(rect(/^Západná stena krídla · úsek 3 · murivo$/).y1).toBe(19335);
-    expect(rect(/^Krytá terasa · murovaný pilier pri rohu · izolácia$/)).toEqual({ x0: 21040, y0: 19335, x1: 22040, y1: 19535 });
+    expect(rect(/^Krytá terasa · murovaný pilier pri rohu · izolácia$/)).toEqual({ x0: 21040, y0: 19335, x1: 22190, y1: 19535 });
     expect(rect(/^Krytá terasa · plná zadná stena · izolácia$/)).toEqual({ x0: 24040, y0: 19335, x1: 27840, y1: 19535 });
   });
 

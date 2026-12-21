@@ -2,9 +2,9 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { buildBathroomFitout, buildInterior, buildLivingDiningFitout, buildLivingFireplace, buildOfficeComfort, buildOfficeSkirting, buildTechnicalHeatingFitout } from '../../lib/babylon-interior';
+import { buildBathroomFitout, buildInterior, buildLivingDiningFitout, buildLivingFireplace, buildLivingSkirting, buildOfficeComfort, buildOfficeSkirting, buildTechnicalHeatingFitout } from '../../lib/babylon-interior';
 import { HEATING_MODELS, type HeatingModelId } from '../../lib/technical-design';
-import { LIVING_LAYOUTS, type LivingLayoutId } from '../../lib/twin-living-layouts';
+import { ARCHIVED_LIVING_DINING_FITOUT_B, LIVING_LAYOUTS, type LivingLayoutId } from '../../lib/twin-living-layouts';
 import { SCENE_CENTER_MM } from '../../lib/twin-render-frame';
 import { TwinSceneController } from '../../lib/babylon-scene';
 import { createChimneyStudy } from '../../lib/babylon-chimney';
@@ -97,7 +97,7 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
     for(const mesh of scene.meshes)if(LIVING_LAYOUT_MESH.test(mesh.name))layoutOf.set(mesh,'A');
     const sharedMeshes=new Set(scene.meshes);
     buildLivingFireplace(interiorContext,materials,LIVING_LAYOUTS.B.stove);
-    buildLivingDiningFitout(interiorContext,materials,LIVING_LAYOUTS.B);
+    buildLivingDiningFitout(interiorContext,materials,{...LIVING_LAYOUTS.B,fitout:ARCHIVED_LIVING_DINING_FITOUT_B});
     for(const mesh of scene.meshes)if(!sharedMeshes.has(mesh))layoutOf.set(mesh,'B');
     const heatingOf=new Map<AbstractMesh,HeatingModelId>();
     for(const mesh of scene.meshes)if(mesh.name.startsWith('TECHNICAL'))heatingOf.set(mesh,'A');
@@ -151,12 +151,23 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
     shell.buildRealisticHouseShell();
     const officeWall=scene.meshes.slice(beforeShell).filter(mesh=>mesh.name.startsWith('Východná fasáda · úsek 1 · '));
     if(officeWall.length!==2)throw new Error('Expected masonry and insulation for the east office wall');
-    for(const mesh of officeWall)shellNames.add(mesh);
+    const gable=scene.meshes.slice(beforeShell).filter(mesh=>
+      /^Krytá terasa · (pevné presklenie|murovaný pilier pri rohu|štít nad vencom)|^Štítový trojuholníkový svetlík/.test(mesh.name));
+    for(const mesh of [...officeWall,...gable])shellNames.add(mesh);
     // Keep the walk-in, drain, screen and fittings selectable as one assembly.
     // Older studies relocate this assembly by its original id and coordinates.
     const beforeBathroom=scene.meshes.length;
     buildBathroomFitout(activeContext,materials);
     const shower=scene.meshes.slice(beforeBathroom).filter(mesh=>mesh.name.includes(' · WALK-IN-1250 · '));
+    // R25 changes the window-side cabinet and the dining set. The sofa
+    // stays in both layouts and the archive keeps its original component ids.
+    const beforeLiving=scene.meshes.length;
+    buildLivingDiningFitout(activeContext,materials,LIVING_LAYOUTS.B);
+    const revisedLiving=scene.meshes.slice(beforeLiving).filter(mesh=>/^LIVING-103-(TV-WALL|DINING)/.test(mesh.name));
+    for(const mesh of revisedLiving)layoutOf.set(mesh,'B');
+    const beforeSkirting=scene.meshes.length;
+    buildLivingSkirting(activeContext,materials);
+    const revised=new Set([...gable,...revisedLiving,...scene.meshes.slice(beforeSkirting)]);
     for(const mesh of scene.meshes.slice(beforeWall))heatingOf.set(mesh,'B-wall');
     const visible=(mesh:AbstractMesh)=>
       mesh.isVisible && mesh.visibility>0 && !mesh.metadata?.walkCollisionOnly && !mesh.metadata?.navigationGuard && !mesh.metadata?.insideFirebox &&
@@ -177,8 +188,9 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
       const layout=layoutOf.get(mesh), heatingLayout=heatingOf.get(mesh);
       const silhouettePath=mesh.metadata?.planProjection==='TRIANGLE_SILHOUETTE'
         ?triangleSilhouette(projected,Array.from(mesh.getIndices()??[])):undefined;
-      return {id:`mesh-${index}`,name:mesh.name,source:shellNames.has(mesh)?'shell':'interior',rect:{x0:round(x0),y0:round(y0),x1:round(x1),y1:round(y1)},z0:round(z0),z1:round(z1),
-        polygon:hull(projected).map(p=>p.join(',')).join(' '),...(silhouettePath?{silhouettePath}:{}),color:surface?.albedoColor?.toHexString() ?? '#c9cbd0',...(layout?{layout}:{}),...(heatingLayout?{heatingLayout}:{})};
+      const name=revised.has(mesh)?mesh.name.replace(/ · R25$/,''):mesh.name;
+      return {id:`mesh-${index}`,name,source:shellNames.has(mesh)?'shell':'interior',rect:{x0:round(x0),y0:round(y0),x1:round(x1),y1:round(y1)},z0:round(z0),z1:round(z1),
+        polygon:hull(projected).map(p=>p.join(',')).join(' '),...(silhouettePath?{silhouettePath}:{}),color:surface?.albedoColor?.toHexString() ?? '#c9cbd0',...(layout?{layout}:{}),...(heatingLayout?{heatingLayout}:{}),...(revised.has(mesh)?{revision:'R25'}:{})};
     };
     const meshes = [...scene.meshes.slice(0,beforeShell),...officeWall,...shower].filter(visible).map(project);
     meshes.push(...kitchenAirProjections(meshes.length));
@@ -205,6 +217,7 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
       meshes.push({id:`mesh-${meshes.length}`,name,source:'interior',layout:'B',heatingLayout:'B-wall',
         rect,z0:0,z1:K1.shaft.top,polygon:`${x0},${-y0} ${x1},${-y0} ${x1},${-y1} ${x0},${-y1}`,color});
     }
+    for(const mesh of revised)if(visible(mesh))meshes.push(project(mesh,meshes.length));
     return {revision:4,projection:'World-space orthographic silhouettes in mm at rest, including schematic overhead services. Living-room pieces carry `layout` A or B. Model-specific pieces carry `heatingLayout` A, B (archive) or B-wall (active). Use planItemsFor to exclude superseded openings, walls and fittings.',meshes};
   } finally { scene.dispose(); engine.dispose(); }
 }

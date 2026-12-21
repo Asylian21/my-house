@@ -77,7 +77,7 @@ Všetko v mm v pôvodnom lokálnom rámci domu. Označenia **K-01 až K-09 sú i
 | K-02 · severný obvod N | X 6440–21040; vnútorné líce Y 10699, vonkajšie Y 11200 | Otvorená lodžia X 7840–10640 a D5 X 11990–14190 (šírka 2200 mm) prerušujú podporu. |
 | K-03 · západný obvod krídla WW | Y 11200–22035; vonkajšie líce X 21040, vnútorné X 21543 | D4 Y 11550–13800, ďalej otvorená strana terasy; nejde o súvislú podpernú čiaru. |
 | K-04 · východný obvod E | Y 3000–22035; vnútorné líce X 27541, vonkajšie X 28040 | Reakcie koordinovať s bočnými otvormi a s odlišnou obálkou terasovej podpory K-06. |
-| K-05 · ustúpená stena NN2 | Y 19035–19535; západný pilier X 21540–22040, plná stena X 24040–27540 | Medzi nimi O8 šírky 2000; rám okna nenesie strechu. Modelovaný horný pás X 21540–27540, Z 2750–3050 je obálka 6000 × 500 × 300, nie potvrdený ŽB nosník. |
+| K-05 · ustúpená stena NN2 | Y 19035–19535, západný pilier X 21540–22190, plná stena X 24040–27540 | Medzi nimi je O8 so šírkou 1850, nad ním svetlík O11. Rám okna nenesie strechu. Modelovaný horný pás X 21540–27540, Z 2750–3050 má obálku 6000 × 500 × 300. Jeho nosné riešenie treba potvrdiť. |
 | K-06 · terasový portál | Západ X 21040–21540 / Y 21535–22035; východ X 27540–28040 / Y 19535–22035 | Presné obálky existujúcich podpier; overiť stabilitu, materiál, reakcie a založenie oboch. |
 | K-07 · kuchynské nosné úseky | Y 10712–11012; X 22639–26081 a X 26881–27541 | `C-KITCHEN-BEARING-WALL`, `…-E`; zachovať D11 X 26081–26881. Možná podpora uzla L iba po posúdení steny a základu. |
 | K-08 · dvojica nosných stien pri izbách | X 20541–20842; Y 3504–6412 a Y 7791–10699 | `C-KID-ENTRY-WALL`, `C-GARDEN-KID-EAST`; oddelené úseky, nespojiť imaginárnou stenou cez chodbu. |

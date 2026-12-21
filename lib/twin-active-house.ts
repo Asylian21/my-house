@@ -2,6 +2,7 @@ import { GARAGE_DEPTH_REVISION, HOUSE as baseline, SOURCES, SITE_SURFACES, ARCHI
 import { ACTIVE_CONCEPT, ACTIVE_LAYOUT_ID, OFFICE_FITOUT, totalActiveFloorAreaM2 } from './twin-interior';
 import { withChildrenWindow } from './twin-children-design';
 import { SERVICE_CORE_REVISION } from './technical-design';
+import { LIVING_GABLE } from './living-gable';
 import { formerOpening } from './office-comfort.json';
 /** Same exterior/roof; C suite openings and client-approved children's glazing. */
 /** Client revision, 13 Sep 2026: axes follow the current rooms and kitchen aisle. */
@@ -38,8 +39,19 @@ export const ARCHIVED_HOUSE_SOURCE_IDS = {
   A: baseline.sourceIds,
   B: [...commonHouseSources, SOURCES.clientKylieXtra20261220.id],
 } as const;
+export const ARCHIVED_WING_END = baseline.porches.wingEnd;
+const { westJambX, eastJambX } = LIVING_GABLE;
+const sourceId = SOURCES.clientKylieGableR25.id;
+const wingEnd = {
+  ...ARCHIVED_WING_END,
+  westPier: { ...ARCHIVED_WING_END.westPier, endXmm: westJambX },
+  glazing: { ...ARCHIVED_WING_END.glazing, startXmm: westJambX, widthMm: eastJambX-westJambX, sourceId },
+  gableWindow: { ...ARCHIVED_WING_END.gableWindow, startXmm: westJambX, endXmm: eastJambX, apexXmm: eastJambX, sourceId },
+  backWall: { ...ARCHIVED_WING_END.backWall, startXmm: eastJambX },
+};
 export const HOUSE={...baseline,
-  sourceIds: [...commonHouseSources, SOURCES.clientKylieMasonryR24.id] as const,
+  porches: {...baseline.porches, wingEnd},
+  sourceIds: [...commonHouseSources, sourceId] as const,
   placement: ACTIVE_HOUSE_PLACEMENT,
   detailedRevision: { ...baseline.detailedRevision,
     placementStatus: ACTIVE_HOUSE_PLACEMENT.status,

@@ -6,7 +6,8 @@ import { HOUSE as baseline, SOURCES, findSource } from '../lib/twin-site';
 describe('house sources in the technical inspector', () => {
   it('uses the same K1 decision as the active stove and drops superseded removal instructions', () => {
     const records = HOUSE.sourceIds.map(findSource);
-    expect(records).toContain(SOURCES.clientKylieMasonryR24);
+    expect(records).toContain(SOURCES.clientKylieGableR25);
+    expect(records).not.toContain(SOURCES.clientKylieMasonryR24);
     expect(HOUSE.sourceIds).toContain(MASONRY_STOVE_B.sourceId);
     expect(records).not.toContain(SOURCES.clientFireplaceRevision20260824);
     expect(records).not.toContain(SOURCES.clientFireplacePositionRevision20260825);

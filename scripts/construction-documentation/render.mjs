@@ -238,7 +238,9 @@ function facadeSheet(d,f,index){
     const p=d.house.porches.wingEnd,g=p.gableWindow,top=d.triangle.vertices[2][1];
     out+=rect(Math.min(u(p.ringBeam.spanStartXmm),u(p.ringBeam.spanEndXmm)),v(p.ringBeam.topMm),(p.ringBeam.spanEndXmm-p.ringBeam.spanStartXmm)/50,(p.ringBeam.topMm-p.ringBeam.bottomMm)/50,'medium','url(#timber)');
     for(const profile of d.porchExteriorProfiles)out+=poly(profile.map(([x,z])=>[u(x),v(z)]),'thin','url(#timber)');
-    out+=poly(d.triangle.vertices.map(([x,z])=>[u(x),v(z)]),'medium','white');
+    out+='<g data-gable-light="O11">';
+    for(const frame of d.triangle.frame)out+=poly(frame.map(([x,z])=>[u(x),v(z)]),'thin','#bbb');
+    out+=poly(d.triangle.pane.map(([x,z])=>[u(x),v(z)]),'thin','white')+'</g>';
     out+=text(u(g.endXmm-450),v(g.bottomMm+350),'O11',3,'bold halo','middle');
     out+=text(350,130,'O11 · svetlík nad rovinou pôdorysu',3.2,'bold')+text(350,138,`X ${mm(g.startXmm)}–${mm(g.endXmm)} · spodná hrana ${level(g.bottomMm)}`,3)+text(350,146,`vrchol ${level(top)} · presný model ${mm(top)} mm`,3);
   }
@@ -397,8 +399,8 @@ export function stoveSection(d,cut) {
     if((p.y>cut.at)!==(q.y>cut.at))hits.push(p.x+(q.x-p.x)*(cut.at-p.y)/(q.y-p.y));
   }
   if(hits.length!==2)throw Error('Expected two intersections at the stove');
-  const {bodyMm,elbow}=d.living.stove;
-  const toFace=(bodyMm.y0-centerMm.y)/(flue.centerMm.y-centerMm.y);
+  const {finishMm,elbow}=d.living.stove;
+  const toFace=(finishMm.y0-centerMm.y)/(flue.centerMm.y-centerMm.y);
   return {left:Math.min(...hits),right:Math.max(...hits),x:centerMm.x,
     base:product.hearth.thickness,top:product.hearth.thickness+product.height,
     outlet:product.outlet.diameter,joint:elbow.height,end:flue.terminationElevationMm,
@@ -428,26 +430,62 @@ function stoveDetail(d,k){
   }
   out+=text(752,v(glazing.rect.y1)-4,'O8 · pevné presklenie',3,'bold','middle');
   out+=rect(hx-hatch.widthMm/(2*scale),hy-1,hatch.widthMm/scale,2,'medium','#555');
-  out+=line(hx+hatch.widthMm/(2*scale),hy,704,hy)+text(707,hy+1,'Čistiace dvierka z krytej terasy',3,'bold');
+  out+=line(hx+hatch.widthMm/(2*scale),hy,723,hy)+text(726,hy+1,'Čistiace dvierka z krytej terasy',3,'bold');
   out+=line(shaft,hy+1,shaft,v(flue.centerMm.y),'axis');
   out+='<g data-k1-finish>'+box(f,'medium','#fafafa')+'</g>';
   out+=box(b,'thin','#dfdfdf')+box(l,'medium','white');
   out+=line(shaft,v(b.y1)-2,shaft,face+2,'axis')+line(u(b.x0)-2,v(flue.centerMm.y),u(b.x1)+2,v(flue.centerMm.y),'axis');
   out+=dimH(u(b.x0),u(b.x1),101,v(b.y1),mm(flue.widthMm))+dimH(u(b.x1),end,101,v(b.y1),mm(f.x1-b.x1));
   out+=dimH(u(b.x0),end,90,101,mm(f.x1-f.x0));
-  out+=dimV(v(f.y1),face,701,end,mm(f.y1-f.y0));
+  out+=dimV(v(f.y1),face,end+9,end,mm(f.y1-f.y0));
   out+=line(end,v(f.y1),end,v(f.y1)-42,'heavy');
-  out+=line(u(b.x1)+4,v(f.y1)+6,714,v(f.y1)+6)+text(717,v(f.y1)+7,`Dorovnanie o ${mm(f.x1-b.x1)} mm k oknu`,3,'bold');
-  out+=line(u(l.x1),v(l.y0)-1,714,v(l.y0)-1)+text(717,v(l.y0),`Prieduch ${flue.linerWidthMm} × ${flue.linerWidthMm} mm`,3);
+  out+=line(u(b.x1)+4,v(f.y1)+6,723,v(f.y1)+6)+text(726,v(f.y1)+7,`Dorovnanie o ${mm(f.x1-b.x1)} mm k oknu`,3,'bold');
+  out+=line(u(l.x1),v(l.y0)-1,723,v(l.y0)-1)+text(726,v(l.y0),`Prieduch ${flue.linerWidthMm} × ${flue.linerWidthMm} mm`,3);
+  out+=line(u(b.x1)-4,v(b.y0)+1.5,723,v(b.y0)-4)+text(726,v(b.y0)-3,`Čelo pred telesom o ${mm(b.y0-f.y0)} mm`,3);
   out+=poly(d.stoveCasingMm.map(p=>[u(p.x),v(p.y)]),'medium','#eee');
   const r=k.outlet/(2*scale),dx=r*Math.hypot(1,(x-u(k.portX))/(y-face));
   out+=poly([[x-dx,y],[u(k.portX)-dx,face],[u(k.portX)+dx,face],[x+dx,y]],'thin','#888');
   out+=`<circle cx="${x}" cy="${y}" r="${k.outlet/(2*scale)}" fill="white" class="medium"/>`;
   out+=line(shaft,v(flue.centerMm.y),x,y,'axis');
-  out+=line(631,y,708,y,'axis')+text(710,y+1,'B-B · os hrdla kachlí',2.8,'bold');
-  out+=line(x,face+6,714,face+6)+text(717,face+7,`Dymovod nad kachľami Ø${k.outlet} mm`,3);
+  out+=line(631,y,723,y,'axis')+text(726,y+1,'B-B · os hrdla kachlí',2.8,'bold');
+  out+=line(x,face+6,723,face+6)+text(726,face+7,`Dymovod nad kachľami Ø${k.outlet} mm`,3);
   out+=text(585,316,`Hotové líce siaha od X ${mm(f.x0)} po X ${mm(f.x1)} mm. Na strechu pokračuje iba teleso ${flue.widthMm} × ${flue.widthMm} mm.`,3,'bold');
   out+=text(585,324,'Os čistiacich dvierok zostáva v osi prieduchu. Prestup stenou je predmetom návrhu R08.',3);
+  return out+'</g>';
+}
+
+// Show the full gable separately from the larger K1 detail so both window
+// reveals and the fixed TV bay can be checked against the same datum.
+function gableAlignment(d){
+  const {finishMm:f,bodyMm,linerMm}=d.living.stove;
+  const {rectMm:tv,centralBayMm:[a,b]}=d.living.fitout.tvWall;
+  const o=openingRows(d).find(r=>r.code==='O8');
+  const scale=20,u=x=>21+(x-f.x0)/scale,v=y=>459+(f.y1-y)/scale;
+  const box=(r,fill)=>rect(u(r.x0),v(r.y1),(r.x1-r.x0)/scale,(r.y1-r.y0)/scale,'thin',fill);
+  const center=(x0,x1,y,label)=>text(u((x0+x1)/2),y,label,2.8,'bold halo','middle');
+  let out='<g data-detail="gable" data-scale="20">';
+  out+=text(12,417,'OBÝVAČKA 1.03 · ZAROVNANIE OBOCH STRÁN OKNA  /  PÔDORYS 1 : 20',3.3,'bold');
+  for(const m of d.shellMeshes.filter(m=>m.z0<1000&&m.z1>1000&&m.name.startsWith('Krytá terasa · '))){
+    const r=m.rect;
+    if(r.y0<f.y1||r.y1>o.plane||r.x1<=f.x0||r.x0>=tv.x1)continue;
+    out+=box({...r,x0:Math.max(f.x0,r.x0),x1:Math.min(tv.x1,r.x1)},m.name.includes('izolácia')?'url(#insulation)':'url(#murivo)');
+  }
+  for(const m of o.item.meshes.filter(m=>m.z0<1000&&m.z1>1000)){
+    out+=box(m.rect,m.rect.x1-m.rect.x0<100?'#888':'white');
+  }
+  out+=box(f,'white')+box(bodyMm,'#ddd')+box(linerMm,'white');
+  out+='<g data-tv-wall>'+box(tv,'#eee')+'</g>';
+  for(const x of [a,b])out+=line(u(x),v(tv.y1),u(x),v(tv.y0));
+  const dims=[f.x0,o.start,o.end,a,b,tv.x1];
+  for(const [i,x] of dims.slice(1).entries())out+=dimH(u(dims[i]),u(x),427,v(o.plane),mm(x-dims[i]));
+  out+=dimV(v(f.y1),v(f.y0),14,u(f.x0),mm(f.y1-f.y0));
+  out+=center(f.x0,f.x1,450,'K1')+center(o.start,o.end,454,'O8 · pevné presklenie');
+  out+=center(tv.x0,a,471,'Skrinka')+center(a,b,471,'Pole pre TV')+center(b,tv.x1,471,'Skrinka');
+  out+=line(u(f.x1),v(f.y0),u(tv.x0),v(tv.y0),'axis');
+  out+=center(f.x0,tv.x1,487,`Spoločné líce Y ${mm(f.y0)} mm`);
+  out+=text(337,435,'K1 A TV ZOSTAVA PRI OKNE O8',3.1,'bold');
+  out+=paragraph(337,444,`Obostavba K1 aj skrinka pri okne majú hĺbku ${mm(f.y1-f.y0)} mm. Obe dosadajú na ostenia. Pevné okno aj svetlík O11 nad ním majú šírku ${mm(o.width)} mm.`,220,3).svg;
+  out+=paragraph(337,461,`TV zostava má šírku ${mm(tv.x1-tv.x0)} mm. Stredné pole zostáva na X ${mm(a)}–${mm(b)} mm. Na strane okna sa skrinka rozšírila na ${mm(a-tv.x0)} mm.`,220,3).svg;
   return out+'</g>';
 }
 
@@ -480,7 +518,7 @@ function drawStove(d,cut,u,v){
   ]);
   out+=schedule.svg+paragraph(345,schedule.bottom+10,'Rez prechádza horným hrdlom kachlí. Komín je za rovinou rezu. Rozšírenie pri okne je iba v interiéri. Priama zvislá rúra zostáva druhou možnosťou mimo tejto sady.',200,3).svg;
   out+=paragraph(345,schedule.bottom+30,'R08 · Pred realizáciou preveriť založenie komína, napojenie dymovodu, prestupy, odstupy, ochranu podlahy a prívod vzduchu pri chode digestora.',200,3).svg;
-  return out+stoveDetail(d,k);
+  return out+stoveDetail(d,k)+gableAlignment(d);
 }
 
 function sectionSheet(d,cut,index){
@@ -757,7 +795,10 @@ function openingSheets(d){
     const t=table(12,59,817,cols,rr,14);out+=t.svg;
     if(i===0)out+=text(12,t.bottom+28,'Pracovňa 1.04 má jedno pevné uličné okno O4. Kód O5 zostáva voľný po zrušení bočného okna. Overiť denné osvetlenie a prívod čerstvého vzduchu.',3.1,'bold');
     out+=paragraph(12,t.bottom+13,'Uvedené rozmery patria otvorom v modeli. Výrobný rozmer rámu, montážna škára, profily, prah, zasklenie, kovanie a požadované vlastnosti zatiaľ nie sú špecifikované. Údaje označené „neurčené“ nemožno odvodiť od oka.',800,3.2,'bold').svg;
-    if(i===0)out+=paragraph(12,t.bottom+40,'O11 je doplnený kód svetlíka nad rovinou pôdorysného rezu. Trojuholník nie je obdĺžnik: vrcholy X/Z [mm] (22040;3050), (24040;3050), (24040;4469,649650). Rozmer z geometrie rendereru; výrobná šablóna a osadenie sa musia dopracovať.',800,3).svg;
+    if(i===0){
+      const vertices=d.triangle.vertices.map(([x,z])=>`(${mm(x)} / ${mm(z)})`).join(', ');
+      out+=paragraph(12,t.bottom+40,`O11 je trojuholníkový svetlík nad pevným oknom O8. Vrcholy X / Z v mm sú ${vertices}. Rozmery vychádzajú z modelu. Výrobnú šablónu a osadenie treba dopracovať.`,800,3).svg;
+    }
     else out+=paragraph(12,t.bottom+40,'Orientácia krídel sa preberá z existujúceho pôdorysu; osi, otvory aj kódy sú zachované. Dodávateľ má potvrdiť zárubne, svetlú priechodnosť, výšku prahu a montážne tolerancie, najmä pri H200 a akustických priečkach.',800,3).svg;
     return sheet(d,`D1.1.OT-0${i+1}`,i===0?'Výpis okien a vonkajších dverí':'Výpis vnútorných dverí',out,'R09: modelový výpis je koordinovaný s pôdorysom, výrobná špecifikácia nie je uzavretá. O11 pridáva chýbajúci horný svetlík.','tabuľka');
   });

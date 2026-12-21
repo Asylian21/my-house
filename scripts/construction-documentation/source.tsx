@@ -13,6 +13,7 @@ import kitchenAir from '../../lib/kitchen-air.json';
 import { cooling, formerOpening } from '../../lib/office-comfort.json';
 import readingCorner from '../../lib/reading-corner.json';
 import showerColumn from '../../lib/shower-column.json';
+import { aperture, gableWindowProfiles } from '../../lib/gable-window';
 import { kylieProfile } from '../../lib/kylie-xtra';
 import { K1, k1Masonry } from '../../lib/kylie-masonry';
 import { K1_PLAN, masonryPlan } from '../../lib/kylie-plan';
@@ -27,20 +28,12 @@ import { CLIENT_BRIEF, elevationBasis, floorFromFoundation } from './client-brie
 /** Direct snapshot: never copy a second set of architectural dimensions. */
 export function drawingSource() {
   const rooms = INTERIOR_ROOMS.map(r => ({...r, ceilingPoints: [...new Set(r.rectsMm.flatMap(v => [v.x0,WING_RIDGE_XMM,v.x1]))].sort((a,b)=>a-b).map(x=>({x,z:ceilingElevationMm(r,x)}))}));
-  const living=INTERIOR_ROOMS.find(r=>r.number==='1.03')!;
-  const westXmm=Math.min(...living.rectsMm.map(r=>r.x0));
-  const vaultAt=(x:number)=>4850-(4850-living.clearHeightMm)*Math.min(1,Math.abs(x-WING_RIDGE_XMM)/(WING_RIDGE_XMM-westXmm));
-  const porch=HOUSE.porches.wingEnd,g=porch.gableWindow;
-  // Same profile equations as buildPorchCurtainWall; 30 mm is its frame clearance.
-  const triangle={code:'O11',source:'lib/babylon-scene.ts:buildPorchCurtainWall',vertices:[[g.startXmm,g.bottomMm],[g.endXmm,g.bottomMm],[g.apexXmm,vaultAt(g.apexXmm)-30]],closure:[[westXmm,porch.ringBeam.topMm],[porch.backWall.endXmm+1,porch.ringBeam.topMm],[WING_RIDGE_XMM,vaultAt(WING_RIDGE_XMM)],[g.endXmm,vaultAt(g.endXmm)],[g.endXmm,g.bottomMm],[g.startXmm,g.bottomMm],[g.startXmm,vaultAt(g.startXmm)]]};
-  const rp=ACTIVE_JOINED_ROOF_PARAMETERS,clearance=porch.ceilingClearanceMm;
-  const roofAtX=(x:number)=>roofHeightMm(x<WING_RIDGE_XMM?'WING_INNER':'WING_OUTER',x,porch.gablePlaneYmm)-clearance;
-  const crossing=clearance*HOUSE.roof.wingHalfSpanMm/(HOUSE.ridgeElevationMm-HOUSE.eavesElevationMm);
-  const porchExteriorProfiles=[
-    [[rp.wingInnerEaveXmm+crossing,HOUSE.eavesElevationMm],[g.startXmm,roofAtX(g.startXmm)],[g.startXmm,porch.ringBeam.topMm],[westXmm,porch.ringBeam.topMm],[westXmm,HOUSE.eavesElevationMm]],
-    [[g.startXmm,g.bottomMm],[g.endXmm,triangle.vertices[2][1]],[g.endXmm,roofAtX(g.endXmm)],[g.startXmm,roofAtX(g.startXmm)]],
-    [[g.endXmm,porch.ringBeam.topMm],[Math.max(...living.rectsMm.map(r=>r.x1)),porch.ringBeam.topMm],[Math.max(...living.rectsMm.map(r=>r.x1)),HOUSE.eavesElevationMm],[rp.maxXmm-crossing,HOUSE.eavesElevationMm],[WING_RIDGE_XMM,HOUSE.ridgeElevationMm-clearance],[g.endXmm,roofAtX(g.endXmm)]],
-  ];
+  // The cut, elevation and opening schedule use the 3D terrace gable profiles.
+  const {x0,x1,baseMm,apexMm}=aperture;
+  const {plaster,pane,bottom,upright,diagonal,larchWest,larchWedge,larchEast}=gableWindowProfiles;
+  const triangle={code:'O11',source:'lib/gable-window.ts',vertices:[[x0,baseMm],[x1,baseMm],[x1,apexMm]],
+    closure:plaster,pane,frame:[bottom,upright,diagonal]};
+  const porchExteriorProfiles=[larchWest,larchWedge,larchEast];
   // buildGables uses a vertical surface, not a specified structural wall assembly.
   const garageGable={source:'lib/babylon-scene.ts:buildGables',planeMm:HOUSE.originMm.x-8,vertices:[[HOUSE.originMm.y,HOUSE.eavesElevationMm],[HOUSE.originMm.y+HOUSE.lowerBar.depthMm/2,HOUSE.ridgeElevationMm],[HOUSE.originMm.y+HOUSE.lowerBar.depthMm,HOUSE.eavesElevationMm]]};
   const h200Joints=h200Junction.joints;
@@ -84,7 +77,8 @@ export function drawingSource() {
     foundationFloorLevelMm:floorFromFoundation(CLIENT_BRIEF.foundations.reportedExistingLowerStrip.topAboveRoadMm,CLIENT_BRIEF.foundations.slab.topAboveUpperStripMm,CLIENT_BRIEF.services.floorAssemblyThicknessMm),
     elevations:{floor:elevationBasis(0),roofEdge:elevationBasis(HOUSE.eavesElevationMm),ridgePlane:elevationBasis(HOUSE.ridgeElevationMm)},
     h200Joints,exteriorSteps:generated.meshes.filter(m=>/betónový stupeň/.test(m.name)),porchEnvelope:derivePorchEnvelope(),
-    porchExteriorProfiles,upperMeshes:generated.meshes.filter(m=>/štít podhľadu|štít nad vencom|pás venca/.test(m.name)),
+    porchExteriorProfiles,upperMeshes:generated.meshes.filter(m=>/štít podhľadu|pás venca/.test(m.name) ||
+      (m.name.includes('štít nad vencom')&&m.heatingLayout===heatingKey)),
     facades:FACADES,openings:CODED_OPENINGS,gridX:GRID_X,gridY:GRID_Y,footprint:FOOTPRINT,siteBoundary:SITE_BOUNDARY,
     siteAxis:SITE_AXIS,placement:ACTIVE_HOUSE_PLACEMENT,originSjtsk:ACTIVE_LOCAL_ORIGIN_SJTSK_MM,surfaces:{...SITE_SURFACES,sideEntryApproach:SIDE_ENTRY_APPROACH},
     sideAccess:{gate:SITE_FENCE.sidePedestrianGate,leaf:SIDE_GATE_LEAF,curb:ROAD_CONTEXT.sideCurbAccessMm,

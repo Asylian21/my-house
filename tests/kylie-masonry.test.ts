@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { K1, k1Masonry } from "../lib/kylie-masonry";
-import { HOUSE } from "../lib/twin-site";
+import { HOUSE } from "../lib/twin-active-house";
 import { KYLIE, kylieFootprint, kyliePlan } from "../lib/kylie-xtra";
 import { kylieGeometry, type StovePart } from "../lib/kylie-geometry";
 import { diningChairSeatRectMm, diningTableRectMm, LIVING_DINING_FITOUT_B } from "../lib/twin-living-layouts";
@@ -14,7 +14,7 @@ const bounds=(part:StovePart,axis:number)=>{
 
 describe("K1 comparison at the living-room pier",()=>{
   it("fits the existing appliance and turns a circular top outlet into the plastered chase",()=>{
-    expect(K1.stove).toEqual({x:6653,y:-7535,z:KYLIE.height+KYLIE.hearth.thickness,bore:130});
+    expect(K1.stove).toEqual({x:6653,y:-7498,z:KYLIE.height+KYLIE.hearth.thickness,bore:130});
     const {x,y,z,bore}=K1.stove;
     const ring=kit.Elbow.vertices.slice(0,128).filter((_,i)=>!(i%2));
     expect(ring).toHaveLength(64);
@@ -25,21 +25,23 @@ describe("K1 comparison at the living-room pier",()=>{
     const [left,right]=bounds(kit.Chase,0);
     expect(left).toEqual(6343);
     expect(right).toBe(HOUSE.porches.wingEnd.glazing.startXmm-SCENE_CENTER_MM.x);
-    expect(right-left).toBe(497);
-    expect(K1.finish).toEqual({width:497,depth:400,extension:97});
+    expect(right-left).toBe(647);
+    expect(K1.finish).toEqual({width:647,depth:437,extension:247});
     const jamb=kit.Chase.vertices.filter(([px])=>px===right);
-    for(const py of [-8235,-7840]){
+    for(const py of [-8235,-7803]){
       const corner=jamb.filter(([,v])=>v===py);
       expect(corner.some(([, ,z])=>z===0)).toBe(true);
       expect(corner.some(([, ,z])=>z>3050)).toBe(true);
     }
     expect(K1.hatch.x).toBe(6543);
     expect(K1.shaft.x+K1.shaft.width/2+K1.finish.extension).toBe(right);
-    const front=K1.shaft.y+K1.shaft.width/2;
+    const front=K1.shaft.y-K1.shaft.width/2+K1.finish.depth;
+    expect(bounds(kit.Chase,1)[1]).toBe(front);
+    expect(SCENE_CENTER_MM.y-front).toBe(LIVING_DINING_FITOUT_B.tvWall.rectMm.y0);
     expect(bounds(kit.Chase,1)[0]).toBe(-8235);
     expect(K1.shaft.liner).toBe(160);
-    expect(K1.stoveTravel).toBe(285);
-    expect(front+8235).toBe(400);
+    expect(K1.stoveTravel).toBe(322);
+    expect(front+8235).toBe(437);
     expect(SCENE_CENTER_MM.y-kylieFootprint.y1+K1.stoveTravel-front).toBeGreaterThan(100);
     expect(bounds(kit.Elbow,1)[0]).toBeLessThan(front);
     expect(bounds(kit.Elbow,2)[1]).toBeGreaterThan(K1.elbow.height+bore/2);

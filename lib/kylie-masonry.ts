@@ -1,19 +1,22 @@
 import { StovePart } from "./kylie-geometry";
+import { LIVING_GABLE } from "./living-gable";
 import { KYLIE } from "./kylie-xtra";
 import { SCENE_CENTER_MM } from "./twin-render-frame";
 
 // Room coordinates, in millimetres. Keep the 400 mm system on its original
-// axis. Only the interior finish extends to the edge of the fixed window.
-const rear=-8235, widthMm=400, shaftX=6543, windowX=6840;
+// axis. Independent room-side finishes meet the TV front and window reveal.
+const rear=SCENE_CENTER_MM.y-LIVING_GABLE.wallY, widthMm=400, shaftX=6543;
+const windowX=LIVING_GABLE.westJambX-SCENE_CENTER_MM.x;
 const finishWidth=windowX-(shaftX-widthMm/2);
 const originalY=SCENE_CENTER_MM.y-KYLIE.axis.y;
-const axisY=rear+widthMm+300;
+const face=rear+LIVING_GABLE.depth;
+const axisY=face+300;
 
 export const K1 = {
   system: "PLEWA M.KE 16",
   source: "https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf",
   shaft: { x: shaftX, y: rear+widthMm/2, width: widthMm, liner: 160, top: 6160 },
-  finish: { width: finishWidth, depth: widthMm, extension: finishWidth-widthMm },
+  finish: { width: finishWidth, depth: LIVING_GABLE.depth, extension: finishWidth-widthMm },
   stoveTravel: axisY-originalY,
   stove: {
     x: KYLIE.axis.x-SCENE_CENTER_MM.x, y: axisY,
@@ -29,7 +32,6 @@ type Profile = [number,number][];
 const {shaft,stove,elbow,terrace,hatch} = K1;
 const {x,y,width} = shaft;
 const half = width/2;
-const face = y+half;
 const tau=2*Math.PI;
 const profile = (cx:number,cy:number,w:number,h:number,b:number):Profile => {
   const l=cx-w/2,r=cx+w/2,d=cy-h/2,t=cy+h/2;
@@ -81,7 +83,6 @@ function tower(body:StovePart,stack:StovePart,apron:StovePart,crown:StovePart,ve
   const left=x-half, right=terrace.window;
   const plaster:Profile=[[left,rear],[right,rear],[right,face-5],[right-5,face],[left,face]];
   body.prism(plaster,0,1,(px,py,t)=>[px,py,t*(roof(px)-60)]);
-  body.box((left+right-5)/2,face+3,28,K1.finish.width-5,6,56);
   stack.prism(profile(x,y,width,width,3),0,1,(px,py,t)=>[px,py,t?upper:roof(px)-64]);
   // The ceramic liner and cap are centred on the riser, clear of the solar array.
   const skirt=(a:number,z:number):V[]=>

@@ -5,9 +5,9 @@ import showerColumn from './shower-column.json';
 import generated from './plan-geometry.generated.json';
 import { ACOUSTIC_WALL_SPECS, acousticMeshInfo } from './acoustic-walls';
 import { BATHROOM_FITOUT, BEDROOM_FITOUT, CHILDRENS_BEDROOM_FITOUTS, HALLWAY_BUILT_IN_WARDROBES, INTERIOR_DOORS, INTERIOR_ROOMS, KITCHEN_DESIGN, KITCHEN_ISLAND, KITCHEN_RUN, OFFICE_FITOUT, roomAreaM2, roomBoundsMm, type RectMm } from './twin-interior';
-import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, LIVING_LAYOUT_IDS, MASONRY_STOVE_B, MASONRY_STOVE_NOTE, STRAIGHT_STOVE_NOTE, diningTableRectMm, type LivingLayoutId } from './twin-living-layouts';
+import { ARCHIVED_LIVING_DINING_FITOUT_B, ARCHIVED_LIVING_NOTES_B, DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, LIVING_LAYOUT_IDS, MASONRY_STOVE_B, MASONRY_STOVE_NOTE, STRAIGHT_STOVE_NOTE, diningTableRectMm, type LivingLayoutId } from './twin-living-layouts';
 import { K1 } from './kylie-masonry';
-import { ARCHIVED_EAST_OPENINGS, HOUSE } from './twin-active-house';
+import { ARCHIVED_EAST_OPENINGS, ARCHIVED_WING_END, HOUSE } from './twin-active-house';
 import { CHILDREN_WINDOW_DESIGN } from './twin-children-design';
 import { HEATING_SOURCES, HEATING_MODELS, WALL_HEATING_NOTES, DEFAULT_HEATING_LAYOUT_ID, heatingRoomNotes, heatingTransportNote, type HeatingModelId } from './technical-design';
 
@@ -16,7 +16,7 @@ export const PLAN_CATEGORIES:Record<PlanCategory,string>={furniture:'Nábytok',e
 // Large generated JSON arrays can exceed TypeScript's union inference limit.
 export interface PlanMesh {
   id:string; name:string; source:string; rect:RectMm; z0:number; z1:number;
-  polygon:string; color:string; silhouettePath?:string; layout?:string; heatingLayout?:string;
+  polygon:string; color:string; silhouettePath?:string; layout?:string; heatingLayout?:string; revision?:string;
 }
 /** Layer suffix of an exterior wall mesh: 300 mm masonry, 200 mm contact insulation or a solid uninsulated pier. */
 const WALL_LAYER_SUFFIX=/ · (murivo|izolácia|plné murivo)$/;
@@ -53,6 +53,8 @@ export const normalizeSearch=(value:string)=>value.normalize('NFD').replace(/[\u
 const names:Record<string,string>={BED:'Posteľ',WARDROBE:'Šatníková skriňa',DESK:'Pracovný stôl',CHAIR:'Stolička',FEATURE:'Nástenný panel',ART:'Obraz',LIGHT:'Svietidlo',BOOKS:'Knižnica',READING:'Čitateľský puf',PLAY:'Hrací koberec',DRAWING:'Kreslenie a pastelky',BENCH:'Lavička s botníkom',HOOKS:'Vešiakový panel',OVERHEAD:'Horná skriňa',MIRROR:'Zrkadlo',CABINET:'Skriňová zostava',PRINTER:'Tlačiareň','MONITOR-40-21:9':'Monitor',WHITEBOARD:'Magnetická tabuľa','UTILITY-SINK':'Pracovný drez','GARAGE-RACK':'Úložný regál','GARAGE-SHELF':'Nástenné police',PEGBOARD:'Náradie na stene','LONG-TOOL':'Záhradné náradie',MOWER:'Kosačka','GARAGE-CLUTTER':'Uložené predmety','WOOD-PELLET-BOILER':'Kotol na drevo a pelety','PELLET-HOPPER':'Zásobník peliet','PELLET-AUGER':'Podávač peliet','PELLET-BURNER':'Horák','PELLET-FEED-HOSE':'Hadica podávača','BUFFER-TANK-1000L':'Akumulačná nádrž','BUFFER-TANK-800L':'Akumulačná nádrž','WALL-HUNG-WC':'Závesné WC','COMPACT-BASIN':'Umývadlo so zrkadlom','BATH-1700':'Vaňa','BATH-WALL':'Vaňa',WC:'WC',WINDOW:'Obklad pri okne','VANITY-900':'Umývadlová skrinka so zrkadlom','WALK-IN-1250':'Sprchovací kút','BUILT-IN-2616':'Kúpeľňová zostava','LAUNDRY-TOWER':'Práčovňová skriňa','TOWEL-RADIATOR-600':'Rebríkový radiátor','BATH-105-WASHER':'Práčka','BATH-105-DRYER':'Sušička'};
 const archivedShowerId=`${BATHROOM_FITOUT.id}-WALK-IN-1250`;
 export const ACTIVE_SHOWER_ID=`${archivedShowerId}-wall`;
+export const PORCH_GLAZING_ID='Krytá terasa-glazing';
+export const CURRENT_PORCH_GLAZING_ID=`${PORCH_GLAZING_ID}-R25`;
 export const K1_ITEMS={
   stove:MASONRY_STOVE_B.id, chimney:MASONRY_STOVE_B.flue.id,
   hearth:'FIREPLACE-HEARTH-B-K1', elbow:'K1-ELBOW-B', hatch:'K1-HATCH-B',
@@ -169,7 +171,7 @@ for(const mesh of planMeshes) {
   const layout=mesh.layout as LivingLayoutId|undefined;
   const heatingLayout=mesh.heatingLayout as HeatingModelId|undefined;
   const original=layoutItemId(base,layout);
-  const id=heatingLayout==='B-wall'&&straightIds.includes(original)?`${original}-K1`:original;
+  const id=mesh.revision?`${original}-${mesh.revision}`:heatingLayout==='B-wall'&&straightIds.includes(original)?`${original}-K1`:original;
   const item:PlanItem=grouped.get(id)??{id,name,category,roomId:'',meshes:[],rect:mesh.rect,z0:mesh.z0,z1:mesh.z1,...(layout?{layout}:{}),...(heatingLayout?{heatingLayout}:{})};
   item.meshes.push(mesh);grouped.set(id,item);
 }
@@ -179,7 +181,7 @@ const officeWallEndY=HOUSE.facades.east.openings.find(o=>o.id==='EAST-02')!.star
 /** Every documented item of the model, including both living-room layouts. */
 export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   item.rect=unionBounds(item.meshes.map(m=>m.rect));item.z0=Math.min(...item.meshes.map(m=>m.z0));item.z1=Math.max(...item.meshes.map(m=>m.z1));item.roomId=closestRoom(item.rect);
-  if(straightIds.includes(item.id)||item.id===archivedShowerId||item.id==='kitchen-hood-return'||item.id==='1.04-Soklové lišty'||item.id===`Bočná výplň otvoru ${formerOpening.id}`||
+  if(grouped.has(`${item.id}-R25`)||straightIds.includes(item.id)||item.id===archivedShowerId||item.id==='kitchen-hood-return'||item.id==='1.04-Soklové lišty'||item.id===`Bočná výplň otvoru ${formerOpening.id}`||
     (item.id.startsWith('Východná fasáda · úsek ')&&item.rect.y1<=officeWallEndY))item.archiveOnly=true;
   if(item.id.startsWith('office-'))item.roomId=OFFICE_FITOUT.roomId;
   if(item.id===ACTIVE_SHOWER_ID){
@@ -229,8 +231,10 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   for(const layoutId of LIVING_LAYOUT_IDS){
     const spec=LIVING_LAYOUTS[layoutId],suffix=layoutSuffix(layoutId);
     if(item.id===`sofa${suffix}`)item.nominal=unionBounds([spec.fitout.sofa.mainRectMm,spec.fitout.sofa.chaiseRectMm]);
-    if(item.id===`LIVING-103-TV-WALL${suffix}`)item.nominal=spec.fitout.tvWall.rectMm;
-    if(item.id===`dining-table${suffix}`)item.nominal=diningTableRectMm(spec.fitout.dining);
+    const fitout=layoutId==='B'&&item.archiveOnly?ARCHIVED_LIVING_DINING_FITOUT_B:spec.fitout;
+    const original=item.id.replace(/-R25$/,'');
+    if(original===`LIVING-103-TV-WALL${suffix}`)item.nominal=fitout.tvWall.rectMm;
+    if(original===`dining-table${suffix}`)item.nominal=diningTableRectMm(fitout.dining);
     if(item.id===spec.stove.id)item.nominal=spec.stove.footprintMm;
     if(item.id===spec.stove.flue.id && spec.stove.shape==='KYLIE_XTRA'){
       item.name='Zvislý dymovod · obývačka';
@@ -251,7 +255,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     const {shaft,finish}=K1;
     item.nominal=MASONRY_STOVE_B.finishMm;
     item.product={label:K1.system,dimensions:`${shaft.width} × ${shaft.width} mm · prieduch ${shaft.liner} × ${shaft.liner} mm`,source:K1.source};
-    item.note=`V interiéri sa čelo rozšíri o ${finish.extension} mm k osteniu pevného okna. Nad strechou zostáva teleso široké ${shaft.width} mm. Os komína aj čistiacich dvierok na terase ostáva na X ${formatMm(MASONRY_STOVE_B.flue.centerMm.x)}. Detail napojenia a prístupu cez stenu musí potvrdiť projektant s kominárom.`;
+    item.note=`Biele čelo široké ${finish.width} mm siaha po ľavé ostenie okna O8. Pri hĺbke ${finish.depth} mm lícuje s vysokou skriňou na opačnej strane okna. Nad strechou zostáva teleso široké ${shaft.width} mm. Os komína aj čistiacich dvierok na terase ostáva na X ${formatMm(MASONRY_STOVE_B.flue.centerMm.x)}. Detail napojenia a prístupu cez stenu musí potvrdiť projektant s kominárom.`;
   }
   if(item.id===K1_ITEMS.elbow)item.note=`Od horného vývodu kachlí pokračuje rúra do čela K1. Os zaústenia je vo výške ${formatMm(K1.elbow.height)} nad podlahou. Návrh napojenia musí potvrdiť kominár.`;
   if(item.id===K1_ITEMS.hatch)item.note=`Prístup ku komínu z krytej terasy. Dvierka ${K1.hatch.width} × ${K1.hatch.length} mm sa otvárajú von. Pred nimi ponechať voľný priestor. Rozmery sú návrhové.`;
@@ -353,7 +357,19 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   if(item.id==='GARAGE-DOOR')item.opening={width:HOUSE.facades.front.garageDoor.widthMm,height:HOUSE.facades.front.garageDoor.heightMm,sill:0};
   const garden=HOUSE.facades.garden.openings.find(o=>item.id===`Terasové presklenie ${o.widthMm}`);
   if(garden?.id==='GARDEN-02')item.note=`HS portál GARDEN-02 / D5 zo spálne 1.10 do dvora: ${numberSk(garden.widthMm)} × ${numberSk(garden.heightMm)} mm, parapet ${garden.sillMm} mm. Zúžený podľa označeného obrázka z 15. 9. 2026 pri zachovaní osi X ${numberSk(garden.startXmm+garden.widthMm/2)} mm; ostenia X ${numberSk(garden.startXmm)}–${numberSk(garden.startXmm+garden.widthMm)} mm. Posuvné otváranie zostáva.`;
-  const otherOpening=garden??(item.id==='Terasové posuvné presklenie 2 250'?HOUSE.facades.wingWest.opening:item.id==='LOGGIA-DOOR'?HOUSE.porches.gardenLoggia.backDoor:item.id==='Krytá terasa-glazing'?HOUSE.porches.wingEnd.glazing:null);
+  const porch=item.archiveOnly?ARCHIVED_WING_END:HOUSE.porches.wingEnd;
+  const porchGlazing=item.id===PORCH_GLAZING_ID||item.id===CURRENT_PORCH_GLAZING_ID;
+  const otherOpening=garden??(item.id==='Terasové posuvné presklenie 2 250'?HOUSE.facades.wingWest.opening:item.id==='LOGGIA-DOOR'?HOUSE.porches.gardenLoggia.backDoor:porchGlazing?porch.glazing:null);
+  if(item.id===CURRENT_PORCH_GLAZING_ID){
+    item.name='O8 · Pevné presklenie terasy';
+    item.note=`Okno a trojuholníkový svetlík O11 majú spoločné ostenia na X ${formatMm(porch.glazing.startXmm)} a ${formatMm(porch.backWall.startXmm)}. Naľavo po rám siaha obostavba K1, napravo vysoká skriňa TV zostavy.`;
+  }
+  if(item.id==='Štítový trojuholníkový svetlík-R25'){
+    const {startXmm,endXmm,bottomMm}=porch.gableWindow;
+    item.name='O11 · Štítový trojuholníkový svetlík';
+    item.nominal={...item.rect,x0:startXmm,x1:endXmm};
+    item.note=`Svetlík leží nad oknom O8. Jeho základňa široká ${formatMm(endXmm-startXmm)} je vo výške ${formatMm(bottomMm)}. V pôdoryse je viditeľný po zapnutí hornej vrstvy.`;
+  }
   if(item.id==='Terasové posuvné presklenie 2 250')item.note='Posuvný portál do dvora s pohľadovou šírkou rámu aj profilov krídiel 35 mm a zapustenou koľajnicou.';
   if(otherOpening)item.opening={width:otherOpening.widthMm,height:otherOpening.heightMm,sill:otherOpening.sillMm};
   if(item.id==='vehicle')item.note='Auto je zakreslené v zaparkovanej polohe modelu.';
@@ -371,8 +387,7 @@ export const PLAN_MESH_BY_ID=new Map(PLAN_ITEMS_ALL.flatMap(item=>item.meshes.ma
 /** Guidance paragraphs of a room; the living room explains the selected layout. */
 export function planRoomNotes(roomId:string,layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID):string[]|undefined {
   if(roomId==='ROOM-1-07')return heatingRoomNotes(heatingLayout);
-  if(roomId==='ROOM-1-03')return LIVING_LAYOUTS[layout].notes.map(note=>
-    note===MASONRY_STOVE_NOTE&&heatingLayout!=='B-wall'?STRAIGHT_STOVE_NOTE:note);
+  if(roomId==='ROOM-1-03')return layout==='B'&&heatingLayout!=='B-wall'?[...ARCHIVED_LIVING_NOTES_B]:[...LIVING_LAYOUTS[layout].notes];
   if(roomId==='ROOM-1-04'&&heatingLayout==='B-wall')return [
     'Pracovňu presvetľuje jediné veľké pevné okno do ulice (2 000 × 1 600 mm). Pri plnej východnej stene je svetlosivé kreslo na čítanie s vysokým operadlom a samostatnou podnožkou. Nad ním je klimatizácia.',
     ...PLAN_ROOM_NOTES[roomId],

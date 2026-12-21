@@ -11,7 +11,8 @@ export interface TwinSceneOptions extends Partial<TwinDesignSelection> {
   readonly archive?: boolean;
   readonly showFirewoodRack?: boolean;
 }
-import { ARCHIVED_EAST_OPENINGS, HOUSE, SIDE_ENTRY_APPROACH, ARCHIVED_SIDE_ENTRY_APPROACH, PARCEL_LAWN_INTERIOR_CUTOUTS_MM, ARCHIVED_PARCEL_LAWN_INTERIOR_CUTOUTS_MM } from "./twin-active-house";
+import { archivedGableWindowProfiles, gableWindowProfiles } from "./gable-window";
+import { ARCHIVED_EAST_OPENINGS, ARCHIVED_WING_END, HOUSE, SIDE_ENTRY_APPROACH, ARCHIVED_SIDE_ENTRY_APPROACH, PARCEL_LAWN_INTERIOR_CUTOUTS_MM, ARCHIVED_PARCEL_LAWN_INTERIOR_CUTOUTS_MM } from "./twin-active-house";
 import { EXTERIOR_LIGHTING, EXTERIOR_LIGHTING_SOURCE_GEOMETRY } from "./twin-exterior-lighting";
 import { setKitchenTaskLightingNightAlpha } from "./babylon-interior-lighting";
 import { DECK_BOARD_LAYOUT, planDeckBoards } from "./deck-boards";
@@ -1015,6 +1016,12 @@ export class TwinSceneController {
   // Its absent archive flag intentionally resolves to the active roof.
   private get roof(): JoinedRoofGeometry {
     return this.roofGeometry??=deriveJoinedRoofGeometry(this.archiveRoof?ARCHIVE_JOINED_ROOF_PARAMETERS:ACTIVE_JOINED_ROOF_PARAMETERS);
+  }
+  private get wingEnd() {
+    // The historical extractor passes A/B, the current shell and its K1
+    // comparison pass B-wall. A bare prototype uses the current geometry.
+    return this.archiveRoof || this.heatingLayout==="A" || this.heatingLayout==="B"
+      ? ARCHIVED_WING_END : HOUSE.porches.wingEnd;
   }
   private readonly archviz: ArchvizPresentation | null;
   private readonly engine: Engine;
@@ -4356,7 +4363,7 @@ export class TwinSceneController {
 
     for (const downpipe of HOUSE.rainwaterDownpipes) {
       const heightM = HOUSE.eavesElevationMm * MM_TO_M - 0.03;
-      const porch = HOUSE.porches.wingEnd;
+      const porch = this.wingEnd;
       const loggia = HOUSE.porches.gardenLoggia;
       let pipeXmm: number;
       let pipeYmm: number;
@@ -4661,68 +4668,10 @@ export class TwinSceneController {
     this.register(garageGable, "building", HOUSE.id);
 
     const wingLeftX = HOUSE.originMm.x + HOUSE.wing.xMm;
-    const wingRightX = wingLeftX + HOUSE.wing.widthMm;
-    // The gable itself is the recessed porch wall, 2 500 mm behind the roof
-    // line: the front stays an open frame of white rakes, exactly as the
-    // approved reference photograph and the D1.1.006 elevation read.
-    const gableYmm = HOUSE.porches.wingEnd.gablePlaneYmm + 20;
-    // 22. 8. 2026: the end wall of 1.03 is a glazed gable up to the vaulted
-    // ceiling line; only the band between that line and the roof stays larch.
-    const vaultWallMm = 2750;
-    const vaultRidgeMm = 4850;
-    const livingWestXmm = 21543;
-    const livingEastXmm = 27541;
-    const gableWindow = HOUSE.porches.wingEnd.gableWindow;
-    const ringBeamTopMm = HOUSE.porches.wingEnd.ringBeam.topMm;
-    // 26. 8. 2026: the extruded gable used to end exactly on the roof plane,
-    // so its 56 mm top strip was coplanar with the metal sheet and z-fought
-    // as larch stripes inside the roof. Every roof-contact edge now stops one
-    // ceiling clearance lower — the lowered edge hides inside the boarded
-    // soffit slab (roof −33…−87 mm), so no gap ever becomes visible.
-    const roofClearanceMm = HOUSE.porches.wingEnd.ceilingClearanceMm;
-    // Plan-x run the lowered roof line needs to climb back up to the eaves
-    // crown; keeps both corner profiles simple instead of dipping below it.
-    const eaveCrossingMm =
-      (roofClearanceMm * HOUSE.roof.wingHalfSpanMm) /
-      (HOUSE.ridgeElevationMm - HOUSE.eavesElevationMm);
-    const roofAt = (xMm: number) =>
-      (xMm < (wingLeftX + wingRightX) / 2
-        ? wingInnerRoofHeightMm(xMm)
-        : wingOuterRoofHeightMm(xMm)) - roofClearanceMm;
-    const vaultHalfSpan = (wingLeftX + wingRightX) / 2 - livingWestXmm;
-    const vaultAtX = (xMm: number) =>
-      vaultRidgeMm -
-      (vaultRidgeMm - vaultWallMm) *
-        Math.min(1, Math.abs(xMm - (wingLeftX + wingRightX) / 2) / vaultHalfSpan);
-    const apexMm = vaultAtX(gableWindow.apexXmm) - 30;
-    // The larch gable above the ring beam, in three pieces around the
-    // triangular light: west of it, the wedge above its hypotenuse, and east.
-    const larchPieces: ReadonlyArray<readonly { readonly alongMm: number; readonly elevationMm: number }[]> = [
-      [
-        { alongMm: wingLeftX + eaveCrossingMm, elevationMm: HOUSE.eavesElevationMm },
-        { alongMm: gableWindow.startXmm, elevationMm: roofAt(gableWindow.startXmm) },
-        { alongMm: gableWindow.startXmm, elevationMm: ringBeamTopMm },
-        { alongMm: livingWestXmm, elevationMm: ringBeamTopMm },
-        { alongMm: livingWestXmm, elevationMm: HOUSE.eavesElevationMm },
-      ],
-      [
-        { alongMm: gableWindow.startXmm, elevationMm: gableWindow.bottomMm },
-        { alongMm: gableWindow.endXmm, elevationMm: apexMm },
-        { alongMm: gableWindow.endXmm, elevationMm: roofAt(gableWindow.endXmm) },
-        { alongMm: gableWindow.startXmm, elevationMm: roofAt(gableWindow.startXmm) },
-      ],
-      [
-        { alongMm: gableWindow.endXmm, elevationMm: ringBeamTopMm },
-        { alongMm: livingEastXmm, elevationMm: ringBeamTopMm },
-        { alongMm: livingEastXmm, elevationMm: HOUSE.eavesElevationMm },
-        { alongMm: wingRightX - eaveCrossingMm, elevationMm: HOUSE.eavesElevationMm },
-        {
-          alongMm: (wingLeftX + wingRightX) / 2,
-          elevationMm: HOUSE.ridgeElevationMm - roofClearanceMm,
-        },
-        { alongMm: gableWindow.endXmm, elevationMm: roofAt(gableWindow.endXmm) },
-      ],
-    ];
+    const gableYmm = this.wingEnd.gablePlaneYmm + 20;
+    const profiles = this.wingEnd===ARCHIVED_WING_END ? archivedGableWindowProfiles : gableWindowProfiles;
+    const larchPieces = [profiles.larchWest, profiles.larchWedge, profiles.larchEast]
+      .map(profile => profile.map(([alongMm,elevationMm]) => ({alongMm,elevationMm})));
     const larchGable = this.larchFor(2.86, 2.44, "wing-gable");
     for (const [index, profile] of larchPieces.entries()) {
       if (index === 0) continue;
@@ -5147,7 +5096,7 @@ export class TwinSceneController {
 
   private buildRealisticHouseShell() {
     const heightMm = HOUSE.eavesElevationMm;
-    const porch = HOUSE.porches.wingEnd;
+    const porch = this.wingEnd;
     const loggia = HOUSE.porches.gardenLoggia;
 
     const frontOpenings: readonly FacadeOpeningMm[] = [
@@ -5447,6 +5396,7 @@ export class TwinSceneController {
     buildInterior({
       heatingLayout:this.heatingLayout,
       livingLayout:this.livingLayout,
+      archivedLiving:this.wingEnd===ARCHIVED_WING_END,
       scene: this.scene,
       anisotropy: this.renderQuality.anisotropy,
       wall: this.realisticMaterials.wall,
@@ -5646,17 +5596,47 @@ export class TwinSceneController {
     this.register(soffit, "building", HOUSE.id);
   }
 
-  /**
-   * End wall of 1.03 toward the covered porch (22. 8. 2026, final client
-   * wording with the reference photograph): a 500 mm pier beside the corner
-   * pillar, a single FIXED 2 000 glass pane (no door), a closed ring-beam
-   * band above it, and above the band only a small right-triangle light of
-   * the pane width — sloped side along the vaulted ceiling, vertical side on
-   * the pane's east edge. The remaining 3 500 is the larch-clad solid wall;
-   * every other part of the gable is larch outside and plaster inside.
-   */
+  /** O11, including the plaster return between the sloping frame and ceiling. */
+  private buildFlushGableWindow() {
+    const face = this.wingEnd.glazingFaceYmm;
+    const plane = face - 150;
+    const solid = (name:string, profile:[number,number][], from:number, to:number) => {
+      const mesh = verticalProfileSolid(this.scene, name, "Y",
+        profile.map(([alongMm,elevationMm])=>({alongMm,elevationMm})), from, to);
+      mesh.checkCollisions = true;
+      return mesh;
+    };
+    const profiles = gableWindowProfiles;
+    // The previous solid has identical outer bounds but a different cutout.
+    // Its cached ArchViz mesh must not replace the new reveal.
+    const closure = solid("Krytá terasa · štít nad vencom · interiérová omietka · R25",
+      profiles.plaster, face-HOUSE.exteriorWall.totalMm, face);
+    closure.material = this.realisticMaterials.wall;
+    closure.receiveShadows = true;
+    this.realisticOnly(closure);
+    this.register(closure, "building", HOUSE.id);
+    const name="Štítový trojuholníkový svetlík · ";
+    const pane = solid(name+"zasklenie", profiles.pane, plane-12, plane+12);
+    this.appearance(pane, this.materials.glass, this.realisticMaterials.glass);
+    pane.isPickable = false;
+    this.register(pane, "building");
+    for (const [label, profile] of [
+      ["spodný priečnik",profiles.bottom],
+      ["zvislý stĺpik",profiles.upright],
+      ["šikmý rám",profiles.diagonal],
+    ] as const) {
+      const bar = solid(name+label+" · R25",profile,plane-50,plane+50);
+      bar.material = this.realisticMaterials.glassFrame;
+      bar.isPickable = false;
+      this.realisticOnly(bar);
+      this.castShadow(bar);
+      this.register(bar, "building");
+    }
+  }
+
+  /** The fixed pane O8 and the triangular light O11 share both jambs. */
   private buildPorchCurtainWall() {
-    const porch = HOUSE.porches.wingEnd;
+    const porch = this.wingEnd;
     const glazing = porch.glazing;
     const gable = porch.gableWindow;
     const beam = porch.ringBeam;
@@ -5676,7 +5656,8 @@ export class TwinSceneController {
 
     // ---- fixed pane 0 → +2,750 (real joinery, no sash, no door)
     this.buildWindowOnZFace(
-      "Krytá terasa · pevné presklenie 2 000 · revízia 22. 8. 2026",
+      porch===ARCHIVED_WING_END ? "Krytá terasa · pevné presklenie 2 000 · revízia 22. 8. 2026"
+        : `Krytá terasa · pevné presklenie ${glazing.widthMm.toLocaleString("sk-SK").replaceAll("\u00a0"," ")} · R25`,
       glazing.startXmm + glazing.widthMm / 2,
       faceYmm,
       glazing.widthMm,
@@ -5747,8 +5728,9 @@ export class TwinSceneController {
     // Ring beam band across the whole end wall, closed above the pane.
     masonry("Krytá terasa · pás venca +2,750 → +3,050", beam.spanStartXmm, beam.spanEndXmm, beam.bottomMm, beam.topMm);
 
-    // ---- interior plaster above the band up to the vault line, leaving the
-    // triangular light open
+    if (porch!==ARCHIVED_WING_END) return this.buildFlushGableWindow();
+
+    // Historical gable with its original plaster and frame profiles.
     const closure = verticalProfileSolid(
       this.scene,
       "Krytá terasa · štít nad vencom · interiérová omietka",
@@ -5861,7 +5843,7 @@ export class TwinSceneController {
 
   /** Covered gable porch of the wing — glazing recessed 2.5 m (D1.1.002). */
   private buildWingPorch() {
-    const porch = HOUSE.porches.wingEnd;
+    const porch = this.wingEnd;
     const roof = this.roof;
     const roofParameters = roof.parameters;
     const roofRenderPlan = deriveJoinedRoofRenderPlan(roof);
@@ -7919,7 +7901,7 @@ export class TwinSceneController {
     const {shaft,finish,terrace,stove,hatch}=K1;
     const stoveZ=(stove.y-(this.chimneyStudy.masonry ? 0 : K1.stoveTravel))*MM_TO_M;
     if (this.chimneyMode==="comparison" && x>=(terrace.window-finish.width)*MM_TO_M &&
-        z>=(shaft.y-finish.depth/2)*MM_TO_M && Math.hypot(x-stove.x*MM_TO_M-.202,z-stoveZ-.202)<=2.05) return "stove";
+        z>=(shaft.y-shaft.width/2)*MM_TO_M && Math.hypot(x-stove.x*MM_TO_M-.202,z-stoveZ-.202)<=2.05) return "stove";
     if (this.chimneyStudy.masonry && z<=terrace.face*MM_TO_M &&
         Math.hypot(x-hatch.x*MM_TO_M,z-hatch.pivot[1]*MM_TO_M)<=1.9) return "terrace";
     return null;

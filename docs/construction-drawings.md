@@ -1,8 +1,9 @@
 # Výkresová dokumentácia C/B/B
 
-**21. 12. 2026 · Obývačka 1.03 v [R24](active-design.md).** Hlavná zostava má kachle Austroflamm Kylie Xtra 2.0 a murovaný komín K1. V interiéri sa čelo rozširuje o **97 mm** až po ostenie pevného okna O8 na X 22 040 mm. Hotový rozmer je **497 × 400 mm**. Teleso [PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf) má v návrhu 400 × 400 mm s prieduchom 160 × 160 mm. Priama zvislá rúra zostáva druhou možnosťou mimo hlavnej výkresovej sady.
+**21. 12. 2026 · Obývačka 1.03 v [R25](active-design.md).** Hlavná zostava má kachle Austroflamm Kylie Xtra 2.0 a murovaný komín K1. Hotová obostavba má **647 × 437 mm**. Na jednej strane dosadá na ostenie okna O8, na druhej strane okna má rovnakú hĺbku TV zostava. Teleso [PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf) má v návrhu 400 × 400 mm s prieduchom 160 × 160 mm. Priama zvislá rúra zostáva druhou možnosťou mimo hlavnej výkresovej sady.
 
-- **RE-02** vedie rez B-B cez horné hrdlo kachlí na X 21 853 a Y 18 335 mm. Dymovod Ø130 mm s kolenom vstupuje do komína vo výške M+1,740. Pôdorysný detail 1 : 10 ukazuje napojenie na ostenie O8.
+- **RE-02** vedie rez B-B cez horné hrdlo kachlí na X 21 853 a Y 18 298 mm. Dymovod Ø130 mm s kolenom vstupuje do komína vo výške M+1,740. Pôdorysný detail 1 : 10 ukazuje napojenie na ostenie O8. Detail 1 : 20 ukazuje obe čelá na Y 18 598 mm. Skrinka pri okne sa rozšírila o 100 mm, stredné pole pre TV zostáva na mieste. Stôl aj stoličky sa spolu s kachľami posunuli o 37 mm ku kuchyni.
+- **OT-01** uvádza šírku 1 850 mm pre okno O8 aj svetlík O11. Ľavé ostenie je na X 22 190 mm, pravé zostáva na X 24 040 mm.
 - **ST-01** zobrazuje komín v osi X 21 743 a Y 18 835 mm. Rozšírenie pri okne končí v interiéri. Ústie je na M+6,160.
 - **PO-07** zobrazuje čistiace dvierka z krytej terasy. Krídlo má 240 × 330 mm so stredom na M+0,670. Založenie komína, napojenie, odstupy, prívod vzduchu a prestupy stenou a strechou vyžadujú posúdenie v R08.
 
@@ -15,7 +16,7 @@ Zadanie zo 14.09.2026: pôdorys sa nemení. Nové pohľady, rezy, základové a 
 
 ## Vytvorenie a kontrola
 
-`npm run docs:drawings` obnoví meranú geometriu a vytvorí farebnú aj čiernobielu vektorovú sadu pod `output/pdf/construction-cbb/`. Mierka výkresov je 1:50 na A1 841 × 594 mm. Detail vrstiev má mierku 1:5, detaily monolitu a K1 majú mierku 1:10 a technická miestnosť 1:20. Situácia je rozdelená na dva nadväzujúce listy bez zmenšenia. Tlačiť na 100 %, bez prispôsobenia strane.
+`npm run docs:drawings` obnoví meranú geometriu a vytvorí farebnú aj čiernobielu vektorovú sadu pod `output/pdf/construction-cbb/`. Mierka výkresov je 1:50 na A1 841 × 594 mm. Detail vrstiev má mierku 1:5, detaily monolitu a K1 majú mierku 1:10. Zarovnanie pri okne O8 a technická miestnosť sú v mierke 1:20. Situácia je rozdelená na dva nadväzujúce listy bez zmenšenia. Tlačiť na 100 %, bez prispôsobenia strane.
 
 `node scripts/construction-documentation/verify.mjs` kontroluje kódy, polohy a šírky otvorov, rezové roviny, horný svetlík, skutočnú strechu v reze, výber B/B a pretečenie textov. Vizuálne treba skontrolovať každý list oboch posledných PDF. Záznam `model-snapshot.json` obsahuje odtlačky zdrojov; `drawing-register.json` uvádza stav každého listu. Staré pásy F-01 až F-11 nie sú vstupom nového návrhu.
 

@@ -22,9 +22,9 @@ for variant in ('color', 'mono'):
             assert len(content) > 100, f'Empty page {index + 1}'
             assert 'NEVYDANÉ NA REALIZÁCIU' in content
             # Dimensions on paper distinguish the flush interior surround
-            # (1:10) from the K1 roof penetration and terrace door (1:50).
+            # (1:10), the matching TV wall (1:20), the roof and hatch (1:50).
             for width, height in {
-                'D1.1.RE-02': [(49.7, 40), (40, 40), (16, 16)],
+                'D1.1.RE-02': [(64.7, 43.7), (40, 40), (16, 16), (175.05, 21.85)],
                 'D1.1.ST-01': [(8, 8), (3.2, 3.2)],
                 'D1.1.PO-07': [(4.8, 6.6)],
             }.get(register[index]['id'], []):

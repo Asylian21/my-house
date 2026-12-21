@@ -14,16 +14,20 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
-### Obývačka 1.03 · R24
+### Obývačka 1.03 · R25
 
 Od 21. 12. 2026 je hlavným riešením **murovaný komín K1 s kachľami Austroflamm Kylie Xtra 2.0**. Rovnakú zostavu otvára [pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03), [3D pohľad pri okne](http://localhost:5173/3d?variant=c&heating=b&living=b&view=kylie), [manuál](http://localhost:5173/docs/manual?variant=c&heating=b&living=b) aj Dom pre macOS. Kachle stoja v severozápadnom kúte pri pevnom presklení. Liatinové dvierka smerujú pod uhlom 45° k sedačke. Antracitový plášť so skosenými bokmi má pri podlahe drevený sokel, rukoväť je vpravo a regulátor pod sklom.
 
-**Zarovnanie pri okne.** Podľa [technického listu PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf) má systémové teleso 400 × 400 mm a prieduch 160 × 160 mm. Od hotového povrchu západnej steny po ostenie zostáva 497 mm. Bielu obostavbu preto v interiéri dopĺňa na strane okna 97 mm široký pás až po šikmý strop. Výsledný pôdorys obostavby je **497 × 400 mm**. Jej bočná plocha lícuje s ostením na X 22 040 mm. Poloha kachlí, komínového telesa, prestupu strechou a čistiacich dvierok zostáva z murovaného variantu R23.
+**Zarovnanie pri okne.** Obostavba komína vľavo aj vysoká skrinka TV zostavy vpravo dosadajú na ostenia pevného okna O8. Obe čelá sú na Y **18 598 mm**, teda 437 mm od zadnej steny. Ľavé ostenie sa posunulo o 150 mm doprava. Okno O8 aj trojuholníkový svetlík O11 nad ním teraz zaberajú X 22 190–24 040 mm a majú šírku **1 850 mm**.
+
+Podľa [technického listu PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf) má systémové teleso 400 × 400 mm a prieduch 160 × 160 mm. Biela obostavba presahuje teleso o 247 mm smerom k oknu a o 37 mm smerom do izby. Hotový rozmer je **647 × 437 mm**. Čelo pri podlahe zostáva hladké, bez vystupujúcej soklovej lišty. Prestup strechou aj čistiace dvierka zostávajú v osi prieduchu.
+
+**TV zostava a jedáleň.** Skrinka pri okne sa rozšírila o 100 mm na 701 mm. Celá zostava má 3 501 × 437 mm. Stredné pole pre 98″ TV zostalo na X 24 741–27 041 mm. Kachle, jedálenský stôl aj všetkých šesť stoličiek sa posunuli o 37 mm smerom ku kuchyni, takže odstup stola od kachlí zostáva rovnaký. Zarovnanie oboch strán okna je na [výkrese RE-02](construction-drawings.md).
 
 | Prvok | Poloha a rozmery v [modeli](../lib/kylie-masonry.ts) |
 | --- | --- |
 | Kachle | [Austroflamm 077101](https://www.austroflamm.com/products/Kylie-Xtra-2.0-IT/technical-data/Kylie-Xtra-2.0-Productdatasheet-077101-en.pdf), šírka 604 mm, hĺbka 406 mm, výška 1 401 mm, 276 kg a 7,4 kW. |
-| Horné hrdlo a dymovod | Os X 21 853 mm, Y 18 335 mm, 126 mm od chrbta kachlí. Dymovod Ø130 mm vedie oblúkom do čela stĺpa približne vo výške 1 740 mm. |
+| Horné hrdlo a dymovod | Os X 21 853 mm, Y 18 298 mm, 126 mm od chrbta kachlí. Dymovod Ø130 mm vedie oblúkom do čela stĺpa približne vo výške 1 740 mm. |
 | Murovaný komín K1 | Os X 21 743 mm, Y 18 835 mm. Pôdorys telesa je X 21 543–21 943 mm, Y 18 635–19 035 mm. Nad strechou zostáva štvorcový plášť široký 400 mm. |
 | Prístup k čisteniu | Dvierka na terase pri pevnom presklení, stred približne 670 mm nad vzťažnou rovinou podlahy. V Dome sa otvárajú klávesom **E**. |
 
@@ -31,7 +35,7 @@ Od 21. 12. 2026 je hlavným riešením **murovaný komín K1 s kachľami Austrof
 
 #### Porovnanie komínov K1
 
-**Americký** zostáva druhou možnosťou v [archívnej štúdii](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin) a pri kachliach v [Dome](dom-prechadzka.md). Po prepnutí klávesom **K** sa kachle s podložkou posunú o 285 mm späť ku štítovej stene. Z hrdla Ø130 mm na X 21 853 mm, Y 18 620 mm vedie súosový prechod do zvislej rúry Ø150 mm. Murované teleso aj dvierka na terase sa skryjú. Nový bežný štart obnoví murovanú zostavu. Výber nemení komín K2 v technickej miestnosti. Archívna obývačka A si ponecháva valcové kachle.
+**Americký** zostáva druhou možnosťou v [archívnej štúdii](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin) a pri kachliach v [Dome](dom-prechadzka.md). Po prepnutí klávesom **K** sa kachle s podložkou posunú o 322 mm späť ku štítovej stene. Z hrdla Ø130 mm na X 21 853 mm, Y 18 620 mm vedie súosový prechod do zvislej rúry Ø150 mm. Murované teleso aj dvierka na terase sa skryjú. Nový bežný štart obnoví murovanú zostavu. Výber nemení komín K2 v technickej miestnosti. Archívna obývačka A si ponecháva valcové kachle.
 
 ### Technická miestnosť 1.07 a bočný dvor
 

@@ -955,7 +955,11 @@ test('the living room stove view returns to 1.03 and does not replace room or ar
   assert.ok(plan.includes('data-k1-hatch="terrace"'));
   assert.ok(plan.includes('PLEWA M.KE 16'));
   const manual=await markup('/docs/manual'+design);
-  assert.ok(manual.includes('497 × 400 mm'));
+  assert.ok(manual.includes('647 × 437 mm'));
+  assert.ok(manual.includes('O11 · Štítový trojuholníkový svetlík'));
+  assert.ok(plan.includes('data-item="Krytá terasa-glazing-R25"'));
+  assert.ok(plan.includes('data-item="LIVING-103-TV-WALL-B-R25"'));
+  assert.ok(!plan.includes('data-item="Krytá terasa-glazing"'));
   assert.ok(manual.includes('Čistiace dvierka K1 z terasy'));
   assert.ok(!manual.includes('Ø150 mm bez kolena'));
   assert.ok(plan.includes('Austroflamm Kylie Xtra 2.0'));

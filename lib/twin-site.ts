@@ -246,6 +246,13 @@ export const SOURCES = {
     date: "21. 12. 2026",
     kind: "CLIENT_REVISION",
   },
+  clientKylieGableR25: {
+    id: "SRC-CLIENT-KYLIE-GABLE-R25",
+    title: "Obývačka · komín K1, okno a TV stena v jednej línii",
+    detail: "Obostavba murovaného komína K1 a krajná skrinka lícujú s ostením pevného okna širokého 1 850 mm. Obe čelá sú 437 mm od steny. Čistiace dvierka zostávajú na terase a priamy komín je druhou možnosťou.",
+    date: "21. 12. 2026",
+    kind: "CLIENT_REVISION",
+  },
   clientKitchenRevision20260823: {
     id: "SRC-CLIENT-KITCHEN-20260823",
     title: "Revízia stavebníka · vstavaná chladnička",
