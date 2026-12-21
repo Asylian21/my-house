@@ -1,0 +1,10 @@
+[
+  {"id":"roof-rain","label":"Strecha · odvodnenie domu","eyeCm":[-1330,-1840,2540],"targetCm":[252,-34,316],"horizontalFovDegrees":80,"walking":false},
+  {"id":"roof-valley","label":"Strecha · vnútorný roh pri terase","eyeCm":[291,-345,681],"targetCm":[573,-54,327],"horizontalFovDegrees":61,"walking":false},
+  {"id":"roof-edge","label":"Strecha · detail žľabu a vtoku","eyeCm":[-201,934,467],"targetCm":[-30,772,321],"horizontalFovDegrees":45,"walking":false},
+  {"id":"roof-hip","label":"Strecha · nárožie od ulice","eyeCm":[1610,1080,569],"targetCm":[1245,725,346],"horizontalFovDegrees":56,"walking":false},
+  {"id":"roof-court","label":"Strecha · pohľad zo záhrady","eyeCm":[-361,-1101,165],"targetCm":[247,-266,250],"horizontalFovDegrees":88,"walking":false},
+  {"id":"rain-tank","label":"Záhrada · prístup k nádrži","eyeCm":[-481,-766,438],"targetCm":[-70,-1018,-5],"horizontalFovDegrees":75,"walking":false},
+  {"id":"rain-garden","label":"Záhrada · výustka pri skleníku","eyeCm":[-420,-659,273],"targetCm":[-975,-899,5],"horizontalFovDegrees":60,"walking":false},
+  {"id":"roof-inlet","label":"Strecha · kôš a falce","eyeCm":[-117,842,408],"targetCm":[-30,767,320],"horizontalFovDegrees":40,"walking":false}
+]

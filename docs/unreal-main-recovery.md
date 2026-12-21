@@ -1,6 +1,6 @@
 # Obnova hlavnej scény Unreal
 
-Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu. Vo vydaní **dom-okno-20261221-r26** je predvolené kúrenie **Čelom k bojleru** podľa [detailu 1.07](active-design.md). Drevník siaha od rohu po bočnú bránku. Na každom ramene klesá pultová strecha od otvoreného okraja o 75 mm k plotu. Obe roviny sa v rohu spájajú po uhlopriečke. Pod nimi a okolo kláta je veľkoformátová betónová dlažba. Pri dome zostáva 450 mm široký štrkový pás. Polohu určuje [spoločný model pozemku](../lib/twin-active-site.ts).
+Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu. Vo vydaní **dom-dazd-20261221-final** je predvolené kúrenie **Čelom k bojleru** podľa [detailu 1.07](active-design.md). Drevník siaha od rohu po bočnú bránku. Na každom ramene klesá pultová strecha od otvoreného okraja o 75 mm k plotu. Obe roviny sa v rohu spájajú po uhlopriečke. Pod nimi a okolo kláta je veľkoformátová betónová dlažba. Pri dome zostáva 450 mm široký štrkový pás. Polohu určuje [spoločný model pozemku](../lib/twin-active-site.ts).
 
 V obývačke 1.03 je horná hrana trojuholníkového svetlíka O11 rovnobežná s podhľadom. Spodné okno O8, obostavba komína a TV zostava si zachovávajú rozmery z R25. Pri bežnom štarte je predvolený **murovaný komín K1**. Z [kachlí Austroflamm Kylie Xtra 2.0](active-design.md) vedie oblúk do bieleho stĺpa zarovnaného s ostením okna. Čistiace dvierka sa otvárajú z terasy. Pri kachliach môžete klávesom **K** prepnúť na **Americký** s rovnou rúrou. Ďalšie stlačenie **K**, voľba **Môj dom → Obnoviť dom** alebo nový bežný štart vrátia murovaný komín. Rozloženie technickej miestnosti aj vonkajší komín K2 zostávajú podľa R21.
 
@@ -12,7 +12,7 @@ Pri technickej miestnosti **1.07** vedie [chodník od bočnej bránky](../lib/si
 
 Kuchyňa a obývacia zóna si zachovávajú [vybavenie z R12](../lib/kitchen-air.json). Odťah digestora Miele DA 2698 prechádza cez technickú miestnosť a ústi na východnej fasáde pri hornom rohu dverí. Vonkajšia jednotka obývačky je na konzolách 406 mm od dverí. Pri pracovni stojí druhá jednotka na pätkách priamo za vnútornou jednotkou. Na kuchynskej strane nad vnútornými dverami ostáva Daikin Stylish FTXA50CW.
 
-V R26 má [technická miestnosť](active-design.md) 7,10 m², WC 3,54 m² a kúpeľňa 8,02 m². Bočné dvere, bránka a chodník sú o 200 mm bližšie k obývačke ako v R18. Kotol pri sprche smeruje na západ k závesnému bojleru Dražice OKH 125 NTR/DV. Zásobník stojí medzi kotlom a dverami na dvor. Nádrž 800 l je v kúte pri kuchyni, s vývodmi šikmo k bojleru. Dymovod ide priamo cez fasádu do komína posunutého o 370 mm k dverám na os Y 8 471 mm. Rekuperácia a malý regál sú odstránené. Výduch digestora má os Y 10 546 mm.
+V R27 má [technická miestnosť](active-design.md) 7,10 m², WC 3,54 m² a kúpeľňa 8,02 m². Bočné dvere, bránka a chodník sú o 200 mm bližšie k obývačke ako v R18. Kotol pri sprche smeruje na západ k závesnému bojleru Dražice OKH 125 NTR/DV. Zásobník stojí medzi kotlom a dverami na dvor. Nádrž 800 l je v kúte pri kuchyni, s vývodmi šikmo k bojleru. Dymovod ide priamo cez fasádu do komína posunutého o 370 mm k dverám na os Y 8 471 mm. Rekuperácia a malý regál sú odstránené. Výduch digestora má os Y 10 546 mm.
 
 Pri vstupe do technickej miestnosti sa zobrazí rozloženie **Čelom k bojleru**. Kláves **K** prepína na **Pôvodné** rozloženie kúrenia so súčasnými priečkami. Model slúži na posúdenie priestoru. [Odstupy kotla](active-design.md) sú menšie ako minimá v návode DEFRO.
 
@@ -20,7 +20,7 @@ Git obsahuje výber vydania, kontrolné súčty, nástroj na obnovu a autorské 
 
 ## Obnovenie z čistého klonu
 
-Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261221-okno-r26-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
+Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261221-dazd-r27-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
 
 ```sh
 python3 scripts/unreal/editable-source.py restore
@@ -30,11 +30,11 @@ Pri obnove z iného disku alebo do iného umiestnenia zadajte obe cesty podľa p
 
 ```sh
 python3 scripts/unreal/editable-source.py restore \
-  --archive "/Volumes/Zaloha/dom-cbb-20261221-okno-r26-editable.zip" \
+  --archive "/Volumes/Zaloha/dom-cbb-20261221-dazd-r27-editable.zip" \
   --destination "$PWD/output/unreal/obnova/BreziTwin"
 ```
 
-Editovateľný archív R26 má 2 194 074 968 bajtov a SHA-256 `13ea6b33e40b398fd094912d6af486e46493abad0c74e3adcf84945be773d8cf`. Nástroj skontroluje dĺžku a SHA-256 archívu, identitu vydania aj SHA-256 každého zo **6 369 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
+Editovateľný archív R27 má 2 195 786 496 bajtov a SHA-256 `d12a1e64fa5ee66a0a27f5b6a5bfa22c6b2e30409750f032f707660eccad2051`. Nástroj skontroluje dĺžku a SHA-256 archívu, identitu vydania aj SHA-256 každého zo **6 393 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
 
 ## Otvorenie v editore na Macu
 
@@ -50,43 +50,51 @@ open -a "$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app" \
   --args "$PROJECT" /Game/Brezi/Maps/Brezi
 ```
 
-Pri [opätovnom otvorení mapy R26](../output/unreal/dom-okno-20261221-r26/visual-import-report.json) v editore UE **5.8.2, build 56702186** sa kontroluje 6 843 objektov. Scéna má 70 pohľadov. V R26 pribudli detail svetlíka a širší záber na štítovú stenu.
+Pri [opätovnom otvorení mapy R27](../output/unreal/dom-dazd-20261221-final/visual-import-report.json) v editore UE **5.8.2, build 56702186** sa kontroluje 6 867 objektov. Scéna má 78 pohľadov. Osem nových ukazuje [odvodnenie domu](odvodnenie-strechy.md).
 
 Mapa uchováva diely oboch komínov. Predvolenú polohu kachlí a viditeľnosť murovaného komína nastaví [inicializácia vybavenia domu](../unreal/BreziTwin/Source/BreziTwin/BreziHomeInventory.cpp) pred prvým záberom v hre. Na kontrolu hlavného návrhu spustite v editore **Play** alebo otvorte Dom. Samotná zmena pohľadu počas prehliadky zachová zvolený variant.
 
 | Pohľad v Dome | Identifikátor | Skúška | Skratka na pôvodnom Macu |
 | --- | --- | --- | --- |
-| Trojuholníkový svetlík O11 | `living-gable` | `gable` | [Otvorit-okno.command](../output/unreal/dom-okno-20261221-r26/Otvorit-okno.command) |
-| Štítová stena obývačky | `living-gable-wide` | `gableWide` | [Otvorit-okno-celok.command](../output/unreal/dom-okno-20261221-r26/Otvorit-okno-celok.command) |
-| Krb pri okne | `living-kylie` | `kylie` | [Otvorit-krb.command](../output/unreal/dom-okno-20261221-r26/Otvorit-krb.command) |
-| Murovaný komín | `living-plewa` | `plewa` | [Otvorit-plewa.command](../output/unreal/dom-okno-20261221-r26/Otvorit-plewa.command) |
-| Celý kút s komínom | `living-plewa-wide` | `plewaWide` | [Otvorit-komin-celok.command](../output/unreal/dom-okno-20261221-r26/Otvorit-komin-celok.command) |
-| Čistiace dvierka z terasy | `living-plewa-cleanout` | `plewaDoor` | [Otvorit-cistenie-komina.command](../output/unreal/dom-okno-20261221-r26/Otvorit-cistenie-komina.command) |
-| Americký komín | `living-kylie` | `american` | [Otvorit-americky-komin.command](../output/unreal/dom-okno-20261221-r26/Otvorit-americky-komin.command) |
-| Ohnisko | `living-fire` | `fire` | [Otvorit-ohen.command](../output/unreal/dom-okno-20261221-r26/Otvorit-ohen.command) |
-| Od kuchynských dverí | `room-1-07` | `entry` | [Otvorit-technicku.command](../output/unreal/dom-okno-20261221-r26/Otvorit-technicku.command) |
-| Bojler a nádrž | `core-service` | `service` | [Otvorit-bojler.command](../output/unreal/dom-okno-20261221-r26/Otvorit-bojler.command) |
-| Detail zaveseného bojlera | `core-air` | `air` | [Otvorit-detail-bojlera.command](../output/unreal/dom-okno-20261221-r26/Otvorit-detail-bojlera.command) |
-| Jednotka obývačky pri bočnom vstupe | `climate` | `climate` | [Otvorit-klimatizacie.command](../output/unreal/dom-okno-20261221-r26/Otvorit-klimatizacie.command) |
-| Priestor pri bočných dverách | `boiler-cabinet` | `cabinet` | [Otvorit-priestor.command](../output/unreal/dom-okno-20261221-r26/Otvorit-priestor.command) |
-| Od bránky k technickej miestnosti | `side-entry` | `sideEntry` | [Otvorit-branku.command](../output/unreal/dom-okno-20261221-r26/Otvorit-branku.command) |
-| Obe ramená drevníka | `woodcourt` | `woodcourt` | [Otvorit-drevnik.command](../output/unreal/dom-okno-20261221-r26/Otvorit-drevnik.command) |
-| Spojenie strechy a dlažba | `woodcourt-roof` | `roof` | [Otvorit-strechu-drevnika.command](../output/unreal/dom-okno-20261221-r26/Otvorit-strechu-drevnika.command) |
-| Klát so sekerou | `chopping-block` | `axe` | [Otvorit-klat.command](../output/unreal/dom-okno-20261221-r26/Otvorit-klat.command) |
-| Plný plot z ulice | `front-privacy` | `privacy` | [Otvorit-plny-plot.command](../output/unreal/dom-okno-20261221-r26/Otvorit-plny-plot.command) |
-| Prestup komína cez fasádu | `boiler-facade` | `facade` | [Otvorit-komin.command](../output/unreal/dom-okno-20261221-r26/Otvorit-komin.command) |
-| Komín pri odkvape | `boiler-stack` | `stack` | [Otvorit-dom-zboku.command](../output/unreal/dom-okno-20261221-r26/Otvorit-dom-zboku.command) |
-| Drevník pri komíne | `shortened-rack` | `shortenedRack` | [Otvorit-drevnik-od-komina.command](../output/unreal/dom-okno-20261221-r26/Otvorit-drevnik-od-komina.command) |
-| Ušiak a podnožka v pracovni | `office-comfort` | `officeComfort` | [Otvorit-pracovnu.command](../output/unreal/dom-okno-20261221-r26/Otvorit-pracovnu.command) |
-| Sprcha pri technickej miestnosti | `shower-fixture` | `showerFixture` | [Otvorit-sprchu.command](../output/unreal/dom-okno-20261221-r26/Otvorit-sprchu.command) |
-| WC s umývadlom | `core-wc` | `wc` | [Otvorit-wc.command](../output/unreal/dom-okno-20261221-r26/Otvorit-wc.command) |
-| Kúpeľňa a práčovňa po posune priečky | `core-laundry` | `laundry` | [Otvorit-kupelnu.command](../output/unreal/dom-okno-20261221-r26/Otvorit-kupelnu.command) |
-| Klát a jednotka na pätkách pri pracovni | `office-east` | `officeEast` | [Otvorit-pracovnu-zvonka.command](../output/unreal/dom-okno-20261221-r26/Otvorit-pracovnu-zvonka.command) |
-| Klimatizácia nad dverami | `kitchen-air` | `kitchenAir` | [Otvorit-klimu.command](../output/unreal/dom-okno-20261221-r26/Otvorit-klimu.command) |
-| Odťah v technickej miestnosti | `hood-duct` | `hoodDuct` | [Otvorit-odtah.command](../output/unreal/dom-okno-20261221-r26/Otvorit-odtah.command) |
-| Vyústenie digestora na fasáde | `hood-outlet` | `hoodOutlet` | [Otvorit-vyustku.command](../output/unreal/dom-okno-20261221-r26/Otvorit-vyustku.command) |
+| Strecha · odvodnenie domu | `roof-rain` | `roofRain` | [Otvorit-strechu.command](../output/unreal/dom-dazd-20261221-final/Otvorit-strechu.command) |
+| Strecha · vnútorný roh pri terase | `roof-valley` | `roofValley` | [Otvorit-uzlabie.command](../output/unreal/dom-dazd-20261221-final/Otvorit-uzlabie.command) |
+| Strecha · detail žľabu a vtoku | `roof-edge` | `roofEdge` | [Otvorit-lem.command](../output/unreal/dom-dazd-20261221-final/Otvorit-lem.command) |
+| Strecha · nárožie od ulice | `roof-hip` | `roofHip` | [Otvorit-narozie.command](../output/unreal/dom-dazd-20261221-final/Otvorit-narozie.command) |
+| Strecha · pohľad zo záhrady | `roof-court` | `roofCourt` | [Otvorit-strechu-zahrada.command](../output/unreal/dom-dazd-20261221-final/Otvorit-strechu-zahrada.command) |
+| Záhrada · prístup k nádrži | `rain-tank` | `rainTank` | [Otvorit-nadrze.command](../output/unreal/dom-dazd-20261221-final/Otvorit-nadrze.command) |
+| Záhrada · výustka pri skleníku | `rain-garden` | `rainGarden` | [Otvorit-zahon.command](../output/unreal/dom-dazd-20261221-final/Otvorit-zahon.command) |
+| Strecha · kôš a falce | `roof-inlet` | `roofInlet` | [Otvorit-zlab.command](../output/unreal/dom-dazd-20261221-final/Otvorit-zlab.command) |
+| Trojuholníkový svetlík O11 | `living-gable` | `gable` | [Otvorit-okno.command](../output/unreal/dom-dazd-20261221-final/Otvorit-okno.command) |
+| Štítová stena obývačky | `living-gable-wide` | `gableWide` | [Otvorit-okno-celok.command](../output/unreal/dom-dazd-20261221-final/Otvorit-okno-celok.command) |
+| Krb pri okne | `living-kylie` | `kylie` | [Otvorit-krb.command](../output/unreal/dom-dazd-20261221-final/Otvorit-krb.command) |
+| Murovaný komín | `living-plewa` | `plewa` | [Otvorit-plewa.command](../output/unreal/dom-dazd-20261221-final/Otvorit-plewa.command) |
+| Celý kút s komínom | `living-plewa-wide` | `plewaWide` | [Otvorit-komin-celok.command](../output/unreal/dom-dazd-20261221-final/Otvorit-komin-celok.command) |
+| Čistiace dvierka z terasy | `living-plewa-cleanout` | `plewaDoor` | [Otvorit-cistenie-komina.command](../output/unreal/dom-dazd-20261221-final/Otvorit-cistenie-komina.command) |
+| Americký komín | `living-kylie` | `american` | [Otvorit-americky-komin.command](../output/unreal/dom-dazd-20261221-final/Otvorit-americky-komin.command) |
+| Ohnisko | `living-fire` | `fire` | [Otvorit-ohen.command](../output/unreal/dom-dazd-20261221-final/Otvorit-ohen.command) |
+| Od kuchynských dverí | `room-1-07` | `entry` | [Otvorit-technicku.command](../output/unreal/dom-dazd-20261221-final/Otvorit-technicku.command) |
+| Bojler a nádrž | `core-service` | `service` | [Otvorit-bojler.command](../output/unreal/dom-dazd-20261221-final/Otvorit-bojler.command) |
+| Detail zaveseného bojlera | `core-air` | `air` | [Otvorit-detail-bojlera.command](../output/unreal/dom-dazd-20261221-final/Otvorit-detail-bojlera.command) |
+| Jednotka obývačky pri bočnom vstupe | `climate` | `climate` | [Otvorit-klimatizacie.command](../output/unreal/dom-dazd-20261221-final/Otvorit-klimatizacie.command) |
+| Priestor pri bočných dverách | `boiler-cabinet` | `cabinet` | [Otvorit-priestor.command](../output/unreal/dom-dazd-20261221-final/Otvorit-priestor.command) |
+| Od bránky k technickej miestnosti | `side-entry` | `sideEntry` | [Otvorit-branku.command](../output/unreal/dom-dazd-20261221-final/Otvorit-branku.command) |
+| Obe ramená drevníka | `woodcourt` | `woodcourt` | [Otvorit-drevnik.command](../output/unreal/dom-dazd-20261221-final/Otvorit-drevnik.command) |
+| Spojenie strechy a dlažba | `woodcourt-roof` | `roof` | [Otvorit-strechu-drevnika.command](../output/unreal/dom-dazd-20261221-final/Otvorit-strechu-drevnika.command) |
+| Klát so sekerou | `chopping-block` | `axe` | [Otvorit-klat.command](../output/unreal/dom-dazd-20261221-final/Otvorit-klat.command) |
+| Plný plot z ulice | `front-privacy` | `privacy` | [Otvorit-plny-plot.command](../output/unreal/dom-dazd-20261221-final/Otvorit-plny-plot.command) |
+| Prestup komína cez fasádu | `boiler-facade` | `facade` | [Otvorit-komin.command](../output/unreal/dom-dazd-20261221-final/Otvorit-komin.command) |
+| Komín pri odkvape | `boiler-stack` | `stack` | [Otvorit-dom-zboku.command](../output/unreal/dom-dazd-20261221-final/Otvorit-dom-zboku.command) |
+| Drevník pri komíne | `shortened-rack` | `shortenedRack` | [Otvorit-drevnik-od-komina.command](../output/unreal/dom-dazd-20261221-final/Otvorit-drevnik-od-komina.command) |
+| Ušiak a podnožka v pracovni | `office-comfort` | `officeComfort` | [Otvorit-pracovnu.command](../output/unreal/dom-dazd-20261221-final/Otvorit-pracovnu.command) |
+| Sprcha pri technickej miestnosti | `shower-fixture` | `showerFixture` | [Otvorit-sprchu.command](../output/unreal/dom-dazd-20261221-final/Otvorit-sprchu.command) |
+| WC s umývadlom | `core-wc` | `wc` | [Otvorit-wc.command](../output/unreal/dom-dazd-20261221-final/Otvorit-wc.command) |
+| Kúpeľňa a práčovňa po posune priečky | `core-laundry` | `laundry` | [Otvorit-kupelnu.command](../output/unreal/dom-dazd-20261221-final/Otvorit-kupelnu.command) |
+| Klát a jednotka na pätkách pri pracovni | `office-east` | `officeEast` | [Otvorit-pracovnu-zvonka.command](../output/unreal/dom-dazd-20261221-final/Otvorit-pracovnu-zvonka.command) |
+| Klimatizácia nad dverami | `kitchen-air` | `kitchenAir` | [Otvorit-klimu.command](../output/unreal/dom-dazd-20261221-final/Otvorit-klimu.command) |
+| Odťah v technickej miestnosti | `hood-duct` | `hoodDuct` | [Otvorit-odtah.command](../output/unreal/dom-dazd-20261221-final/Otvorit-odtah.command) |
+| Vyústenie digestora na fasáde | `hood-outlet` | `hoodOutlet` | [Otvorit-vyustku.command](../output/unreal/dom-dazd-20261221-final/Otvorit-vyustku.command) |
 
-Tabuľka uvádza dostupné pohľady a názvy samostatných skúšok. Výber dvanástich skúšok pre R26 je uvedený nižšie. Skratky na krb a americký komín používajú rovnaký pohľad `living-kylie`. Americká verzia pridáva parameter `-BreziAmerican`, ktorý zvolí rovnú rúru iba pri tomto spustení. Pred výberom inej štartovacej skratky ukončite otvorený Dom.
+Tabuľka uvádza dostupné pohľady a názvy samostatných skúšok. [Kontrola vydania R27](dom-overenie.md) zahŕňa štart, ovládanie a pohľady zo strechy a záhrady. Skratky na krb a americký komín používajú rovnaký pohľad `living-kylie`. Americká verzia pridáva parameter `-BreziAmerican`, ktorý zvolí rovnú rúru iba pri tomto spustení. Pred výberom inej štartovacej skratky ukončite otvorený Dom.
 
 Na overenie presnej obnovy použite kontrolný súčet pred prvým uložením mapy.
 
@@ -95,7 +103,14 @@ sha=$(python3 -c 'import json; print(json.load(open("unreal/current-release.json
 echo "$sha  output/unreal/restored-main/Project/BreziTwin/Content/Brezi/Maps/Brezi.umap" | shasum -a 256 -c -
 ```
 
-## Zdrojové podklady a opätovné zabalenie
+## Balík R27 na pôvodnom Macu
+
+[Postup importu strechy a odvodnenia](odvodnenie-strechy.md) vychádza z kópie R26. Pri obnove hotovej mapy R27 z editovateľného archívu už tento import neopakujte.
+
+Podpísaná aplikácia je v `output/unreal/dom-dazd-20261221-final/package/Mac/BreziTwin.app`. [Overenie inštalácie](dom-macos-app.md#obnova-aktuálnej-zostavy-s-oboma-rozloženiami) skontroluje Dom v Aplikáciách. Kópia predchádzajúceho Domu je v `output/unreal/dom-dazd-20261221-final/installation-rollback/Dom.app`. Ak je potrebný návrat na R26, najprv ukončite Dom. Príkaz `DOM_VISUAL_OUTPUT=output/unreal/dom-dazd-20261221-final node scripts/unreal/visual-upgrade-promotion.mjs rollback` mení lokálnu inštaláciu. Výber vydania v Gite sa tým nezmení.
+
+## Archív R26 · zdrojové podklady a opätovné zabalenie
+
 
 [Import svetlíka](../scripts/unreal/dom-gable-import.py) pracuje s oddelenou kópiou mapy R25. [Geometriu O11](../lib/gable-window.ts) používa aj webové 3D. [Export do Unreal](../scripts/unreal/dom-gable-export.mjs) prevedie vrcholy do centimetrov. Pri samostatnom exporte geometrie R26 pridajte na koniec príkazu parameter `--r26`. Bez neho exportér zostaví geometriu R25.
 
@@ -160,7 +175,7 @@ python3 scripts/unreal/editable-source.py pack \
 
 Príkaz overí obsah oproti údajom o skutočnom zostavení a vypíše SHA-256 archívu i zoznamu súborov. Kontrolné súčty vybraného vydania uchováva [Git manifest](../unreal/current-release.json).
 
-## Obnova podpísaného balíka na pôvodnom Macu
+## Archív R26 · obnova podpísaného balíka na pôvodnom Macu
 
 Zbalený inštalačný balík a editovateľný projekt majú odlišný účel. ZIP v `package` uchováva presnú kópiu vydanej aplikácie. ZIP v `source-backups` slúži na prácu v editore. Pri bežnom spustení cez `npm run unreal:open` stačí nainštalovaný Dom a jeho overovacie súbory.
 

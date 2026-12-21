@@ -2,7 +2,13 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R26 z 21. decembra 2026
+## Nainštalovaný Dom R27 z 21. decembra 2026
+
+- [Overenie pred výmenou](../output/unreal/dom-dazd-20261221-final/native-candidate-review.json) a [kontrola z Aplikácií](../output/unreal/dom-dazd-20261221-final/native-installed-review.json) zahŕňajú štart a panel Môj dom. Skúška ovládania preverila 212 zariadení vrátane 19 dverí.
+- Z inštalácie vznikli zábery detailu vtoku, celku domu, prístupov k nádržiam a dažďového záhona. [Postup kontroly](dom-macos-app.md#obnova-aktuálnej-zostavy-s-oboma-rozloženiami) používa tú istú zostavu.
+- [Záznam o inštalácii](../output/unreal/dom-dazd-20261221-final/visual-installation.json) a [výber vydania](../unreal/current-release.json) sa zhodujú v odtlačkoch balíka a mapy. Pri skúšobnej obnove prešla kontrola všetkých 6 393 súborov editovateľného projektu.
+
+## Predchádzajúci Dom R26 z 21. decembra 2026
 
 Na [pohľade od jedálenského stola](../output/unreal/dom-okno-20261221-r26/Nahlady/54-okno.png) vidno po celej šírke svetlíka O11 rovnaký pás omietky. [Celá štítová stena](../output/unreal/dom-okno-20261221-r26/Nahlady/55-okno-celok.png) ukazuje ostenia spoločné s oknom O8. Obe okná sú široké 1 850 mm. Spodná hrana svetlíka zostala vo výške 3 050 mm, vrchol klesol o 123 mm na 4 346 mm nad podlahou.
 

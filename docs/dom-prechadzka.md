@@ -2,6 +2,8 @@
 
 **HLAVNÝ NÁVRH C / B / B** zachováva schválenú dispozíciu, technickú miestnosť aj obývaciu zónu. Uličný a pravý kolmý odstup v modeli sú 3 000 mm. Ide o odvodené osadenie podľa projektových podkladov.
 
+Od R27 si môžete [otvoriť strechu a záhradu](dom-macos-app.md#strecha-a-dažďová-voda) aj priamo cez osem nových pohľadov.
+
 ## Prvé kroky
 
 Po spustení sa pozeráte spoza postavy v obývačke. Príďte k predmetu a namierte naň stredom obrazu. Keď sa zobrazí názov akcie, stlačte **E** alebo kliknite ľavým tlačidlom myši. Pri malých úchytkách a vypínačoch pomôže pohľad z vlastných očí cez **V**.
