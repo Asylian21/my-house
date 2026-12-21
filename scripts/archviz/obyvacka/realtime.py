@@ -244,7 +244,9 @@ def populate(batches, rows, shade):
         large = max(max(p) for p in pos) - min(min(p) for p in pos)
         step = 0
         if len(faces) <= 64 and alpha == 1 and not emit and large > 0.6:
-            step = 0.19
+            # Each narrow oak slat already has its own edges. Only subdivide
+            # along its length enough to interpolate the light up the gable.
+            step = 0.38 if name.startswith("Oak fin") else 0.19
         if name.startswith(
             ("Lawn", "South", "Garden walk", "Side garden", "Side frame", "Trunk", "Support", "Deck")
         ):

@@ -458,7 +458,9 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
                   ) : (
                     <button
                       className="ls-compare ls-glass"
-                      onClick={() => change({ compare: id === "dnes" ? "citanie" : "dnes" })}
+                      onClick={() =>
+                        change({ compare: id === "dnes" || id === "citanie-lamely" ? "citanie" : "dnes" })
+                      }
                     >
                       <Columns2 size={16} />
                       Porovnať
@@ -518,11 +520,13 @@ export function LivingStudy({ initial }: { initial: StudyState }) {
                       ? "Hlavný návrh"
                       : id === "citanie"
                         ? "Odporúčam"
-                        : index >= 9
-                          ? "Experiment"
-                          : dims.height
-                            ? "So sedením"
-                            : "Sklo po podlahu"}
+                        : id === "citanie-lamely"
+                          ? "Spojenie 05 + 07"
+                          : index >= 9
+                            ? "Experiment"
+                            : dims.height
+                              ? "So sedením"
+                              : "Sklo po podlahu"}
                   </p>
                   <Steps index={index} move={move} />
                 </div>

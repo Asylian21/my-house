@@ -543,8 +543,8 @@
 .ls-film {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(94px, 1fr);
-  gap: clamp(9px, 1vw, 22px);
+  grid-auto-columns: minmax(83px, 1fr);
+  gap: clamp(8px, 0.7vw, 16px);
   padding: 4px;
   margin: -4px;
   overflow-x: auto;

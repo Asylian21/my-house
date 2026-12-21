@@ -8,6 +8,8 @@ import {
   concepts,
   descriptions,
   gallery,
+  hasBookcase,
+  hasSlats,
   ids,
   keys,
   linkFor,
@@ -83,7 +85,7 @@ describe("Living room window study", () => {
     }
   });
 
-  it("keeps the original eight choices and adds three distinct uses of the same window", () => {
+  it("keeps the gallery order and distinguishes the different uses of the window", () => {
     expect(ids).toEqual([
       "dnes",
       "linia",
@@ -97,8 +99,9 @@ describe("Living room window study", () => {
       "mesiac",
       "krajina",
       "hniezdo",
+      "citanie-lamely",
     ]);
-    expect(ids.slice(-3).map((id) => numberLabel(ids.indexOf(id)))).toEqual(["09", "10", "11"]);
+    expect(ids.slice(9).map((id) => numberLabel(ids.indexOf(id)))).toEqual(["09", "10", "11", "12"]);
     expect(size("mesiac")).toMatchObject({ sill: 39, height: 45, depth: 54, bench: true });
     const { diameter, center, sill } = seats.mesiac;
     expect(diameter).toBeLessThan(opening.width - 156);
@@ -109,6 +112,26 @@ describe("Living room window study", () => {
     expect(seats.pult.worktopDepth).toBeLessThan(opening.depth);
     expect(size("kreslo")).toMatchObject({ sill: 0, height: 44, softWidth: 69, depth: 53, bench: false });
     expect(seats.kreslo.basketWidth).toBeLessThan(opening.width - opening.end);
+  });
+
+  it("combines the reading bench and open shelves with slats only above the cabinets", () => {
+    const reading = spec("citanie");
+    const gable = spec("stit");
+    const combined = parse(studyHref + "&navrh=citanie-lamely&pohlad=stit&s=citanie");
+    expect(combined).toMatchObject({
+      seat: reading.seat,
+      top: "police-lamely",
+      compare: "citanie",
+      view: "stit",
+    });
+    expect(size(combined.seat)).toMatchObject({ sill: 39, height: 45, depth: 57 });
+    expect([reading, gable, combined].map(({ top }) => [hasBookcase(top), hasSlats(top)])).toEqual([
+      [true, false],
+      [false, true],
+      [true, true],
+    ]);
+    expect(chosen(combined.top, combined.seat)).toBe("citanie-lamely");
+    expect(parse(linkFor(combined))).toEqual(combined);
   });
 
   it("shares the blind position and only uses the additional stills for the art concept", () => {
@@ -138,7 +161,7 @@ describe("Living room window study", () => {
         expect(selectConcept(selected, selected.compare).compare).toBe(key);
       }
     }
-    expect(keys(tops).length * keys(seats).length).toBe(80);
+    expect(keys(tops).length * keys(seats).length).toBe(88);
     for (const top of keys(tops))
       for (const seat of keys(seats))
         for (const tv of [true, false]) {
@@ -176,6 +199,7 @@ describe("Living room window study", () => {
     expect(scene.nodes.map((n: { name: string }) => n.name).sort()).toEqual(
       [
         "base",
+        "reading-tower",
         "art",
         "cassette",
         ...keys(tops).map((t) => "top-" + t),

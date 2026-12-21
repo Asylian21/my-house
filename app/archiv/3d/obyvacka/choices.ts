@@ -15,8 +15,11 @@ export const tops = {
   nika: "Svetlá stena s nikou",
   platno: "Obraz pred televízorom",
   vlna: "Drevená vlna",
+  "police-lamely": "Knižnica a lamely v štíte",
 } as const;
 export type Top = keyof typeof tops;
+export const hasBookcase = (top: Top) => top === "police" || top === "police-lamely";
+export const hasSlats = (top: Top) => top === "lamely" || top === "police-lamely";
 export const seatNames: Record<Seat, string> = {
   sklo: "Sklo po podlahu",
   kamen: "Kameň bez čalúnenia",
@@ -120,6 +123,12 @@ export const descriptions: Record<Concept, { title: string; short: string; idea:
     short: "Hniezdo",
     idea: "Drevená vlna vedie od komína ponad výplet kresla až do štítu. Pod ňou máš miesto na čítanie s výhľadom do záhrady.",
     trade: "Sklo siaha po zem. Kreslo potrebuje nosný záves a spodné zaistenie, ktoré obmedzí pohyb ku sklu.",
+  },
+  "citanie-lamely": {
+    title: "Čítanie + lamely",
+    short: "Čítanie +",
+    idea: "Z lavice dosiahneš na knihy. Nad svetelnou líniou stúpajú dubové lamely až po šikmý strop. Trojuholníkové okno zostáva celé voľné.",
+    trade: "Dub nad knižnicou a TV zútulní izbu. Štít bude výraznejší než pri bielej omietke v návrhu 05.",
   },
 };
 

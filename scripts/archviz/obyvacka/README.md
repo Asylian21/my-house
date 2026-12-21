@@ -1,14 +1,16 @@
 # Living room window study
 
-The archive at `/archiv/3d/obyvacka?variant=c&heating=b&living=b` compares the approved C/B/B room and eleven proposed changes. Nothing in this directory writes into the active house, the document library or Unreal.
+The archive at `/archiv/3d/obyvacka?variant=c&heating=b&living=b` compares the approved C/B/B room and twelve proposed changes. Nothing in this directory writes into the active house, the document library or Unreal.
 
 ## Model
 
 `export.mjs` reads the house geometry and the installed design's K1 and Kylie meshes. It converts the plan to a local frame in millimetres. X starts at the west interior wall, Y at the front of the chimney enclosure and TV cabinet, and Z at finished floor level. The Blender model uses metres. Furnishings, fabrics, lights and planting illustrate the proposals. Solar exposure and construction details require separate verification.
 
-The source of the variants is [geometry.json](../../../app/archiv/3d/obyvacka/geometry.json). The ten wall treatments and eight window arrangements are independent. On built-in benches the masonry and cap span the 1850 mm opening. The 910 mm mineral end is measured from the left jamb. The pad stops 8 mm short of the right jamb. A raised 500 mm rear sill still has a 390 mm base and 60 mm cushion in front. These dimensions describe a layout for review. Refer to the product data and verification notes in the study before construction.
+The source of the variants is [geometry.json](../../../app/archiv/3d/obyvacka/geometry.json). The eleven wall treatments and eight window arrangements are independent. On built-in benches the masonry and cap span the 1850 mm opening. The 910 mm mineral end is measured from the left jamb. The pad stops 8 mm short of the right jamb. A raised 500 mm rear sill still has a 390 mm base and 60 mm cushion in front. These dimensions describe a layout for review. Refer to the product data and verification notes in the study before construction.
 
 The second series adds a removable circular reveal (`mesiac`), a writing counter with a retractable landscape in front of the television (`krajina`) and a restrained hanging chair below a sculpted timber canopy (`hniezdo`). The fixed O8 stays rectangular in each case. The chair and stool use the deck and pad dimensions for their own seats. The full-height glazing behind them starts at the floor. In the interactive viewer, the `art` mesh covers the TV and the `cassette` mesh provides the roller hardware on walls that lack a built-in mechanism. The query options `tv=1` and `tv=0` share the uncovered and covered states respectively.
+
+Proposal 12 (`citanie-lamely`) pairs the lit reading tower and linen window seat of 05 with the oak gable of 07. The tower is a shared node in both renderers. Only 07 uses a reeded door below the gable.
 
 ## Rebuild from the repository root
 
@@ -26,6 +28,6 @@ node "$study/publish.mjs"
 npm run test:unit -- tests/living-window-study.test.ts
 ```
 
-The intermediate images and glTF stay in `output/archviz/obyvacka`. Publishing writes responsive stills (WebP for 00–08, AVIF for 09–11), WebP thumbnails and a gzip-compressed, self-contained glTF 2.0 scene into `public/studie/obyvacka`. The real-time model uses the same dimensions, with vertex shading, simplified bevels and a panorama for the distant garden. The deck, portal, glazing, interior and seating remain geometry. Only the interactive view loads Babylon and the model. The static stills include a separate evening lighting setup.
+The intermediate images and glTF stay in `output/archviz/obyvacka`. Publishing writes responsive stills (WebP for 00–08, AVIF for 09–12), WebP thumbnails and a gzip-compressed, self-contained glTF 2.0 scene into `public/studie/obyvacka`. The real-time model uses the same dimensions, with vertex shading, simplified bevels and a panorama for the distant garden. The deck, portal, glazing, interior and seating remain geometry. Only the interactive view loads Babylon and the model. The static stills include a separate evening lighting setup.
 
 For a quick check, use `--designs citanie,obluk --views detail --width 960 --samples 8 --suffix=-check`. The suffix keeps previews separate from the images used by the web build. To replace only the embedded model after regenerating it, use `node "$study/publish.mjs" --model-only`.

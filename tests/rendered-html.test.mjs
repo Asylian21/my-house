@@ -1002,6 +1002,10 @@ test('keeps the window-seat concepts in a separate archive with deep links', asy
   assert.ok(roll.includes('krajina-celok-tv.avif') && roll.includes('Spustiť obraz') && roll.includes('74 cm'));
   const nest = await markup(path+'&navrh=hniezdo&s=mesiac');
   assert.ok(nest.includes('hniezdo-celok.avif') && nest.includes('mesiac-celok.avif') && nest.includes('44 cm'));
+  const slats = await markup(path+'&navrh=citanie-lamely&pohlad=stit&s=citanie');
+  assert.ok(slats.includes('citanie-lamely-stit.avif') && slats.includes('citanie-stit.webp'));
+  assert.ok(slats.includes('Čítanie + lamely') && slats.includes('Knižnica a lamely v štíte'));
+  assert.ok(slats.includes('39 cm') && slats.includes('45 cm'));
   const mix = await markup(path+'&navrh=citanie&rezim=3d&tv=0');
   assert.ok(mix.includes('Vlastná kombinácia') && mix.includes('Odkryť TV'));
   const pair = await markup(path+'&navrh=obluk&pohlad=detail&s=linia');

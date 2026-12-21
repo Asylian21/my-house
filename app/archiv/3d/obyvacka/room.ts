@@ -6,7 +6,7 @@ import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader";
 import "@babylonjs/loaders/glTF";
-import { base, keys, seats, tops, type Seat, type Top, type View } from "./choices";
+import { base, hasBookcase, keys, seats, tops, type Seat, type Top, type View } from "./choices";
 
 // Eye and point of interest in the same frame as the Cycles cameras.
 // Convert Blender (X,Y,Z) to right-handed glTF (X,Z,-Y), in metres.
@@ -26,7 +26,7 @@ export interface Room {
 }
 
 export async function roomBytes(signal: AbortSignal) {
-  const res = await fetch(base + "/izba.bin?v=2", { signal });
+  const res = await fetch(base + "/izba.bin?v=3", { signal });
   if (!res.ok) throw new Error("Missing study geometry");
   const buffer = new Uint8Array(await res.arrayBuffer());
   if (buffer[0] !== 31) return buffer;
@@ -76,6 +76,8 @@ export async function createRoom(
     data.addAllToScene();
     const art = scene.getNodeByName("art");
     const cassette = scene.getNodeByName("cassette");
+    const bookcase = scene.getNodeByName("reading-tower");
+    if (!bookcase) throw new Error("Missing reading bookcase");
     if (!art || !cassette) throw new Error("Missing roller artwork");
     const groups = [...keys(tops).map((t) => "top-" + t), ...keys(seats).map((s) => "seat-" + s)].map(
       (name) => {
@@ -110,6 +112,7 @@ export async function createRoom(
     observer.observe(canvas);
     resize();
     const setParts = (top: Top, seat: Seat, tv: boolean) => {
+      bookcase.setEnabled(hasBookcase(top));
       art.setEnabled(!tv);
       cassette.setEnabled(top !== "platno" && !tv);
       for (const node of groups) node.setEnabled(node.name === "top-" + top || node.name === "seat-" + seat);

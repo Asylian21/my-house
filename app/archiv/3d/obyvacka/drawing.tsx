@@ -1,6 +1,17 @@
 import type { RefObject } from "react";
 import { X, ArrowUpRight } from "lucide-react";
-import { size, cm, tops, seats, seatNames, opening, type Top, type Seat } from "./choices";
+import {
+  size,
+  cm,
+  tops,
+  seats,
+  seatNames,
+  opening,
+  hasBookcase,
+  hasSlats,
+  type Top,
+  type Seat,
+} from "./choices";
 
 // Front elevation in millimetres. Keep the 1.85 m opening and the triangular light fixed.
 export function Elevation({ top, seat, tv }: { top: Top; seat: Seat; tv: boolean }) {
@@ -74,7 +85,7 @@ export function Elevation({ top, seat, tv }: { top: Top; seat: Seat; tv: boolean
           </g>
         )}
         {top === "dnes" && <path d="M2497 2750H5998" strokeDasharray="78 52" />}
-        {top === "lamely" && (
+        {hasSlats(top) && (
           <>
             <path d="M2497 2750V4500L2997 4850L5998 2750Z" fill={oak} />
             {Array.from({ length: 44 }, (_, i) => (
@@ -103,7 +114,7 @@ export function Elevation({ top, seat, tv }: { top: Top; seat: Seat; tv: boolean
             ))}
           </g>
         )}
-        {top === "police" && (
+        {hasBookcase(top) && (
           <g>
             <rect x="2497" y="450" width="701" height="2300" fill="#ae7d55" />
             {Array.from({ length: 6 }, (_, i) => (

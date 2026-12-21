@@ -660,13 +660,21 @@ def fill_slope(x, X, y, Y, z, mat, name):
     solid(name, poly, y, Y, mat)
 
 
-def clean_front(lit=False):
+def clean_front(lit=False, slatted=False):
     # Bring the lintel and the wall over the TV to a single face, without
     # covering either aperture or extending the chimney system shaft.
     z = HEAD + 24 if lit else HEAD
     x = 2 * RIDGE - (z - HEAD) * RIDGE / 2100
-    boundary = [(WEST, z), (x, z), (RIDGE, 4850), (EAST, ceiling(EAST)), (EAST, BEAM), (WEST, BEAM)]
-    solid("Flush plaster", boundary, 0, FACE, "chalk", 1.3)
+    if slatted:
+        # Stop at the right jamb of O11. The reading version starts just
+        # above the light reveal and leaves the bookcase open below it.
+        box("Soffit", (WEST, EAST, 0, FACE, z, BEAM), "chalk", 1)
+        fill_slope(EAST, WIDTH, 26, FACE, z, "walnut", "Dark backing")
+        for a in range(EAST + 6, WIDTH - 18, 44):
+            fill_slope(a, min(a + 27, WIDTH - 8), 0, 26, z, "oak", "Oak fin")
+    else:
+        boundary = [(WEST, z), (x, z), (RIDGE, 4850), (EAST, ceiling(EAST)), (EAST, BEAM), (WEST, BEAM)]
+        solid("Flush plaster", boundary, 0, FACE, "chalk", 1.3)
     solid(
         "Top return",
         [(WEST, BEAM), (EAST, MODEL["aperture"]["apexMm"]), (EAST, ceiling(EAST)), (WEST, ceiling(WEST))],
@@ -857,14 +865,15 @@ def moon_tower():
     lamp("Pool of light", (mid, 123, 1730), 6, "ffdaac", 140, (mid, 220, 990), factor=2.1)
 
 
+READING_TOPS = {"police", "police-lamely"}
+
+
 def upper(kind):
     top = TV["heightMm"] if kind == "dnes" else HEAD
     front = {"nika": "kaolin", "platno": "walnut", "vlna": "moss"}.get(kind, "oak")
-    if kind == "police":
-        reading_tower()
-    elif kind == "nika":
+    if kind == "nika":
         moon_tower()
-    else:
+    elif kind not in READING_TOPS:
         panels(EAST, BAY, top, front)
     panels(END, WIDTH, top, front)
     box("Bridge", (BAY, END, 25, FACE, 2325, top), "shadow", 1)
@@ -886,8 +895,11 @@ def upper(kind):
         elif kind == "vlna":
             canopy()
         return
-    if kind in ["rovina", "police", "obluk"]:
-        clean_front(kind == "police")
+    if kind in READING_TOPS:
+        clean_front(lit=True, slatted=kind == "police-lamely")
+        return
+    if kind in ["rovina", "obluk"]:
+        clean_front()
         if kind == "obluk":
             # Broad radius at the two upper corners of the lining only.
             rad = 355
@@ -900,18 +912,7 @@ def upper(kind):
             box("Inner liner", (WEST, EAST, FACE, GLASS - 50, HEAD, HEAD + 13), "ivory")
         return
     if kind == "lamely":
-        # Complete the gable up to the vault, leave O11 at full size.
-        box("Soffit", (WEST, EAST, 0, FACE, HEAD, BEAM), "chalk", 1)
-        solid(
-            "Gable liner",
-            [(WEST, BEAM), (EAST, MODEL["aperture"]["apexMm"]), (EAST, ceiling(EAST)), (WEST, ceiling(WEST))],
-            0,
-            FACE,
-            "chalk",
-        )
-        fill_slope(EAST, WIDTH, 26, FACE, HEAD, "walnut", "Dark backing")
-        for a in range(EAST + 6, WIDTH - 18, 44):
-            fill_slope(a, min(a + 27, WIDTH - 8), 0, 26, HEAD, "oak", "Oak fin")
+        clean_front(slatted=True)
         for a in range(EAST + 7, BAY - 23, 44):
             box("Reeded door", (a, a + 27, -11, 0, 22, HEAD - 2), "oak", 1.5)
         return
@@ -1515,6 +1516,9 @@ def generate():
     designs = list(concepts) if ARGS.designs == "all" or ARGS.web else ARGS.designs.split(",")
     for d in designs:
         top, seat = concepts[d]["top"], concepts[d]["seat"]
+        if top in READING_TOPS and "reading-tower" not in GROUPS:
+            GROUP = "reading-tower"
+            reading_tower()
         if "top-" + top not in GROUPS:
             GROUP = "top-" + top
             upper(top)
@@ -1544,7 +1548,8 @@ def generate():
         for key, col in GROUPS.items():
             top = concepts[d]["top"]
             visible = key in ("base", "top-" + top, "seat-" + concepts[d]["seat"])
-            col.hide_render = not (visible or key == "art" and top == "platno")
+            show_tower = key == "reading-tower" and top in READING_TOPS
+            col.hide_render = not (visible or show_tower or key == "art" and top == "platno")
         for view in CAMERAS if ARGS.views == "all" else ARGS.views.split(","):
             suffix = "-tv" if ARGS.uncover else ""
             dest = BUILD / (d + "-" + view + suffix + ARGS.suffix + ".png")

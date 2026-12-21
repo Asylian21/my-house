@@ -22,6 +22,7 @@
     "klub": { "top": "knihy", "seat": "vyska" },
     "mesiac": { "top": "nika", "seat": "mesiac", "format": "avif" },
     "krajina": { "top": "platno", "seat": "pult", "format": "avif" },
-    "hniezdo": { "top": "vlna", "seat": "kreslo", "format": "avif" }
+    "hniezdo": { "top": "vlna", "seat": "kreslo", "format": "avif" },
+    "citanie-lamely": { "top": "police-lamely", "seat": "lan", "format": "avif" }
   }
 }
