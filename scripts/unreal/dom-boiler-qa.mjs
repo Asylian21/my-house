@@ -1,7 +1,8 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,hasMasonryDefault,hasAlignedGable,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,hasMasonryDefault,hasAlignedGable,hasGableWindow,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {assertGlassInventory} from './dom-performance-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
 import {resolve} from 'node:path';
@@ -185,6 +186,11 @@ const verify=async (id,extra,view,layout)=>{
     assert.equal(r.rhi,'Metal');
     assert.equal(r.buildConfiguration,'Shipping');
     assert.equal(r.activeView,view);
+    if (view==='living-gable' || view==='living-gable-wide') {
+      assertGlassInventory(r,target);
+      info.glazing=r.doubleGlass.filter(p=>p.sourceId==='DOM_00190' || p.sourceId==='DOM_00200');
+      assert(info.glazing.every(p=>p.configured && p.ior===1.52),'Missing O8/O11 glass binding');
+    }
     const ui=r.gameplayUI;
     info.ui=ui;
     const inside=['boiler','boiler-cabinet','room-1-07','core-service','core-air','hood-duct'].includes(view);
@@ -195,7 +201,7 @@ const verify=async (id,extra,view,layout)=>{
     if(hasChimney(target)){
       const toggled=id==='k1Switch' || id==='k1Walk';
       const masonry=mainMasonry ? !toggled && !americanViews.has(id) : view.startsWith('living-plewa') || toggled;
-      const nearby=['living-kylie','living-fire','living-plinth','living-k1-angle','living-plewa','living-plewa-angle'].includes(view);
+      const nearby=['living-kylie','living-fire','living-plinth','living-k1-angle','living-plewa','living-plewa-angle','living-gable'].includes(view);
       assert.equal(ui.nearStove,nearby,view+' stove distance');
       assert.equal(ui.chimneyPanelVisible,nearby,view+' automatic chimney panel');
       assert.equal(ui.chimneyVariant,Number(masonry),view+' selected K1');
@@ -320,6 +326,7 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  ...hasGableWindow(target)?{gable:['living-gable',0],gableWide:['living-gable-wide',0]}:{},
   american:['living-kylie',0],
   k1Wide:['living-k1-wide',0],plewaWide:['living-plewa-wide',0],
   k1Walk:['living-k1-angle',0,true],

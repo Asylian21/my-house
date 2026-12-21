@@ -1,15 +1,62 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
-import { exportGable, replacementMeshes } from '../scripts/unreal/dom-gable-export.mjs';
-import { verifyGableDelta, verifyGableChanges } from '../scripts/unreal/dom-gable-validation.mjs';
-import { gableDonor, masonryDonor } from '../scripts/unreal/dom-home-qa.mjs';
+import { exportGable, replacementMeshes, windowMeshes } from '../scripts/unreal/dom-gable-export.mjs';
+import { verifyGableDelta, verifyGableChanges, verifyWindowPitch } from '../scripts/unreal/dom-gable-validation.mjs';
+import { gableDonor, masonryDonor, windowDonor } from '../scripts/unreal/dom-home-qa.mjs';
 import { contentChanges } from '../scripts/unreal/visual-upgrade.mjs';
 
 const {targets,meshes,product}=exportGable();
 const approx=(a,b)=>assert(Math.abs(a-b)<.0001,a+' != '+b);
 const x=(key,value)=>value*(targets[key].sx??1)+(targets[key].dx??0);
 const points=(name,axis)=>meshes[name].verticesCm.map(p=>p[axis]);
+
+test('R26 O11 has an even plaster reveal and a pane inset perpendicular to the diagonal',()=>{
+  const model=exportGable({windowOnly:true});
+  assert.equal(model.schemaVersion,2);
+  assert.deepEqual(model.product,product);
+  assert.deepEqual(Object.keys(model.meshes),['Plaster','LarchWedge','Pane','Bottom','Upright','Diagonal']);
+  for(const name of windowMeshes)assert.notDeepEqual(model.meshes[name],meshes[name]);
+  assert.equal(Object.keys(model.targets).length,17);
+  for(const [name,change] of Object.entries(model.targets)){
+    assert.deepEqual(change,{mesh:targets[name].mesh});
+    assert(windowMeshes.includes(change.mesh));
+  }
+  const reference=[[634.3,275],[934,485],[633,279],[933,489]];
+  const frame=model.meshes.Diagonal.verticesCm;
+  const glass=model.meshes.Pane.verticesCm;
+  verifyWindowPitch(reference,frame,glass);
+  assert.throws(()=>verifyWindowPitch(reference,meshes.Diagonal.verticesCm,glass));
+  assert.throws(()=>verifyWindowPitch(reference,frame,meshes.Pane.verticesCm));
+  assert.throws(()=>verifyWindowPitch([[634.3,275],[934,486]],frame,glass));
+  assert.throws(()=>verifyWindowPitch([[700,275],[820,359]],frame,glass));
+});
+
+test('R26 reuses the R25 executable and isolates the six O11 meshes from previous revisions',()=>{
+  const map='Brezi/Maps/Brezi.umap';
+  const Content={[map]:'823f387ef3f42f70f518f48a43884d19ca67aee2eae998444d7c9cbf64fa845b',
+    'Data/viewpoints.json':'views','Data/walking.json':'walk','Data/hidden-collision.json':'hidden',
+    'Data/dom-fittings.json':'doors','Brezi/VisualUpgrade/Dom2/Gable/SM_Diagonal.uasset':'prior'};
+  const clone={packageReceiptSha256:windowDonor,sourceHashes:{Content},nativeGame:{configuration:'Shipping'}};
+  verifyGableDelta(clone,null);
+  assert.throws(()=>verifyGableDelta(clone,{compiledGame:{configuration:'Shipping'}}));
+  assert.throws(()=>verifyGableDelta({...clone,nativeGame:{configuration:'Editor'}},null));
+  const files=[map,'Data/viewpoints.json','Data/walking.json',
+    ...windowMeshes.map(k=>'Brezi/VisualUpgrade/Dom2/GableO11/SM_'+k+'.uasset')];
+  const all=contentChanges(Content,{...Content,...Object.fromEntries(files.map(k=>[k,'new']))});
+  assert.equal(all.length,9);
+  verifyGableChanges(clone,all);
+  for(const change of all){
+    const partial=all.filter(row=>row!==change);
+    verifyGableChanges(clone,partial,{complete:false});
+    assert.throws(()=>verifyGableChanges(clone,partial));
+  }
+  for(const file of ['Data/hidden-collision.json','Data/dom-fittings.json',
+    'Brezi/VisualUpgrade/Dom2/Gable/SM_Diagonal.uasset','Brezi/VisualUpgrade/Dom2/GableO11/SM_Chase.uasset']){
+    const altered=[...all,{file,beforeSha256:Content[file]??null,afterSha256:'different'}];
+    assert.throws(()=>verifyGableChanges(clone,altered,{complete:false}));
+  }
+});
 
 test('R25 meets the fixed opening and flush cabinet without moving the flue shaft',()=>{
   assert.deepEqual(product.finish,{width:647,depth:437,extension:247});

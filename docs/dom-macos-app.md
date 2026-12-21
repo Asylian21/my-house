@@ -1,31 +1,33 @@
 # Dom pre macOS
 
-Aktuálna verzia **R25 z 21. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+Aktuálna verzia **R26 z 21. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Kláves **T** rozbalí čas a počasie priamo v scéne. Pre pohľad na Mliečnu cestu vyberte **Jasno** a **23:00**.
 
 * [Prechádzka, počasie, Môj dom, scény a kvalita obrazu](dom-prechadzka.md)
-* [Kontrola vydania R25 a staršie merania výkonu](dom-overenie.md)
+* [Kontrola vydania R26 a staršie merania výkonu](dom-overenie.md)
 * [Obnova editovateľnej scény C/B/B](unreal-main-recovery.md)
+
+## Okno v obývačke 1.03
+
+Nad pevným oknom O8 je trojuholníkový svetlík O11. Jeho horný rám je teraz **rovnobežný so šikmým stropom**. Pás bielej omietky medzi nimi má od ľavého rohu až po vrchol rovnakú šírku. Na [detaile svetlíka](../output/unreal/dom-okno-20261221-r26/Nahlady/54-okno.png) vidno šikmý rám, na [celom zábere štítovej steny](../output/unreal/dom-okno-20261221-r26/Nahlady/55-okno-celok.png) aj polohu oboch okien voči stropu.
+
+Obe okná sú široké 1 850 mm. Spodná hrana svetlíka zostáva 3 050 mm nad podlahou, jeho vrchol je približne vo výške 4 346 mm. Biela obostavba komína siaha po ľavé ostenie, vysoká skrinka pri televízore po pravé. Ich čelá zostávajú v jednej rovine. Poloha kachlí a stolovania sa oproti R25 nezmenila.
 
 ## Kachle v obývačke 1.03
 
 Pri bežnom štarte uvidíte pri okne **Austroflamm Kylie Xtra 2.0 s murovaným komínom K1**. Dvierka smerujú k sedačke. Namierte na ne a stlačte **E** alebo kliknite. Akcia **Zahasiť** vypne oheň, **Rozkúriť** ho znovu zapne.
 
-Pri pohľade od jedálenského stola vidno, ako biela obostavba komína vľavo a vysoká skrinka pri televízore vpravo nadväzujú na ostenia okna. **Obe čelá sú v jednej rovine.** Ľavé ostenie sa posunulo o 150 mm doprava. Pevné okno O8 aj trojuholníkový svetlík O11 nad ním majú teraz šírku 1 850 mm. Skrinka sa rozšírila o 100 mm na 701 mm. Poloha aj šírka výklenku pre televízor sa zachovali.
+[Pohľad od stola](../output/unreal/dom-okno-20261221-r26/Nahlady/38-obyvacka.png) · [Celé kachle](../output/unreal/dom-okno-20261221-r26/Nahlady/36-krb.png) · [Detail ohniska](../output/unreal/dom-okno-20261221-r26/Nahlady/37-ohen.png)
 
-Oproti R24 sa kachle, stôl so šiestimi stoličkami aj svietidlá nad stolom posunuli o 37 mm smerom ku kuchyni. Vzdialenosť kachlí od stola tak zostala rovnaká.
+Keď prídete ku kachliam, vpravo hore sa zobrazí panel **Krb · varianty komína**. [Variant prepnete](../output/unreal/dom-okno-20261221-r26/Nahlady/51-krb-prepnutie.png) klávesom **K**. Môžete tiež stlačiť **Tab** a kliknúť na názov variantu. Ak postava bráni presunutiu kachlí, ustúpte o krok.
 
-[Pohľad od stola](../output/unreal/dom-rovina-20261221-r25/Nahlady/38-obyvacka.png) · [Celé kachle](../output/unreal/dom-rovina-20261221-r25/Nahlady/36-krb.png) · [Detail ohniska](../output/unreal/dom-rovina-20261221-r25/Nahlady/37-ohen.png) · [Drevený sokel](../output/unreal/dom-rovina-20261221-r25/Nahlady/43-krb-sokel.png)
+* [Murovaný](../output/unreal/dom-okno-20261221-r26/Nahlady/41-krb-plewa-cely.png) má oblúk dymovodu do bieleho stĺpa. Omietnutý plášť v izbe má **647 × 437 mm**. Teleso PLEWA M.KE 16 má 400 × 400 mm a prieduch 160 × 160 mm. Prestup cez strechu a čistiace dvierka na terase zostali na mieste.
+* [Americký](../output/unreal/dom-okno-20261221-r26/Nahlady/53-krb-americky.png) je druhá možnosť. Po prepnutí sa kachle s podložkou posunú o 32,2 cm od stola smerom k stene. Rovná rúra vedie priamo cez strechu.
 
-Keď prídete ku kachliam, vpravo hore sa zobrazí panel [Krb · varianty komína](../output/unreal/dom-rovina-20261221-r25/Nahlady/39-krb-panel.png). Stlačte **K** alebo použite **Tab** a kliknite na názov variantu. Ak postava bráni presunutiu kachlí, ustúpte o krok.
+Pri murovanom variante vyjdite na terasu, namierte na [čistiace dvierka](../output/unreal/dom-okno-20261221-r26/Nahlady/45-komin-otvorene.png) pri okne a stlačte **E**. Otvorené krídlo rovnakým spôsobom zatvoríte. Vybraný komín zostáva počas návštevy viditeľný aj vonku. Voľba **Môj dom → Obnoviť dom** aj nový bežný štart vrátia murovaný komín.
 
-* [Murovaný](../output/unreal/dom-rovina-20261221-r25/Nahlady/41-krb-plewa-cely.png) má [oblúk dymovodu](../output/unreal/dom-rovina-20261221-r25/Nahlady/50-plewa-zboku.png) do bieleho stĺpa. Omietnutý plášť v izbe má **647 × 437 mm**. Teleso PLEWA M.KE 16 má naďalej 400 × 400 mm a prieduch 160 × 160 mm. Prestup cez strechu a čistiace dvierka na terase zostali na mieste.
-* [Americký](../output/unreal/dom-rovina-20261221-r25/Nahlady/42-krb-americky-cely.png) je druhá možnosť. Po prepnutí sa kachle s podložkou posunú o 32,2 cm od stola smerom k stene. [Rovná rúra](../output/unreal/dom-rovina-20261221-r25/Nahlady/53-krb-americky.png) vedie priamo cez strechu.
-
-Pri murovanom variante vyjdite [na terasu](../output/unreal/dom-rovina-20261221-r25/Nahlady/46-komin-terasa.png), namierte na [čistiace dvierka](../output/unreal/dom-rovina-20261221-r25/Nahlady/44-komin-dvierka.png) pri okne a stlačte **E**. [Otvorené krídlo](../output/unreal/dom-rovina-20261221-r25/Nahlady/45-komin-otvorene.png) rovnakým spôsobom zatvoríte. Vybraný komín zostáva počas návštevy viditeľný aj vonku. Voľba **Môj dom → Obnoviť dom** aj nový bežný štart vrátia murovaný komín.
-
-V [hlavnom pôdoryse](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03) vyberte kachle a otvorte **Kachle pri okne v 3D**. [Porovnanie v archíve](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin) ponúka aj pohľad na strechu s [murovaným komínom](../output/unreal/dom-rovina-20261221-r25/Nahlady/48-strecha-plewa.png) a s [rovnou rúrou](../output/unreal/dom-rovina-20261221-r25/Nahlady/47-strecha-americky.png). Pred realizáciou treba s projektantom a kominárom potvrdiť [odstupy, skladbu pri okne, napojenie dymovodu a prístup na čistenie cez obvodovú stenu](active-design.md).
+V [hlavnom pôdoryse](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03) vyberte kachle a otvorte **Kachle pri okne v 3D**. [Porovnanie v archíve](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin) ponúka aj pohľad na strechu s oboma typmi komína. Pred realizáciou treba s projektantom a kominárom potvrdiť [odstupy, skladbu pri okne, napojenie dymovodu a prístup na čistenie cez obvodovú stenu](active-design.md).
 
 ## Pracovňa 1.04
 
@@ -33,19 +35,19 @@ Jediné okno pracovne smeruje do ulice. Veľká pevná tabuľa **FRONT-07** má 
 
 Na bočnej stene je druhá vnútorná klimatizačná jednotka **Daikin Stylish FTXA20CW**. Má rozmery 798 × 295 × 189 mm. Jej spodná hrana je vo výške 2 200 mm, nad jednotkou ostáva 105 mm po strop. Pred realizáciou treba overiť montážne odstupy, odvod kondenzátu a trasu rozvodov.
 
-Pod klimatizáciou stojí [svetlosivý ušiak s podnožkou](../output/unreal/dom-rovina-20261221-r25/Otvorit-pracovnu.command). Má vysoké operadlo s bočnými krídlami, kosoštvorcové prešitie, oblé podrúčky a nízke drevené nohy. Sedadlo je vo výške 450 mm a podnožka vo výške 410 mm. Obe časti sú pootočené o 12° smerom k ulici. Pri prechádzke sa postavte vedľa podnožky, namierte na ušiak a stlačte **E**. Postava si sadne a vyloží obe nohy na podnožku. Opätovným **E** sa postaví na pôvodné miesto. Pracovné kreslo pri stole funguje samostatne.
+Pod klimatizáciou stojí [svetlosivý ušiak s podnožkou](../output/unreal/dom-okno-20261221-r26/Otvorit-pracovnu.command). Má vysoké operadlo s bočnými krídlami, kosoštvorcové prešitie, oblé podrúčky a nízke drevené nohy. Sedadlo je vo výške 450 mm a podnožka vo výške 410 mm. Obe časti sú pootočené o 12° smerom k ulici. Pri prechádzke sa postavte vedľa podnožky, namierte na ušiak a stlačte **E**. Postava si sadne a vyloží obe nohy na podnožku. Opätovným **E** sa postaví na pôvodné miesto. Pracovné kreslo pri stole funguje samostatne.
 
 ## Bočný vstup do technickej miestnosti
 
-Bočné dvere, [bránka a chodník](../output/unreal/dom-rovina-20261221-r25/Otvorit-branku.command) majú spoločnú os Y 9 950 mm. Chodník má šírku 1 600 mm a medzi stĺpikmi bránky je 1 200 mm. Dvere aj bránka sa otvárajú do dvora k obývačke, kľučky sú na strane drevníka. Bránku môžete otvoriť pri kľučke alebo z panela **Môj dom → Záhrada**.
+Bočné dvere, [bránka a chodník](../output/unreal/dom-okno-20261221-r26/Otvorit-branku.command) majú spoločnú os Y 9 950 mm. Chodník má šírku 1 600 mm a medzi stĺpikmi bránky je 1 200 mm. Dvere aj bránka sa otvárajú do dvora k obývačke, kľučky sú na strane drevníka. Bránku môžete otvoriť pri kľučke alebo z panela **Môj dom → Záhrada**.
 
-[Drevník do L](../output/unreal/dom-rovina-20261221-r25/Otvorit-drevnik.command) siaha až k bránke. Pri bočnom plote má šesť dvojradových polí na dĺžke 6 070 mm. Pri [plnom plote do ulice](../output/unreal/dom-rovina-20261221-r25/Otvorit-plny-plot.command) na ne nadväzujú dve jednoradové polia dlhé spolu 1 450 mm. Obe ramená spája [pultová plechová strecha](../output/unreal/dom-rovina-20261221-r25/Otvorit-strechu-drevnika.command). Od otvorenej strany klesá krytina o **75 mm k plotu** na každom ramene. V rohu sa obe roviny stretávajú po uhlopriečke. Koniec pri bránke je vzdialený 80 mm od stĺpika. Strecha a dlažba pod drevníkom končia presne na okraji chodníka. Krátke rameno končí pri štrkovom páse širokom 450 mm.
+[Drevník do L](../output/unreal/dom-okno-20261221-r26/Otvorit-drevnik.command) siaha až k bránke. Pri bočnom plote má šesť dvojradových polí na dĺžke 6 070 mm. Pri [plnom plote do ulice](../output/unreal/dom-okno-20261221-r26/Otvorit-plny-plot.command) na ne nadväzujú dve jednoradové polia dlhé spolu 1 450 mm. Obe ramená spája [pultová plechová strecha](../output/unreal/dom-okno-20261221-r26/Otvorit-strechu-drevnika.command). Od otvorenej strany klesá krytina o **75 mm k plotu** na každom ramene. V rohu sa obe roviny stretávajú po uhlopriečke. Koniec pri bránke je vzdialený 80 mm od stĺpika. Strecha a dlažba pod drevníkom končia presne na okraji chodníka. Krátke rameno končí pri štrkovom páse širokom 450 mm.
 
-Pod drevníkom aj na pracovnej ploche je svetlosivá betónová dlažba so škárami širokými 4 mm. Na dlažbe stojí [klát so zaseknutou sekerou](../output/unreal/dom-rovina-20261221-r25/Otvorit-klat.command). Priemer aj výška kláta sú 520 mm. Od kôry po dlhé rameno je 480 mm, po krátke 635 mm. K jednotke pri pracovni ostáva v pôdoryse približne 754 mm a po fasádu 900 mm. Sekera je pevnou súčasťou modelu. Priestor na švih sa neposudzoval.
+Pod drevníkom aj na pracovnej ploche je svetlosivá betónová dlažba so škárami širokými 4 mm. Na dlažbe stojí [klát so zaseknutou sekerou](../output/unreal/dom-okno-20261221-r26/Otvorit-klat.command). Priemer aj výška kláta sú 520 mm. Od kôry po dlhé rameno je 480 mm, po krátke 635 mm. K jednotke pri pracovni ostáva v pôdoryse približne 754 mm a po fasádu 900 mm. Sekera je pevnou súčasťou modelu. Priestor na švih sa neposudzoval.
 
 ## Sprcha v kúpeľni 1.05
 
-[Termostatická batéria a hlavová sprcha](../output/unreal/dom-rovina-20261221-r25/Otvorit-sprchu.command) sú na stene spoločnej s technickou miestnosťou. Na čiernu batériu nadväzuje tyč spojená s horným ramenom. Vodu spustíte aj zastavíte klávesom **E** pri batérii. Sprcha má po posune priečky o 260 mm rozmer 1 250 × 1 160 mm. Sklenená zástena má 500 mm, vstup 660 mm. Odtok je posunutý o 130 mm.
+[Termostatická batéria a hlavová sprcha](../output/unreal/dom-okno-20261221-r26/Otvorit-sprchu.command) sú na stene spoločnej s technickou miestnosťou. Na čiernu batériu nadväzuje tyč spojená s horným ramenom. Vodu spustíte aj zastavíte klávesom **E** pri batérii. Sprcha má po posune priečky o 260 mm rozmer 1 250 × 1 160 mm. Sklenená zástena má 500 mm, vstup 660 mm. Odtok je posunutý o 130 mm.
 
 ## Klimatizácia a odťah digestora
 
@@ -57,7 +59,7 @@ Model ukazuje trasu a manžety prestupov. Pred realizáciou treba preveriť výr
 
 ## Technická miestnosť 1.07 s prepínačom rozloženia
 
-[Pozrieť bojler a nádrž pri kuchyni](../output/unreal/dom-rovina-20261221-r25/Otvorit-bojler.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-rovina-20261221-r25/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-rovina-20261221-r25/Project/BreziTwin/BreziTwin.uproject)
+[Pozrieť bojler a nádrž pri kuchyni](../output/unreal/dom-okno-20261221-r26/Otvorit-bojler.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-okno-20261221-r26/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-okno-20261221-r26/Project/BreziTwin/BreziTwin.uproject)
 
 Pri každom vstupe do miestnosti sa vpravo hore zobrazí panel **Technická miestnosť · varianty** s predvolenou voľbou **Čelom k bojleru**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť.
 
@@ -78,7 +80,19 @@ Pri odchode panel zmizne a rozloženie vidno zvonka až do ďalšieho vstupu. Ak
 
 **Kotol nemá potrebné odstupy.** V pôdoryse je od čela po bojler 1 253 mm, od horáka 824 mm. Pod bojlerom je podlaha voľná, ale aj po samotnú stenu je od čela iba 1 793 mm. Na boku ostáva 216 mm k priečke sprchy, za kotlom 150 mm k fasáde a od konca hrdla po obklad 11 mm. [Návod DEFRO, strana 16, obrázok 7](https://e-kominki24h.pl/templates/images/files/1652/1755679863-instrukcja-obslugi-firewood-duo-plus-wyd-ii-pazdziernik-2024-razem-z-gwarancja.pdf#page=16) vyžaduje 2 000 mm vpredu a 500 mm po bokoch aj vzadu. Pred realizáciou treba upraviť rozloženie a preveriť komín aj prívod spaľovacieho vzduchu.
 
-**Pohľady z nainštalovanej aplikácie R25**
+## Archív záberov z R25
+
+Pôvodné zábery z [nainštalovanej R25](../output/unreal/dom-rovina-20261221-r25/native-installed-review.json) zachytávajú stav pred úpravou sklonu svetlíka. [Celá galéria R25](../output/unreal/dom-rovina-20261221-r25/Nahlady/) zostáva uložená samostatne.
+
+**Obývačka a čistenie komína**
+
+* [Obývačka](../output/unreal/dom-rovina-20261221-r25/Nahlady/38-obyvacka.png) · [Kachle](../output/unreal/dom-rovina-20261221-r25/Nahlady/36-krb.png) · [Ohnisko](../output/unreal/dom-rovina-20261221-r25/Nahlady/37-ohen.png) · [Sokel](../output/unreal/dom-rovina-20261221-r25/Nahlady/43-krb-sokel.png)
+* [Panel variantov](../output/unreal/dom-rovina-20261221-r25/Nahlady/39-krb-panel.png) · [Prepnutie](../output/unreal/dom-rovina-20261221-r25/Nahlady/51-krb-prepnutie.png) · [Pri prechádzke](../output/unreal/dom-rovina-20261221-r25/Nahlady/52-krb-prechadzka.png)
+* [Murovaný komín](../output/unreal/dom-rovina-20261221-r25/Nahlady/40-krb-plewa.png) · [Celý kút](../output/unreal/dom-rovina-20261221-r25/Nahlady/41-krb-plewa-cely.png) · [Zboku](../output/unreal/dom-rovina-20261221-r25/Nahlady/50-plewa-zboku.png) · [Nad strechou](../output/unreal/dom-rovina-20261221-r25/Nahlady/48-strecha-plewa.png)
+* [Rovná rúra](../output/unreal/dom-rovina-20261221-r25/Nahlady/53-krb-americky.png) · [Celý kút](../output/unreal/dom-rovina-20261221-r25/Nahlady/42-krb-americky-cely.png) · [Zboku](../output/unreal/dom-rovina-20261221-r25/Nahlady/49-krb-zboku.png) · [Nad strechou](../output/unreal/dom-rovina-20261221-r25/Nahlady/47-strecha-americky.png)
+* [Terasa](../output/unreal/dom-rovina-20261221-r25/Nahlady/46-komin-terasa.png) · [Čistiace dvierka](../output/unreal/dom-rovina-20261221-r25/Nahlady/44-komin-dvierka.png) · [Otvorené dvierka](../output/unreal/dom-rovina-20261221-r25/Nahlady/45-komin-otvorene.png)
+
+**Ďalšie miestnosti a exteriér v R25**
 
 * [Kotol s prepínačom](../output/unreal/dom-rovina-20261221-r25/Nahlady/34-kotol.png) · [Pôvodný kotol s prepínačom](../output/unreal/dom-rovina-20261221-r25/Nahlady/35-kotol-povodne.png) · [Kotol a zásobník peliet](../output/unreal/dom-rovina-20261221-r25/Nahlady/13-kurenie.png)
 * [Bojler a nádrž pri kuchyni](../output/unreal/dom-rovina-20261221-r25/Nahlady/07-stena-pri-kupelni.png) · [Detail bojlera](../output/unreal/dom-rovina-20261221-r25/Nahlady/08-bojler.png) · [Pôvodné rozloženie pri priečke](../output/unreal/dom-rovina-20261221-r25/Nahlady/19-povodne.png)
@@ -118,35 +132,37 @@ Ide o priestorovú štúdiu. [Odstupy, komín, preprava nádrže a vzduchotechni
 
 Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. Všetky odkazy otvárajú tú istú aplikáciu. Z koreňa projektu funguje aj `npm run unreal:open -- room-1-07`.
 
-| Pohľad | Otvoriť v R25 |
+| Pohľad | Otvoriť v R26 |
 | --- | --- |
-| Austroflamm pri presklení | [Krb v obývačke](../output/unreal/dom-rovina-20261221-r25/Otvorit-krb.command) |
-| PLEWA pri okne | [Murovaný komín](../output/unreal/dom-rovina-20261221-r25/Otvorit-plewa.command) |
-| Kachle so stolom a presklením | [Celý kút PLEWA](../output/unreal/dom-rovina-20261221-r25/Otvorit-komin-celok.command) |
-| Prístup ku komínu z terasy | [Čistiace dvierka](../output/unreal/dom-rovina-20261221-r25/Otvorit-cistenie-komina.command) |
-| Rovná rúra cez strechu | [Americký komín](../output/unreal/dom-rovina-20261221-r25/Otvorit-americky-komin.command) |
-| Dvierka, polená a plamene | [Detail ohniska](../output/unreal/dom-rovina-20261221-r25/Otvorit-ohen.command) |
-| Ušiak a podnožka v pracovni | [Pracovňa](../output/unreal/dom-rovina-20261221-r25/Otvorit-pracovnu.command) |
-| Bočná bránka a chodník | [Bočný vstup](../output/unreal/dom-rovina-20261221-r25/Otvorit-branku.command) |
-| Obe ramená a klát pri pracovni | [Drevník do L](../output/unreal/dom-rovina-20261221-r25/Otvorit-drevnik.command) |
-| Kôra, letokruhy a zaseknutá sekera | [Klát](../output/unreal/dom-rovina-20261221-r25/Otvorit-klat.command) |
-| Čelo pri pracovni z ulice | [Plný plot](../output/unreal/dom-rovina-20261221-r25/Otvorit-plny-plot.command) |
-| Strecha a dlažba zhora | [Pultová strecha](../output/unreal/dom-rovina-20261221-r25/Otvorit-strechu-drevnika.command) |
-| Šesť polí pri bočnom plote | [Drevník od komína](../output/unreal/dom-rovina-20261221-r25/Otvorit-drevnik-od-komina.command) |
-| Hlavová sprcha a batéria | [Sprcha](../output/unreal/dom-rovina-20261221-r25/Otvorit-sprchu.command) |
-| Peň so sekerou a jednotka na pätkách | [Pracovňa zvonka](../output/unreal/dom-rovina-20261221-r25/Otvorit-pracovnu-zvonka.command) |
-| Pohľad z kuchyne | [Klimatizácia nad dverami](../output/unreal/dom-rovina-20261221-r25/Otvorit-klimu.command) |
-| Potrubie nad dverami zvnútra technickej | [Odťah digestora](../output/unreal/dom-rovina-20261221-r25/Otvorit-odtah.command) |
-| Ukončenie potrubia pri bočných dverách | [Výustka](../output/unreal/dom-rovina-20261221-r25/Otvorit-vyustku.command) |
-| Kotol so zásobníkom a priamym dymovodom | [Kotol](../output/unreal/dom-rovina-20261221-r25/Otvorit-technicku.command) |
-| Priestor pri bočných dverách | [Bočné dvere](../output/unreal/dom-rovina-20261221-r25/Otvorit-priestor.command) |
-| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-rovina-20261221-r25/Otvorit-komin.command) |
-| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-rovina-20261221-r25/Otvorit-dom-zboku.command) |
-| Bojler na priečke pri práčovni a nádrž pri kuchyni | [Západná stena](../output/unreal/dom-rovina-20261221-r25/Otvorit-bojler.command) |
-| Detail bojlera | [Zavesený bojler](../output/unreal/dom-rovina-20261221-r25/Otvorit-detail-bojlera.command) |
-| Vonkajšia jednotka obývačky | [Pohľad od bočných dverí](../output/unreal/dom-rovina-20261221-r25/Otvorit-klimatizacie.command) |
-| Posunuté umývadlo | [WC](../output/unreal/dom-rovina-20261221-r25/Otvorit-wc.command) |
-| Širšia skrinka a veža | [Kúpeľňa](../output/unreal/dom-rovina-20261221-r25/Otvorit-kupelnu.command) |
+| Šikmý rám a pás omietky | [Svetlík O11](../output/unreal/dom-okno-20261221-r26/Otvorit-okno.command) |
+| Obe okná pod šikmým stropom | [Celá štítová stena](../output/unreal/dom-okno-20261221-r26/Otvorit-okno-celok.command) |
+| Austroflamm pri presklení | [Krb v obývačke](../output/unreal/dom-okno-20261221-r26/Otvorit-krb.command) |
+| PLEWA pri okne | [Murovaný komín](../output/unreal/dom-okno-20261221-r26/Otvorit-plewa.command) |
+| Kachle so stolom a presklením | [Celý kút PLEWA](../output/unreal/dom-okno-20261221-r26/Otvorit-komin-celok.command) |
+| Prístup ku komínu z terasy | [Čistiace dvierka](../output/unreal/dom-okno-20261221-r26/Otvorit-cistenie-komina.command) |
+| Rovná rúra cez strechu | [Americký komín](../output/unreal/dom-okno-20261221-r26/Otvorit-americky-komin.command) |
+| Dvierka, polená a plamene | [Detail ohniska](../output/unreal/dom-okno-20261221-r26/Otvorit-ohen.command) |
+| Ušiak a podnožka v pracovni | [Pracovňa](../output/unreal/dom-okno-20261221-r26/Otvorit-pracovnu.command) |
+| Bočná bránka a chodník | [Bočný vstup](../output/unreal/dom-okno-20261221-r26/Otvorit-branku.command) |
+| Obe ramená a klát pri pracovni | [Drevník do L](../output/unreal/dom-okno-20261221-r26/Otvorit-drevnik.command) |
+| Kôra, letokruhy a zaseknutá sekera | [Klát](../output/unreal/dom-okno-20261221-r26/Otvorit-klat.command) |
+| Čelo pri pracovni z ulice | [Plný plot](../output/unreal/dom-okno-20261221-r26/Otvorit-plny-plot.command) |
+| Strecha a dlažba zhora | [Pultová strecha](../output/unreal/dom-okno-20261221-r26/Otvorit-strechu-drevnika.command) |
+| Šesť polí pri bočnom plote | [Drevník od komína](../output/unreal/dom-okno-20261221-r26/Otvorit-drevnik-od-komina.command) |
+| Hlavová sprcha a batéria | [Sprcha](../output/unreal/dom-okno-20261221-r26/Otvorit-sprchu.command) |
+| Peň so sekerou a jednotka na pätkách | [Pracovňa zvonka](../output/unreal/dom-okno-20261221-r26/Otvorit-pracovnu-zvonka.command) |
+| Pohľad z kuchyne | [Klimatizácia nad dverami](../output/unreal/dom-okno-20261221-r26/Otvorit-klimu.command) |
+| Potrubie nad dverami zvnútra technickej | [Odťah digestora](../output/unreal/dom-okno-20261221-r26/Otvorit-odtah.command) |
+| Ukončenie potrubia pri bočných dverách | [Výustka](../output/unreal/dom-okno-20261221-r26/Otvorit-vyustku.command) |
+| Kotol so zásobníkom a priamym dymovodom | [Kotol](../output/unreal/dom-okno-20261221-r26/Otvorit-technicku.command) |
+| Priestor pri bočných dverách | [Bočné dvere](../output/unreal/dom-okno-20261221-r26/Otvorit-priestor.command) |
+| Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-okno-20261221-r26/Otvorit-komin.command) |
+| Celý komín pri odkvape | [Dom zboku](../output/unreal/dom-okno-20261221-r26/Otvorit-dom-zboku.command) |
+| Bojler na priečke pri práčovni a nádrž pri kuchyni | [Západná stena](../output/unreal/dom-okno-20261221-r26/Otvorit-bojler.command) |
+| Detail bojlera | [Zavesený bojler](../output/unreal/dom-okno-20261221-r26/Otvorit-detail-bojlera.command) |
+| Vonkajšia jednotka obývačky | [Pohľad od bočných dverí](../output/unreal/dom-okno-20261221-r26/Otvorit-klimatizacie.command) |
+| Posunuté umývadlo | [WC](../output/unreal/dom-okno-20261221-r26/Otvorit-wc.command) |
+| Širšia skrinka a veža | [Kúpeľňa](../output/unreal/dom-okno-20261221-r26/Otvorit-kupelnu.command) |
 
 ## Predchádzajúce návrhy R1 a R2
 
@@ -166,19 +182,19 @@ Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unr
 
 [Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **Čelom k bojleru**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
 
-[Obnova editovateľnej mapy a zdrojov R25](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
+[Obnova editovateľnej mapy a zdrojov R26](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-rovina-20261221-r25
+export DOM_VISUAL_OUTPUT=output/unreal/dom-okno-20261221-r26
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
-node scripts/unreal/dom-boiler-qa.mjs --installed kylie american k1Menu k1Switch k1Walk plewa k1Angle plewaAngle plinth plewaDoor plewaDoorOpen plewaTerrace k1Roof plewaRoof k1Wide plewaWide fire living woodcourt roof axe privacy walkDefault walk controlsWithPhotos reading161 reading198 officeComfort officeEast showerFixture sideEntry shortenedRack entry originalEntry service air row laundry wc hoodDuct hoodOutlet climate cabinet facade originalService new old stack
-node output/unreal/final-20261221-r25-audit/office-walk.mjs --installed
-node output/unreal/final-20261221-r25-audit/office-walk.mjs --installed --side
+node scripts/unreal/dom-boiler-qa.mjs --installed gable gableWide kylie american k1Switch plewaDoorOpen plewaWide living fire walkDefault walk controlsWithPhotos
+node output/unreal/final-20261221-r26-audit/office-walk.mjs --installed
+node output/unreal/final-20261221-r26-audit/office-walk.mjs --installed --side
 ```
 
-Sada `dom-boiler-qa.mjs` zahŕňa **48 prípadov**. Zachytáva 45 pohľadov, dvakrát skúša prechod z kuchyne na dvor a späť a raz overuje ovládanie domu. Každá trasa má 14 krokov. Pri prvej zostáva predvolené kúrenie, pri druhej sa prepína rozloženie. Skúška ovládania zahŕňa 212 prvkov vrátane čistiacich dvierok, šesť kontrol technickej miestnosti a 21 snímok zariadení. Jedna z nich zobrazuje otvorenú bránku a dopĺňa galériu na 46 záberov. Samostatne sa skúša cesta do pracovne a cez bočnú bránku.
+Výber pre R26 zahŕňa **12 skúšok**. Deväť záberov zachytáva svetlík, obývačku, oba varianty komína a čistiace dvierka. Dve trasy vedú z kuchyne na dvor a späť. Pri prvej zostáva predvolené kúrenie, pri druhej sa prepína rozloženie. Posledná skúška preveruje ovládanie domu. Samostatne sa skúša cesta do pracovne a cez bočnú bránku.
 
-[Záznam overenia inštalácie](../output/unreal/dom-rovina-20261221-r25/native-installed-review.json) spája kontroly štartu, panela Môj dom, oboch variantov komína a oboch rozložení kúrenia s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
+[Záznam overenia inštalácie](../output/unreal/dom-okno-20261221-r26/native-installed-review.json) spája kontroly štartu, panela Môj dom, oboch variantov komína a oboch rozložení kúrenia s konkrétnou mapou a aplikáciou. Merania výkonu v starších kapitolách patria k vtedajším vydaniam.
 
 ## Pôvodná verzia r46a z októbra 2026
 

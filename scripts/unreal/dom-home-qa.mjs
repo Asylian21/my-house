@@ -21,7 +21,9 @@ export const kylieDonor = 'f3522efe045fce921ef618160a060b61d29558692189e6c7707e8
 export const chimneyDonor = '0cd42a1b1fe6036caae1ff6e8381f369396abf9578478597e853d0cb151d7ae0';
 export const masonryDonor = 'bed8afa1861c0b81471694d60484e8a923e854918985c6c4d87f1b477c96cf52';
 export const gableDonor = '32cf553725d47d0d9417a522cd35eed27a7572674cd81b96a3623c69c58206a7';
-export const hasAlignedGable = receipt => receipt?.baselinePackageReceiptSha256 === gableDonor;
+export const windowDonor = '812f08be0db254b02a58492a4973dc9ec3c5204c24d5d154c3be480ae6df2ae0';
+export const hasGableWindow = receipt => receipt?.baselinePackageReceiptSha256 === windowDonor;
+export const hasAlignedGable = receipt => hasGableWindow(receipt) || receipt?.baselinePackageReceiptSha256 === gableDonor;
 export const hasMasonryDefault = receipt => hasAlignedGable(receipt) || receipt?.baselinePackageReceiptSha256 === masonryDonor;
 export const hasChimney = receipt => hasMasonryDefault(receipt) || receipt?.baselinePackageReceiptSha256 === chimneyDonor;
 export const hasKylie = receipt => hasChimney(receipt) || receipt?.baselinePackageReceiptSha256 === kylieDonor;
@@ -30,7 +32,7 @@ export const hasNorthHinges = receipt => hasTurnedBoiler(receipt) || receipt?.ba
 export const northGatePoint = [1573.04298,123.07438,102];
 export const hasLargerBath = receipt => hasNorthHinges(receipt) || receipt?.baselinePackageReceiptSha256 === roomsDonor;
 const readingChairDonors = new Set([
-  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor,
+  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor,
   'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4',
   '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf',
   '013470b0429187523b5198aa73e92cbcf27e9acf594ffbe77e87b60f941f6925',

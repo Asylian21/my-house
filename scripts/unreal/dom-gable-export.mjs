@@ -1,4 +1,4 @@
-// R24 actor identities and R25 design geometry. Distances below are Unreal cm
+// R24→R25 fireplace revision and R25→R26 O11 correction. Distances are Unreal cm
 // except for the shared profiles (plan mm, X/Z section, extruded along plan Y).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -13,6 +13,7 @@ const files=['lib/kylie-xtra.ts','lib/kylie-geometry.ts','lib/twin-render-frame.
   'lib/twin-living-layouts.ts','scripts/unreal/dom-gable-export.mjs'];
 const pins=()=>Object.fromEntries(files.map(file=>[file,createHash('sha256').update(readFileSync(resolve(root,file))).digest('hex')]));
 export const replacementMeshes=['Chase','Elbow','Trim','Plaster','LarchWest','LarchWedge','Pane','Bottom','Upright','Diagonal'];
+export const windowMeshes=['Plaster','LarchWedge','Pane','Bottom','Upright','Diagonal'];
 const dom=n=>'DOM_'+String(n).padStart(5,'0');
 
 export function gableTargets(){
@@ -76,22 +77,25 @@ function convert(part,{vertices,indices,uvs,finish,label}){
   return {verticesCm,indices,uvs,finish,label};
 }
 
-export function exportGable(){
+export function exportGable({windowOnly=false}={}){
   const sourceHashes=pins();
   const {K1,k1Masonry}=loadTS('../../lib/kylie-masonry.ts',import.meta.url);
   const {StovePart}=loadTS('../../lib/kylie-geometry.ts',import.meta.url);
   const {SCENE_CENTER_MM:center}=loadTS('../../lib/twin-render-frame.ts',import.meta.url);
-  const {gableWindowProfiles:profiles}=loadTS('../../lib/gable-window.ts',import.meta.url);
+  const {gableWindowProfiles,gableWindowProfilesR25}=loadTS('../../lib/gable-window.ts',import.meta.url);
+  const profiles=windowOnly?gableWindowProfiles:gableWindowProfilesR25;
   const {LIVING_DINING_FITOUT_B:living}=loadTS('../../lib/twin-living-layouts.ts',import.meta.url);
   assert.deepEqual(living.dining.tableCenterMm,{x:22950,y:16363});
   assert.deepEqual(living.tvWall.rectMm,{x0:24040,y0:18598,x1:27541,y1:19035});
-  const {Chase,Elbow,Trim}=k1Masonry();
-  const parts={Chase,Elbow,Trim};
+  const parts=windowOnly?{}:k1Masonry();
+  const requested=windowOnly?windowMeshes:replacementMeshes;
   for(const [key,y0,y1,finish] of [
     ['plaster',19035,19535,'plaster'],['larchWest',19535,19591,'larch'],['larchWedge',19535,19591,'larch'],
     ['pane',19373,19397,'glass'],...['bottom','upright','diagonal'].map(key=>[key,19335,19435,'metal'])
   ]){
-    const name=key[0].toUpperCase()+key.slice(1), part=new StovePart(name,finish);
+    const name=key[0].toUpperCase()+key.slice(1);
+    if(!requested.includes(name))continue;
+    const part=new StovePart(name,finish);
     const loop=[...profiles[key]];
     const area=loop.reduce((a,[x,z],i)=>{const [u,v]=loop[(i+1)%loop.length];return a+x*v-z*u;},0);
     assert(Math.abs(area)>1,name);
@@ -101,13 +105,22 @@ export function exportGable(){
     if(finish==='larch')part.uvs=part.vertices.map(([x,y,z])=>[(x+(y+8735)*.25)/2860,1-z/2440]);
     parts[name]=part;
   }
-  const meshes=Object.fromEntries(replacementMeshes.map(k=>[k,convert(k,parts[k])]));
+  const meshes=Object.fromEntries(requested.map(k=>[k,convert(k,parts[k])]));
+  const targets=gableTargets();
   assert.deepEqual(pins(),sourceHashes);
-  return {schemaVersion:1,sourceHashes,product:K1,meshes,targets:gableTargets()};
+  if(windowOnly){
+    const selected=Object.entries(targets).filter(([,v])=>requested.includes(v.mesh));
+    return {schemaVersion:2,sourceHashes,product:K1,meshes,targets:Object.fromEntries(selected)};
+  }
+  return {schemaVersion:1,sourceHashes,product:K1,meshes,targets};
 }
 
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const data=JSON.stringify(exportGable())+'\n';
-  if(process.argv[2]) writeFileSync(process.argv[2],data);
+  const args=process.argv.slice(2);
+  const windowOnly=args.at(-1)==='--r26';
+  if(windowOnly)args.pop();
+  assert(args.length<2 && !args[0]?.startsWith('--'),'Expected [output.json] [--r26]');
+  const data=JSON.stringify(exportGable({windowOnly}))+'\n';
+  if(args[0]) writeFileSync(args[0],data);
   else process.stdout.write(data);
 }

@@ -1,0 +1,18 @@
+[
+  {
+    "id": "living-gable",
+    "label": "Štítové okno O11 od jedálenského stola",
+    "eyeCm": [812, -643, 164],
+    "targetCm": [791.5, -815, 363],
+    "horizontalFovDegrees": 68,
+    "walking": false
+  },
+  {
+    "id": "living-gable-wide",
+    "label": "Presklenie O8 a O11 pri kachliach",
+    "eyeCm": [990, -421, 165],
+    "targetCm": [792, -823, 217],
+    "horizontalFovDegrees": 97,
+    "walking": false
+  }
+]

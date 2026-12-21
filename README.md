@@ -10,7 +10,7 @@ aj prepínače A/B sú dostupné cez **Archív**; hlavná navigácia aj z archí
 Staré hlavné odkazy s inými variantovými parametrami sa upravia na C/B/B.
 Otvorenie archívnej zostavy nemení hlavný návrh projektu.
 
-V [obývačke 1.03](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03) sú od R24 hlavnou voľbou **Austroflamm Kylie Xtra 2.0 a murovaný komín K1**. V R25 majú pevné okno O8 aj horný svetlík O11 šírku 1 850 mm. Ľavé ostenie lícuje s obostavbou 647 × 437 mm a pravé s krajnou TV skrinkou. Obe čelá sú 437 mm od steny. Systémové teleso zostáva 400 × 400 mm. Dvierka na čistenie sú na terase. Rovná rúra zostáva v [porovnaní komínov](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin) a v [Dome](docs/dom-prechadzka.md) pod klávesom K. [Rozmery a otvorené podmienky realizácie](docs/active-design.md) sú súčasťou dokumentácie.
+V [obývačke 1.03](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03) sú od R24 hlavnou voľbou **Austroflamm Kylie Xtra 2.0 a murovaný komín K1**. Pevné okno O8 aj horný svetlík O11 majú od R25 šírku 1 850 mm. V R26 sleduje horný rám O11 sklon podhľadu 35,02°. Zvislý odstup od jeho hotového povrchu je po celej šírke približne 149 mm. [Pohľad z jedálne](docs/dom-macos-app.md) ukazuje obidve okná. Ľavé ostenie lícuje s obostavbou 647 × 437 mm a pravé s krajnou TV skrinkou. Obe čelá sú 437 mm od steny. Systémové teleso zostáva 400 × 400 mm. Dvierka na čistenie sú na terase. Rovná rúra zostáva v [porovnaní komínov](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin) a v [Dome](docs/dom-prechadzka.md) pod klávesom K. [Rozmery a otvorené podmienky realizácie](docs/active-design.md) sú súčasťou dokumentácie.
 
 [Technická miestnosť 1.07](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) má **7,10 m²**. Dvere na dvor sa v R19 posunuli o 20 cm k obývačke, WC má **3,54 m²** a kúpeľňa **8,02 m²**.
 **R21 · Čelom k bojleru** je hlavné rozloženie v pôdoryse, 3D aj v Dome. Kotol DEFRO 15 kW pri sprche smeruje na západ k závesnému bojleru na priečke pri práčovni. Medzi kotlom a bočnými dverami stojí zásobník peliet. Akumulačná nádrž 800 l je v kúte pri kuchyni, s vývodmi šikmo k bojleru. Dymovod ide priamo cez východnú stenu ku komínu, ktorý sa posunul o 37 cm k dverám. Rekuperácia a malý regál sú zrušené.
@@ -117,7 +117,7 @@ parapet 1 750 mm aj antracitové rámovanie ako zostávajúce garážové okno
 
 Historická revízia z 24. 8. 2026 zaviedla valcové kachle s rovnou rúrou
 (`FIREPLACE_STOVE`, `HOUSE.flues[0]`). Úprava z 25. 8. posunula ich os
-o 200 mm k TV zostave. Pre aktuálne osadenie platí [R25](docs/active-design.md).
+o 200 mm k TV zostave. Pre aktuálne osadenie platí [R26](docs/active-design.md).
 
 Nadväzujúca záhradná revízia zachováva čelné antracitové hliníkové lamely RAL
 7016, mení obe bočné hranice na plné nepriehľadné polia a zadnú kovovú líniu na

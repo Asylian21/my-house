@@ -1,5 +1,6 @@
-"""R25 native collision bounds, cupboard pivots and stove close-ups."""
+"""Gable collision, furniture and view metadata, keyed to the donor revision."""
 import json
+from pathlib import Path
 import shutil
 
 import dom_core as core
@@ -24,10 +25,15 @@ def metadata(out, content, model):
     # OBJ. Walking uses the native bounds of the transformed Unreal actors.
     shutil.copyfile(source/'scene.json', final/'scene.json')
     bounds = {}
-    for file, group, key, count in ((core.FILE, 'staticBlockers', 'objectId', 10),
-                                    (core.HIDDEN, 'objects', 'id', 2)):
+    window = model['schemaVersion'] == 2
+    files = [(core.FILE, 'staticBlockers', 'objectId', 6 if window else 10)]
+    if window:
+        shutil.copyfile(source/'hidden-collision.json', final/'hidden-collision.json')
+    else:
+        files.append((core.HIDDEN, 'objects', 'id', 2))
+    for file, group, key, count in files:
         path = content/file
-        visual.require(visual.sha(path) == visual.sha(source/path.name), 'Unexpected R24 '+file)
+        visual.require(visual.sha(path) == visual.sha(source/path.name), 'Unexpected donor '+file)
         document = json.loads(path.read_bytes())
         changed = 0
         for row in document[group]:
@@ -38,9 +44,20 @@ def metadata(out, content, model):
             box = _native_bounds(row['nativeBoundsCm'], model['targets'][name], model['meshes'])
             bounds[name] = row['nativeBoundsCm'] = box
             changed += 1
-        visual.require(changed == count, 'Unexpected R25 collider count in '+file)
+        visual.require(changed == count, 'Unexpected collider count in '+file)
         visual.save(path, document)
         shutil.copyfile(path, final/path.name)
+
+    doc = json.loads((content/core.VIEWS).read_bytes())
+    views = {v['id']: v for v in doc['views']}
+    visual.require(len(views) == len(doc['views']) == 68, 'Expected 68 donor views')
+    if window:
+        added = json.loads(Path(__file__).with_name('dom-gable-views.json').read_bytes())
+        ids = [v['id'] for v in added]
+        visual.require(len(set(ids)) == len(ids) == 2 and not set(ids).intersection(views), 'Duplicate O11 view')
+        doc['views'].extend(added)
+        visual.save(content/core.VIEWS, doc)
+        return dict(bounds=bounds, fittings=[], views=ids)
 
     doors = json.loads((content/core.FITTINGS).read_bytes())
     moved = []
@@ -57,9 +74,6 @@ def metadata(out, content, model):
     visual.require(len(moved) == 3, 'Expected three left TV doors')
     visual.save(content/core.FITTINGS, doors)
 
-    doc = json.loads((content/core.VIEWS).read_bytes())
-    views = {v['id']: v for v in doc['views']}
-    visual.require(len(views) == len(doc['views']) == 68, 'Expected all R24 views')
     closeups = ['living-fire', 'living-plinth']
     for name in closeups:
         for key in ('eyeCm', 'targetCm'):

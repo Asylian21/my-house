@@ -11,7 +11,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { verifyPackagedPayload } from './package-verify.mjs';
 import { resolveAppLaunch, requireIdleApp, inspectLauncherExecution } from './app-launch.mjs';
-import { hasAlignedGable, hasLargerBath, hasNorthHinges, inheritsReadingChair } from './dom-home-qa.mjs';
+import { hasAlignedGable, hasGableWindow, hasLargerBath, hasNorthHinges, inheritsReadingChair } from './dom-home-qa.mjs';
 import { prepareRealtimeWalk } from './realtime-walk-contract.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -187,6 +187,9 @@ export function assertGlassInventory(runtime, receipt) {
     const fittings = receipt.changes.find(change=>change.file==='Data/dom-fittings.json');
     assert.equal(fittings?.afterSha256,'f758c47775d647ff14c660a6ab473574540f556bbca93408379f7ee0f680904d',
       'Expected the office controls without EAST-01');
+  } else if (hasGableWindow(receipt)) {
+    // R26 changes the slope of O11. All R25 hinges and glass IDs are retained.
+    assert(!receipt.changes.some(change=>change.file==='Data/dom-fittings.json'),'R26 retains the R25 fittings');
   } else if (hasAlignedGable(receipt)) {
     // R25 moves the three MEDIA-1422 hinges. The fixed O8/O11 glazing keeps its panel IDs.
     assert.deepEqual(receipt.changes.filter(change=>change.file==='Data/dom-fittings.json'),[{
@@ -300,7 +303,7 @@ async function verifyInstalled(config, expected = null) {
     executableSha256: launch.executableSha256,
     targetKind: candidate ? 'unpromoted-candidate' : pendingInstalled ? 'pending-installed' : 'installed' };
   if (expected) assert.deepEqual(facts, expected, 'Receipt, source-map or installed payload changed during measurement');
-  return { facts, launch, viewpoints: viewpoints.viewpoints ?? viewpoints.views ?? [], walking };
+  return { facts, launch, viewpoints: viewpoints.viewpoints ?? viewpoints.views ?? [], walking, receipt: packaged };
 }
 
 async function runChild(launch, args, config, row) {
@@ -408,7 +411,7 @@ export async function runSuite(config = readConfiguration()) {
         if (config.softwareLumen) assert.equal(runtime.renderSettings['r.Lumen.HardwareRayTracing'], 0);
         if (recipe) assertRecipeReadback(runtime, recipe, config);
         if (expectedRecipe) assertRecipeReadback(runtime, expectedRecipe, config);
-        if (profile === 'full') assertFullSceneReadback(runtime);
+        if (profile === 'full') assertFullSceneReadback(runtime, initial.receipt);
         if (motion === 'walk') {
           assert.equal(runtime.realtimeWalk?.sceneSha256, initial.facts.sourceSceneSha256);
           assert.equal(runtime.realtimeWalk?.routePath, row.walkRoutePath);

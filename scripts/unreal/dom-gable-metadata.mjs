@@ -1,4 +1,4 @@
-// Verify the complete R25 native contracts against the unmodified R24 donor.
+// Verify the complete gable metadata against its unmodified donor.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -39,15 +39,19 @@ export async function verifyMetadata(config, clone, metadata, model) {
   const current = name=>read(data(config.project,name));
   const final = name=>resolve(config.output,'final-geometry',name);
   assert.equal(await hashFile(final('scene.json')),clone.geometry.inputHashes['scene.json']);
-  const bounds = {};
+  const bounds = {}, windowOnly = model.schemaVersion===2;
+  const colliders = windowOnly
+    ? Object.keys(meshes).filter(k=>Object.hasOwn(model.targets,k))
+    : [...Object.keys(meshes),'DOM_00190','DOM_00191','DOM_00192'];
+  assert.equal(colliders.length,windowOnly?6:10);
   for (const [file,group,key,ids] of [
-    ['walking.json','staticBlockers','objectId',[...Object.keys(meshes),'DOM_00190','DOM_00191','DOM_00192']],
-    ['hidden-collision.json','objects','id',[dining,tv]],
+    ['walking.json','staticBlockers','objectId',colliders],
+    ['hidden-collision.json','objects','id',windowOnly?[]:[dining,tv]],
   ]) {
     const original = await donor(file);
     for (const id of ids) {
       const row = original[group].find(r=>r[key]===id);
-      assert(row && metadata.bounds[id], 'Missing R25 collider '+id);
+      assert(row && metadata.bounds[id], 'Missing gable collider '+id);
       verifyBox(id,row.nativeBoundsCm,metadata.bounds[id],model);
       bounds[id] = row.nativeBoundsCm = metadata.bounds[id];
     }
@@ -56,7 +60,7 @@ export async function verifyMetadata(config, clone, metadata, model) {
   }
 
   const doors = await donor('dom-fittings.json');
-  const fittings = [1,2,3].map(n=>'MEDIA-1422-1-'+n);
+  const fittings = windowOnly?[]:[1,2,3].map(n=>'MEDIA-1422-1-'+n);
   for (const id of fittings) {
     const door = doors.find(row=>row.id===id);
     assert.equal(door.parts.length,2);
@@ -65,9 +69,15 @@ export async function verifyMetadata(config, clone, metadata, model) {
   assert.deepEqual(await current('dom-fittings.json'),doors);
 
   const cameras = await donor('viewpoints.json');
-  const views = ['living-fire','living-plinth'];
   assert.equal(cameras.views.length,68);
-  for (const name of views) {
+  const views = windowOnly ? ['living-gable','living-gable-wide'] : ['living-fire','living-plinth'];
+  if(windowOnly){
+    const added=await read(resolve(import.meta.dirname,'dom-gable-views.json'));
+    assert.deepEqual(added.map(v=>v.id),views);
+    assert(added.every(v=>v.walking===false && v.targetCm[2]>v.eyeCm[2]));
+    cameras.views.push(...added);
+    assert.equal(new Set(cameras.views.map(v=>v.id)).size,70);
+  } else for (const name of views) {
     const view = cameras.views.find(row=>row.id===name);
     view.eyeCm[1] += 3.7;
     view.targetCm[1] += 3.7;

@@ -2,7 +2,17 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R25 z 21. decembra 2026
+## Nainštalovaný Dom R26 z 21. decembra 2026
+
+Na [pohľade od jedálenského stola](../output/unreal/dom-okno-20261221-r26/Nahlady/54-okno.png) vidno po celej šírke svetlíka O11 rovnaký pás omietky. [Celá štítová stena](../output/unreal/dom-okno-20261221-r26/Nahlady/55-okno-celok.png) ukazuje ostenia spoločné s oknom O8. Obe okná sú široké 1 850 mm. Spodná hrana svetlíka zostala vo výške 3 050 mm, vrchol klesol o 123 mm na 4 346 mm nad podlahou.
+
+[Meranie v opätovne načítanej scéne](../output/unreal/final-20261221-r26-audit/side-clearance.json) potvrdilo sklon 35,019° pre rám, sklo aj podhľad. Zvislá vzdialenosť od rámu po hotový povrch stropu je na oboch koncoch 148,93 mm. Zmenilo sa 17 zo 6 843 objektov. Komín K1, kachle, skrinka aj stolovanie zostali na mieste. Rozmery sú z modelu.
+
+- Pri [štarte aplikácie](../output/unreal/dom-okno-20261221-r26/qa/interactive-play-1797849545509-32b1f1de-7206-4bdf-b8f2-84695904a3a5/suite.json) sa otvorila prechádzka s murovaným komínom. Skontrolovali sme aj [obrazovku pauzy](../output/unreal/dom-okno-20261221-r26/qa/interactive-pause-1797849599532-816ef60f-820a-470f-b190-169d68ef2c8d/suite.json), [prepínanie komína](../output/unreal/dom-okno-20261221-r26/Nahlady/51-krb-prepnutie.png) a [ovládanie dvierok](../output/unreal/dom-okno-20261221-r26/qa/HomeQA-Boiler-e0cbf1c0-babe-4190-9c50-40acc90bdca5/controls/test.json).
+- [Porovnanie skúšobnej a nainštalovanej aplikácie](../output/unreal/final-20261221-r26-audit/capture-comparison.json) zahŕňa deväť dvojíc snímok a tri skúšky pohybu a ovládania. [Rozdiely snímok](../output/unreal/final-20261221-r26-audit/render-comparison.json) sú uvedené pre každý záber zvlášť. Ide o automatizované skúšky v Unreal Engine.
+- [Kontrola archívov](../output/unreal/final-20261221-r26-audit/installed-archive.log) porovnala balíky R26 a R25 s podpísanými aplikáciami. Pri [skúške obnovy](../output/unreal/final-20261221-r26-audit/restore-r26.log) sa všetkých 6 369 súborov zhodovalo so zdrojom.
+
+## Predchádzajúci Dom R25 z 21. decembra 2026
 
 [Porovnanie s R24](../output/unreal/dom-rovina-20261221-r25/Porovnanie-K1.html) ukazuje úpravu v pôdoryse aj z piatich pohľadov v Dome. V [obývačke](../output/unreal/dom-rovina-20261221-r25/Nahlady/38-obyvacka.png) má pevné okno aj horné trojuholníkové presklenie šírku **1 850 mm**. Ľavé ostenie sa posunulo o 150 mm a krajná skrinka pri TV sa rozšírila o 100 mm. [Obostavba K1](../output/unreal/dom-rovina-20261221-r25/Nahlady/41-krb-plewa-cely.png) má po omietnutí 647 × 437 mm. Čelo lícuje s dvierkami skrinky. [Detail s kótami](../output/unreal/dom-rovina-20261221-r25/Zarovnanie-K1-O8-TV-R25.png) uvádza rozmery v milimetroch.
 

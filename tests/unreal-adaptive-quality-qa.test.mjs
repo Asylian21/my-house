@@ -100,6 +100,10 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
     changes:[{file:'Data/dom-fittings.json',beforeSha256:rooms.changes[0].afterSha256,
       afterSha256:'2877746e57578a3e7c8876faaf1f813a39fa27aed434c8199a8e0894cdbdef49'}],
   };
+  const window = {
+    baselinePackageReceiptSha256:'812f08be0db254b02a58492a4973dc9ec3c5204c24d5d154c3be480ae6df2ae0',
+    changes:[{file:'Data/viewpoints.json'},{file:'Data/walking.json'}],
+  };
   for (const profile of ['automatic','performance','full','balanced']) {
     const r = profile==='full' ? runtime() : modern(profile==='performance');
     const check = (sample,source) => {
@@ -112,6 +116,7 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
     assert.throws(()=>check(r,receipt));
     assert.throws(()=>check(r,reading));
     assert.throws(()=>check(r,access));
+    assert.throws(()=>check(r,window));
     r.doubleGlass = r.doubleGlass.filter(pane=>pane.sourceId!=='DOM_00353').reverse();
     check(r,receipt);
     check(r,reading);
@@ -119,6 +124,13 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
     check(r,canopy);
     check(r,rooms);
     check(r,gable);
+    check(r,window);
+    assert.throws(()=>check(r,{...window,changes:gable.changes}),/R26 retains/);
+    for (const id of ['DOM_00190','DOM_00200']) {
+      const bad = structuredClone(r);
+      bad.doubleGlass.find(p=>p.sourceId===id).sourceId='DOM_00178';
+      assert.throws(()=>check(bad,window));
+    }
     assert.throws(()=>check(r,{...gable,changes:[]}));
     assert.throws(()=>check(r,{...gable,changes:rooms.changes}));
     assert.throws(()=>check(r,{...gable,changes:[...gable.changes,...gable.changes]}));

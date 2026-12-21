@@ -8,7 +8,7 @@ import { verifyTurnDelta, verifyTurnChanges, turnWalkClearance } from '../script
 import { verifyChimneyDelta, verifyChimneyChanges } from '../scripts/unreal/dom-chimney-validation.mjs';
 import { verifyMasonryDelta, verifyMasonryChanges } from '../scripts/unreal/dom-masonry-validation.mjs';
 import { verifyKylieDelta, verifyKylieChanges } from '../scripts/unreal/dom-kylie-validation.mjs';
-import { entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, hasAlignedGable, hasMasonryDefault, hasChimney, hasKylie, expectedPoseCount, hasLargerBath, hasNorthHinges, hasTurnedBoiler } from '../scripts/unreal/dom-home-qa.mjs';
+import { entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor, hasGableWindow, hasAlignedGable, hasMasonryDefault, hasChimney, hasKylie, expectedPoseCount, hasLargerBath, hasNorthHinges, hasTurnedBoiler } from '../scripts/unreal/dom-home-qa.mjs';
 import { verifyReadingDelta } from '../scripts/unreal/dom-reading-validation.mjs';
 import { checkTerrain, verifyAccessChanges, verifyAccessDelta, verifyAccessGrass } from '../scripts/unreal/dom-access-validation.mjs';
 import { inventory, authoredFiles, contentChanges } from '../scripts/unreal/visual-upgrade.mjs';
@@ -296,6 +296,16 @@ test('R21 preserves the north hinge, larger bath and reading chair, while changi
     ...files.map(file=>({sourceHashes:{...delta.sourceHashes,[file]:'old'}})),
     {sourceHashes:{...delta.sourceHashes,'BreziTwin/BreziDoors.cpp':'new'}}])
     assert.throws(()=>verifyTurnDelta(clone,{...runtime,delta:{...delta,...patch}}));
+});
+
+test('R26 O11 inherits the R25 alignment, stove modes and prior controls only from the R25 donor',()=>{
+  const current={baselinePackageReceiptSha256:windowDonor};
+  assert(hasGableWindow(current) && hasAlignedGable(current) && hasMasonryDefault(current));
+  assert(hasChimney(current) && hasKylie(current) && hasTurnedBoiler(current));
+  assert(hasNorthHinges(current) && hasLargerBath(current));
+  assert.equal(expectedPoseCount(current),27);
+  assert(!hasGableWindow({baselinePackageReceiptSha256:gableDonor}));
+  assert(!hasGableWindow({}));
 });
 
 test('R25 uses the new gable only on the R24 donor and preserves both chimney and other room controls',()=>{

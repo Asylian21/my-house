@@ -40,8 +40,9 @@ Stlačte **Esc** a vyberte **Môj dom**, prípadne cez **Tab** kliknite na ikonu
 
 ## Čo vyskúšať
 
+* **Svetlík v obývačke 1.03** uvidíte nad pevným oknom medzi komínom a TV zostavou. Pozrite sa od stola nahor. Šikmý rám sleduje sklon stropu a pás omietky nad ním je po celej dĺžke rovnako široký. [Detail svetlíka a celú stenu](dom-macos-app.md) môžete otvoriť aj samostatne.
 * **Krb v obývačke 1.03** nájdete pri presklení vedľa jedálenského stola. Pristúpte k dvierkam **Austroflamm Kylie Xtra 2.0** a namierte na ne. Klávesom **E** alebo kliknutím použite akciu **Zahasiť** alebo **Rozkúriť**. [Pohľad na krb a detail ohniska](dom-macos-app.md) sa dajú otvoriť aj samostatne.
-* **Murovaný komín** je pri bežnom štarte predvolený. Od jedálenského stola sa pozrite na pevné okno a trojuholníkové presklenie nad ním. Rúra z kachlí sa stáča do bieleho stĺpa, ktorý siaha až po ľavé ostenie. Pri pravom ostení začína skrinka televíznej zostavy. Zboku vidno, ako čelá stĺpa a skrinky lícujú.
+* **Murovaný komín** je pri bežnom štarte predvolený. Rúra z kachlí sa stáča do bieleho stĺpa, ktorý siaha až po ľavé ostenie. Pri pravom ostení začína skrinka televíznej zostavy. Zboku vidno, ako čelá stĺpa a skrinky lícujú.
 * **Krb · varianty komína** sa zobrazí pri kachliach. Klávesom **K** prepnete na **Americký** s rovnou rúrou a ďalším stlačením sa vrátite na **Murovaný**. Môžete tiež stlačiť **Tab** a kliknúť na názov variantu. Ak stojíte v mieste, kam sa majú kachle posunúť, ustúpte a zopakujte voľbu.
 * **Čistenie z terasy** vyskúšajte pri murovanom komíne. Vyjdite na terasu a namierte na kovové dvierka vedľa pevného presklenia. Stlačte **E** alebo kliknite. Rovnakým spôsobom ich zatvoríte. Panel pri odchode od krbu zmizne a vybraný komín zostane na mieste. Voľba **Môj dom → Obnoviť dom** aj nový bežný štart vrátia murovaný komín.
 * **Pracovňa 1.04** má jediné veľké okno do ulice. Vyskúšajte jeho žalúzie a závesy. Postavte sa vedľa podnožky, namierte na **Ušiak s podnožkou** pod klimatizáciou a stlačte **E**. Postava si sadne a vyloží obe nohy na podnožku. Opätovným **E** vstanete. Na pracovné kreslo pri stole si sadnete osobitne.

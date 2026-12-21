@@ -1,4 +1,4 @@
-"""Align K1, O8/O11 and the interactive media wall on an isolated R24 donor."""
+"""Apply the R25 living room, or just the R26 upper window on the R25 donor."""
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
@@ -16,20 +16,24 @@ import dom_side_approach as side
 tools = fittings.sibling('dom-rooms-import')
 visual, require = tools.visual, tools.require
 NAMESPACE = visual.NAMESPACE + '/Dom2/Gable'
+WINDOW_NAMESPACE = NAMESPACE + 'O11'
 R24_MAP = '54e65ce22aea7775b41bf77dc2c8ace1a6bb2b836aa5c4323f947a5230b792a2'
 R24_PACKAGE = '32cf553725d47d0d9417a522cd35eed27a7572674cd81b96a3623c69c58206a7'
+R25_MAP = '823f387ef3f42f70f518f48a43884d19ca67aee2eae998444d7c9cbf64fa845b'
+R25_PACKAGE = '812f08be0db254b02a58492a4973dc9ec3c5204c24d5d154c3be480ae6df2ae0'
 SOURCES = ['lib/kylie-xtra.ts', 'lib/kylie-geometry.ts', 'lib/twin-render-frame.ts',
            'lib/kylie-masonry.ts', 'lib/living-gable.ts', 'lib/gable-window.ts', 'lib/twin-site.ts',
            'lib/twin-active-house.ts', 'lib/twin-roof.ts', 'lib/twin-living-layouts.ts',
            'scripts/unreal/dom-gable-export.mjs']
 MESHES = {'Chase', 'Elbow', 'Trim', 'LarchWest', 'LarchWedge', 'Plaster', 'Pane', 'Bottom', 'Upright', 'Diagonal'}
+WINDOW_MESHES = {'Plaster', 'LarchWedge', 'Pane', 'Bottom', 'Upright', 'Diagonal'}
 
 
 def key(row):
     return next((tag for tag in row['tags'] if tag.startswith('K1Part=')), row['label'].split(' · ')[0])
 
 
-def create(u, shell, name, model, material):
+def create(u, folder, shell, name, model, material):
     points, indices = model['verticesCm'], model['indices']
     require(len(points) == len(model['uvs']) > 0 and len(indices) > 0 and len(indices) % 3 == 0
             and all(len(p) == 3 and all(map(isfinite, p)) for p in points)
@@ -40,7 +44,7 @@ def create(u, shell, name, model, material):
     batch.uv = model['uvs']
     batch.tris = [tuple(indices[i:i+3]) for i in range(0, len(indices), 3)]
     batch.colors = [(1., 1., 1., 1.)] * len(points)
-    mesh = fittings.create_mesh(u, NAMESPACE, shell, name, batch, material)
+    mesh = fittings.create_mesh(u, folder, shell, name, batch, material)
     return mesh, dict(actors=[], mesh=mesh.get_path_name(), bounds=bounds, triangles=len(batch.tris))
 
 
@@ -71,25 +75,34 @@ def move(u, actor, row, change):
         tools.pose(u, actor, row, xyz, size)
 
 
-def rebuild(u, actors, expected, model):
+def rebuild(u, actors, expected, model, folder):
     scene = {a.get_path_name(): a for a in actors.get_all_level_actors()}
     targets = model['targets']
     selected = {key(row): path for path, row in expected.items() if key(row) in targets}
-    require(selected.keys() == targets.keys() and len(selected) == 212
-            and sum(key(r) in selected for r in expected.values()) == 212, 'Gable inventory mismatch')
-    shell = scene[selected['K1Part=Chase']].get_component_by_class(u.StaticMeshComponent).get_editor_property('static_mesh')
-    require(shell.get_name() == 'SM_Chase', 'Unexpected R24 pier')
+    window = folder == WINDOW_NAMESPACE
+    size = 17 if window else 212
+    require(selected.keys() == targets.keys() and len(selected) == size
+            and sum(key(r) in selected for r in expected.values()) == size, 'Gable inventory mismatch')
+    template = selected['DOM_00199' if window else 'K1Part=Chase']
+    shell = scene[template].get_component_by_class(u.StaticMeshComponent).get_editor_property('static_mesh')
+    require(shell.get_name() == ('SM_Plaster' if window else 'SM_Chase'), 'Unexpected mesh template')
     meshes, geometry = {}, {}
     for name, change in targets.items():
         path = selected[name]
         actor, row = scene[path], expected[path]
         part = change.get('mesh')
+        if window:
+            require(part in WINDOW_MESHES and change == {'mesh': part}
+                    and row['components'][0]['mesh'] == f'{NAMESPACE}/SM_{part}.SM_{part}'
+                    and row['transform'] == [[0,0,0], [0,0,0,1], [1,1,1]], 'Unexpected O11 binding '+name)
         if part:
             if part not in meshes:
                 material = actor.get_component_by_class(u.StaticMeshComponent).get_material(0)
-                meshes[part], geometry[part] = create(u, shell, part, model['meshes'][part], material)
+                meshes[part], geometry[part] = create(u, folder, shell, part, model['meshes'][part], material)
             tools.install(u, actor, row, meshes[part])
             geometry[part]['actors'].append(path)
+        if window:
+            continue
         move(u, actor, row, change)
         if name in ['DOM_%05d' % i for i in range(186,191)]:
             label = row['label'].replace('2 000 · revízia 22. 8. 2026', '1 850')
@@ -97,7 +110,7 @@ def rebuild(u, actors, expected, model):
             actor.modify()
             actor.set_actor_label(label)
             row['label'] = label
-    require(geometry.keys() == MESHES, 'Missing R25 geometry')
+    require(geometry.keys() == model['meshes'].keys(), 'Missing gable geometry')
     return geometry, [selected[name] for name in targets]
 
 
@@ -118,20 +131,34 @@ def saved_meshes(u, actors, geometry):
     return reloaded
 
 
-def revise(u, actors, levels, out, content, baseline, original):
+def ceiling_section(u, actors):
+    # Read the actual clipped SDK surface visible from the dining table. It
+    # stays untouched and provides the independent pitch reference for O11.
+    actor, = [a for a in actors.get_all_level_actors()
+              if a.get_actor_label().startswith('VU_Clipped_DOM_00474 · ')]
+    component = actor.get_component_by_class(u.StaticMeshComponent)
+    _, points = side._mesh(u, component.get_editor_property('static_mesh'))
+    return dict(actor=actor.get_path_name(), xz=sorted({(x,z) for x,_,z in points}))
+
+
+def revise(u, actors, levels, out, content, baseline, original, folder):
     from dom_gable_metadata import metadata
     files = [Path(__file__).name, 'dom_gable_metadata.py', 'dom-rooms-import.py', 'dom-core-import.py', 'dom_core.py',
              'dom_side_approach.py', 'dom_fittings.py', 'dom_fittings_geometry.py',
              'visual-upgrade-import.py', 'performance-optimize.py', 'performance_scene_policy.py']
+    window = folder == WINDOW_NAMESPACE
+    if window:
+        files.append('dom-gable-views.json')
     pins = {k: visual.sha(HERE/k) for k in files}
     sources = {k: visual.sha(visual.ROOT/k) for k in SOURCES}
     model = json.loads((out/'chimney.json').read_bytes())
-    require(model['schemaVersion'] == 1 and model['sourceHashes'] == sources and model['meshes'].keys() == MESHES
+    require(model['schemaVersion'] == (2 if window else 1) and model['sourceHashes'] == sources
+            and model['meshes'].keys() == (WINDOW_MESHES if window else MESHES)
             and model['product']['finish'] == dict(width=647, depth=437, extension=247)
-            and model['product']['stoveTravel'] == 322, 'Stale R25 export')
+            and model['product']['stoveTravel'] == 322, 'Stale gable export')
     expected = deepcopy(original)
-    geometry, changed_actors = rebuild(u, actors, expected, model)
-    require(u.EditorAssetLibrary.save_directory(NAMESPACE, only_if_is_dirty=True, recursive=True),
+    geometry, changed_actors = rebuild(u, actors, expected, model, folder)
+    require(u.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=True, recursive=True),
             'Cannot save gable meshes')
     visual.verify_witness(expected, visual.witness(u, actors), [])
     require(levels.save_current_level(), 'Cannot save Dom')
@@ -142,11 +169,14 @@ def revise(u, actors, levels, out, content, baseline, original):
     visual.save(out/'chimney-after.json', tools.measure(u, actors))
     visual.save(out/'chimney-reloaded.json', saved_meshes(u, actors, geometry))
     changes = metadata(out, content, model)
+    revision = dict(kind='gable', geometry=geometry, metadata=changes)
+    if window:
+        revision['vault'] = ceiling_section(u, actors)
     bindings = fittings.verify(u)
     require(bindings['verifiedActors'] == 537, 'Changed fitting inventory')
     final = visual.inventory(content)
-    changed = sorted([visual.MAP_FILE, core.VIEWS, core.FILE, core.HIDDEN, core.FITTINGS]
-                     + [NAMESPACE.removeprefix('/Game/')+'/SM_'+k+'.uasset' for k in MESHES])
+    changed = sorted([visual.MAP_FILE, core.VIEWS, core.FILE] + ([] if window else [core.HIDDEN, core.FITTINGS])
+                     + [folder.removeprefix('/Game/')+'/SM_'+k+'.uasset' for k in geometry])
     require(not baseline.keys()-final.keys() and sorted(f for f,h in final.items() if baseline.get(f)!=h) == changed,
             'Unexpected authoring change')
     require(all(visual.sha(HERE/k) == h for k,h in pins.items())
@@ -160,7 +190,7 @@ def revise(u, actors, levels, out, content, baseline, original):
         addedActors=[], removedActors=[], changedActors=changed_actors, bindings=bindings, productHashes=sources,
         witnesses={name: visual.sha(out/name) for name in ('visual-baseline-witness.json', 'dom2-reloaded-witness.json',
                    'chimney-before.json', 'chimney-after.json', 'chimney-reloaded.json', 'chimney.json')},
-        passes=[dict(kind='gable', geometry=geometry, metadata=changes)],
+        passes=[revision],
         generatedAt=datetime.now(timezone.utc).isoformat()))
 
 
@@ -175,19 +205,21 @@ def main():
             and clone['activeDesign'] == 'C/B/B' and clone['streetAndRightSetbackMm'] == 3000,
             'Expected an isolated C/B/B project')
     baseline = clone['sourceHashes']['Content']
-    prefix = NAMESPACE.removeprefix('/Game/')+'/'
-    require(clone['packageReceiptSha256'] == R24_PACKAGE and baseline[visual.MAP_FILE] == R24_MAP
+    donor = clone['packageReceiptSha256']
+    folder = WINDOW_NAMESPACE if donor == R25_PACKAGE else NAMESPACE
+    prefix = folder.removeprefix('/Game/')+'/'
+    require({R24_PACKAGE: R24_MAP, R25_PACKAGE: R25_MAP}.get(donor) == baseline[visual.MAP_FILE]
             and visual.inventory(content) == baseline and not (out/'visual-package.json').exists()
-            and not any(p.startswith(prefix) for p in baseline), 'Expected an untouched R24 donor')
+            and not any(p.startswith(prefix) for p in baseline), 'Expected the untouched R24 or R25 donor')
     actors = u.get_editor_subsystem(u.EditorActorSubsystem)
     levels = u.get_editor_subsystem(u.LevelEditorSubsystem)
     require(levels.load_level(visual.MAP), 'Could not load Dom')
     original = visual.witness(u, actors)
-    require(len(original) == 6843, 'Incomplete R24 scene')
+    require(len(original) == 6843, 'Incomplete living room donor')
     visual.audit(u, actors, out, original)
     visual.save(out/'chimney-before.json', tools.measure(u, actors))
     if os.environ.get('DOM_VISUAL_AUDIT_ONLY') != '1':
-        revise(u, actors, levels, out, content, baseline, original)
+        revise(u, actors, levels, out, content, baseline, original, folder)
 
 
 if __name__ == '__main__':
