@@ -368,7 +368,8 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     const {startXmm,endXmm,bottomMm}=porch.gableWindow;
     item.name='O11 · Štítový trojuholníkový svetlík';
     item.nominal={...item.rect,x0:startXmm,x1:endXmm};
-    item.note=`Svetlík leží nad oknom O8. Jeho základňa široká ${formatMm(endXmm-startXmm)} je vo výške ${formatMm(bottomMm)}. V pôdoryse je viditeľný po zapnutí hornej vrstvy.`;
+    const pitch=Math.atan2(item.z1-bottomMm,endXmm-startXmm)*180/Math.PI;
+    item.note=`Svetlík leží nad oknom O8. Jeho šikmý rám je rovnobežný s podhľadom obývačky. Oba majú sklon ${numberSk(pitch,2)}°. Základňa široká ${formatMm(endXmm-startXmm)} je vo výške ${formatMm(bottomMm)}, vrchol približne ${formatMm(item.z1)} nad podlahou. V pôdoryse je viditeľný po zapnutí hornej vrstvy.`;
   }
   if(item.id==='Terasové posuvné presklenie 2 250')item.note='Posuvný portál do dvora s pohľadovou šírkou rámu aj profilov krídiel 35 mm a zapustenou koľajnicou.';
   if(otherOpening)item.opening={width:otherOpening.widthMm,height:otherOpening.heightMm,sill:otherOpening.sillMm};

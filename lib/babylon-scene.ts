@@ -5609,7 +5609,7 @@ export class TwinSceneController {
     const profiles = gableWindowProfiles;
     // The previous solid has identical outer bounds but a different cutout.
     // Its cached ArchViz mesh must not replace the new reveal.
-    const closure = solid("Krytá terasa · štít nad vencom · interiérová omietka · R25",
+    const closure = solid("Krytá terasa · štít nad vencom · interiérová omietka · O11 rovnobežne s podhľadom",
       profiles.plaster, face-HOUSE.exteriorWall.totalMm, face);
     closure.material = this.realisticMaterials.wall;
     closure.receiveShadows = true;
@@ -5625,7 +5625,7 @@ export class TwinSceneController {
       ["zvislý stĺpik",profiles.upright],
       ["šikmý rám",profiles.diagonal],
     ] as const) {
-      const bar = solid(name+label+" · R25",profile,plane-50,plane+50);
+      const bar = solid(name+label+" · O11",profile,plane-50,plane+50);
       bar.material = this.realisticMaterials.glassFrame;
       bar.isPickable = false;
       this.realisticOnly(bar);

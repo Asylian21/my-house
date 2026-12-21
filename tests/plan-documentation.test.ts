@@ -129,6 +129,9 @@ describe('Documentation of the active 3D model',()=>{
     expect(window.rect).toMatchObject(jambs);
     expect(window.opening?.width).toBe(1850);
     expect(high.nominal).toMatchObject(jambs);
+    expect(high.z1).toBeCloseTo(3050+1850*2100/2997,2);
+    expect(high.note).toContain('rovnobežný s podhľadom');
+    expect(high.note).toContain('35,02°');
     expect(high.meshes.find(m=>m.name.includes('spodný priečnik'))?.rect).toMatchObject(jambs);
     expect(get('dining-table-B-R25').nominal).toEqual({x0:22500,x1:23400,y0:15363,y1:17363});
     const moved=active.filter(i=>i.id.startsWith('DINING-CHAIR-')||i.id.startsWith('dining-table-'));

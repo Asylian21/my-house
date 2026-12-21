@@ -14,11 +14,13 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
-### Obývačka 1.03 · R25
+### Obývačka 1.03 · R26
 
 Od 21. 12. 2026 je hlavným riešením **murovaný komín K1 s kachľami Austroflamm Kylie Xtra 2.0**. Rovnakú zostavu otvára [pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03), [3D pohľad pri okne](http://localhost:5173/3d?variant=c&heating=b&living=b&view=kylie), [manuál](http://localhost:5173/docs/manual?variant=c&heating=b&living=b) aj Dom pre macOS. Kachle stoja v severozápadnom kúte pri pevnom presklení. Liatinové dvierka smerujú pod uhlom 45° k sedačke. Antracitový plášť so skosenými bokmi má pri podlahe drevený sokel, rukoväť je vpravo a regulátor pod sklom.
 
 **Zarovnanie pri okne.** Obostavba komína vľavo aj vysoká skrinka TV zostavy vpravo dosadajú na ostenia pevného okna O8. Obe čelá sú na Y **18 598 mm**, teda 437 mm od zadnej steny. Ľavé ostenie sa posunulo o 150 mm doprava. Okno O8 aj trojuholníkový svetlík O11 nad ním teraz zaberajú X 22 190–24 040 mm a majú šírku **1 850 mm**.
+
+**Svetlík O11.** Šikmý rám je rovnobežný s podhľadom obývačky. Oba majú sklon **35,02°**, takže pás omietky nad svetlíkom má rovnakú šírku po celej dĺžke. Spodná hrana zostáva 3 050 mm nad podlahou, vrchol je vo výške približne 4 346 mm. V R26 sa zmenil len sklon hornej hrany svetlíka. Oknu O8, obostavbe komína a TV zostave zostali rozmery z R25. [Pohľad z obývačky a z terasy je na výkrese PO-07.](construction-drawings.md)
 
 Podľa [technického listu PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf) má systémové teleso 400 × 400 mm a prieduch 160 × 160 mm. Biela obostavba presahuje teleso o 247 mm smerom k oknu a o 37 mm smerom do izby. Hotový rozmer je **647 × 437 mm**. Čelo pri podlahe zostáva hladké, bez vystupujúcej soklovej lišty. Prestup strechou aj čistiace dvierka zostávajú v osi prieduchu.
 

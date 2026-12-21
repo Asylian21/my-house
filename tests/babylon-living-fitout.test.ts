@@ -6,9 +6,10 @@ import { Ray } from '@babylonjs/core/Culling/ray';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildLivingDiningFitout, buildLivingFireplace, createInteriorMaterials, type InteriorBuildContext } from '../lib/babylon-interior';
+import { buildLivingDiningFitout, buildLivingFireplace, buildVault, createInteriorMaterials, type InteriorBuildContext } from '../lib/babylon-interior';
 import { matchingSource, sourceRestBounds } from '../lib/babylon-archviz';
-import { LIVING_DINING_FITOUT, type RectMm } from '../lib/twin-interior';
+import { INTERIOR_ROOMS, LIVING_DINING_FITOUT, type RectMm } from '../lib/twin-interior';
+import { aperture, apertureR25, gableWindowProfiles, gableWindowProfilesR25 } from '../lib/gable-window';
 import { ARCHIVED_LIVING_DINING_FITOUT_B, LIVING_LAYOUTS } from '../lib/twin-living-layouts';
 import { sceneXM, sceneZM } from '../lib/twin-render-frame';
 import { blocksChimneyChange, chimneyMode, createChimneyStudy } from '../lib/babylon-chimney';
@@ -128,6 +129,21 @@ it('opens on the flush masonry chimney and swaps both ends, fire, guard and clea
   } finally { scene.dispose();engine.dispose(); }
 });
 
+it('retains the R25 import section while pitching the new O11 head with the ceiling',()=>{
+  expect(apertureR25).toMatchObject({x0:22190,x1:24040,baseMm:3050});
+  expect(apertureR25.apexMm).toBeCloseTo(4469.64964965,7);
+  expect(aperture).toMatchObject({x0:22190,x1:24040,baseMm:3050});
+  expect(aperture.apexMm).toBeCloseTo(4346.29629630,7);
+  expect(gableWindowProfiles.larchEast).toEqual(gableWindowProfilesR25.larchEast);
+  expect(gableWindowProfiles.larchWest).toEqual(gableWindowProfilesR25.larchWest);
+  for (const [a,b] of [
+    gableWindowProfiles.diagonal,
+    gableWindowProfiles.diagonal.slice(2),
+    gableWindowProfiles.larchWedge,
+    [gableWindowProfiles.pane[0],gableWindowProfiles.pane[2]],
+  ]) expect((b[1]-a[1])/(b[0]-a[0])).toBeCloseTo(2100/2997,10);
+});
+
 it.each([['B-wall',22190,24040],['B',22040,24140]] as const)(
   'aligns the O8 and O11 joinery and the TV tower on the %s shell',(heatingLayout,west,eastTower)=>{
     const engine=new NullEngine(),scene=new Scene(engine);
@@ -165,9 +181,21 @@ it.each([['B-wall',22190,24040],['B',22040,24140]] as const)(
       const rake=planBounds(mesh('svetlík · šikmý rám'));
       expect(rake.x0).toBeCloseTo(west,1);
       expect(rake.x1).toBeCloseTo(24040,1);
+      buildVault(context,createInteriorMaterials(context),INTERIOR_ROOMS.find(room=>room.number==='1.03')!);
       scene.meshes.forEach(m=>m.computeWorldMatrix(true));
+      // Cast against the actual inclined slab and rail. Its 40 mm thickness
+      // puts the visible ceiling slightly below the nominal datum.
+      for (const x of [22240,23115,23990]) {
+        const ceiling=scene.pickWithRay(
+          new Ray(new Vector3(sceneXM(x),2,sceneZM(18000)),new Vector3(0,1,0)),
+          m=>m.name.includes('šikmý SDK podhľad západ'))!.pickedPoint!;
+        const rail=scene.pickWithRay(
+          new Ray(new Vector3(sceneXM(x),5,sceneZM(19385)),new Vector3(0,-1,0)),
+          m=>m.name.includes('svetlík · šikmý rám'))!.pickedPoint!;
+        expect((ceiling.y-rail.y)*1000).toBeCloseTo(148.932,2);
+      }
       // Check physical front faces, not just bounding boxes. The two dark
-      // joints stay inside the flush front and plaster fills the wedge
+      // joints stay inside the flush front and plaster fills the strip
       // between the diagonal and the sloped ceiling without covering glass.
       const hit=(x:number,height:number,name:string)=>scene.pickWithRay(
         new Ray(new Vector3(sceneXM(x),height,sceneZM(18000)),new Vector3(0,0,-1)),

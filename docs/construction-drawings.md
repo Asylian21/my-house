@@ -1,11 +1,14 @@
 # Výkresová dokumentácia C/B/B
 
-**21. 12. 2026 · Obývačka 1.03 v [R25](active-design.md).** Hlavná zostava má kachle Austroflamm Kylie Xtra 2.0 a murovaný komín K1. Hotová obostavba má **647 × 437 mm**. Na jednej strane dosadá na ostenie okna O8, na druhej strane okna má rovnakú hĺbku TV zostava. Teleso [PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf) má v návrhu 400 × 400 mm s prieduchom 160 × 160 mm. Priama zvislá rúra zostáva druhou možnosťou mimo hlavnej výkresovej sady.
+**21. 12. 2026 · Obývačka 1.03 v [R26](active-design.md).** Horná hrana svetlíka O11 teraz sleduje sklon podhľadu. Detail na PO-07 ukazuje rovnomerný pás omietky nad šikmým rámom. Obe ostenia a spodná hrana otvoru zostávajú na mieste.
+
+**Zostava pri okne z R25** má kachle Austroflamm Kylie Xtra 2.0 a murovaný komín K1. Hotová obostavba má **647 × 437 mm**. Na jednej strane dosadá na ostenie okna O8, na druhej strane okna má rovnakú hĺbku TV zostava. Teleso [PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf) má v návrhu 400 × 400 mm s prieduchom 160 × 160 mm. Priama zvislá rúra zostáva druhou možnosťou mimo hlavnej výkresovej sady.
 
 - **RE-02** vedie rez B-B cez horné hrdlo kachlí na X 21 853 a Y 18 298 mm. Dymovod Ø130 mm s kolenom vstupuje do komína vo výške M+1,740. Pôdorysný detail 1 : 10 ukazuje napojenie na ostenie O8. Detail 1 : 20 ukazuje obe čelá na Y 18 598 mm. Skrinka pri okne sa rozšírila o 100 mm, stredné pole pre TV zostáva na mieste. Stôl aj stoličky sa spolu s kachľami posunuli o 37 mm ku kuchyni.
-- **OT-01** uvádza šírku 1 850 mm pre okno O8 aj svetlík O11. Ľavé ostenie je na X 22 190 mm, pravé zostáva na X 24 040 mm.
+- **OT-01** uvádza šírku 1 850 mm pre okno O8 aj svetlík O11. Ľavé ostenie je na X 22 190 mm, pravé zostáva na X 24 040 mm. Svetlík má v [modeli](../lib/gable-window.ts) sklon 35,02°. Jeho spodná hrana je vo výške 3 050 mm a vrchol približne 4 346 mm nad podlahou. Výrobnú šablónu musí potvrdiť dodávateľ.
 - **ST-01** zobrazuje komín v osi X 21 743 a Y 18 835 mm. Rozšírenie pri okne končí v interiéri. Ústie je na M+6,160.
-- **PO-07** zobrazuje čistiace dvierka z krytej terasy. Krídlo má 240 × 330 mm so stredom na M+0,670. Založenie komína, napojenie, odstupy, prívod vzduchu a prestupy stenou a strechou vyžadujú posúdenie v R08.
+- **PO-07** dopĺňa pohľad na svetlík z obývačky v mierke 1 : 10. Medzi rámom a vzťažnou rovinou podhľadu je zvisle približne 153 mm. Po započítaní povrchovej vrstvy zostáva v 3D modeli k spodnému lícu približne 149 mm po celej šírke.
+- **PO-07** zobrazuje aj čistiace dvierka z krytej terasy. Krídlo má 240 × 330 mm so stredom na M+0,670. Založenie komína, napojenie, odstupy, prívod vzduchu a prestupy stenou a strechou vyžadujú posúdenie v R08.
 
 **20. 12. 2026 · Technická miestnosť 1.07 v [R21 · Čelom k bojleru](active-design.md).** Kotol pri východnej fasáde smeruje na západ k závesnému bojleru pri práčovni. Medzi kotlom a bočnými dverami stojí zásobník peliet. Akumulačná nádrž je v kúte pri kuchyni. Priečky a dvere zostávajú na mieste. Modelované odstupy kotla nevyhovujú návodu výrobcu.
 

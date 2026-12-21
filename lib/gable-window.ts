@@ -4,7 +4,7 @@ import { wingInnerRoofHeightMm, wingOuterRoofHeightMm } from "./twin-roof";
 /** Recessed terrace gable. All section vertices are [plan X, elevation] in mm. */
 type Profile = [number, number][];
 
-function gableWindowGeometry(porch:typeof HOUSE.porches.wingEnd | typeof ARCHIVED_WING_END) {
+function gableWindowGeometry(porch:typeof HOUSE.porches.wingEnd | typeof ARCHIVED_WING_END, head:"vault"|"historic") {
   const {gableWindow: light, ringBeam, ceilingClearanceMm: clearance} = porch;
   const wingLeft = HOUSE.originMm.x + HOUSE.wing.xMm;
   const wingRight = wingLeft + HOUSE.wing.widthMm;
@@ -15,9 +15,12 @@ function gableWindowGeometry(porch:typeof HOUSE.porches.wingEnd | typeof ARCHIVE
   const ridge = HOUSE.ridgeElevationMm;
   const eaveCrossing = clearance * HOUSE.roof.wingHalfSpanMm / (ridge - eaves);
   const roofAt = (x:number) => (x < ridgeX ? wingInnerRoofHeightMm(x) : wingOuterRoofHeightMm(x)) - clearance;
+  const vaultSlope = (4850-ringBeam.bottomMm)/(ridgeX-west);
   const vaultAt = (x:number) => 4850 - (4850-ringBeam.bottomMm) * Math.min(1, Math.abs(x-ridgeX)/(ridgeX-west));
   const {startXmm:x0, endXmm:x1, bottomMm:baseMm} = light;
-  const apexMm = vaultAt(light.apexXmm) - 30;
+  // Keep the sill and both jambs aligned with O8. Starting at the west
+  // corner, follow the interior ceiling pitch across the full opening.
+  const apexMm = head==="vault" ? baseMm+(x1-x0)*vaultSlope : vaultAt(light.apexXmm)-30;
   const slope = (apexMm-baseMm)/(x1-x0);
 
   // An equal perpendicular inset along all three edges. The diagonal is
@@ -37,7 +40,7 @@ function gableWindowGeometry(porch:typeof HOUSE.porches.wingEnd | typeof ARCHIVE
     bottom: frame(0,1),
     upright: frame(1,2),
     diagonal: frame(2,0),
-    // Close the wedge between the inclined frame and the vaulted ceiling.
+    // The active plaster strip follows the ceiling at a constant offset.
     plaster: [
       [west,ringBeam.topMm],outer[0],outer[2],outer[1],[east,ringBeam.topMm],
       [ridgeX,vaultAt(ridgeX)],[x1,vaultAt(x1)],[x0,vaultAt(x0)],
@@ -55,5 +58,8 @@ function gableWindowGeometry(porch:typeof HOUSE.porches.wingEnd | typeof ARCHIVE
   return {aperture:{x0,x1,baseMm,apexMm},profiles};
 }
 
-export const {aperture, profiles:gableWindowProfiles} = gableWindowGeometry(HOUSE.porches.wingEnd);
-export const archivedGableWindowProfiles = gableWindowGeometry(ARCHIVED_WING_END).profiles;
+export const {aperture, profiles:gableWindowProfiles} = gableWindowGeometry(HOUSE.porches.wingEnd,"vault");
+// R25 used the current jambs with the previous head. Its import recipe
+// must remain reproducible independently of the older 2 m archive pane.
+export const {aperture:apertureR25, profiles:gableWindowProfilesR25} = gableWindowGeometry(HOUSE.porches.wingEnd,"historic");
+export const archivedGableWindowProfiles = gableWindowGeometry(ARCHIVED_WING_END,"historic").profiles;

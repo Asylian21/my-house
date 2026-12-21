@@ -262,7 +262,14 @@ assert.equal(gardenPortal.height,2400);
 assert.equal(gardenPortal.sill,0);
 assert.equal(gardenPortal.start,11990);
 assert.equal(gardenPortal.end,14190);
-assert.equal(d.triangle.vertices[2][1],4469.649649649649);
+const [[westX,sill],,[eastX,apex]]=d.triangle.vertices;
+const livingCeiling=d.rooms.find(room=>room.number==='1.03').ceilingPoints;
+const eave=livingCeiling[0],ridge=livingCeiling.find(p=>p.x===d.roofParameters.wingRidgeXmm);
+const vaultSlope=(ridge.z-eave.z)/(ridge.x-eave.x);
+assert(Math.abs(apex-sill-(eastX-westX)*vaultSlope)<1e-6,'O11 head must follow the living room ceiling');
+for(const [[a,za],[b,zb]] of [[d.triangle.pane[0],d.triangle.pane[2]],d.triangle.frame[2]]){
+  assert(Math.abs(zb-za-(b-a)*vaultSlope)<1e-6,'Parallel frame and pane');
+}
 assert.equal(Math.max(...sectionRoof(d,CUTS[2]).flatMap(s=>[s.a[1],s.b[1]])),4312.804878048781);
 assert.deepEqual(sectionGarageGable(d,CUTS[2]),{at:6432,bottom:3125,top:4312.804878048781});
 assert.equal(sectionGarageGable(d,CUTS[0]),null);
@@ -276,7 +283,8 @@ assert.equal(d.h200Joints.J2.y1-d.h200Joints.J2.y0,5);
 assert.equal(sectionPorchEnvelope(d,CUTS[0]).filter(p=>p.kind==='LARCH_GABLE').at(-1).points[2][1],5500);
 for(const c of CUTS){const points=sectionDimensionPoints(d,c);assert(points.every(Number.isFinite));assert(points.every((v,i)=>!i||v>points[i-1]));}
 const report={sheetCount:register.length,checks:['codes and opening chains','three shared cuts','active B/B','R21 equipment, straight K2 and 1:20 detail','no historical foundation input','O4 fixed','O11 profile','real cut roof height','full cast L and unreflected view','R7 own-weight intervals and unchanged partition role','SM30 single masonry layer and explicitly unknown mass pending product selection'],partitionSelfWeight:{status:d.partitionLoads.status,unplasteredKg:d.partitionLoads.totals.unplasteredKg,bricksOnlyKg:d.partitionLoads.totals.bricksOnlyKg,finalDesignApproved:false},color:{},mono:{}};
-report.checks.push('R25 K1 masonry, 1:10 finish, 1:20 K1/O8/TV alignment, O11 profile, B-B through stove outlet, roof penetration and terrace cleanout');
+report.checks.push('R25 K1 masonry, 1:10 finish, 1:20 K1/O8/TV alignment, B-B through stove outlet, roof penetration and terrace cleanout',
+  'R26 O11 frame and pane parallel to the vault, 1:10 interior elevation and opening schedule');
 const browser=await chromium.launch({headless:true});
 try{for(const variant of ['color','mono']){
   const page=await browser.newPage();await page.goto(new URL(`file://${resolve(out,`drawing-set-${variant}.html`)}`).href);await page.evaluate(()=>document.fonts.ready);
@@ -322,6 +330,15 @@ try{for(const variant of ['color','mono']){
   }
   const door=page.locator('[data-sheet="D1.1.PO-07"] [data-k1-hatch="NN2"] rect');
   assert.equal(await page.locator('[data-sheet="D1.1.PO-07"] [data-gable-light="O11"] polygon').count(),4);
+  const light=page.locator('[data-sheet="D1.1.PO-07"] [data-detail="O11"][data-scale="10"]');
+  for(const field of ['head','vault']){
+    const edge=light.locator(`[data-${field}="O11"]`);
+    const [x0,y0,x1,y1]=await edge.evaluate(line=>['x1','y1','x2','y2'].map(a=>Number(line.getAttribute(a))));
+    assert.equal(x1-x0,fixedPane.width/10);
+    assert(Math.abs(y0-y1-(x1-x0)*vaultSlope)<1e-6);
+  }
+  assert((await light.textContent()).includes('M+4,346'));
+  assert.match(windows,/1\s*850 × 1\s*296,296/);
   assert.equal(Number(await door.getAttribute('width')),stove.hatch.widthMm/50);
   assert.equal(Number(await door.getAttribute('height')),stove.hatch.heightMm/50);
   for(const view of ['E','S','NN']){

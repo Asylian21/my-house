@@ -201,6 +201,34 @@ function condenserElevation(d,def,u,v){
     return '<g data-outdoor-ac="'+def.id+'" data-mount="'+mount+'">'+panel+'</g>';
   }).join('');
 }
+function gableLight(triangle,u,v){
+  const project=pts=>pts.map(([x,z])=>[u(x),v(z)]);
+  return triangle.frame.map(part=>poly(project(part),'thin','#bbb')).join('')+poly(project(triangle.pane),'thin','white');
+}
+
+// Unlike the exterior (reversed X) elevation, this detail looks north from
+// the living room. Both edges come from the same modelled plaster profile.
+function gableLightDetail(d){
+  const {triangle}=d;
+  const [[west,base],,[east,apex]]=triangle.vertices;
+  const vaultAt=x=>Math.max(...profileHeights(triangle.closure,x));
+  const pitch=Math.atan2(apex-base,east-west)*180/Math.PI;
+  const u=x=>612+(x-west)/10,v=z=>261-(z-base)/10;
+  const x0=u(west),x1=u(east),y0=v(base),y1=v(apex);
+  const ceilingWest=v(vaultAt(west)),ceilingEast=v(vaultAt(east));
+  let out='<g data-detail="O11" data-scale="10">';
+  out+=text(592,75,'O11 · POHĽAD Z OBÝVAČKY  /  DETAIL 1 : 10',3.6,'bold');
+  out+=text(592,85,`Rám aj podhľad majú sklon ${mm(pitch)}°. Pás omietky je po celej dĺžke rovnako široký.`,3);
+  out+=text(592,92,'Horná čiara označuje vzťažnú rovinu podhľadu.',3);
+  out+=poly([[x0,y0],[x1,y1],[x1,ceilingEast],[x0,ceilingWest]],'thin','#eee');
+  out+=line(x0,ceilingWest,x1,ceilingEast,'medium','data-vault="O11"')+gableLight(triangle,u,v);
+  out+=line(x0,y0,x1,y1,'medium','data-head="O11"');
+  out+=dimH(x0,x1,y0+12,y0,mm(east-west))+dimV(y1,y0,x1+13,x1,mm(apex-base));
+  out+=text(738,227,'O11',4,'bold','middle')+text(738,234,'Pevný svetlík',3,'','middle');
+  out+=text(592,287,`Spodná hrana ${level(base)} · vrchol ${level(apex)} · spoločné ostenia s oknom O8`,3,'bold');
+  return out+'</g>';
+}
+
 function facadeSheet(d,f,index){
   const def=f.def,reverse=['N','W','WW','NN','NN2','L'].includes(def.id),length=(def.to-def.from)/50;
   const left=52,base=235,u=a=>left+(reverse?def.to-a:a-def.from)/50,v=z=>base-z/50;
@@ -238,9 +266,7 @@ function facadeSheet(d,f,index){
     const p=d.house.porches.wingEnd,g=p.gableWindow,top=d.triangle.vertices[2][1];
     out+=rect(Math.min(u(p.ringBeam.spanStartXmm),u(p.ringBeam.spanEndXmm)),v(p.ringBeam.topMm),(p.ringBeam.spanEndXmm-p.ringBeam.spanStartXmm)/50,(p.ringBeam.topMm-p.ringBeam.bottomMm)/50,'medium','url(#timber)');
     for(const profile of d.porchExteriorProfiles)out+=poly(profile.map(([x,z])=>[u(x),v(z)]),'thin','url(#timber)');
-    out+='<g data-gable-light="O11">';
-    for(const frame of d.triangle.frame)out+=poly(frame.map(([x,z])=>[u(x),v(z)]),'thin','#bbb');
-    out+=poly(d.triangle.pane.map(([x,z])=>[u(x),v(z)]),'thin','white')+'</g>';
+    out+='<g data-gable-light="O11">'+gableLight(d.triangle,u,v)+'</g>'+gableLightDetail(d);
     out+=text(u(g.endXmm-450),v(g.bottomMm+350),'O11',3,'bold halo','middle');
     out+=text(350,130,'O11 · svetlík nad rovinou pôdorysu',3.2,'bold')+text(350,138,`X ${mm(g.startXmm)}–${mm(g.endXmm)} · spodná hrana ${level(g.bottomMm)}`,3)+text(350,146,`vrchol ${level(top)} · presný model ${mm(top)} mm`,3);
   }

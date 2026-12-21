@@ -21,6 +21,12 @@ for variant in ('color', 'mono'):
             content = page.extract_text() or ''
             assert len(content) > 100, f'Empty page {index + 1}'
             assert 'NEVYDANÉ NA REALIZÁCIU' in content
+            if register[index]['id'] == 'D1.1.PO-07':
+                # The frame and the underside of the vault in the 1:10 detail.
+                slopes = [p for p in page.lines
+                          if abs(p['width'] / mm_to_pt - 185) < 0.01
+                          and abs(p['height'] / mm_to_pt - 185 * 2100 / 2997) < 0.01]
+                assert len(slopes) >= 2, 'O11 frame and vault must be parallel'
             # Dimensions on paper distinguish the flush interior surround
             # (1:10), the matching TV wall (1:20), the roof and hatch (1:50).
             for width, height in {
