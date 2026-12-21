@@ -83,8 +83,11 @@ async function retryContent(c, clone, door = false) {
   if (boiler) await verifyBoilerWalking(c,clone,boiler);
   if (door) {
     const { roomsDonor, verifyRoomsChanges } = await import('./dom-rooms-validation.mjs');
-    const { entranceDonor, turnDonor, kylieDonor, chimneyDonor } = await import('./dom-home-qa.mjs');
-    if (clone.packageReceiptSha256 === chimneyDonor) {
+    const { entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor } = await import('./dom-home-qa.mjs');
+    if (clone.packageReceiptSha256 === masonryDonor) {
+      const { verifyMasonryChanges } = await import('./dom-masonry-validation.mjs');
+      verifyMasonryChanges(clone,changes,{complete:false});
+    } else if (clone.packageReceiptSha256 === chimneyDonor) {
       const { verifyChimneyChanges } = await import('./dom-chimney-validation.mjs');
       verifyChimneyChanges(clone,changes,{complete:false});
     } else if (clone.packageReceiptSha256 === kylieDonor) {
@@ -114,7 +117,7 @@ async function retryContent(c, clone, door = false) {
   if (boiler) await rename(resolve(c.output,'final-geometry'),resolve(attempt,'final-geometry'));
   if (door) for (const path of ['final-geometry','door-before.json','door-after.json','turn-before.json','turn-after.json','assets/utility-hardware',
     'kylie-before.json','kylie-after.json','assets/kylie','kylie.json',
-    'chimney-before.json','chimney-after.json','assets/chimney','chimney.json']) {
+    'chimney-before.json','chimney-after.json','chimney-reloaded.json','assets/chimney','chimney.json']) {
     const from = resolve(c.output,path);
     if (await exists(from)) await rename(from,resolve(attempt,path.split('/').at(-1)));
   }

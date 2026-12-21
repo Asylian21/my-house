@@ -367,16 +367,19 @@ void UBreziHome::TickQA(float Delta)
         }
         if (HasChimneyVariants())
         {
-            Q.Check(IsChimneyVisible(0) && !IsChimneyVisible(1) && !Activate(TEXT("K1-CLEANOUT")), TEXT("K1 initial isolation"));
+            Q.Check(GetChimneyVariant()==1 && IsChimneyVisible(1) && !IsChimneyVisible(0) &&
+                State[Cleanout].bAvailable && State[Cleanout].Actual==0.f, TEXT("K1 masonry startup"));
             FBreziWalkingContract Contract;
             FString Error;
             Q.Check(Contract.Load(Error), Error);
             for (int32 Cycle = 0; Cycle < 3; ++Cycle)
             {
-                for (int32 Choice : {1,0})
+                for (int32 Choice : {0,1})
                 {
                     Q.Check(SetChimneyVariant(Choice) && IsChimneyVisible(Choice) && !IsChimneyVisible(1-Choice),
                         TEXT("K1 roof and chimney switch"));
+                    Q.Check(State[Cleanout].bAvailable==bool(Choice) && State[Cleanout].Actual==0.f &&
+                        (Choice || !Activate(TEXT("K1-CLEANOUT"))), TEXT("K1 terrace access follows the active stack"));
                     const FVector Shift(0., Choice ? 28.5 : 0., 0.);
                     Q.Check(ChimneyPier.IsValid() && ChimneyPier->IsQueryCollisionEnabled()==bool(Choice),
                         TEXT("K1 chase visibility and collision"));
@@ -475,6 +478,8 @@ void UBreziHome::TickQA(float Delta)
             }
         Capture(TEXT("tilted"));
         Q.Check(Reset(),TEXT("Reset failed"));
+        if (HasChimneyVariants()) Q.Check(GetChimneyVariant()==1 && IsChimneyVisible(1) && !IsChimneyVisible(0)
+            && State[Cleanout].bAvailable, TEXT("K1 reset returns to masonry"));
         Q.Enter(Phase::Closing);
         break;
     case Phase::Closing:

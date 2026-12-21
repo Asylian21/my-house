@@ -1,7 +1,7 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,hasMasonryDefault,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
 import {resolve} from 'node:path';
@@ -17,6 +17,9 @@ assert(process.env.DOM_VISUAL_OUTPUT, 'Select the isolated technical room build 
 const installed=process.argv[2]==='--installed';
 const modes=process.argv.slice(installed?3:2);
 const target=await checkPackage(conf,{installed});
+const mainMasonry=hasMasonryDefault(target);
+const americanViews=new Set(['american','k1Wide','k1Angle','k1Roof']);
+const chimneyStages=mainMasonry?[1,1,0,1,1]:[0,1,0,0,0];
 const hasReadingChair=expectedPoseCount(target)===27;
 const turned=hasTurnedBoiler(target);
 const rooms=hasLargerBath(target);
@@ -189,7 +192,8 @@ const verify=async (id,extra,view,layout)=>{
     assert.equal(ui.technicalPanelVisible,inside);
     assert.equal(ui.technicalLayout,layout);
     if(hasChimney(target)){
-      const masonry=view.startsWith('living-plewa') || id==='k1Switch' || id==='k1Walk';
+      const toggled=id==='k1Switch' || id==='k1Walk';
+      const masonry=mainMasonry ? !toggled && !americanViews.has(id) : view.startsWith('living-plewa') || toggled;
       const nearby=['living-kylie','living-fire','living-plinth','living-k1-angle','living-plewa','living-plewa-angle'].includes(view);
       assert.equal(ui.nearStove,nearby,view+' stove distance');
       assert.equal(ui.chimneyPanelVisible,nearby,view+' automatic chimney panel');
@@ -216,7 +220,7 @@ const verify=async (id,extra,view,layout)=>{
       const stove=report.stages.map(stage=>stage.items.find(item=>item.id==='STOVE'));
       assert(report.exercised.includes('STOVE') && stove[0].level===1);
       for(const [i,row] of stove.entries())
-        assert.deepEqual(row.pointCm,[685.5,hasChimney(target)&&i===1?-733.3:-761.8,74]);
+        assert.deepEqual(row.pointCm,[685.5,hasChimney(target)&&chimneyStages[i]?-733.3:-761.8,74]);
       assert(stove.some(row=>row.level===0),'Stove never switched off in controls run');
       assert.equal(stove.at(-1).level,stove.at(-2).level);
       info.stove=stove;
@@ -224,13 +228,12 @@ const verify=async (id,extra,view,layout)=>{
     if(hasChimney(target)){
       const hatch=report.stages.map(stage=>stage.items.find(item=>item.id==='K1-CLEANOUT'));
       assert(report.exercised.includes('K1-CLEANOUT'));
-      const variants=[0,1,0,0,0];
-      assert.deepEqual(report.stages.map(s=>s.chimneyVariant),variants);
-      assert.deepEqual(report.stages.map(s=>s.verticalFlueVisible),variants.map(v=>!v));
-      assert.deepEqual(report.stages.map(s=>s.masonryStackVisible),variants.map(Boolean));
-      assert.deepEqual(hatch.map(s=>s.available),variants.map(Boolean));
-      assert.deepEqual(hatch.map(s=>s.progress),variants);
-      assert.deepEqual(hatch.map(s=>s.level),variants);
+      assert.deepEqual(report.stages.map(s=>s.chimneyVariant),chimneyStages);
+      assert.deepEqual(report.stages.map(s=>s.verticalFlueVisible),chimneyStages.map(v=>!v));
+      assert.deepEqual(report.stages.map(s=>s.masonryStackVisible),chimneyStages.map(Boolean));
+      assert.deepEqual(hatch.map(s=>s.available),chimneyStages.map(Boolean));
+      assert.deepEqual(hatch.map(s=>s.progress),[0,1,0,0,0]);
+      assert.deepEqual(hatch.map(s=>s.level),[0,1,0,0,0]);
       for(const row of hatch){
         assert(row.kind==='hinged' && !row.remote && !row.blocked && row.parts===2);
         assert.deepEqual(row.pointCm,[663.6,-882.7,67]);
@@ -315,6 +318,7 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  american:['living-kylie',0],
   k1Wide:['living-k1-wide',0],plewaWide:['living-plewa-wide',0],
   k1Walk:['living-k1-angle',0,true],
   k1Menu:['living-kylie',0,true],k1Switch:['living-kylie',0,true],plewa:['living-plewa',0],
@@ -349,6 +353,7 @@ for(const id of modes.length?modes:['new','old','walk','walkDefault','controls',
     await verify(id,[ui?'-BreziOutput=4k':'-BreziOutput=retina','-BreziView='+view,'-BreziRenderProfile=balanced',
       ui?'-BreziCaptureUI':'-BreziCaptureScene','-BreziExitAfterCapture','-BreziWalkAudit',
       '-BreziWarmupFrames=240','-BreziBenchmarkFrames=240',
+      ...mainMasonry&&americanViews.has(id)?['-BreziAmerican']:[],
       ...id==='k1Walk'?['-BreziChimneyCycle','-BreziChimneyWalk']:[],
       ...id==='k1Switch'?['-BreziChimneyCycle']:[],...id==='plewaDoorOpen'?['-BreziCleanoutOpen']:[],...layout?['-BreziTechnicalLayout=1']:[]],view,layout);
   }

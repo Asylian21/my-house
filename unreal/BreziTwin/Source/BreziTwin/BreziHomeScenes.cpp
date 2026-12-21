@@ -207,8 +207,9 @@ bool UBreziHome::Load(const FString& Name)
 
 bool UBreziHome::Reset()
 {
-    if (!Restore(nullptr)) return false;
-    return !HasChimneyVariants() || SetChimneyVariant(0);
+    // Respect the stove's collision guard before resetting other devices.
+    if (HasChimneyVariants() && !SetChimneyVariant(MainChimneyVariant)) return false;
+    return Restore(nullptr);
 }
 
 TSharedRef<FJsonObject> UBreziHome::GetDiagnostics() const

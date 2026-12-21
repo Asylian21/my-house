@@ -56,6 +56,7 @@ public:
     bool HasQA() const { return QA.IsValid(); }
     static UBreziHome* FindForWorld(const UWorld* World);
     bool GetClosedBounds(const UPrimitiveComponent* Component, FBox& OutBounds) const;
+    static constexpr int32 MainChimneyVariant = 1; // Masonry. Keep the existing IDs for diagnostics and controls.
     bool HasChimneyVariants() const { return Cleanout != INDEX_NONE; }
     int32 GetChimneyVariant() const { return ChimneyVariant; }
     bool SetChimneyVariant(int32 Variant);
@@ -96,7 +97,7 @@ private:
     TWeakObjectPtr<UStaticMeshComponent> StoveBlocker, ChimneyPier;
     FBox StoveFootprint{ForceInit};
     FVector StoveTarget{}, StoveEmitter{};
-    int32 ChimneyVariant = 0;
+    int32 ChimneyVariant = 0; // Rest transforms in the map, before BindChimney applies the main layout.
     int32 Cleanout = INDEX_NONE;
     void BindTechnicalLayouts(const FBindings& Bindings);
     TSharedPtr<FBreziTechnicalLayouts> Technical;

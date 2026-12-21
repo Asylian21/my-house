@@ -15,7 +15,7 @@ Ak chcete ukázať priamo na predmet bez otáčania kamery, stlačte **Tab**. Zo
 | Shift / Q | Rýchlejšia / pomalšia chôdza |
 | E alebo ľavé tlačidlo myši | Použiť predmet, vstať alebo vyjsť z vody |
 | Podržanie E | Druhá akcia podľa popisu pri predmete. Počas podržania mierte na ten istý predmet. |
-| K pri kachliach | Prepnúť medzi komínmi **Americký** a **Murovaný** |
+| K pri kachliach | Prepnúť medzi komínmi **Murovaný** a **Americký** |
 | K v technickej miestnosti | Prepnúť medzi rozloženiami **Čelom k bojleru** a **Pôvodné** |
 | V / R | Prepnúť pohľad medzi postavou a vlastnými očami / vystrediť kameru |
 | Koliesko alebo dva prsty na trackpade | Priblížiť alebo oddialiť kameru |
@@ -41,8 +41,9 @@ Stlačte **Esc** a vyberte **Môj dom**, prípadne cez **Tab** kliknite na ikonu
 ## Čo vyskúšať
 
 * **Krb v obývačke 1.03** nájdete pri presklení vedľa jedálenského stola. Pristúpte k dvierkam **Austroflamm Kylie Xtra 2.0** a namierte na ne. Klávesom **E** alebo kliknutím použite akciu **Zahasiť** alebo **Rozkúriť**. [Pohľad na krb a detail ohniska](dom-macos-app.md) sa dajú otvoriť aj samostatne.
-* **Krb · varianty komína** sa objaví automaticky pri kachliach. Stlačte **K** alebo použite **Tab** a kliknite na **Americký** či **Murovaný**. Americký je hlavná zostava s rovnou rúrou. Pri murovanom uvidíte biely stĺp a oblúk nad kachľami. Ak stojíte v mieste, kam sa majú kachle posunúť, ustúpte a zopakujte voľbu.
-* **Čistenie z terasy** uvidíte po voľbe **Murovaný**. Vyjdite na terasu a pozrite sa na fasádu vedľa pevného presklenia. Namierte na kovové dvierka a použite **E** alebo kliknite. Rovnakým spôsobom ich zatvoríte. Panel pri odchode od krbu zmizne a vybraný komín zostane na mieste. Obnovenie východiskového stavu alebo nový bežný štart vráti rovný komín.
+* **Murovaný komín** je pri bežnom štarte predvolený. Nad kachľami sa rúra stáča do bieleho stĺpa. Jeho pravá strana lícuje s ostením okna.
+* **Krb · varianty komína** sa zobrazí pri kachliach. Klávesom **K** prepnete na **Americký** s rovnou rúrou a ďalším stlačením sa vrátite na **Murovaný**. Môžete tiež stlačiť **Tab** a kliknúť na názov variantu. Ak stojíte v mieste, kam sa majú kachle posunúť, ustúpte a zopakujte voľbu.
+* **Čistenie z terasy** vyskúšajte pri murovanom komíne. Vyjdite na terasu a namierte na kovové dvierka vedľa pevného presklenia. Stlačte **E** alebo kliknite. Rovnakým spôsobom ich zatvoríte. Panel pri odchode od krbu zmizne a vybraný komín zostane na mieste. Voľba **Môj dom → Obnoviť dom** aj nový bežný štart vrátia murovaný komín.
 * **Pracovňa 1.04** má jediné veľké okno do ulice. Vyskúšajte jeho žalúzie a závesy. Postavte sa vedľa podnožky, namierte na **Ušiak s podnožkou** pod klimatizáciou a stlačte **E**. Postava si sadne a vyloží obe nohy na podnožku. Opätovným **E** vstanete. Na pracovné kreslo pri stole si sadnete osobitne.
 * **Bočný vstup** vedie rovno od bránky po chodníku širokom 160 cm k dverám technickej miestnosti. Dvere aj bránka sa otvárajú do dvora smerom k obývačke. Bránku otvoríte pri kľučke klávesom **E** alebo v paneli **Môj dom → Záhrada**. Od bránky sa otočte k ulici. Popri drevníku vedie dlažba až ku klátu so zaseknutou sekerou. Od kláta je to približne 75 cm k vonkajšej jednotke klimatizácie, ktorá stojí na pätkách pri pracovni. V rohu sa strecha aj stojan stáčajú k pracovni a končia pred štrkovým pásom pri dome. Sekera ostáva v kláte.
 * **V kuchyni** sa pozrite nad dvere do technickej miestnosti. Uvidíte tam bielu klimatizáciu. Prejdite dverami, otočte sa a pozrite sa hore. Potrubie digestora vedie pod stropom ponad dvere na bočnú fasádu. Tmavá výustka je pri hornom rohu bočných dverí. Jednotka obývačky je na konzolách 40,6 cm od dverí.

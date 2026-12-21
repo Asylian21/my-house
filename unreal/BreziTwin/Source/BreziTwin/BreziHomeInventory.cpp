@@ -287,13 +287,13 @@ void UBreziHome::BindChimney(const FBindings& Bindings)
     }
 
     TSet<AActor*> Seen;
-    const auto Register = [&](UStaticMeshComponent* Mesh, bool bAlternative)
+    const auto Register = [&](UStaticMeshComponent* Mesh, bool bMasonry)
     {
         AActor* Owner = Mesh->GetOwner();
         if (!Owner || Seen.Contains(Owner) || Mesh->IsQueryCollisionEnabled() ||
-            Owner->IsHidden()!=bAlternative || !Mesh->IsVisible()) return false;
+            Owner->IsHidden()!=bMasonry || !Mesh->IsVisible()) return false;
         Seen.Add(Owner);
-        (bAlternative ? MasonryChimney : AmericanChimney).Add(Owner);
+        (bMasonry ? MasonryChimney : AmericanChimney).Add(Owner);
         return true;
     };
     for (auto* Mesh : Vertical)
@@ -351,6 +351,10 @@ void UBreziHome::BindChimney(const FBindings& Bindings)
     Door.Parts = MoveTemp(Pieces);
     Door.Duration = .55f;
     Door.bAvailable = false;
+    // Apply the same move, collision and fire updates as a live switch.
+    // Do this before the first walking contract check or rendered frame.
+    if (!SetChimneyVariant(MainChimneyVariant))
+        Problems.Add(TEXT("Could not place the main K1 masonry stack"));
 }
 
 void UBreziHome::AddPoses()

@@ -369,14 +369,15 @@ void ABreziPlayerController::BeginPlay()
         Atmosphere->Initialize(GetWorld(), ExteriorLighting);
         Home = NewObject<UBreziHome>(this);
         bHomeReady = Home->Initialize(GetWorld());
-        // A dedicated preview is an explicit choice for this visit only.
-        FString K1View;
-        if (bHomeReady && Home->HasChimneyVariants() &&
-            FParse::Value(FCommandLine::Get(),TEXT("BreziView="),K1View) && K1View.StartsWith(TEXT("living-plewa")))
+        if (bHomeReady && Home->HasChimneyVariants())
         {
-            Home->SetChimneyVariant(1);
-            bTestCleanout = FParse::Param(FCommandLine::Get(), TEXT("BreziTechnicalQA")) && K1View == TEXT("living-plewa-cleanout") &&
-                FParse::Param(FCommandLine::Get(), TEXT("BreziCleanoutOpen"));
+            // A camera change never changes the chimney. The optional shortcut
+            // is an explicit comparison for this visit only.
+            if (FParse::Param(FCommandLine::Get(), TEXT("BreziAmerican"))) Home->SetChimneyVariant(0);
+            FString K1View;
+            bTestCleanout = FParse::Param(FCommandLine::Get(), TEXT("BreziTechnicalQA")) &&
+                FParse::Param(FCommandLine::Get(), TEXT("BreziCleanoutOpen")) &&
+                FParse::Value(FCommandLine::Get(), TEXT("BreziView="), K1View) && K1View == TEXT("living-plewa-cleanout");
         }
         if (!bHomeReady) UE_LOG(LogTemp, Error, TEXT("BreziHome: equipment unavailable, check the scene inventory."));
         FString HourText;
@@ -839,7 +840,9 @@ bool ABreziPlayerController::IsNearStove() const
     // faces: the terrace and the other side of the west wall are very close.
     const FVector P = Pawn->GetActorLocation();
     if (P.X < 634.3 || P.Y < -823.5 || P.Z < 0 || P.Z > 250.) return false;
-    constexpr double ApproachCm = 205.;
+    // Both stacks use the same camera. Its distance to the straight stove
+    // is 218 cm, so an explicit view of either choice must show the panel.
+    constexpr double ApproachCm = 222.;
     const double Range = ApproachCm + (bNearStove ? 34. : 0.);
     const double FrontY = bHomeReady && Home->GetChimneyVariant()==1 ? -733.3 : -761.8;
     return FVector::DistSquared2D(P,FVector(685.5,FrontY,74.)) <= Range*Range;
@@ -1325,7 +1328,8 @@ void ABreziPlayerController::ToggleHudCursor()
     if (ABreziPawn* Pawn = TwinPawn()) { Pawn->SetNavigating(true); Pawn->SetMouseLookEnabled(false); }
     UpdateAccessibleSubtrees();
     if (IsTechnicalRoomPanelVisible() && !TechnicalControls.IsEmpty()) FocusControl(TechnicalControls[0]);
-    else if (IsChimneyPanelVisible() && !ChimneyControls.IsEmpty()) FocusControl(ChimneyControls[Home->GetChimneyVariant()]);
+    else if (IsChimneyPanelVisible() && ChimneyControls.Num()==2)
+        FocusControl(ChimneyControls[Home->GetChimneyVariant()==UBreziHome::MainChimneyVariant ? 0 : 1]);
     else FocusControl(DestinationButton);
 }
 
@@ -2409,10 +2413,10 @@ TSharedRef<SWidget> ABreziPlayerController::BuildVariantPanel(bool bChimney)
     };
     if (bChimney)
     {
-        AddChoice(0, LOCTEXT("K1Straight", "Americký"),
-            LOCTEXT("K1StraightAX", "Americký komín. Rovná rúra cez strechu. Hlavný návrh."));
         AddChoice(1, LOCTEXT("K1Masonry", "Murovaný"),
-            LOCTEXT("K1MasonryAX", "Murovaný komín PLEWA s čistiacimi dvierkami z terasy."));
+            LOCTEXT("K1MasonryAX", "Murovaný komín PLEWA. Hlavný návrh s čistiacimi dvierkami z terasy."));
+        AddChoice(0, LOCTEXT("K1Straight", "Americký"),
+            LOCTEXT("K1StraightAX", "Americký komín. Alternatíva s rovnou rúrou cez strechu."));
     }
     else
     {
@@ -2438,8 +2442,8 @@ TSharedRef<SWidget> ABreziPlayerController::BuildVariantPanel(bool bChimney)
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, bChimney ? 8 : 0)
                 [SNew(STextBlock).Visibility(bChimney ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
                     .Text_Lambda([this] { return bHomeReady && Home->GetChimneyVariant()==1 ?
-                        LOCTEXT("K1Terrace", "PLEWA · čistiace dvierka na terase") :
-                        LOCTEXT("K1Default", "Hlavný návrh · rúra priamo cez strechu"); })
+                        LOCTEXT("K1Terrace", "Hlavný návrh · čistenie z terasy") :
+                        LOCTEXT("K1Alternative", "Alternatíva · rúra priamo cez strechu"); })
                     .Font(Font("Regular", 10)).ColorAndOpacity(Ink)]
                 + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
                 [SNew(SHorizontalBox)
