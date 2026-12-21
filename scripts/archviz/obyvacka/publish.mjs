@@ -9,7 +9,7 @@ const source = "output/archviz/obyvacka";
 const target = "public/studie/obyvacka";
 const modelOnly = process.argv.includes("--model-only");
 await mkdir(target, { recursive: true });
-for (const [name, { top }] of modelOnly ? [] : Object.entries(config.concepts)) {
+for (const [name, { top, format = "webp" }] of modelOnly ? [] : Object.entries(config.concepts)) {
   for (const shot of ["celok", "stit", "detail", "pohovka", "vecer"]) {
     for (const suffix of top === "platno" ? ["", "-tv"] : [""]) {
       const key = name + "-" + shot + suffix;
@@ -17,15 +17,14 @@ for (const [name, { top }] of modelOnly ? [] : Object.entries(config.concepts)) 
       const image = sharp(input);
       const { width, height } = await image.metadata();
       if (width !== 1920 || height !== 1200) throw new Error("Unexpected render " + key);
-      await image
-        .clone()
-        .webp({ quality: 91, effort: 5 })
-        .toFile(join(target, key + ".webp"));
-      await image
-        .clone()
-        .resize(880)
-        .webp({ quality: 87, effort: 5 })
-        .toFile(join(target, key + "-m.webp"));
+      // Keep every original image URL stable. Encode the new stills from the
+      // Cycles PNGs to fit both resolutions and TV states in the web build.
+      for (const small of [false, true]) {
+        const output = small ? image.clone().resize(880) : image.clone();
+        if (format === "avif") output.avif({ quality: small ? 60 : 65, effort: 5 });
+        else output.webp({ quality: small ? 87 : 91, effort: 5 });
+        await output.toFile(join(target, key + (small ? "-m." : ".") + format));
+      }
       if (shot === "celok" && !suffix) {
         await image
           .clone()

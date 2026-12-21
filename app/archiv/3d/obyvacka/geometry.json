@@ -20,8 +20,8 @@
     "obluk": { "top": "obluk", "seat": "vyska" },
     "stit": { "top": "lamely", "seat": "salvia" },
     "klub": { "top": "knihy", "seat": "vyska" },
-    "mesiac": { "top": "nika", "seat": "mesiac" },
-    "krajina": { "top": "platno", "seat": "pult" },
-    "hniezdo": { "top": "vlna", "seat": "kreslo" }
+    "mesiac": { "top": "nika", "seat": "mesiac", "format": "avif" },
+    "krajina": { "top": "platno", "seat": "pult", "format": "avif" },
+    "hniezdo": { "top": "vlna", "seat": "kreslo", "format": "avif" }
   }
 }

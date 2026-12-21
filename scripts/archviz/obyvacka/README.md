@@ -26,6 +26,6 @@ node "$study/publish.mjs"
 npm run test:unit -- tests/living-window-study.test.ts
 ```
 
-The intermediate images and glTF stay in `output/archviz/obyvacka`. Publishing writes responsive WebP stills, thumbnails and a gzip-compressed, self-contained glTF 2.0 scene into `public/studie/obyvacka`. The real-time model uses the same dimensions, with vertex shading, simplified bevels and a panorama for the distant garden. The deck, portal, glazing, interior and seating remain geometry. Only the interactive view loads Babylon and the model. The static stills include a separate evening lighting setup.
+The intermediate images and glTF stay in `output/archviz/obyvacka`. Publishing writes responsive stills (WebP for 00–08, AVIF for 09–11), WebP thumbnails and a gzip-compressed, self-contained glTF 2.0 scene into `public/studie/obyvacka`. The real-time model uses the same dimensions, with vertex shading, simplified bevels and a panorama for the distant garden. The deck, portal, glazing, interior and seating remain geometry. Only the interactive view loads Babylon and the model. The static stills include a separate evening lighting setup.
 
 For a quick check, use `--designs citanie,obluk --views detail --width 960 --samples 8 --suffix=-check`. The suffix keeps previews separate from the images used by the web build. To replace only the embedded model after regenerating it, use `node "$study/publish.mjs" --model-only`.

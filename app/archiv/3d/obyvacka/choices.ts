@@ -40,8 +40,12 @@ export const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & str
 export const ids = keys(concepts);
 export const gallery = keys(views);
 export const base = "/studie/obyvacka";
-export const asset = (id: Concept, view: View, small = false, tv = false) =>
-  base + "/" + id + "-" + view + (tv && id === "krajina" ? "-tv" : "") + (small ? "-m" : "") + ".webp";
+export function asset(id: Concept, view: View, small = false, tv = false) {
+  const design = concepts[id];
+  const extension = "format" in design ? design.format : "webp";
+  const name = id + "-" + view + (tv && design.top === "platno" ? "-tv" : "") + (small ? "-m" : "");
+  return base + "/" + name + "." + extension;
+}
 export const numberLabel = (index: number) => String(index).padStart(2, "0");
 
 export const descriptions: Record<Concept, { title: string; short: string; idea: string; trade: string }> = {

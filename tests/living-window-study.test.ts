@@ -118,8 +118,8 @@ describe("Living room window study", () => {
     expect(parse(studyHref + "&navrh=dnes&tv=0").tv).toBe(true);
     expect(selectConcept(art, "dnes").tv).toBe(true);
     expect(asset("mesiac", "detail", true, true)).toBe(asset("mesiac", "detail", true));
-    expect(asset("krajina", "stit", true, true)).toBe(base + "/krajina-stit-tv-m.webp");
-    expect(asset("krajina", "stit", false, true)).toBe(base + "/krajina-stit-tv.webp");
+    expect(asset("krajina", "stit", true, true)).toBe(base + "/krajina-stit-tv-m.avif");
+    expect(asset("krajina", "stit", false, true)).toBe(base + "/krajina-stit-tv.avif");
   });
 
   it("supports all camera, comparison and mix links without changing the source", () => {
@@ -163,7 +163,7 @@ describe("Living room window study", () => {
     expect(new Set(paths).size).toBe(ids.length * (1 + gallery.length * 2) + gallery.length * 2);
     for (const path of paths) {
       const image = assetBytes(path);
-      expect(image.toString("ascii", 8, 12), path).toBe("WEBP");
+      expect(image.toString("ascii", 8, 12), path).toBe(path.endsWith(".avif") ? "avif" : "WEBP");
       expect(image.length, path).toBeGreaterThan(2000);
     }
     const zipped = assetBytes(base + "/izba.bin");
