@@ -269,7 +269,7 @@ void ABreziPawn::UpdateAvatarCamera(float DeltaSeconds)
     if (!HasHomePose() && ZoomBoomCm > 145.)
     {
         double Amount = 0.;
-        for (const double Y : {-510., -610.})
+        for (const double Y : {BreziPose::DiningCenterY + 50., BreziPose::DiningCenterY - 50.})
         {
             const FVector ToShade = FVector(775., Y, 207.) - (Eye + Offset);
             if (ToShade.SizeSquared() > FMath::Square(235.)) continue;

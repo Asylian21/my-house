@@ -159,6 +159,12 @@ void UBreziHome::TickQA(float Delta)
         Q.Enter(Phase::Finish);
     }
     if (!Player.IsValid() && Q.Phase != Phase::Finish) return;
+    // Keep the fire close-up at the same lens distance in both assemblies.
+    const auto DeviceEye = [&](const BreziDeviceQA::FShot& View)
+    {
+        return HasChimneyVariants() && FCString::Strcmp(View.Name,TEXT("fire")) == 0
+            ? View.Eye + (GetStovePoint() - StoveTarget) : View.Eye;
+    };
     const auto CheckWeather = [&](const TCHAR* Step, int32 Mode, float Strength)
     {
         const auto Current = MakeShared<FJsonObject>();
@@ -380,14 +386,15 @@ void UBreziHome::TickQA(float Delta)
                         TEXT("K1 roof and chimney switch"));
                     Q.Check(State[Cleanout].bAvailable==bool(Choice) && State[Cleanout].Actual==0.f &&
                         (Choice || !Activate(TEXT("K1-CLEANOUT"))), TEXT("K1 terrace access follows the active stack"));
-                    const FVector Shift(0., Choice ? 28.5 : 0., 0.);
+                    const FVector Shift(0., Choice ? 32.2 : 0., 0.);
                     Q.Check(ChimneyPier.IsValid() && ChimneyPier->IsQueryCollisionEnabled()==bool(Choice),
                         TEXT("K1 chase visibility and collision"));
                     for (const auto& Part : StoveAssembly)
                         Q.Check(Part.Mesh.IsValid() && Part.Mesh->GetComponentLocation().Equals(Part.Rest.GetLocation()+Shift,.01),
                             TEXT("Stove assembly drift"));
                     const auto& Fire = State[Index.FindChecked(TEXT("STOVE"))];
-                    Q.Check(Fire.Point.Equals(StoveTarget+Shift,.01) && Fire.EffectPoint.Equals(StoveEmitter+Shift,.01),
+                    Q.Check(Fire.Point.Equals(StoveTarget+Shift,.01) && GetStovePoint().Equals(Fire.Point,.01)
+                        && Fire.EffectPoint.Equals(StoveEmitter+Shift,.01),
                         TEXT("K1 control or light displacement"));
                     TArray<FString> Errors;
                     const bool Valid = Contract.ValidateWorld(Scene.Get(),Errors);
@@ -575,7 +582,7 @@ void UBreziHome::TickQA(float Delta)
                 const int32* I = Index.Find(Cmd.Id);
                 Q.Check(I && ApplyState(*I,Cmd.Value),FString(TEXT("Photo command: "))+Cmd.Id);
             }
-            Q.Camera->SetActorLocationAndRotation(V.Eye,(V.Aim-V.Eye).Rotation());
+            Q.Camera->SetActorLocationAndRotation(DeviceEye(V),(V.Aim-V.Eye).Rotation());
             Q.Camera->GetCameraComponent()->SetFieldOfView(V.Fov);
             PC->SetViewTarget(Q.Camera.Get());
             if (PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame();
@@ -592,7 +599,7 @@ void UBreziHome::TickQA(float Delta)
             if (!PC || !Q.Camera.IsValid()) break;
             FVector Eye; FRotator Rotation;
             PC->GetPlayerViewPoint(Eye,Rotation);
-            Q.Check(PC->GetViewTarget()==Q.Camera.Get() && Eye.Equals(V.Eye,.25)
+            Q.Check(PC->GetViewTarget()==Q.Camera.Get() && Eye.Equals(DeviceEye(V),.25)
                     && FVector::DotProduct(Rotation.Vector(),(V.Aim-V.Eye).GetSafeNormal())>.999,
                     FString(TEXT("Incorrect viewport: "))+V.Name);
             auto Row = MakeShared<FJsonObject>();

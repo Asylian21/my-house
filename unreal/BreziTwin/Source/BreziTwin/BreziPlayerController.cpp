@@ -844,8 +844,8 @@ bool ABreziPlayerController::IsNearStove() const
     // is 218 cm, so an explicit view of either choice must show the panel.
     constexpr double ApproachCm = 222.;
     const double Range = ApproachCm + (bNearStove ? 34. : 0.);
-    const double FrontY = bHomeReady && Home->GetChimneyVariant()==1 ? -733.3 : -761.8;
-    return FVector::DistSquared2D(P,FVector(685.5,FrontY,74.)) <= Range*Range;
+    return bHomeReady && Home->HasChimneyVariants()
+        && FVector::DistSquared2D(P,Home->GetStovePoint()) <= Range*Range;
 }
 
 bool ABreziPlayerController::IsChimneyPanelVisible() const

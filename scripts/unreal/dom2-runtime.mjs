@@ -83,8 +83,11 @@ async function retryContent(c, clone, door = false) {
   if (boiler) await verifyBoilerWalking(c,clone,boiler);
   if (door) {
     const { roomsDonor, verifyRoomsChanges } = await import('./dom-rooms-validation.mjs');
-    const { entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor } = await import('./dom-home-qa.mjs');
-    if (clone.packageReceiptSha256 === masonryDonor) {
+    const { entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor } = await import('./dom-home-qa.mjs');
+    if (clone.packageReceiptSha256 === gableDonor) {
+      const { verifyGableChanges } = await import('./dom-gable-validation.mjs');
+      verifyGableChanges(clone,changes,{complete:false});
+    } else if (clone.packageReceiptSha256 === masonryDonor) {
       const { verifyMasonryChanges } = await import('./dom-masonry-validation.mjs');
       verifyMasonryChanges(clone,changes,{complete:false});
     } else if (clone.packageReceiptSha256 === chimneyDonor) {

@@ -13,6 +13,11 @@ int main()
         ++Checks;
     };
 
+    // Both rows of three seats move with the R25 table, 37 mm south.
+    constexpr double DiningRows[] = {-491.3, -556.3, -621.3};
+    for (int I=0; I<6; ++I)
+        Check(std::abs(DiningSeatY(I)-DiningRows[I%3]) < 1e-8, "chair missed its seat centre");
+
     // C/B/B. The four risers match the actual DOM_01899 through DOM_01902
     // top surfaces. Returning retraces the same path including both endpoints.
     constexpr double Levels[] = {2, -25.2, -52.2, -79.2, -106.2, -141.2};

@@ -24,7 +24,7 @@ function horizontal(point) {
 // Each 48 cm shade is bounded by the two circular rims of its cylinder.
 // Check the diffuser below it too. Hardware invisible to a sphere sweep
 // must not crowd the avatar from either side of the frame.
-for (const y of [-510, -610]) {
+for (const y of [-506.3, -606.3]) {
   const projected = [];
   for (const [radius, z] of [[24, 197], [24, 219], [10, 188.5]]) {
     for (let degree = 0; degree < 360; ++degree) {

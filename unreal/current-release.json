@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "release": "dom-plewa-20261221-r24",
+  "release": "dom-rovina-20261221-r25",
   "activeDesign": "C/B/B",
   "streetAndRightSetbackMm": 3000,
   "unrealEngine": "5.8.2",
   "engineChangelist": 56702186,
   "defaultMap": "/Game/Brezi/Maps/Brezi",
-  "packageReceiptSha256": "32cf553725d47d0d9417a522cd35eed27a7572674cd81b96a3623c69c58206a7",
-  "sourceMapSha256": "54e65ce22aea7775b41bf77dc2c8ace1a6bb2b836aa5c4323f947a5230b792a2",
+  "packageReceiptSha256": "812f08be0db254b02a58492a4973dc9ec3c5204c24d5d154c3be480ae6df2ae0",
+  "sourceMapSha256": "823f387ef3f42f70f518f48a43884d19ca67aee2eae998444d7c9cbf64fa845b",
   "editableSource": {
-    "filename": "dom-cbb-20261221-plewa-r24-editable.zip",
-    "bytes": 2193782881,
-    "sha256": "4ce36aa4242698f9d21976e4ffa80c44fa346db206df4cd0cdb01bdb448e5ead",
-    "inventorySha256": "90a9e1d50b56213a38de7692eff1be56d926c1507333b04a96d40fb1c73153b6",
-    "fileCount": 6353
+    "filename": "dom-cbb-20261221-rovina-r25-editable.zip",
+    "bytes": 2194006621,
+    "sha256": "521bc1ecc3b04e014d0148c86b06e073f19ed8c2c622e9ecb999cd27c21a49f8",
+    "inventorySha256": "75c706a5861027d924a0a071bd7ef85f645445dde0d1a96e908956003f85e1fe",
+    "fileCount": 6363
   }
 }

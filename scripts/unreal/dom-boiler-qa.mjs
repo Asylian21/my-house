@@ -1,7 +1,7 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,hasMasonryDefault,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,hasMasonryDefault,hasAlignedGable,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
 import {resolve} from 'node:path';
@@ -18,6 +18,7 @@ const installed=process.argv[2]==='--installed';
 const modes=process.argv.slice(installed?3:2);
 const target=await checkPackage(conf,{installed});
 const mainMasonry=hasMasonryDefault(target);
+const masonryFireY=hasAlignedGable(target)?-729.6:-733.3;
 const americanViews=new Set(['american','k1Wide','k1Angle','k1Roof']);
 const chimneyStages=mainMasonry?[1,1,0,1,1]:[0,1,0,0,0];
 const hasReadingChair=expectedPoseCount(target)===27;
@@ -220,7 +221,8 @@ const verify=async (id,extra,view,layout)=>{
       const stove=report.stages.map(stage=>stage.items.find(item=>item.id==='STOVE'));
       assert(report.exercised.includes('STOVE') && stove[0].level===1);
       for(const [i,row] of stove.entries())
-        assert.deepEqual(row.pointCm,[685.5,hasChimney(target)&&chimneyStages[i]?-733.3:-761.8,74]);
+        assert.deepEqual(row.pointCm.map(cm=>Math.round(cm*1000)),
+          [685500,hasChimney(target)&&chimneyStages[i]?masonryFireY*1000:-761800,74000]);
       assert(stove.some(row=>row.level===0),'Stove never switched off in controls run');
       assert.equal(stove.at(-1).level,stove.at(-2).level);
       info.stove=stove;

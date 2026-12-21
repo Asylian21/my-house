@@ -31,7 +31,7 @@ TArray<FBreziPoseTarget> ABreziPawn::GetHomePoseTargets() const
     {
         const FString Id = FString::Printf(TEXT("dining-%d"), I);
         const FString Label = FString::Printf(TEXT("Jedálenská stolička %d"), I+1);
-        Add(*Id, TEXT("sit"), TEXT("Jedáleň"), *Label, {I<3 ? 740. : 810., -495. - (I%3)*65, 50.5}, I<3 ? 0 : 180);
+        Add(*Id, TEXT("sit"), TEXT("Jedáleň"), *Label, {I<3 ? 740. : 810., BreziPose::DiningSeatY(I), 50.5}, I<3 ? 0 : 180);
     }
     Add(TEXT("lie-110-a"), TEXT("lie"), TEXT("Spálňa"), TEXT("Posteľ vľavo"), {-293,111,60}, 0);
     Add(TEXT("lie-110-b"), TEXT("lie"), TEXT("Spálňa"), TEXT("Posteľ vpravo"), {-293,200,60}, 0);

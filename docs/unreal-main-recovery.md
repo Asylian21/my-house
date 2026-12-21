@@ -1,6 +1,6 @@
 # Obnova hlavnej scény Unreal
 
-Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu. Vo vydaní **dom-plewa-20261221-r24** je predvolené kúrenie **Čelom k bojleru** podľa [detailu 1.07](active-design.md). Drevník siaha od rohu po bočnú bránku. Na každom ramene klesá pultová strecha od otvoreného okraja o 75 mm k plotu. Obe roviny sa v rohu spájajú po uhlopriečke. Pod nimi a okolo kláta je veľkoformátová betónová dlažba. Pri dome zostáva 450 mm široký štrkový pás. Polohu určuje [spoločný model pozemku](../lib/twin-active-site.ts).
+Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu. Vo vydaní **dom-rovina-20261221-r25** je predvolené kúrenie **Čelom k bojleru** podľa [detailu 1.07](active-design.md). Drevník siaha od rohu po bočnú bránku. Na každom ramene klesá pultová strecha od otvoreného okraja o 75 mm k plotu. Obe roviny sa v rohu spájajú po uhlopriečke. Pod nimi a okolo kláta je veľkoformátová betónová dlažba. Pri dome zostáva 450 mm široký štrkový pás. Polohu určuje [spoločný model pozemku](../lib/twin-active-site.ts).
 
 V obývačke 1.03 je predvolený **murovaný komín K1**. Z [kachlí Austroflamm Kylie Xtra 2.0](active-design.md) vedie oblúk do bieleho stĺpa zarovnaného s ostením okna. Čistiace dvierka sa otvárajú z terasy. Pri kachliach môžete klávesom **K** prepnúť na **Americký** s rovnou rúrou. Ďalšie stlačenie **K**, voľba **Môj dom → Obnoviť dom** alebo nový bežný štart vrátia murovaný komín. Rozloženie technickej miestnosti aj vonkajší komín K2 zostávajú podľa R21.
 
@@ -12,7 +12,7 @@ Pri technickej miestnosti **1.07** vedie [chodník od bočnej bránky](../lib/si
 
 Kuchyňa a obývacia zóna si zachovávajú [vybavenie z R12](../lib/kitchen-air.json). Odťah digestora Miele DA 2698 prechádza cez technickú miestnosť a ústi na východnej fasáde pri hornom rohu dverí. Vonkajšia jednotka obývačky je na konzolách 406 mm od dverí. Pri pracovni stojí druhá jednotka na pätkách priamo za vnútornou jednotkou. Na kuchynskej strane nad vnútornými dverami ostáva Daikin Stylish FTXA50CW.
 
-V R24 má [technická miestnosť](active-design.md) 7,10 m², WC 3,54 m² a kúpeľňa 8,02 m². Bočné dvere, bránka a chodník sú o 200 mm bližšie k obývačke ako v R18. Kotol pri sprche smeruje na západ k závesnému bojleru Dražice OKH 125 NTR/DV. Zásobník stojí medzi kotlom a dverami na dvor. Nádrž 800 l je v kúte pri kuchyni, s vývodmi šikmo k bojleru. Dymovod ide priamo cez fasádu do komína posunutého o 370 mm k dverám na os Y 8 471 mm. Rekuperácia a malý regál sú odstránené. Výduch digestora má os Y 10 546 mm.
+V R25 má [technická miestnosť](active-design.md) 7,10 m², WC 3,54 m² a kúpeľňa 8,02 m². Bočné dvere, bránka a chodník sú o 200 mm bližšie k obývačke ako v R18. Kotol pri sprche smeruje na západ k závesnému bojleru Dražice OKH 125 NTR/DV. Zásobník stojí medzi kotlom a dverami na dvor. Nádrž 800 l je v kúte pri kuchyni, s vývodmi šikmo k bojleru. Dymovod ide priamo cez fasádu do komína posunutého o 370 mm k dverám na os Y 8 471 mm. Rekuperácia a malý regál sú odstránené. Výduch digestora má os Y 10 546 mm.
 
 Pri vstupe do technickej miestnosti sa zobrazí rozloženie **Čelom k bojleru**. Kláves **K** prepína na **Pôvodné** rozloženie kúrenia so súčasnými priečkami. Model slúži na posúdenie priestoru. [Odstupy kotla](active-design.md) sú menšie ako minimá v návode DEFRO.
 
@@ -20,7 +20,7 @@ Git obsahuje výber vydania, kontrolné súčty, nástroj na obnovu a autorské 
 
 ## Obnovenie z čistého klonu
 
-Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261221-plewa-r24-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
+Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261221-rovina-r25-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
 
 ```sh
 python3 scripts/unreal/editable-source.py restore
@@ -30,11 +30,11 @@ Pri obnove z iného disku alebo do iného umiestnenia zadajte obe cesty podľa p
 
 ```sh
 python3 scripts/unreal/editable-source.py restore \
-  --archive "/Volumes/Zaloha/dom-cbb-20261221-plewa-r24-editable.zip" \
+  --archive "/Volumes/Zaloha/dom-cbb-20261221-rovina-r25-editable.zip" \
   --destination "$PWD/output/unreal/obnova/BreziTwin"
 ```
 
-Editovateľný archív R24 má 2 193 782 881 bajtov a SHA-256 `4ce36aa4242698f9d21976e4ffa80c44fa346db206df4cd0cdb01bdb448e5ead`. Nástroj skontroluje dĺžku a SHA-256 archívu, identitu vydania aj SHA-256 každého zo **6 353 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
+Editovateľný archív R25 má 2 194 006 621 bajtov a SHA-256 `521bc1ecc3b04e014d0148c86b06e073f19ed8c2c622e9ecb999cd27c21a49f8`. Nástroj skontroluje dĺžku a SHA-256 archívu, identitu vydania aj SHA-256 každého zo **6 363 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
 
 ## Otvorenie v editore na Macu
 
@@ -50,39 +50,39 @@ open -a "$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app" \
   --args "$PROJECT" /Game/Brezi/Maps/Brezi
 ```
 
-Pri [opätovnom otvorení mapy R24](../output/unreal/dom-plewa-20261221-r24/visual-import-report.json) v editore UE **5.8.2, build 56702186** sa kontroluje 6 843 objektov. Scéna má 68 pohľadov vrátane oboch komínov pri okne, sokla, čistiacich dvierok a prestupov strechou.
+Pri [opätovnom otvorení mapy R25](../output/unreal/dom-rovina-20261221-r25/visual-import-report.json) v editore UE **5.8.2, build 56702186** sa kontroluje 6 843 objektov. Scéna má 68 pohľadov vrátane oboch komínov pri okne, sokla, čistiacich dvierok a prestupov strechou.
 
 Mapa uchováva diely oboch komínov. Predvolenú polohu kachlí a viditeľnosť murovaného komína nastaví [inicializácia vybavenia domu](../unreal/BreziTwin/Source/BreziTwin/BreziHomeInventory.cpp) pred prvým záberom v hre. Na kontrolu hlavného návrhu spustite v editore **Play** alebo otvorte Dom. Samotná zmena pohľadu počas prehliadky zachová zvolený variant.
 
 | Pohľad v Dome | Identifikátor | Skúška | Skratka na pôvodnom Macu |
 | --- | --- | --- | --- |
-| Krb pri okne | `living-kylie` | `kylie` | [Otvorit-krb.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-krb.command) |
-| Murovaný komín | `living-plewa` | `plewa` | [Otvorit-plewa.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-plewa.command) |
-| Celý kút s komínom | `living-plewa-wide` | `plewaWide` | [Otvorit-komin-celok.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-komin-celok.command) |
-| Čistiace dvierka z terasy | `living-plewa-cleanout` | `plewaDoor` | [Otvorit-cistenie-komina.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-cistenie-komina.command) |
-| Americký komín | `living-kylie` | `american` | [Otvorit-americky-komin.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-americky-komin.command) |
-| Ohnisko | `living-fire` | `fire` | [Otvorit-ohen.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-ohen.command) |
-| Od kuchynských dverí | `room-1-07` | `entry` | [Otvorit-technicku.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-technicku.command) |
-| Bojler a nádrž | `core-service` | `service` | [Otvorit-bojler.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-bojler.command) |
-| Detail zaveseného bojlera | `core-air` | `air` | [Otvorit-detail-bojlera.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-detail-bojlera.command) |
-| Jednotka obývačky pri bočnom vstupe | `climate` | `climate` | [Otvorit-klimatizacie.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-klimatizacie.command) |
-| Priestor pri bočných dverách | `boiler-cabinet` | `cabinet` | [Otvorit-priestor.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-priestor.command) |
-| Od bránky k technickej miestnosti | `side-entry` | `sideEntry` | [Otvorit-branku.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-branku.command) |
-| Obe ramená drevníka | `woodcourt` | `woodcourt` | [Otvorit-drevnik.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-drevnik.command) |
-| Spojenie strechy a dlažba | `woodcourt-roof` | `roof` | [Otvorit-strechu-drevnika.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-strechu-drevnika.command) |
-| Klát so sekerou | `chopping-block` | `axe` | [Otvorit-klat.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-klat.command) |
-| Plný plot z ulice | `front-privacy` | `privacy` | [Otvorit-plny-plot.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-plny-plot.command) |
-| Prestup komína cez fasádu | `boiler-facade` | `facade` | [Otvorit-komin.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-komin.command) |
-| Komín pri odkvape | `boiler-stack` | `stack` | [Otvorit-dom-zboku.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-dom-zboku.command) |
-| Drevník pri komíne | `shortened-rack` | `shortenedRack` | [Otvorit-drevnik-od-komina.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-drevnik-od-komina.command) |
-| Ušiak a podnožka v pracovni | `office-comfort` | `officeComfort` | [Otvorit-pracovnu.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-pracovnu.command) |
-| Sprcha pri technickej miestnosti | `shower-fixture` | `showerFixture` | [Otvorit-sprchu.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-sprchu.command) |
-| WC s umývadlom | `core-wc` | `wc` | [Otvorit-wc.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-wc.command) |
-| Kúpeľňa a práčovňa po posune priečky | `core-laundry` | `laundry` | [Otvorit-kupelnu.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-kupelnu.command) |
-| Klát a jednotka na pätkách pri pracovni | `office-east` | `officeEast` | [Otvorit-pracovnu-zvonka.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-pracovnu-zvonka.command) |
-| Klimatizácia nad dverami | `kitchen-air` | `kitchenAir` | [Otvorit-klimu.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-klimu.command) |
-| Odťah v technickej miestnosti | `hood-duct` | `hoodDuct` | [Otvorit-odtah.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-odtah.command) |
-| Vyústenie digestora na fasáde | `hood-outlet` | `hoodOutlet` | [Otvorit-vyustku.command](../output/unreal/dom-plewa-20261221-r24/Otvorit-vyustku.command) |
+| Krb pri okne | `living-kylie` | `kylie` | [Otvorit-krb.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-krb.command) |
+| Murovaný komín | `living-plewa` | `plewa` | [Otvorit-plewa.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-plewa.command) |
+| Celý kút s komínom | `living-plewa-wide` | `plewaWide` | [Otvorit-komin-celok.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-komin-celok.command) |
+| Čistiace dvierka z terasy | `living-plewa-cleanout` | `plewaDoor` | [Otvorit-cistenie-komina.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-cistenie-komina.command) |
+| Americký komín | `living-kylie` | `american` | [Otvorit-americky-komin.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-americky-komin.command) |
+| Ohnisko | `living-fire` | `fire` | [Otvorit-ohen.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-ohen.command) |
+| Od kuchynských dverí | `room-1-07` | `entry` | [Otvorit-technicku.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-technicku.command) |
+| Bojler a nádrž | `core-service` | `service` | [Otvorit-bojler.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-bojler.command) |
+| Detail zaveseného bojlera | `core-air` | `air` | [Otvorit-detail-bojlera.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-detail-bojlera.command) |
+| Jednotka obývačky pri bočnom vstupe | `climate` | `climate` | [Otvorit-klimatizacie.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-klimatizacie.command) |
+| Priestor pri bočných dverách | `boiler-cabinet` | `cabinet` | [Otvorit-priestor.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-priestor.command) |
+| Od bránky k technickej miestnosti | `side-entry` | `sideEntry` | [Otvorit-branku.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-branku.command) |
+| Obe ramená drevníka | `woodcourt` | `woodcourt` | [Otvorit-drevnik.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-drevnik.command) |
+| Spojenie strechy a dlažba | `woodcourt-roof` | `roof` | [Otvorit-strechu-drevnika.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-strechu-drevnika.command) |
+| Klát so sekerou | `chopping-block` | `axe` | [Otvorit-klat.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-klat.command) |
+| Plný plot z ulice | `front-privacy` | `privacy` | [Otvorit-plny-plot.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-plny-plot.command) |
+| Prestup komína cez fasádu | `boiler-facade` | `facade` | [Otvorit-komin.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-komin.command) |
+| Komín pri odkvape | `boiler-stack` | `stack` | [Otvorit-dom-zboku.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-dom-zboku.command) |
+| Drevník pri komíne | `shortened-rack` | `shortenedRack` | [Otvorit-drevnik-od-komina.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-drevnik-od-komina.command) |
+| Ušiak a podnožka v pracovni | `office-comfort` | `officeComfort` | [Otvorit-pracovnu.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-pracovnu.command) |
+| Sprcha pri technickej miestnosti | `shower-fixture` | `showerFixture` | [Otvorit-sprchu.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-sprchu.command) |
+| WC s umývadlom | `core-wc` | `wc` | [Otvorit-wc.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-wc.command) |
+| Kúpeľňa a práčovňa po posune priečky | `core-laundry` | `laundry` | [Otvorit-kupelnu.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-kupelnu.command) |
+| Klát a jednotka na pätkách pri pracovni | `office-east` | `officeEast` | [Otvorit-pracovnu-zvonka.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-pracovnu-zvonka.command) |
+| Klimatizácia nad dverami | `kitchen-air` | `kitchenAir` | [Otvorit-klimu.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-klimu.command) |
+| Odťah v technickej miestnosti | `hood-duct` | `hoodDuct` | [Otvorit-odtah.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-odtah.command) |
+| Vyústenie digestora na fasáde | `hood-outlet` | `hoodOutlet` | [Otvorit-vyustku.command](../output/unreal/dom-rovina-20261221-r25/Otvorit-vyustku.command) |
 
 Skratky na krb a americký komín používajú rovnaký pohľad `living-kylie`. Americká verzia pridáva parameter `-BreziAmerican`, ktorý zvolí rovnú rúru iba pri tomto spustení. Pred výberom inej štartovacej skratky ukončite otvorený Dom.
 
@@ -95,20 +95,29 @@ echo "$sha  output/unreal/restored-main/Project/BreziTwin/Content/Brezi/Maps/Bre
 
 ## Zdrojové podklady a opätovné zabalenie
 
-[Import plášťa komína](../scripts/unreal/dom-masonry-import.py) pracuje s oddelenou kópiou mapy R23. [Tvar](../lib/kylie-geometry.ts), [rozmery kachlí](../lib/kylie-xtra.ts) a [geometria murovaného komína](../lib/kylie-masonry.ts) sú spoločné s webovým 3D. [Export do Unreal](../scripts/unreal/dom-chimney-export.mjs) prevedie vrcholy do centimetrov.
+[Import štítovej steny obývačky](../scripts/unreal/dom-gable-import.py) pracuje s oddelenou kópiou mapy R24. [Rozmery ostení a hĺbku čiel](../lib/living-gable.ts) zdieľajú [presklenie hlavného návrhu](../lib/twin-active-house.ts), [televízna zostava](../lib/twin-living-layouts.ts) aj [murovaný komín](../lib/kylie-masonry.ts). [Rozmery kachlí](../lib/kylie-xtra.ts) sú spoločné s webovým 3D. [Export do Unreal](../scripts/unreal/dom-gable-export.mjs) prevedie vrcholy do centimetrov.
 
-[Kontrola po otvorení scény](../scripts/unreal/dom-masonry-validation.mjs) sleduje zmenu jediného objektu, omietnutého plášťa komína v izbe. Úprava rozširuje stĺp o 97 mm na strane pri okne. Hotový stĺp má 497 × 400 mm. Teleso PLEWA 400 × 400 mm si zachováva os X 21 743 mm, Y 18 835 mm, ako aj polohu prestupu strechou a čistiacich dvierok.
+Import upravuje 212 zo 6 843 objektov. Z toho 163 patrí k stolovaniu a osvetleniu, 13 k televíznej zostave, 28 k oknám O8 a O11, päť k pilieru a obloženiu a tri ku komínu K1. Po [opätovnom otvorení scény](../scripts/unreal/dom-gable-validation.mjs) skontrolujte celkový počet objektov aj tieto rozmery v milimetroch.
 
-Pri murovanom komíne má hrdlo kachlí súradnice X 21 853 mm, Y 18 335 mm. Pri prepnutí na americký komín sa kachle s podložkou presunú o 285 mm od stola na Y 18 620 mm. Spolu s nimi sa presunú kolízny obal, zdroj svetla a bod ovládania ohniska. Pohľady na ohnisko a sokel zohľadňujú východiskovú polohu kachlí. Pri opätovnom zostavení treba preložiť editor aj hru.
+| Prvok | Poloha v R25 |
+| --- | --- |
+| Pevné okno O8 a trojuholníkové okno O11 nad ním | Obe majú šírku 1 850 mm. Ľavé ostenie je na X 22 190 a pravé na X 24 040. |
+| Biely plášť K1 v izbe | X 21 543–22 190, Y 18 598–19 035. Hotová obostavba má 647 × 437 mm. |
+| Teleso PLEWA M.KE 16 | Rozmer 400 × 400 mm, os X 21 743, Y 18 835. Prestup strechou aj čistiace dvierka zostávajú na mieste. |
+| TV zostava | Skrinka pri okne siaha od X 24 040 po X 24 741. Výklenok pre televízor zostáva medzi X 24 741 a 27 041. Čelo zostavy aj čelo K1 ležia na Y 18 598. |
+| Horné hrdlo kachlí pri murovanom komíne | X 21 853, Y 18 298. Os hrdla je 300 mm pred čelom obostavby. |
+| Stred jedálenského stola | X 22 950, Y 16 363. Kachle, stôl, šesť stoličiek a svietidlá nad stolom sa oproti R24 posunuli o 37 mm na juh. |
 
-Na opakovanie importu treba východiskovú inštaláciu, lokálny výber aj projekt R23 z revízie `b9c2b34`. Použite skripty a podklady geometrie vydania R24. Pri príprave kópie ponechajte manifest R23. Zvoľte nový výstupný priečinok. Na bežné otvorenie hotovej R24 stačí obnova zo ZIP vyššie.
+Pri prepnutí na americký komín sa kachle s podložkou presunú o 322 mm od stola na Y 18 620 mm. Spolu s nimi sa presunú kolízny obal, zdroj svetla a bod ovládania ohniska. Pohľady na ohnisko a sokel zohľadňujú východiskovú polohu kachlí. Pri opätovnom zostavení treba preložiť editor aj hru.
+
+Na opakovanie importu treba východiskovú inštaláciu, lokálny výber aj projekt R24 z revízie `92fbeac`. Použite skripty a podklady geometrie vydania R25. Pri príprave kópie ponechajte manifest R24. Zvoľte nový výstupný priečinok. Na bežné otvorenie hotovej R25 stačí obnova zo ZIP vyššie.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-plewa-reproduction
+export DOM_VISUAL_OUTPUT=output/unreal/dom-rovina-reproduction
 node scripts/unreal/visual-upgrade.mjs prepare
 node scripts/unreal/dom2-runtime.mjs build
-node scripts/unreal/visual-upgrade.mjs audit --script scripts/unreal/dom-masonry-import.py
-node scripts/unreal/visual-upgrade.mjs import --script scripts/unreal/dom-masonry-import.py
+node scripts/unreal/visual-upgrade.mjs audit --script scripts/unreal/dom-gable-import.py
+node scripts/unreal/visual-upgrade.mjs import --script scripts/unreal/dom-gable-import.py
 node scripts/unreal/visual-upgrade.mjs package
 node scripts/unreal/dom-boiler-qa.mjs kylie american k1Menu k1Switch k1Walk plewa k1Angle plewaAngle plinth plewaDoor plewaDoorOpen plewaTerrace k1Roof plewaRoof k1Wide plewaWide fire living woodcourt roof axe privacy reading161 reading198 officeComfort officeEast showerFixture sideEntry shortenedRack entry originalEntry service air row new old stack laundry wc cabinet facade climate hoodDuct hoodOutlet originalService walkDefault walk controls
 ```
@@ -117,20 +126,20 @@ Skúšky `kylie`, `fire` a `living` zachytia kachle, detail dvierok a celú obý
 
 Zostavenie z uvedených zdrojov vytvorí a preverí samostatný balík. Nainštalovaný Dom zostane nezmenený. Presnú zhodu bajtov pôvodnej mapy a balíka zaručujú iba overené archívy vydania.
 
-Po inštalácii R24 možno samostatne preveriť vydanie v `/Applications/Dom.app`. Voľba `controlsWithPhotos` pridáva k skúškam ovládania snímky spotrebičov a tečúcej sprchy.
+Po inštalácii R25 možno samostatne preveriť vydanie v `/Applications/Dom.app`. Voľba `controlsWithPhotos` pridáva k skúškam ovládania snímky spotrebičov a tečúcej sprchy.
 
 ```sh
-DOM_VISUAL_OUTPUT=output/unreal/dom-plewa-20261221-r24 \
+DOM_VISUAL_OUTPUT=output/unreal/dom-rovina-20261221-r25 \
   node scripts/unreal/dom-boiler-qa.mjs --installed kylie american k1Menu k1Switch k1Walk plewa k1Angle plewaAngle plinth plewaDoor plewaDoorOpen plewaTerrace k1Roof plewaRoof k1Wide plewaWide fire living woodcourt roof axe privacy reading161 reading198 officeComfort officeEast showerFixture sideEntry shortenedRack entry originalEntry service air row new old stack laundry wc cabinet facade climate hoodDuct hoodOutlet originalService walkDefault walk controlsWithPhotos
 ```
 
-Na pôvodnom Macu je k dispozícii aj [samostatná skúška vstupu do pracovne](../output/unreal/final-20261221-r24-audit/office-walk.mjs). Pracuje s vydaním R24 v jeho pôvodnom priečinku. Z koreňa repozitára použite `DOM_VISUAL_OUTPUT=output/unreal/dom-plewa-20261221-r24 node output/unreal/final-20261221-r24-audit/office-walk.mjs --plan` na zobrazenie trasy bez spustenia hry. Ak je v počítači nainštalované R24, parameter `--installed` namiesto `--plan` spustí samostatnú skúšku. Trasa vedie zo zádveria cez dvere DOOR-102-104 do pracovne a späť. Overuje zastavenie pred zatvoreným krídlom, otvorenie, zatvorenie a opätovné otvorenie cez vstupy Unreal Engine.
+Na pôvodnom Macu je k dispozícii aj [samostatná skúška vstupu do pracovne](../output/unreal/final-20261221-r25-audit/office-walk.mjs). Pracuje s vydaním R25 v jeho pôvodnom priečinku. Z koreňa repozitára použite `DOM_VISUAL_OUTPUT=output/unreal/dom-rovina-20261221-r25 node output/unreal/final-20261221-r25-audit/office-walk.mjs --plan` na zobrazenie trasy bez spustenia hry. Ak je v počítači nainštalované R25, parameter `--installed` namiesto `--plan` spustí samostatnú skúšku. Trasa vedie zo zádveria cez dvere DOOR-102-104 do pracovne a späť. Overuje zastavenie pred zatvoreným krídlom, otvorenie, zatvorenie a opätovné otvorenie cez vstupy Unreal Engine.
 
-Ten istý skript s voľbou `--side` preverí bočný vstup. Z technickej miestnosti vedie cesta cez EAST-03 po chodníku, cez otvorenú bránku po miesto približne meter pred obrubníkom a späť. Skúška kontroluje prechod bránkou a dverami v oboch smeroch a uloží snímky troch miest. Pred inštaláciou vynechajte voľbu `--installed` a použite cestu k pôvodnému balíku R24.
+Ten istý skript s voľbou `--side` preverí bočný vstup. Z technickej miestnosti vedie cesta cez EAST-03 po chodníku, cez otvorenú bránku po miesto približne meter pred obrubníkom a späť. Skúška kontroluje prechod bránkou a dverami v oboch smeroch a uloží snímky troch miest. Pred inštaláciou vynechajte voľbu `--installed` a použite cestu k pôvodnému balíku R25.
 
 ```sh
-DOM_VISUAL_OUTPUT=output/unreal/dom-plewa-20261221-r24 \
-  node output/unreal/final-20261221-r24-audit/office-walk.mjs --side --installed
+DOM_VISUAL_OUTPUT=output/unreal/dom-rovina-20261221-r25 \
+  node output/unreal/final-20261221-r25-audit/office-walk.mjs --side --installed
 ```
 
 Snímky ľanu s licenciou CC0 doplní `python3 scripts/unreal/fetch-photoreal-interior.py` z adries a kontrolných súčtov v [manifeste ľanu](../scripts/unreal/photoreal-interior-inputs.json). Autorské a licenčné podklady exteriéru opisuje [dokumentácia exteriéru](unreal-final-exterior.md).
@@ -139,7 +148,7 @@ Novú kópiu rovnakého archívu možno vytvoriť z overeného lokálneho adres�
 
 ```sh
 python3 scripts/unreal/editable-source.py pack \
-  output/unreal/dom-plewa-20261221-r24 \
+  output/unreal/dom-rovina-20261221-r25 \
   output/unreal/source-backups/overena-kopia.zip
 ```
 
@@ -149,45 +158,45 @@ Príkaz overí obsah oproti údajom o skutočnom zostavení a vypíše SHA-256 a
 
 Zbalený inštalačný balík a editovateľný projekt majú odlišný účel. ZIP v `package` uchováva presnú kópiu vydanej aplikácie. ZIP v `source-backups` slúži na prácu v editore. Pri bežnom spustení cez `npm run unreal:open` stačí nainštalovaný Dom a jeho overovacie súbory.
 
-Pracovnú kópiu balíka R24 po čistení obnovte z lokálneho ZIP a [záznamu o overení](../output/unreal/final-20261221-r24-audit/final-package.json). ZIP má 2 318 537 592 bajtov. [Záznam o zostavení](../output/unreal/dom-plewa-20261221-r24/visual-package.json) má SHA-256 `32cf553725d47d0d9417a522cd35eed27a7572674cd81b96a3623c69c58206a7`.
+Pracovnú kópiu balíka R25 po čistení obnovte z lokálneho ZIP a [záznamu o overení](../output/unreal/final-20261221-r25-audit/final-package.json). ZIP má 2 318 583 372 bajtov. [Záznam o zostavení](../output/unreal/dom-rovina-20261221-r25/visual-package.json) má SHA-256 `812f08be0db254b02a58492a4973dc9ec3c5204c24d5d154c3be480ae6df2ae0`.
 
 Ak `package/Mac/BreziTwin.app` ešte existuje, postačí overenie cez `--verify-only`. Nasledujúce príkazy nemenia inštaláciu v `/Applications`.
 
 ```sh
 (
   set -eu
-  export DOM_VISUAL_OUTPUT=output/unreal/dom-plewa-20261221-r24
+  export DOM_VISUAL_OUTPUT=output/unreal/dom-rovina-20261221-r25
   pkg="$DOM_VISUAL_OUTPUT/package"
   test ! -e "$pkg/Mac/BreziTwin.app"
   test ! -L "$pkg/Mac/BreziTwin.app"
-  echo "343df1f1ea13f0128864329195df44b4d36ff5b8c7eaae85c45ed04533724ffb  $pkg/dom-plewa-20261221-r24.zip" | shasum -a 256 -c -
-  ditto -x -k "$pkg/dom-plewa-20261221-r24.zip" "$pkg/Mac"
+  echo "8f019c15b43a4db2d8947564b1f979582fae3f6b1372f019adaebcfda786ad49  $pkg/dom-rovina-20261221-r25.zip" | shasum -a 256 -c -
+  ditto -x -k "$pkg/dom-rovina-20261221-r25.zip" "$pkg/Mac"
   codesign --verify --deep --strict "$pkg/Mac/BreziTwin.app"
   node scripts/unreal/visual-upgrade-qa.mjs --verify-only
 )
 ```
 
-## Príprava návratu z R24 na R23
+## Príprava návratu z R25 na R24
 
-Pred návratom musí byť dostupná pracovná kópia balíka R24 z predchádzajúceho kroku. Pôvodný výber zostáva v súbore `installation-rollback/current-selection.json` vydania R24. Ak v rovnakom priečinku ešte existuje `Dom.app`, druhú kópiu nerozbaľujte. Inak použite uložený ZIP vydania R23. Obsahuje balík s názvom `BreziTwin.app`, ktorý sa pre návrat musí volať `Dom.app`.
+Pred návratom musí byť dostupná pracovná kópia balíka R25 z predchádzajúceho kroku. Pôvodný výber zostáva v súbore `installation-rollback/current-selection.json` vydania R25. Ak v rovnakom priečinku ešte existuje `Dom.app`, druhú kópiu nerozbaľujte. Inak použite uložený ZIP vydania R24. Obsahuje balík s názvom `BreziTwin.app`, ktorý sa pre návrat musí volať `Dom.app`.
 
 ```sh
 (
   set -eu
-  rollback=output/unreal/dom-plewa-20261221-r24/installation-rollback
-  zip=output/unreal/dom-komin-20261220-r23/package/dom-komin-20261220-r23.zip
+  rollback=output/unreal/dom-rovina-20261221-r25/installation-rollback
+  zip=output/unreal/dom-plewa-20261221-r24/package/dom-plewa-20261221-r24.zip
   test -f "$rollback/current-selection.json"
   test ! -e "$rollback/Dom.app"
   test ! -L "$rollback/Dom.app"
   test ! -e "$rollback/BreziTwin.app"
   test ! -L "$rollback/BreziTwin.app"
-  echo "08a60d896da5e66fe9dd266160721a6f3702f83b70028b7c3603b53b2eaeb96a  $zip" | shasum -a 256 -c -
+  echo "343df1f1ea13f0128864329195df44b4d36ff5b8c7eaae85c45ed04533724ffb  $zip" | shasum -a 256 -c -
   ditto -x -k "$zip" "$rollback"
   codesign --verify --deep --strict "$rollback/BreziTwin.app"
   mv "$rollback/BreziTwin.app" "$rollback/Dom.app"
 )
 ```
 
-Tým sa pripraví lokálna záloha. Samotný návrat spúšťa `DOM_VISUAL_OUTPUT=output/unreal/dom-plewa-20261221-r24 node scripts/unreal/visual-upgrade-promotion.mjs rollback` pri zatvorenej aplikácii. Obnoví nainštalovaný balík a lokálny výber. Výber editovateľnej scény v Gite zostáva oddelený.
+Tým sa pripraví lokálna záloha. Samotný návrat spúšťa `DOM_VISUAL_OUTPUT=output/unreal/dom-rovina-20261221-r25 node scripts/unreal/visual-upgrade-promotion.mjs rollback` pri zatvorenej aplikácii. Obnoví nainštalovaný balík a lokálny výber. Výber editovateľnej scény v Gite zostáva oddelený.
 
-Pre prácu v editore s verziou R23 použite manifest R23 z revízie `b9c2b34` a archív `dom-cbb-20261220-komin-r23-editable.zip`. Táto revízia obsahuje aj postup návratu na R22. [Archív R22](../output/unreal/dom-kylie-20261220-r22/package/dom-kylie-20261220-r22.zip) a staršie zálohy zostávajú v pôvodných priečinkoch.
+Pre prácu v editore s verziou R24 použite manifest R24 z revízie `92fbeac` a archív `dom-cbb-20261221-plewa-r24-editable.zip`. Táto revízia obsahuje aj postup návratu na R23. [Archív R23](../output/unreal/dom-komin-20261220-r23/package/dom-komin-20261220-r23.zip) a staršie zálohy zostávajú v pôvodných priečinkoch.

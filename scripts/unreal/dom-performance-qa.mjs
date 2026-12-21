@@ -11,7 +11,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { verifyPackagedPayload } from './package-verify.mjs';
 import { resolveAppLaunch, requireIdleApp, inspectLauncherExecution } from './app-launch.mjs';
-import { hasLargerBath, hasNorthHinges, inheritsReadingChair } from './dom-home-qa.mjs';
+import { hasAlignedGable, hasLargerBath, hasNorthHinges, inheritsReadingChair } from './dom-home-qa.mjs';
 import { prepareRealtimeWalk } from './realtime-walk-contract.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -187,6 +187,13 @@ export function assertGlassInventory(runtime, receipt) {
     const fittings = receipt.changes.find(change=>change.file==='Data/dom-fittings.json');
     assert.equal(fittings?.afterSha256,'f758c47775d647ff14c660a6ab473574540f556bbca93408379f7ee0f680904d',
       'Expected the office controls without EAST-01');
+  } else if (hasAlignedGable(receipt)) {
+    // R25 moves the three MEDIA-1422 hinges. The fixed O8/O11 glazing keeps its panel IDs.
+    assert.deepEqual(receipt.changes.filter(change=>change.file==='Data/dom-fittings.json'),[{
+      file:'Data/dom-fittings.json',
+      beforeSha256:'c1287095ec4d8bfbfd2b1a780c2666cbcdff9a9f9e1b9e0009287b88aae651e0',
+      afterSha256:'2877746e57578a3e7c8876faaf1f813a39fa27aed434c8199a8e0894cdbdef49',
+    }], 'R25 fittings must include only the verified TV cabinet update');
   } else if (hasNorthHinges(receipt)) {
     assert(!receipt.changes.some(change=>change.file==='Data/dom-fittings.json'),'R20 retains the R19 control inventory');
   } else if (hasLargerBath(receipt)) {

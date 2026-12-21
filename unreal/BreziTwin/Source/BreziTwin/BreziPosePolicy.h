@@ -18,6 +18,10 @@ namespace BreziPose
     constexpr double BodyRadius = 21;
     constexpr double MaxUseDistance = 190;
 
+    // R25 moves the table, both rows of seats and both pendant shades as one.
+    constexpr double DiningCenterY = -556.3;
+    constexpr double DiningSeatY(int Index) { return DiningCenterY + (1 - Index % 3) * 65.; }
+
     inline double ChairTravel(double Height)
     {
         // Dining chair pivots are stored inside the table perimeter. Account

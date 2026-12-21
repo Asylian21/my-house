@@ -59,6 +59,7 @@ public:
     static constexpr int32 MainChimneyVariant = 1; // Masonry. Keep the existing IDs for diagnostics and controls.
     bool HasChimneyVariants() const { return Cleanout != INDEX_NONE; }
     int32 GetChimneyVariant() const { return ChimneyVariant; }
+    FVector GetStovePoint() const;
     bool SetChimneyVariant(int32 Variant);
     bool IsChimneyVisible(int32 Variant) const;
     bool HasTechnicalLayouts() const { return Technical.IsValid(); }

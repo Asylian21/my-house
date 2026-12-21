@@ -7,9 +7,14 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 
-// The outer 40 cm body stands entirely inside the room. Keep the rear
-// clearance by bringing the stove and its hearth forward with the wall port.
-namespace { const FVector MasonryOffset(0.,28.5,0.); }
+// R25: the 40 cm shaft stays in place. The finished face at plan Y 18598
+// puts the stove axis at 18298 mm, 322 mm forward of the straight assembly.
+namespace { const FVector MasonryOffset(0.,32.2,0.); }
+
+FVector UBreziHome::GetStovePoint() const
+{
+    return ChimneyVariant == 1 ? StoveTarget + MasonryOffset : StoveTarget;
+}
 
 bool UBreziHome::IsChimneyVisible(int32 Variant) const
 {
