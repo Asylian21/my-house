@@ -1,0 +1,28 @@
+# Living room window study
+
+The archive at `/archiv/3d/obyvacka?variant=c&heating=b&living=b` compares the approved C/B/B room and eight proposed changes. Nothing in this directory writes into the active house, the document library or Unreal.
+
+## Model
+
+`export.mjs` reads the house geometry and the installed design's K1 and Kylie meshes. It converts the plan to a local frame in millimetres. X starts at the west interior wall, Y at the front of the chimney enclosure and TV cabinet, and Z at finished floor level. The Blender model uses metres. Furnishings, fabrics, lights and planting illustrate the proposals. Solar exposure and construction details require separate verification.
+
+The source of the variants is [geometry.json](../../../app/archiv/3d/obyvacka/geometry.json). The seven top groups and five sill and seat groups are independent. The masonry and cap span the whole 1850 mm opening. The 910 mm mineral end is measured from the left jamb. The pad stops 8 mm short of the right jamb. A raised 500 mm rear sill still has a 390 mm base and 60 mm cushion in front. These dimensions describe a layout for review. Refer to the product data and verification notes in the study before construction.
+
+## Rebuild from the repository root
+
+The committed assets are ready for a normal website build. For an offline rebuild, use Blender 5.3 with Cycles, the project dependencies including `tsx` and `sharp`, and the existing [ArchViz assets](../assets.lock.json). If the local plant library is absent, use `npm run archviz:assets` first. The metal option selects Apple GPU rendering and can be omitted on a CPU.
+
+```sh
+study=scripts/archviz/obyvacka
+blender=/Applications/Blender.app/Contents/MacOS/Blender
+node "$study/export.mjs"
+"$blender" --background --factory-startup --python-exit-code 1 --python "$study/studio.py" -- --metal --garden --width 2560 --samples 18
+"$blender" --background --factory-startup --python-exit-code 1 --python "$study/studio.py" -- --web
+"$blender" --background --factory-startup --python-exit-code 1 --python "$study/studio.py" -- --metal --designs all --views all --width 1920 --samples 40
+node "$study/publish.mjs"
+npm run test:unit -- tests/living-window-study.test.ts
+```
+
+The intermediate images and glTF stay in `output/archviz/obyvacka`. Publishing writes responsive WebP stills, thumbnails and a gzip-compressed, self-contained glTF 2.0 scene into `public/studie/obyvacka`. The real-time model uses the same dimensions, with vertex shading, simplified bevels and a panorama for the distant garden. The deck, portal, glazing, interior and seating remain geometry. Only the interactive view loads Babylon and the model. The static stills include a separate evening lighting setup.
+
+For a quick check, use `--designs citanie,obluk --views detail --width 960 --samples 8 --suffix=-check`. The suffix keeps previews separate from the images used by the web build. To replace only the embedded model after regenerating it, use `node "$study/publish.mjs" --model-only`.

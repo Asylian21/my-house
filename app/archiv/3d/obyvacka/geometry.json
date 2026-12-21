@@ -1,0 +1,21 @@
+{
+  "opening": { "width": 1850, "depth": 742, "head": 2750, "beamTop": 3050, "end": 910 },
+  "seats": {
+    "sklo": { "sill": 0, "deck": 0, "pad": 0, "depth": 0 },
+    "kamen": { "sill": 440, "deck": 440, "pad": 0, "depth": 742 },
+    "lan": { "sill": 390, "deck": 390, "pad": 60, "depth": 570 },
+    "vyska": { "sill": 500, "deck": 390, "pad": 60, "depth": 520 },
+    "salvia": { "sill": 390, "deck": 390, "pad": 60, "depth": 570 }
+  },
+  "concepts": {
+    "dnes": { "top": "dnes", "seat": "sklo" },
+    "linia": { "top": "rovina", "seat": "sklo" },
+    "skrinky": { "top": "dub", "seat": "sklo" },
+    "galeria": { "top": "knihy", "seat": "sklo" },
+    "lavica": { "top": "rovina", "seat": "kamen" },
+    "citanie": { "top": "police", "seat": "lan" },
+    "obluk": { "top": "obluk", "seat": "vyska" },
+    "stit": { "top": "lamely", "seat": "salvia" },
+    "klub": { "top": "knihy", "seat": "vyska" }
+  }
+}
