@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CODED_ITEMS, CODED_OPENINGS, DOOR_CHAINS, DOOR_TEXTS, FACADES, FOOTPRINT, GRID_X, GRID_Y, MATERIAL_LEGEND, PLAN_EXTENT, SECTION_CHAINS, SHELL_WALL_MESHES, SITE_BOUNDARY, TERRACES, TERRACE_AREA_M2, clearRects, codedItems, drawnItems, exportEnvelope, facadeChains, gridCell, innerDims, itemLabelPos, roomLabelPos } from "../lib/plan-export";
-import { PLAN_ROOMS, exteriorWallLayer } from "../lib/plan-documentation";
+import { K1_ITEMS, PLAN_ROOMS, exteriorWallLayer } from "../lib/plan-documentation";
 import { INTERIOR_DOORS, INTERIOR_WALLS } from "../lib/twin-interior";
 import generated from "../lib/plan-geometry.generated.json";
 
@@ -9,6 +9,21 @@ const span = (points: number[]) => points[points.length - 1] - points[0];
 const monotonic = (points: number[]) => points.every((p, i) => i === 0 || p > points[i - 1]);
 
 describe("export sheet dimensioning stays arithmetically consistent", () => {
+  it("uses the finished K1 envelope and lists the terrace hatch and elbow separately",()=>{
+    const active=codedItems(5,'B','B-wall');
+    for(const level of [1,2,3] as const){
+      expect(drawnItems(level,'B','B-wall').map(i=>i.id).sort()).toEqual([K1_ITEMS.chimney,K1_ITEMS.hatch].sort());
+      expect(drawnItems(level,'B','B')).toHaveLength(0);
+    }
+    expect(drawnItems(4,'B','B-wall').map(i=>i.id)).toEqual(expect.arrayContaining([K1_ITEMS.stove,K1_ITEMS.elbow,K1_ITEMS.chimney,K1_ITEMS.hatch]));
+    expect(active.find(c=>c.item.id===K1_ITEMS.chimney)).toMatchObject({width:497,depth:400,height:6160});
+    for(const id of Object.values(K1_ITEMS)){
+      expect(active.filter(c=>c.item.id===id)).toHaveLength(1);
+      expect(drawnItems(5,'B','B-wall').some(i=>i.id===id)).toBe(true);
+      expect(drawnItems(5,'B','B').some(i=>i.id===id)).toBe(false);
+    }
+    expect(active.some(c=>c.item.id==='FLUE-LIVING-103-B')).toBe(false);
+  });
   it("every facade row adds up to the same overall length and is strictly increasing", () => {
     const chains = facadeChains(5);
     expect(chains.length).toBeGreaterThan(0);

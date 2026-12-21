@@ -10,6 +10,8 @@ aj prepínače A/B sú dostupné cez **Archív**; hlavná navigácia aj z archí
 Staré hlavné odkazy s inými variantovými parametrami sa upravia na C/B/B.
 Otvorenie archívnej zostavy nemení hlavný návrh projektu.
 
+V [obývačke 1.03](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03) sú od R24 hlavnou voľbou **Austroflamm Kylie Xtra 2.0 a murovaný komín K1**. Biely stĺp 497 × 400 mm lícuje s ostením. K systémovému telesu 400 × 400 mm pribudla na strane okna 97 mm široká obostavba. Dvierka na čistenie sú na terase. Rovná rúra zostáva v [porovnaní komínov](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin) a v [Dome](docs/dom-prechadzka.md) pod klávesom K. [Rozmery a otvorené podmienky realizácie](docs/active-design.md) sú súčasťou dokumentácie.
+
 [Technická miestnosť 1.07](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) má **7,10 m²**. Dvere na dvor sa v R19 posunuli o 20 cm k obývačke, WC má **3,54 m²** a kúpeľňa **8,02 m²**.
 **R21 · Čelom k bojleru** je hlavné rozloženie v pôdoryse, 3D aj v Dome. Kotol DEFRO 15 kW pri sprche smeruje na západ k závesnému bojleru na priečke pri práčovni. Medzi kotlom a bočnými dverami stojí zásobník peliet. Akumulačná nádrž 800 l je v kúte pri kuchyni, s vývodmi šikmo k bojleru. Dymovod ide priamo cez východnú stenu ku komínu, ktorý sa posunul o 37 cm k dverám. Rekuperácia a malý regál sú zrušené.
 Od R20 sa [dvere aj bočná bránka](http://localhost:5173/podorys?variant=c&heating=b&living=b&site=1&view=side-entry) otvárajú do dvora k obývačke. Chodník široký 1,60 m lícuje s koncom drevníka a jeho dlažby. Vonkajšia jednotka obývačky je 40,6 cm od dverí, druhá stojí na pätkách pod stenou pracovne. [Peň so sekerou](http://localhost:5173/3d?variant=c&heating=b&living=b&view=firewood) delí od jednotky pracovne približne 75 cm.
@@ -91,7 +93,7 @@ Web dodáva osvetlenie v reálnom čase; Cycles globálne osvetlenie nie je zape
 - verejný vodovod a splašková stoka pri parcele sú len kontext z verejnej DMVS,
 - skutočné geodetické zameranie prípojok nie je dostupné a aplikácia nič z návrhu neoznačuje ako as-built.
 
-Aktuálna revízia stavebníka z 21. 8. 2026 má pred staršími výkresmi prednosť
+Revízia stavebníka z 21. 8. 2026 mala pred staršími výkresmi prednosť
 v piatich presne ohraničených bodoch: komín pri hlavnom obytnom priestore
 zostáva, ale je posunutý o 1 m hlbšie do záhrady, zatiaľ čo druhý komín pri
 zóne 1.09 je odstránený; FV pole je na dvorovej rovine krídla posunuté o 2 m
@@ -113,12 +115,9 @@ na referenčnej snímke okno `WEST-GARAGE-01`. Má rovnaký otvor 1 250 × 750 m
 parapet 1 750 mm aj antracitové rámovanie ako zostávajúce garážové okno
 `FRONT-02` a je vycentrované v hlavnom vnútornom poli garáže 1.12.
 
-Najnovšia interiérová revízia z 24. 8. 2026 prepisuje iba podobu hlavného
-komína: murovaný pilier pri 1.03 už v aktívnom modeli nie je. Nahrádza ho
-štíhla matne čierna trubka vedená priamo z osi valcových krbových kachlí cez
-šikmý podhľad a dvorovú rovinu strechy (`FIREPLACE_STOVE`, `HOUSE.flues[0]`).
-Polohová korekcia z 25. 8. 2026 posúva celú os kachlí a rúry o 200 mm smerom
-k TV zostave; medzi telesom krbu a TV stenou zostáva 650 mm.
+Historická revízia z 24. 8. 2026 zaviedla valcové kachle s rovnou rúrou
+(`FIREPLACE_STOVE`, `HOUSE.flues[0]`). Úprava z 25. 8. posunula ich os
+o 200 mm k TV zostave. Pre aktuálne osadenie platí [R24](docs/active-design.md).
 
 Nadväzujúca záhradná revízia zachováva čelné antracitové hliníkové lamely RAL
 7016, mení obe bočné hranice na plné nepriehľadné polia a zadnú kovovú líniu na
@@ -236,8 +235,7 @@ sa odľahčuje a exteriér zostáva bez skrínových efektov. HUD ponúka priamy
 miestností. Plochy 1.01, 1.04 a 1.06–1.12 sedia s legendou na 0,05 m²;
 1.02, 1.03 a 1.05 sú v legende merané inak (chodbová chrbtica a kuchynská
 nika sa počítajú raz), rozdiel je otvorene vedený v testoch. Kuchynská linka,
-valcové krbové kachle so zvislým dymovodom a soklové lišty sú ilustračný návrh, nie projektová
-špecifikácia. Sklo je od tejto revízie skutočne priehľadné (alfa prekrytie s
+kachle s komínom a soklové lišty sú priestorovou štúdiou. Sklo je od tejto revízie skutočne priehľadné (alfa prekrytie s
 dielektrickým Fresnelom namiesto lomu IBL panorámy), takže z terasy vidno
 interiér a zvnútra terasu.
 
@@ -256,7 +254,7 @@ návrhom a vyžadujú realizačnú koordináciu ZTI, elektro a statiky.
 ### Historický návrh z augusta 2026
 
 Nasledujúci opis kuchyne, kúrenia, WC a kúpeľne zachytáva staršiu geometriu.
-Pre aktuálne polohy, kapacity a odstupy platí [hlavný návrh R21](docs/active-design.md).
+Pre aktuálne polohy, kapacity a odstupy platí [hlavný návrh](docs/active-design.md).
 
 Revízia stavebníka z 22. 8. 2026 (`SOURCES.clientRevision20260822`) mení tri
 veci v obytnom priestore 1.03: kachle s komínom sú menšie a stoja hneď vedľa

@@ -5,7 +5,8 @@ import showerColumn from './shower-column.json';
 import generated from './plan-geometry.generated.json';
 import { ACOUSTIC_WALL_SPECS, acousticMeshInfo } from './acoustic-walls';
 import { BATHROOM_FITOUT, BEDROOM_FITOUT, CHILDRENS_BEDROOM_FITOUTS, HALLWAY_BUILT_IN_WARDROBES, INTERIOR_DOORS, INTERIOR_ROOMS, KITCHEN_DESIGN, KITCHEN_ISLAND, KITCHEN_RUN, OFFICE_FITOUT, roomAreaM2, roomBoundsMm, type RectMm } from './twin-interior';
-import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, LIVING_LAYOUT_IDS, diningTableRectMm, type LivingLayoutId } from './twin-living-layouts';
+import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, LIVING_LAYOUT_IDS, MASONRY_STOVE_B, MASONRY_STOVE_NOTE, STRAIGHT_STOVE_NOTE, diningTableRectMm, type LivingLayoutId } from './twin-living-layouts';
+import { K1 } from './kylie-masonry';
 import { ARCHIVED_EAST_OPENINGS, HOUSE } from './twin-active-house';
 import { CHILDREN_WINDOW_DESIGN } from './twin-children-design';
 import { HEATING_SOURCES, HEATING_MODELS, WALL_HEATING_NOTES, DEFAULT_HEATING_LAYOUT_ID, heatingRoomNotes, heatingTransportNote, type HeatingModelId } from './technical-design';
@@ -52,8 +53,19 @@ export const normalizeSearch=(value:string)=>value.normalize('NFD').replace(/[\u
 const names:Record<string,string>={BED:'Posteľ',WARDROBE:'Šatníková skriňa',DESK:'Pracovný stôl',CHAIR:'Stolička',FEATURE:'Nástenný panel',ART:'Obraz',LIGHT:'Svietidlo',BOOKS:'Knižnica',READING:'Čitateľský puf',PLAY:'Hrací koberec',DRAWING:'Kreslenie a pastelky',BENCH:'Lavička s botníkom',HOOKS:'Vešiakový panel',OVERHEAD:'Horná skriňa',MIRROR:'Zrkadlo',CABINET:'Skriňová zostava',PRINTER:'Tlačiareň','MONITOR-40-21:9':'Monitor',WHITEBOARD:'Magnetická tabuľa','UTILITY-SINK':'Pracovný drez','GARAGE-RACK':'Úložný regál','GARAGE-SHELF':'Nástenné police',PEGBOARD:'Náradie na stene','LONG-TOOL':'Záhradné náradie',MOWER:'Kosačka','GARAGE-CLUTTER':'Uložené predmety','WOOD-PELLET-BOILER':'Kotol na drevo a pelety','PELLET-HOPPER':'Zásobník peliet','PELLET-AUGER':'Podávač peliet','PELLET-BURNER':'Horák','PELLET-FEED-HOSE':'Hadica podávača','BUFFER-TANK-1000L':'Akumulačná nádrž','BUFFER-TANK-800L':'Akumulačná nádrž','WALL-HUNG-WC':'Závesné WC','COMPACT-BASIN':'Umývadlo so zrkadlom','BATH-1700':'Vaňa','BATH-WALL':'Vaňa',WC:'WC',WINDOW:'Obklad pri okne','VANITY-900':'Umývadlová skrinka so zrkadlom','WALK-IN-1250':'Sprchovací kút','BUILT-IN-2616':'Kúpeľňová zostava','LAUNDRY-TOWER':'Práčovňová skriňa','TOWEL-RADIATOR-600':'Rebríkový radiátor','BATH-105-WASHER':'Práčka','BATH-105-DRYER':'Sušička'};
 const archivedShowerId=`${BATHROOM_FITOUT.id}-WALK-IN-1250`;
 export const ACTIVE_SHOWER_ID=`${archivedShowerId}-wall`;
+export const K1_ITEMS={
+  stove:MASONRY_STOVE_B.id, chimney:MASONRY_STOVE_B.flue.id,
+  hearth:'FIREPLACE-HEARTH-B-K1', elbow:'K1-ELBOW-B', hatch:'K1-HATCH-B',
+} as const;
+export const isKylieStove=(id:string)=>id===LIVING_LAYOUTS.B.stove.id||id===K1_ITEMS.stove;
+const straightIds=[LIVING_LAYOUTS.B.stove.id,LIVING_LAYOUTS.B.stove.flue.id,'FIREPLACE-HEARTH-B'];
 function semantic(mesh:PlanMesh):[string,string,PlanCategory] {
   const n=mesh.name, [prefix,tag='',part='']=n.split(' · ');
+  if(prefix==='K1'){
+    if(tag==='Chase'||tag==='Liner')return [K1_ITEMS.chimney,`Murovaný komín K1 · ${K1.system}`,'equipment'];
+    if(tag==='Elbow')return [K1_ITEMS.elbow,`Dymovod Ø${K1.stove.bore} mm s kolenom`,'equipment'];
+    return [K1_ITEMS.hatch,'Čistiace dvierka K1 z terasy','equipment'];
+  }
   if(prefix===BATHROOM_FITOUT.id&&tag==='WALK-IN-1250'&&mesh.heatingLayout==='B-wall')return [ACTIVE_SHOWER_ID,'Sprchový kút s termostatickou batériou','equipment'];
   if(prefix==='OFFICE-CHAIR')return ['office-chair','Kreslo na čítanie · ušiak','furniture'];
   if(prefix==='OFFICE-FOOTSTOOL')return ['office-footstool','Podnožka ku kreslu','furniture'];
@@ -146,7 +158,7 @@ function closestRoom(r:RectMm) {
 export const layoutSuffix=(layout:LivingLayoutId)=>layout===DEFAULT_LIVING_LAYOUT_ID?'':`-${layout}`;
 /** Variant pieces get their own item ids unless the id already names the variant (stove, flue). */
 function layoutItemId(base:string,layout:LivingLayoutId|undefined) {
-  if(!layout)return base;
+  if(!layout||base.startsWith('K1-')||base===K1_ITEMS.chimney)return base;
   const spec=LIVING_LAYOUTS[layout];
   return base===spec.stove.id||base===spec.stove.flue.id?base:`${base}${layoutSuffix(layout)}`;
 }
@@ -156,7 +168,8 @@ for(const mesh of planMeshes) {
   const [base,name,category]=semantic(mesh);
   const layout=mesh.layout as LivingLayoutId|undefined;
   const heatingLayout=mesh.heatingLayout as HeatingModelId|undefined;
-  const id=layoutItemId(base,layout);
+  const original=layoutItemId(base,layout);
+  const id=heatingLayout==='B-wall'&&straightIds.includes(original)?`${original}-K1`:original;
   const item:PlanItem=grouped.get(id)??{id,name,category,roomId:'',meshes:[],rect:mesh.rect,z0:mesh.z0,z1:mesh.z1,...(layout?{layout}:{}),...(heatingLayout?{heatingLayout}:{})};
   item.meshes.push(mesh);grouped.set(id,item);
 }
@@ -166,7 +179,7 @@ const officeWallEndY=HOUSE.facades.east.openings.find(o=>o.id==='EAST-02')!.star
 /** Every documented item of the model, including both living-room layouts. */
 export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   item.rect=unionBounds(item.meshes.map(m=>m.rect));item.z0=Math.min(...item.meshes.map(m=>m.z0));item.z1=Math.max(...item.meshes.map(m=>m.z1));item.roomId=closestRoom(item.rect);
-  if(item.id===archivedShowerId||item.id==='kitchen-hood-return'||item.id==='1.04-Soklové lišty'||item.id===`Bočná výplň otvoru ${formerOpening.id}`||
+  if(straightIds.includes(item.id)||item.id===archivedShowerId||item.id==='kitchen-hood-return'||item.id==='1.04-Soklové lišty'||item.id===`Bočná výplň otvoru ${formerOpening.id}`||
     (item.id.startsWith('Východná fasáda · úsek ')&&item.rect.y1<=officeWallEndY))item.archiveOnly=true;
   if(item.id.startsWith('office-'))item.roomId=OFFICE_FITOUT.roomId;
   if(item.id===ACTIVE_SHOWER_ID){
@@ -218,22 +231,30 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     if(item.id===`sofa${suffix}`)item.nominal=unionBounds([spec.fitout.sofa.mainRectMm,spec.fitout.sofa.chaiseRectMm]);
     if(item.id===`LIVING-103-TV-WALL${suffix}`)item.nominal=spec.fitout.tvWall.rectMm;
     if(item.id===`dining-table${suffix}`)item.nominal=diningTableRectMm(spec.fitout.dining);
-    if(item.id===spec.stove.id){
-      item.nominal=spec.stove.footprintMm;
-      if(spec.stove.shape==='KYLIE_XTRA'){
-        const {label,width,depth,height,source,massKg,nominalKw}=spec.stove.product;
-        item.name='Krbové kachle · '+label;
-        item.product={label,dimensions:`${width} × ${depth} × ${formatMm(height)} (š × h × v)`,source};
-        item.note=`Rohové kachle pri pevnom presklení, ${numberSk(nominalKw)} kW a ${massKg} kg. Liatinové dvierka smerujú k sedačke. Nad hrdlom Ø130 mm je navrhnutý priamy prechod na zvislú rúru Ø150 mm. Kominár musí potvrdiť napojenie, odstupy, ochranu podlahy a prívod vzduchu pri zapnutom digestore. Treba overiť aj únosnosť podlahy.`;
-      }
-    }
+    if(item.id===spec.stove.id)item.nominal=spec.stove.footprintMm;
     if(item.id===spec.stove.flue.id && spec.stove.shape==='KYLIE_XTRA'){
       item.name='Zvislý dymovod · obývačka';
       item.note='Pôvodná os X 21 853 a Y 18 620 mm. Rúra Ø150 mm pokračuje priamo nad strechu do výšky 6 160 mm. Prechod z hrdla Ø130 mm je schematický a vyžaduje potvrdenie kominárom.';
     }
-    if(item.id==='FIREPLACE-HEARTH-B')item.note='Číra podložka nad vinylom. Tvar, typ skla a hrúbka 8 mm sú návrhové. Pred realizáciou overiť požadovanú ochranu podlahy.';
     if(item.layout===layoutId)item.roomId='ROOM-1-03';
   }
+  if(isKylieStove(item.id)){
+    const {label,width,depth,height,source,massKg,nominalKw}=MASONRY_STOVE_B.product;
+    const masonry=item.id===K1_ITEMS.stove;
+    if(masonry)item.nominal=MASONRY_STOVE_B.footprintMm;
+    item.name='Krbové kachle · '+label;
+    item.product={label,dimensions:`${width} × ${depth} × ${formatMm(height)} (š × h × v)`,source};
+    item.note=`${numberSk(nominalKw)} kW a ${massKg} kg. ${masonry?MASONRY_STOVE_NOTE:STRAIGHT_STOVE_NOTE} Kominár musí potvrdiť napojenie, odstupy, ochranu podlahy a prívod vzduchu pri zapnutom digestore. Treba overiť aj únosnosť podlahy.`;
+  }
+  if(item.id==='FIREPLACE-HEARTH-B'||item.id===K1_ITEMS.hearth)item.note='Číra podložka nad vinylom. Tvar, typ skla a hrúbka 8 mm sú návrhové. Pred realizáciou overiť požadovanú ochranu podlahy.';
+  if(item.id===K1_ITEMS.chimney){
+    const {shaft,finish}=K1;
+    item.nominal=MASONRY_STOVE_B.finishMm;
+    item.product={label:K1.system,dimensions:`${shaft.width} × ${shaft.width} mm · prieduch ${shaft.liner} × ${shaft.liner} mm`,source:K1.source};
+    item.note=`V interiéri sa čelo rozšíri o ${finish.extension} mm k osteniu pevného okna. Nad strechou zostáva teleso široké ${shaft.width} mm. Os komína aj čistiacich dvierok na terase ostáva na X ${formatMm(MASONRY_STOVE_B.flue.centerMm.x)}. Detail napojenia a prístupu cez stenu musí potvrdiť projektant s kominárom.`;
+  }
+  if(item.id===K1_ITEMS.elbow)item.note=`Od horného vývodu kachlí pokračuje rúra do čela K1. Os zaústenia je vo výške ${formatMm(K1.elbow.height)} nad podlahou. Návrh napojenia musí potvrdiť kominár.`;
+  if(item.id===K1_ITEMS.hatch)item.note=`Prístup ku komínu z krytej terasy. Dvierka ${K1.hatch.width} × ${K1.hatch.length} mm sa otvárajú von. Pred nimi ponechať voľný priestor. Rozmery sú návrhové.`;
   if(item.id==='kitchen-back'){
     item.nominal=KITCHEN_DESIGN.backWorktopRectMm;
     item.note='Varná nika medzi dvojicou vysokých skríň a dverami technickej miestnosti. Indukcia 800 mm, po stranách 605 a 625 mm odkladacej plochy; odsávač 880 mm je integrovaný do horných skriniek. Prírodný dub na všetkých čelách, čierna pracovná doska a súvislý čierny obklad.';
@@ -350,7 +371,8 @@ export const PLAN_MESH_BY_ID=new Map(PLAN_ITEMS_ALL.flatMap(item=>item.meshes.ma
 /** Guidance paragraphs of a room; the living room explains the selected layout. */
 export function planRoomNotes(roomId:string,layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID):string[]|undefined {
   if(roomId==='ROOM-1-07')return heatingRoomNotes(heatingLayout);
-  if(roomId==='ROOM-1-03')return [...LIVING_LAYOUTS[layout].notes];
+  if(roomId==='ROOM-1-03')return LIVING_LAYOUTS[layout].notes.map(note=>
+    note===MASONRY_STOVE_NOTE&&heatingLayout!=='B-wall'?STRAIGHT_STOVE_NOTE:note);
   if(roomId==='ROOM-1-04'&&heatingLayout==='B-wall')return [
     'Pracovňu presvetľuje jediné veľké pevné okno do ulice (2 000 × 1 600 mm). Pri plnej východnej stene je svetlosivé kreslo na čítanie s vysokým operadlom a samostatnou podnožkou. Nad ním je klimatizácia.',
     ...PLAN_ROOM_NOTES[roomId],

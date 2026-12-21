@@ -1,4 +1,4 @@
-import { GARAGE_DEPTH_REVISION, HOUSE as baseline, SITE_SURFACES, ARCHIVED_SITE_SURFACES, ACTIVE_HOUSE_PLACEMENT, PARCEL_LAWN_INTERIOR_CUTOUTS_MM as siteCutouts, type Point2Mm } from './twin-active-site';
+import { GARAGE_DEPTH_REVISION, HOUSE as baseline, SOURCES, SITE_SURFACES, ARCHIVED_SITE_SURFACES, ACTIVE_HOUSE_PLACEMENT, PARCEL_LAWN_INTERIOR_CUTOUTS_MM as siteCutouts, type Point2Mm } from './twin-active-site';
 import { ACTIVE_CONCEPT, ACTIVE_LAYOUT_ID, OFFICE_FITOUT, totalActiveFloorAreaM2 } from './twin-interior';
 import { withChildrenWindow } from './twin-children-design';
 import { SERVICE_CORE_REVISION } from './technical-design';
@@ -29,7 +29,17 @@ export const ACTIVE_GARDEN_PORTAL={
   startXmm:originalGardenPortal.startXmm+(originalGardenPortal.widthMm-2200)/2,
   widthMm:2200,
 };
+
+// The August instructions to remove the masonry pier belong to the historical A layout.
+const commonHouseSources = baseline.sourceIds.filter(id =>
+  id !== SOURCES.clientFireplaceRevision20260824.id &&
+  id !== SOURCES.clientFireplacePositionRevision20260825.id);
+export const ARCHIVED_HOUSE_SOURCE_IDS = {
+  A: baseline.sourceIds,
+  B: [...commonHouseSources, SOURCES.clientKylieXtra20261220.id],
+} as const;
 export const HOUSE={...baseline,
+  sourceIds: [...commonHouseSources, SOURCES.clientKylieMasonryR24.id] as const,
   placement: ACTIVE_HOUSE_PLACEMENT,
   detailedRevision: { ...baseline.detailedRevision,
     placementStatus: ACTIVE_HOUSE_PLACEMENT.status,

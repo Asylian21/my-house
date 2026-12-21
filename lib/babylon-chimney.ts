@@ -6,19 +6,40 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { K1, k1Masonry } from "./kylie-masonry";
-import { MM_TO_M } from "./twin-render-frame";
+import { kylieFootprint } from "./kylie-xtra";
+import { MM_TO_M, sceneXM, sceneZM } from "./twin-render-frame";
+import { ACTIVE_DESIGN, type TwinDesignSelection } from "./twin-design-selection";
 import { LIVING_LAYOUTS } from "./twin-living-layouts";
 
 export type ChimneyView = "stove" | "terrace" | "roof";
+
+/** Only the dedicated comparison uses the current shell in the archive. */
+export function chimneyMode(options:Partial<TwinDesignSelection> & {archive?:boolean;chimneyStudy?:boolean}) {
+  if (options.archive || options.heatingLayout!==ACTIVE_DESIGN.heatingLayout ||
+    options.livingLayout!==ACTIVE_DESIGN.livingLayout) return null;
+  return options.chimneyStudy ? "comparison" : "masonry";
+}
+
+/** Test the destination, including the full plaster return to the window. */
+export function blocksChimneyChange(x:number,z:number,masonry:boolean) {
+  const dz=masonry ? K1.stoveTravel*MM_TO_M : 0;
+  const overlaps=(x0:number,z0:number,x1:number,z1:number)=>
+    Math.hypot(Math.max(0,x0-x,x-x1),Math.max(0,z0-z,z-z1))<.24;
+  const {x0,y0,x1,y1}=kylieFootprint;
+  const {shaft,finish,terrace}=K1;
+  return overlaps(sceneXM(x0),sceneZM(y1)+dz,sceneXM(x1),sceneZM(y0)+dz) ||
+    (masonry && overlaps((terrace.window-finish.width)*MM_TO_M,(shaft.y-finish.depth/2)*MM_TO_M,
+      terrace.window*MM_TO_M,(shaft.y+finish.depth/2)*MM_TO_M));
+}
 
 const finishes:Record<string,[string,number,number]>={
   plaster:["#f2eee5",.87,0], iron:["#39383a",.61,.21], black:["#1f2021",.45,.34],
   graphite:["#45484b",.48,.29], zinc:["#737774",.51,.63], steel:["#a8a9a7",.38,.67],
 };
 
-/** A local A/B study. Keep the primary scene and its plan extraction free
- * of alternate meshes. Shift the fire with the body about the same camera. */
-export function createChimneyStudy(scene:Scene,castShadow:(mesh:Mesh)=>void){
+/** Start on K1. The archived comparison can restore the straight outlet
+ * without moving the camera, losing the fire or leaving a stale collider. */
+export function createChimneyStudy(scene:Scene,castShadow:(mesh:Mesh)=>void,wall?:PBRMaterial){
   const vertical=scene.meshes.filter(m=>m.metadata?.entityId===LIVING_LAYOUTS.B.stove.flue.id ||
     ["Throat","Collar"].includes(m.metadata?.kyliePart));
   const stove=scene.meshes
@@ -27,6 +48,8 @@ export function createChimneyStudy(scene:Scene,castShadow:(mesh:Mesh)=>void){
   const light=scene.lights.find(l=>l.name.startsWith(LIVING_LAYOUTS.B.stove.id+" · FIRE-LIGHT")) as PointLight|undefined;
   const initialLightZ=light?.position.z??0;
   const materials=new Map<string,PBRMaterial>();
+  if(wall)materials.set("plaster",wall);
+  for(const mesh of [...vertical,...stove.map(part=>part.mesh)])mesh.metadata.liveChimney=true;
   const masonry:AbstractMesh[]=[],moving:Mesh[]=[];
   let showMasonry=false, open=false, fraction=0;
   const [hx,hy,hz]=K1.hatch.pivot;
@@ -54,7 +77,7 @@ export function createChimneyStudy(scene:Scene,castShadow:(mesh:Mesh)=>void){
       materials.set(part.finish,material);
     }
     mesh.material=material;
-    mesh.metadata={chimneyPart:key};
+    mesh.metadata={chimneyPart:key,liveChimney:true};
     mesh.isPickable=false;
     mesh.receiveShadows=true;
     mesh.checkCollisions=key==="Chase";
@@ -77,7 +100,9 @@ export function createChimneyStudy(scene:Scene,castShadow:(mesh:Mesh)=>void){
     fraction=open?Math.min(1,fraction+step):Math.max(0,fraction-step);
     rotate();
   });
-  return {
+  const study={
+    get masonry(){return showMasonry},
+    get cleanoutOpen(){return open},
     sync(visible:boolean){
       for(const mesh of vertical)mesh.setEnabled(visible && !showMasonry);
       for(const mesh of masonry)mesh.setEnabled(visible && showMasonry);
@@ -100,4 +125,7 @@ export function createChimneyStudy(scene:Scene,castShadow:(mesh:Mesh)=>void){
       }
     },
   };
+  study.select(true,false);
+  study.sync(true);
+  return study;
 }

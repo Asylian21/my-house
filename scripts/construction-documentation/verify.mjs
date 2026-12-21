@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
-import { CUTS, stoveSection, openingRows,sectionRoof,sectionGarageGable,sectionRoomSpans,sectionDimensionPoints,terraceIntervals,sectionPorchEnvelope } from './render.mjs';
+import { drawingCuts, stoveSection, openingRows,sectionRoof,sectionGarageGable,sectionRoomSpans,sectionDimensionPoints,terraceIntervals,sectionPorchEnvelope } from './render.mjs';
 import { foundationViewPoint } from './foundation-axon.mjs';
 import { derivePartitionLoads,verifyPartitionLoads } from './partition-loads.mjs';
 
@@ -11,10 +11,25 @@ const out=resolve(import.meta.dirname,'../../output/pdf/construction-cbb');
 const d=JSON.parse(await readFile(resolve(out,'model-snapshot.json'),'utf8'));
 const register=JSON.parse(await readFile(resolve(out,'drawing-register.json'),'utf8'));
 for(const [file,hash] of Object.entries(d.provenance.files))assert.equal(createHash('sha256').update(await readFile(resolve(import.meta.dirname,'../..',file))).digest('hex'),hash,`Changed source after export: ${file}`);
+const CUTS=drawingCuts(d);
 assert.equal(CUTS.length,3);
 const k1=stoveSection(d,CUTS.find(c=>c.id==='B-B'));
-assert.deepEqual([d.living.stove.product.article,k1.x,k1.base,k1.top,k1.outlet,k1.pipe,k1.joint,k1.end],
-  ['077101',21853,8,1409,130,150,1550,6160]);
+const stove=d.living.stove;
+assert.deepEqual([stove.product.article,k1.x,CUTS[1].at,k1.base,k1.top,k1.outlet,k1.portX,k1.joint,k1.end],
+  ['077101',21853,18335,8,1409,130,21787,1740,6160]);
+assert.deepEqual(d.house.flues,[stove.flue]);
+assert.deepEqual(stove.product.axis,stove.centerMm);
+assert.deepEqual(stove.flue.centerMm,{x:21743,y:18835});
+assert.deepEqual(stove.bodyMm,{x0:21543,x1:21943,y0:18635,y1:19035});
+assert.deepEqual(stove.finishMm,{...stove.bodyMm,x1:stove.bodyMm.x1+97});
+assert.deepEqual(stove.linerMm,{x0:21663,x1:21823,y0:18755,y1:18915});
+assert.deepEqual(stove.hatchMm,{x:stove.flue.centerMm.x,y:19571});
+assert.deepEqual(stove.hatch,{widthMm:240,heightMm:330,centerElevationMm:670});
+assert(stove.footprintMm.y1<stove.finishMm.y0);
+assert(k1.portX-k1.outlet/2>stove.bodyMm.x0 && k1.portX+k1.outlet/2<stove.bodyMm.x1);
+assert.equal(stove.flue.widthMm,stove.bodyMm.x1-stove.bodyMm.x0);
+assert.equal(stove.flue.linerWidthMm,stove.linerMm.x1-stove.linerMm.x0);
+assert(Math.abs(d.livingFlueRoofEdgesMm.reduce((a,b)=>a+b)/2-d.livingFlueRoofMm)<1e-6);
 assert(k1.left>21543 && k1.left<k1.x-k1.outlet/2 && k1.right>k1.x+k1.outlet/2);
 assert(k1.joint>k1.top && k1.joint<d.livingFlueRoofMm && d.livingFlueRoofMm<k1.end);
 assert.equal(new Set(register.map(s=>s.id)).size,register.length);
@@ -212,6 +227,7 @@ assert.equal(rows.filter(o=>o.room==='1.04'&&o.code.startsWith('O')).length,1);
 assert(!rows.some(o=>o.code==='O5'||o.id.includes('EAST-01')));
 assert.deepEqual(rows.filter(o=>o.facade==='E').map(o=>o.code),['O6','D3','O7']);
 assert.equal(rows.find(o=>o.code==='O8').id,'Krytá terasa-glazing');
+assert.equal(rows.find(o=>o.code==='O8').start,stove.finishMm.x1);
 assert.deepEqual(d.house.facades.east.openings.map(o=>o.id),['EAST-02','EAST-03','EAST-04']);
 assert.equal(d.officeComfort.cooling.centerYmm,5712);
 const {armchair,footstool}=d.officeComfort;
@@ -238,7 +254,7 @@ assert.deepEqual(sectionGarageGable(d,CUTS[2]),{at:6432,bottom:3125,top:4312.804
 assert.equal(sectionGarageGable(d,CUTS[0]),null);
 assert.deepEqual(sectionRoomSpans(d,CUTS[0],d.rooms.find(r=>r.number==='1.03')),[[11012,19035]]);
 assert.deepEqual(sectionRoomSpans(d,CUTS[1],d.rooms.find(r=>r.number==='1.03')),[[21543,27541]]);
-assert.deepEqual(terraceIntervals(d,'x',18620),[[18040,21040]]);
+assert.deepEqual(terraceIntervals(d,'x',CUTS[1].at),[[18040,21040]]);
 assert.equal(d.exteriorSteps.length,2);
 for(const s of d.exteriorSteps){assert.equal(s.rect.x1-s.rect.x0,2400);assert.equal(s.rect.y1-s.rect.y0,380);assert.equal(s.z1-s.z0,70);}
 assert.equal(d.h200Joints.J1.x1-d.h200Joints.J1.x0,5);
@@ -246,6 +262,7 @@ assert.equal(d.h200Joints.J2.y1-d.h200Joints.J2.y0,5);
 assert.equal(sectionPorchEnvelope(d,CUTS[0]).filter(p=>p.kind==='LARCH_GABLE').at(-1).points[2][1],5500);
 for(const c of CUTS){const points=sectionDimensionPoints(d,c);assert(points.every(Number.isFinite));assert(points.every((v,i)=>!i||v>points[i-1]));}
 const report={sheetCount:register.length,checks:['codes and opening chains','three shared cuts','active B/B','R21 equipment, straight K2 and 1:20 detail','no historical foundation input','O4 fixed','O11 profile','real cut roof height','full cast L and unreflected view','R7 own-weight intervals and unchanged partition role','SM30 single masonry layer and explicitly unknown mass pending product selection'],partitionSelfWeight:{status:d.partitionLoads.status,unplasteredKg:d.partitionLoads.totals.unplasteredKg,bricksOnlyKg:d.partitionLoads.totals.bricksOnlyKg,finalDesignApproved:false},color:{},mono:{}};
+report.checks.push('K1 masonry, 1:10 flush finish at O8, B-B through stove outlet, roof penetration and terrace cleanout');
 const browser=await chromium.launch({headless:true});
 try{for(const variant of ['color','mono']){
   const page=await browser.newPage();await page.goto(new URL(`file://${resolve(out,`drawing-set-${variant}.html`)}`).href);await page.evaluate(()=>document.fonts.ready);
@@ -259,6 +276,33 @@ try{for(const variant of ['color','mono']){
   const siteText=await siteSheet.innerText();
   for(const name of ['DREVNÍK','BOČNÝ VSTUP','K2','96°'])assert(siteText.includes(name));
   assert.match(siteText,/K2 · Y 8\s*471/);
+  const section=page.locator('[data-sheet="D1.1.RE-02"]');
+  const panel=section.locator('[data-detail="K1"][data-scale="10"]');
+  const finish=panel.locator('[data-k1-finish] rect');
+  assert.equal(Number(await finish.getAttribute('width')),49.7);
+  assert.equal(Number(await finish.getAttribute('height')),40);
+  for(const sheetId of ['D1.1.ZA-01','D1.1.TZ-01']){
+    const footprint=page.locator(`[data-sheet="${sheetId}"] [data-k1-footprint] rect`).first();
+    assert.equal(Number(await footprint.getAttribute('width')),9.94);
+    assert.equal(Number(await footprint.getAttribute('height')),8);
+  }
+  const roofPage=page.locator('[data-sheet="D1.1.ST-01"]');
+  for(const sheet of [section,roofPage]){
+    const caption=await sheet.innerText();
+    assert.match(caption,/X 21\s*743(?: mm)?, Y 18\s*835/);
+    for(const term of [stove.system,'400 × 400 mm','160 × 160 mm','M+6,160'])assert(caption.includes(term),term);
+  }
+  for(const [i,side] of [8,3.2].entries()){
+    const square=roofPage.locator('[data-k1-roof] rect').nth(i);
+    for(const dim of ['width','height'])assert.equal(Number(await square.getAttribute(dim)),side);
+  }
+  for(const [view,axis] of Object.entries({S:'x',E:'y',WW:'y',NN:'x','B-B':'x'})){
+    const stack=page.locator(`[data-k1-stack="${view}"]`);
+    assert.equal(Number(await stack.getAttribute('data-axis-mm')),stove.flue.centerMm[axis]);
+  }
+  const door=page.locator('[data-sheet="D1.1.PO-07"] [data-k1-hatch="NN2"] rect');
+  assert.equal(Number(await door.getAttribute('width')),stove.hatch.widthMm/50);
+  assert.equal(Number(await door.getAttribute('height')),stove.hatch.heightMm/50);
   for(const view of ['E','S','NN']){
     assert.equal(await page.locator('[data-outdoor-ac="'+view+'"]').count(),2);
     const projection=page.locator(`[data-stack="${view}"]`);

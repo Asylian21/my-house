@@ -254,7 +254,9 @@ export class ArchvizPresentation {
   status: ArchvizStatus = "loading";
 
   constructor(private readonly host: ArchvizHost) {
-    this.sources = [...host.layers].flatMap(([layer, meshes]) => meshes.map((mesh) => {
+    // The live K1 assembly owns its moving parts, shadows and visibility.
+    // An older baked stack would reappear when switching presentation mode.
+    this.sources = [...host.layers].flatMap(([layer, meshes]) => meshes.filter(mesh=>!mesh.metadata?.liveChimney).map((mesh) => {
       mesh.computeWorldMatrix(true);
       const bounds = sourceRestBounds(mesh);
       return {

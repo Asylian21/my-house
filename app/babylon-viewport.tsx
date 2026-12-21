@@ -158,7 +158,7 @@ export const BabylonViewport = forwardRef<
   const initialDesignRef = useRef({design, archive, initialRoomId, initialSiteView, chimneyStudy});
   const [approach,setApproach]=useState<"stove"|"terrace"|null>(null);
   const [studyView,setStudyView]=useState<ChimneyView>("stove");
-  const [masonry,setMasonry]=useState(false);
+  const [masonry,setMasonry]=useState(true);
   const [cleanout,setCleanout]=useState(false);
   const [studyBlocked,setStudyBlocked]=useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -375,7 +375,8 @@ export const BabylonViewport = forwardRef<
       return;
     }
     const read = () => {
-      if(initialDesignRef.current.chimneyStudy) setApproach(controllerRef.current?.chimneyApproach()??null);
+      setApproach(controllerRef.current?.chimneyApproach()??null);
+      setCleanout(controllerRef.current?.cleanoutOpen??false);
       const room = controllerRef.current?.getWalkRoom();
       setWalkRoom(
         room ? `${room.number} · ${room.name}` : "Exteriér · terasa a záhrada",
@@ -422,6 +423,7 @@ export const BabylonViewport = forwardRef<
     if(!setMode("orbit"))return;
     controllerRef.current?.inspectChimney(view);
     setStudyView(view);
+    setStudyBlocked(false);
     setShowingKylie(view==="stove");
   };
   const changeChimney=(next:boolean,open=false)=>{
@@ -569,8 +571,8 @@ export const BabylonViewport = forwardRef<
       </span>
 
       {chimneyStudy && status==="ready" && !sceneBusy &&
-        (navigationMode==="orbit" || approach==="stove" || (masonry && approach==="terrace")) &&
-        <ChimneyPanel view={approach??studyView} walking={navigationMode==="walk"} masonry={masonry}
+        (navigationMode==="orbit" || (navigationMode==="walk" && approach==="stove")) &&
+        <ChimneyPanel view={navigationMode==="walk" ? "stove" : studyView} walking={navigationMode==="walk"} masonry={masonry}
           open={cleanout} blocked={studyBlocked} onSelect={changeChimney} onView={inspectChimney}/>}
 
       {exitHref && <PreviewToolbar
@@ -860,6 +862,20 @@ export const BabylonViewport = forwardRef<
                 </div>
               )}
 
+              {navigationMode === "walk" && !doorInteraction && approach==="terrace" && masonry && !sceneBusy && (
+                <button type="button" className="door-prompt glass" aria-keyshortcuts="E" aria-expanded={cleanout}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    changeChimney(true,!cleanout);
+                    if (event.detail) canvasRef.current?.focus({preventScroll:true});
+                  }}>
+                  <kbd aria-hidden="true">E</kbd>
+                  <span className="door-prompt-copy">
+                    <strong>{cleanout?"Zavrieť":"Otvoriť"} čistiace dvierka</strong>
+                    <small>Komín na terase</small>
+                  </span>
+                </button>
+              )}
               {navigationMode === "walk" && doorInteraction && (
                 <button
                   type="button"

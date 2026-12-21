@@ -1,7 +1,8 @@
 import { SERVICE_CORE_REVISION, DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, heatingModelFor, type HeatingModelId } from './technical-design';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, houseFluesForLiving, livingWalkArrival, type LivingLayoutId } from './twin-living-layouts';
 import type { TwinDesignSelection } from './twin-design-selection';
-import { createChimneyStudy, type ChimneyView } from "./babylon-chimney";
+import { blocksChimneyChange, chimneyMode, createChimneyStudy, type ChimneyView } from "./babylon-chimney";
+import { K1 } from "./kylie-masonry";
 import showerColumn from './shower-column.json';
 
 export interface TwinSceneOptions extends Partial<TwinDesignSelection> {
@@ -1007,6 +1008,7 @@ export class TwinSceneController {
   private readonly livingLayout: LivingLayoutId;
   private readonly archiveRoof: boolean;
   private readonly chimneyStudy?: ReturnType<typeof createChimneyStudy>;
+  private readonly chimneyMode: ReturnType<typeof chimneyMode>;
   private readonly showFirewoodRack: boolean;
   private roofGeometry?: JoinedRoofGeometry;
   // Plan extraction reuses the prototype builders without the browser constructor.
@@ -1807,6 +1809,14 @@ export class TwinSceneController {
         }
       },
     });
+    this.chimneyMode=chimneyMode(options);
+    if (this.chimneyMode) {
+      this.chimneyStudy=createChimneyStudy(this.scene, mesh=>{
+        this.castShadow(mesh);
+        this.register(mesh,"building",LIVING_LAYOUTS.B.stove.flue.id);
+        if(mesh.metadata.chimneyPart==="Chase")this.appearance(mesh,this.materials.wall,this.realisticMaterials.wall);
+      },this.realisticMaterials.wall);
+    }
     // Capture the original rest matrices before any user can move a door.
     // The Blender layer replaces appearance; these meshes retain navigation,
     // collision, floor heights and every existing animated mechanism.
@@ -1845,9 +1855,6 @@ export class TwinSceneController {
         if (status !== "loading" && this.snapshot) this.update(this.snapshot);
       },
     });
-    if (options.chimneyStudy && this.livingLayout === "B") {
-      this.chimneyStudy = createChimneyStudy(this.scene, mesh => this.castShadow(mesh));
-    }
     if (this.cascadedShadowGenerator) {
       this.cascadedShadowGenerator.freezeShadowCastersBoundingInfo =
         EXTERIOR_RENDER_STABILITY.freezeDynamicShadowCasterBounds;
@@ -2033,7 +2040,10 @@ export class TwinSceneController {
       return;
     }
     if (this.navigationMode === "walk" && event.code === "KeyE") {
-      if (!event.repeat) this.toggleDoorInteraction();
+      if (!event.repeat) {
+        if (!this.getDoorInteraction() && this.chimneyApproach()==="terrace") this.compareChimney(true,!this.cleanoutOpen);
+        else this.toggleDoorInteraction();
+      }
       event.preventDefault();
       return;
     }
@@ -7866,37 +7876,29 @@ export class TwinSceneController {
     this.archviz?.applyViewMode(realistic);
   }
 
+  get cleanoutOpen() { return this.chimneyStudy?.cleanoutOpen ?? false; }
+
   compareChimney(masonry:boolean,open:boolean) {
-    if (!this.chimneyStudy) return false;
-    if (this.navigationMode==="walk") {
+    if (!this.chimneyStudy || (!masonry && this.chimneyMode!=="comparison")) return false;
+    if (this.navigationMode==="walk" && masonry!==this.chimneyStudy.masonry) {
       const {x,z}=this.avatar.eyePosition;
-      const dz=masonry ? .285 : 0;
-      const overlaps=(x0:number,z0:number,x1:number,z1:number)=>
-        Math.hypot(Math.max(0,x0-x,x-x1),Math.max(0,z0-z,z-z1))<.24;
-      if (overlaps(6.456,-8.017+dz,7.019,-7.454+dz) ||
-          (masonry && overlaps(6.343,-8.235,6.743,-7.835))) return false;
+      if (blocksChimneyChange(x,z,masonry)) return false;
     }
     this.chimneyStudy.select(masonry,open);
     this.chimneyStudy.sync(this.snapshot?.visibleLayers.building !== false || this.navigationMode === "walk");
+    this.avatar.invalidateDynamicCameraOccluders();
     return true;
   }
 
   inspectChimney(view:ChimneyView) {
     if (!this.chimneyStudy || this.garageCinematicActive) return;
     this.setCameraPreset("kylie");
+    if (view==="stove") return;
     const camera=this.orbitCamera;
     const portrait=this.canvas.clientWidth<this.canvas.clientHeight;
     // Keep the stove and the door in the area above the bottom toolbar.
     const shortScreen = portrait ? Math.max(0, Math.min(1, (780-this.canvas.clientHeight)/220)) : 0;
-    if (view==="stove") {
-      // Frame both stove positions without hiding the plinth behind either
-      // the table on desktop or the bottom controls on narrow screens.
-      camera.alpha=portrait ? .54 : .59;
-      camera.radius=portrait ? 2.45 : 2.66;
-      camera.fov=portrait ? 1.24 + .13 * shortScreen : 1.04;
-      camera.target.y=portrait ? .66 - .29 * shortScreen : 1.01;
-      if (portrait) camera.target.z+=.044;
-    } else if (view==="terrace") {
+    if (view==="terrace") {
       camera.target.set(6.56,portrait ? .64 - .37 * shortScreen : .76,-8.81);
       camera.alpha=-1.38;
       camera.beta=1.36;
@@ -7914,8 +7916,12 @@ export class TwinSceneController {
   chimneyApproach() {
     if (!this.chimneyStudy || this.navigationMode!=="walk") return null;
     const {x,z}=this.avatar.eyePosition;
-    if (x>=6.343 && z>=-8.235 && Math.hypot(x-6.855,z+7.475)<=2.05) return "stove";
-    if (z<=-8.771 && Math.hypot(x-6.543,z+8.827)<=1.9) return "terrace";
+    const {shaft,finish,terrace,stove,hatch}=K1;
+    const stoveZ=(stove.y-(this.chimneyStudy.masonry ? 0 : K1.stoveTravel))*MM_TO_M;
+    if (this.chimneyMode==="comparison" && x>=(terrace.window-finish.width)*MM_TO_M &&
+        z>=(shaft.y-finish.depth/2)*MM_TO_M && Math.hypot(x-stove.x*MM_TO_M-.202,z-stoveZ-.202)<=2.05) return "stove";
+    if (this.chimneyStudy.masonry && z<=terrace.face*MM_TO_M &&
+        Math.hypot(x-hatch.x*MM_TO_M,z-hatch.pivot[1]*MM_TO_M)<=1.9) return "terrace";
     return null;
   }
 
@@ -7945,6 +7951,15 @@ export class TwinSceneController {
       this.orbitCamera.radius = 2.03;
       this.orbitCamera.fov = portrait ? 1.12 : 1.01;
       this.orbitCamera.target.set(xM(centerMm.x + (portrait ? 181 : 310)), .89, zM(centerMm.y - 115));
+      if (this.chimneyStudy) {
+        // Frame both positions, with extra space for the archive's bottom panel.
+        const shortScreen = Math.max(0, Math.min(1, (780-this.canvas.clientHeight)/220));
+        this.orbitCamera.alpha=portrait ? .54 : .59;
+        this.orbitCamera.radius=portrait ? 2.45 : 2.66;
+        this.orbitCamera.fov=portrait ? 1.24 + .13 * shortScreen : 1.04;
+        this.orbitCamera.target.y=portrait && this.chimneyMode==="comparison" ? .66 - .29 * shortScreen : 1.01;
+        if (portrait) this.orbitCamera.target.z+=.044;
+      }
       return;
     }
     if (preset === "firewood") {

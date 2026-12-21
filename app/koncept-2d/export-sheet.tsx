@@ -5,7 +5,7 @@ import { INTERIOR_DOORS, type RectMm } from '@/lib/twin-interior';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import { AXIS_OFFSET, AXIS_RADIUS, CUT_PLANE_MM, DOOR_CHAINS, DOOR_TEXTS, EXPORT_LEVELS, EXPORT_REVISION, FOOTPRINT as F, GRID_X, GRID_Y, INTERIOR_WALL_MESHES, ITEM_CODE_LABEL, MATERIAL_LEGEND, PLAN_EXTENT, POOL, ROOM_KIND_LABEL, SECTION_CHAINS, SITE_BOUNDARY, SITE_LABELS, STRUCTURAL_EXTRAS, TERRACES, TERRACE_AREA_M2, clearHeightLabel, codedItems, drawnItems, exportEnvelope, facadeChains, finishCeiling, finishFloor, finishWalls, fixedSk, innerDims, roomAxes, roomKind, roomLabelPos, roomRectsByArea, shellWallClass, type ChainSpec, type CodedItem, type ExportLevel, type ItemCode, type PlanRoom, type RoomKind, type WallClass } from '@/lib/plan-export';
 import { Door } from './plan-svg';
-import { MeshSilhouette, projectPlanPart, utilityStampCenter } from './documentation-plan';
+import { HatchSwing, MeshSilhouette, projectPlanPart, utilityStampCenter } from './documentation-plan';
 import { KitchenAir, isKitchenAir } from './kitchen-air';
 import { OfficeComfort, isOfficeComfort } from './office-comfort';
 import { interiorWallClass, itemLabelPos } from '@/lib/plan-export';
@@ -275,12 +275,15 @@ function RoomLabels({pal,level,heatingLayout}:{pal:Palette;level:ExportLevel;hea
 function Items({pal,items}:{pal:Palette;items:PlanItem[]}) {
   const parts=items.flatMap(item=>item.meshes.map(mesh=>projectPlanPart(item,mesh)))
     .filter(part=>!part.tiny).sort((a,b)=>a.elevation-b.elevation);
-  const polygon=({mesh,showerPart,kylie,hearth,flue}:ReturnType<typeof projectPlanPart>)=>{
+  const polygon=({mesh,showerPart,kylie,hearth,flue,chimney,hatch,leaf,path}:ReturnType<typeof projectPlanPart>)=>{
     const overhead=mesh.z0>=CUT_PLANE_MM;
     // At sheet scale draw the visible body, fire door, handle and stack.
     // The thin glass plate has a separate outline below the stove.
     if(hearth)return <polygon key={mesh.id} points={mesh.polygon} fill="none" stroke={pal.glass} strokeWidth={T(.12)}/>;
     if(flue)return <polygon key={mesh.id} points={mesh.polygon} fill={pal.ink}/>;
+    if(chimney)return <polygon key={mesh.id} points={mesh.polygon} fill={mesh.name.includes(' · Liner · ')?'#fff':pal.ink}/>;
+    if(hatch)return <g key={mesh.id}><polygon points={mesh.polygon} fill={pal.ink}/>{leaf&&<HatchSwing ink={pal.ink}/>}</g>;
+    if(path)return <path key={mesh.id} d={path} fill="#fff" stroke={pal.ink} strokeWidth={T(.15)} strokeDasharray={`${T(.65)} ${T(.35)}`}/>;
     if(kylie){
       if(!/ · (LID|HANDLE|RIM|COLLAR) · /.test(mesh.name))return null;
       return <polygon key={mesh.id} points={mesh.polygon} fill={mesh.name.includes(' · LID · ')?'#eceff1':'#fff'} stroke={pal.ink} strokeWidth={T(.14)}/>;

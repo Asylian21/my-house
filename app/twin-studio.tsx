@@ -1,7 +1,8 @@
 "use client";
 
-import { HOUSE } from "../lib/twin-active-house";
-import { designHref, type TwinDesignSelection } from '@/lib/twin-design-selection';
+import { ARCHIVED_HOUSE_SOURCE_IDS, HOUSE } from "../lib/twin-active-house";
+import { ACTIVE_DESIGN, designHref, type TwinDesignSelection } from '@/lib/twin-design-selection';
+import { K1 } from '@/lib/kylie-masonry';
 import { HEATING_LAYOUTS } from '@/lib/technical-design';
 import { ProjectNav } from './project-nav';
 
@@ -187,6 +188,8 @@ function utilityDetail(id: string): EntityDetail | undefined {
 function getEntityDetail(
   id: string,
   foundations: readonly FoundationStrip[],
+  archiveDesign?: TwinDesignSelection,
+  chimneyStudy = false,
 ): EntityDetail {
   const foundation = foundations.find((candidate) => candidate.id === id);
   if (foundation) {
@@ -372,13 +375,14 @@ function getEntityDetail(
   }
 
   if (id === "HOUSE-DESIGN") {
+    const design = archiveDesign ?? ACTIVE_DESIGN;
     return {
       id,
       code: "SO 01",
       eyebrow: "RODINNÝ DOM",
       title: "Novostavba RD Březí u Mikulova",
       subtitle: "Dve pretínajúce sa sedlové hmoty",
-      status: "Dispozícia C · 7. 9. 2026",
+      status: `${archiveDesign ? "Archív" : "Hlavný návrh"} C / ${design.heatingLayout} / ${design.livingLayout}`,
       statusTone: "design",
       rows: [
         { label: "Odvodená obálka D1", value: fmt(HOUSE.derivedFootprintAreaM2), unit: "m²" },
@@ -389,9 +393,16 @@ function getEntityDetail(
         { label: "Rozdiel garážového konca", value: "+800", unit: "mm" },
         { label: "Orientácia", value: "garáž vľavo · krídlo vpravo" },
         { label: "Hrebeň", value: "+5 560", unit: "mm" },
+        ...(!archiveDesign ? [
+          { label: "Murovaný komín K1", value: K1.system },
+          { label: "Teleso komína", value: `${K1.shaft.width} × ${K1.shaft.width}`, unit: "mm" },
+          { label: "Obklad po ostenie", value: `${K1.finish.width} × ${K1.finish.depth}`, unit: "mm" },
+        ] : []),
         { label: "Výškový systém", value: "±0,000 = 184,00", unit: "m Bpv" },
       ],
-      sourceIds: HOUSE.sourceIds,
+      sourceIds: archiveDesign && !chimneyStudy
+        ? ARCHIVED_HOUSE_SOURCE_IDS[archiveDesign.livingLayout]
+        : HOUSE.sourceIds,
       note: "Aktívny interiér zodpovedá variantu C: spálňa do dvora, samostatný šatník, kúpeľňa z chodby, zväčšená pracovňa a nové zádverie. Vonkajší obrys a strecha zostávajú podľa D1.1.002: garážový koniec je na lokálnom −X a obytné krídlo na +X. Umiestnenie do parcely je odvodené zarovnaním pravého okraja, zalomenia a hornej hrany na georeferencovanú C3; nejde o vytyčovací podklad. Aktívna revízia predlžuje garáž o 1 000 mm na úkor záhradnej lodžie a znižuje D1 terasy z pôvodných 84,35 m² na 80,15 m². Žltá plocha C3 53 m² ostáva samostatnou staršou georeferencovanou revíziou.",
     };
   }
@@ -579,8 +590,8 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
   });
 
   const detail = useMemo(
-    () => getEntityDetail(selectionId, foundations),
-    [selectionId, foundations],
+    () => getEntityDetail(selectionId, foundations, archive ? design : undefined, initialSiteView === "kylie"),
+    [selectionId, foundations, archive, design, initialSiteView],
   );
 
   const commands = useMemo(
@@ -1217,7 +1228,9 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
               {sourceRecords.map((source) => (
                 <article key={source.id} className="source-card" data-warning={source.kind === "UNRESOLVED_AS_BUILT"}>
                   <div><SourceBadge kind={source.kind} />{source.href && <a href={source.href} target="_blank" rel="noreferrer" aria-label={`Otvoriť zdroj ${source.title}`}><ChevronRight size={16} /></a>}</div>
-                  <h3>{source.title}</h3>
+                  <h3>{!archive && source.id === SOURCES.clientRevision20260821.id
+                    ? "Historická revízia stavebníka · august 2026"
+                    : source.title}</h3>
                   <p>{source.detail}</p>
                   <dl><div><dt>Dátum</dt><dd>{source.date}</dd></div>{source.page && <div><dt>Strana</dt><dd>{source.page}</dd></div>}{source.scale && <div><dt>Mierka</dt><dd>{source.scale}</dd></div>}</dl>
                 </article>

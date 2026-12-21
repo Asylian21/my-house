@@ -2,27 +2,26 @@ import { StovePart } from "./kylie-geometry";
 import { KYLIE } from "./kylie-xtra";
 import { SCENE_CENTER_MM } from "./twin-render-frame";
 
-// K1 comparison, in millimetres. Axes of the native room frame are east,
-// toward the street and up. The nominal 400 mm jacket is a study of the
-// corner pier, not a penetration schedule for the supporting ring beam.
-// The rear face touches the finished interior wall. The stove follows the
-// front of the pier, so all 400 mm of its return can be read from the room.
-const rear=-8235, widthMm=400;
+// Room coordinates, in millimetres. Keep the 400 mm system on its original
+// axis. Only the interior finish extends to the edge of the fixed window.
+const rear=-8235, widthMm=400, shaftX=6543, windowX=6840;
+const finishWidth=windowX-(shaftX-widthMm/2);
 const originalY=SCENE_CENTER_MM.y-KYLIE.axis.y;
 const axisY=rear+widthMm+300;
 
 export const K1 = {
   system: "PLEWA M.KE 16",
   source: "https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf",
-  shaft: { x: 6543, y: rear+widthMm/2, width: widthMm, liner: 160, top: 6160 },
+  shaft: { x: shaftX, y: rear+widthMm/2, width: widthMm, liner: 160, top: 6160 },
+  finish: { width: finishWidth, depth: widthMm, extension: finishWidth-widthMm },
   stoveTravel: axisY-originalY,
   stove: {
     x: KYLIE.axis.x-SCENE_CENTER_MM.x, y: axisY,
     z: KYLIE.height+KYLIE.hearth.thickness, bore: KYLIE.outlet.diameter,
   },
   elbow: { radius: 130, height: 1740 },
-  terrace: { face: -8771, window: 6840 },
-  hatch: { x: 6543, height: 670, width: 240, length: 330, pivot: [6423,-8823,670], swing: -98 },
+  terrace: { face: -8771, window: windowX },
+  hatch: { x: shaftX, height: 670, width: 240, length: 330, pivot: [6423,-8823,670], swing: -98 },
 } as const;
 
 type V = [number,number,number];
@@ -75,14 +74,14 @@ function flue(pipe:StovePart,trim:StovePart){
 }
 
 function tower(body:StovePart,stack:StovePart,apron:StovePart,crown:StovePart,vent:StovePart){
-  // The column returns into the corner. Keep its visible face and jamb
-  // separate from the fixed glazing. Join the light plaster to the dark
-  // exterior jacket inside the inclined roof on all four corners.
   const roof=(px:number)=>3125+(px-5840)*.697;
   const upper=shaft.top-135;
-  body.prism(profile(x,y,width,width,5),0,1,(px,py,t)=>[px,py,t*(roof(px)-60)]);
-  body.box(x,face+3,28,width-4,6,56);
-  body.box(x+half+3,y,28,6,width-6,56);
+  // A single plaster face continues to the reveal, including the rear
+  // corner. A bevel or a projecting skirting there would leave a notch.
+  const left=x-half, right=terrace.window;
+  const plaster:Profile=[[left,rear],[right,rear],[right,face-5],[right-5,face],[left,face]];
+  body.prism(plaster,0,1,(px,py,t)=>[px,py,t*(roof(px)-60)]);
+  body.box((left+right-5)/2,face+3,28,K1.finish.width-5,6,56);
   stack.prism(profile(x,y,width,width,3),0,1,(px,py,t)=>[px,py,t?upper:roof(px)-64]);
   // The ceramic liner and cap are centred on the riser, clear of the solar array.
   const skirt=(a:number,z:number):V[]=>

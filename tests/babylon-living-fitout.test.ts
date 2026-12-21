@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Scene } from '@babylonjs/core/scene';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildLivingDiningFitout, buildLivingFireplace, createInteriorMaterials, type InteriorBuildContext } from '../lib/babylon-interior';
@@ -8,8 +9,11 @@ import { matchingSource, sourceRestBounds } from '../lib/babylon-archviz';
 import { LIVING_DINING_FITOUT, type RectMm } from '../lib/twin-interior';
 import { LIVING_LAYOUTS } from '../lib/twin-living-layouts';
 import { sceneXM, sceneZM } from '../lib/twin-render-frame';
-import { createChimneyStudy } from '../lib/babylon-chimney';
+import { blocksChimneyChange, chimneyMode, createChimneyStudy } from '../lib/babylon-chimney';
 import { K1 } from '../lib/kylie-masonry';
+import { HOUSE } from '../lib/twin-active-house';
+import { ACTIVE_DESIGN } from '../lib/twin-design-selection';
+import { TwinSceneController } from '../lib/babylon-scene';
 
 const buildContext=(scene:Scene):InteriorBuildContext=>{
   const material=(name:string)=>new PBRMaterial(name,scene);
@@ -27,7 +31,51 @@ const planBounds=(mesh:Scene['meshes'][number]):RectMm=>{
 };
 const within=(rect:RectMm,outer:RectMm,tolerance=1)=>rect.x0>=outer.x0-tolerance&&rect.x1<=outer.x1+tolerance&&rect.y0>=outer.y0-tolerance&&rect.y1<=outer.y1+tolerance;
 
-it('swaps both ends of K1, the lit appliance, the guard and the cleanout as one reversible study',()=>{
+it('limits the switch to the current chimney comparison and preserves earlier scenes',()=>{
+  expect(chimneyMode(ACTIVE_DESIGN)).toBe('masonry');
+  expect(chimneyMode({...ACTIVE_DESIGN,chimneyStudy:true})).toBe('comparison');
+  expect(chimneyMode({...ACTIVE_DESIGN,archive:true})).toBeNull();
+  expect(chimneyMode({...ACTIVE_DESIGN,heatingLayout:'A'})).toBeNull();
+  expect(chimneyMode({...ACTIVE_DESIGN,livingLayout:'A'})).toBeNull();
+  expect(chimneyMode({})).toBeNull();
+  expect(blocksChimneyChange(6.7,-7,true)).toBe(true);
+  expect(blocksChimneyChange(6.7,-7,false)).toBe(false);
+  expect(blocksChimneyChange(6.6,-8.25,true)).toBe(true);
+  expect(blocksChimneyChange(7.5,-7,true)).toBe(false);
+});
+
+it('allows terrace cleaning on the main walkthrough but only compares flues in the archive',()=>{
+  const engine=new NullEngine(),scene=new Scene(engine);
+  try {
+    const straight=new Mesh('roof pipe',scene);
+    straight.metadata={entityId:LIVING_LAYOUTS.B.stove.flue.id};
+    const study=createChimneyStudy(scene,()=>{});
+    const eyePosition={x:7.6,z:-6.9};
+    const controller=Object.assign(Object.create(TwinSceneController.prototype),{
+      chimneyStudy:study,chimneyMode:chimneyMode(ACTIVE_DESIGN),navigationMode:'walk',
+      avatar:{eyePosition,invalidateDynamicCameraOccluders:()=>{}},
+    });
+    expect(controller.chimneyApproach()).toBeNull();
+    expect(controller.compareChimney(false,false)).toBe(false);
+    expect(straight.isEnabled()).toBe(false);
+    Object.assign(eyePosition,{x:6.55,z:-9.75});
+    expect(controller.chimneyApproach()).toBe('terrace');
+    expect(controller.compareChimney(true,true)).toBe(true);
+    expect(controller.cleanoutOpen).toBe(true);
+    controller.chimneyMode=chimneyMode({...ACTIVE_DESIGN,chimneyStudy:true});
+    Object.assign(eyePosition,{x:6.6,z:-8.05});
+    expect(controller.chimneyApproach()).toBe('stove');
+    expect(controller.compareChimney(false,false)).toBe(false);
+    Object.assign(eyePosition,{x:7.6,z:-6.9});
+    expect(controller.compareChimney(false,false)).toBe(true);
+    expect(straight.isEnabled()).toBe(true);
+    expect(controller.cleanoutOpen).toBe(false);
+    Object.assign(eyePosition,{x:6.55,z:-9.75});
+    expect(controller.chimneyApproach()).toBeNull();
+  } finally { scene.dispose();engine.dispose(); }
+});
+
+it('opens on the flush masonry chimney and swaps both ends, fire, guard and cleanout together',()=>{
   const engine=new NullEngine(),scene=new Scene(engine);
   try {
     const context=buildContext(scene);
@@ -40,10 +88,26 @@ it('swaps both ends of K1, the lit appliance, the guard and the cleanout as one 
     const origin=light.getAbsolutePosition().z;
     expect(pipe).toHaveLength(2);
     expect(fixed.some(m=>m.metadata.kyliePart==='Guard' && m.checkCollisions)).toBe(true);
-    const study=createChimneyStudy(scene,()=>{});
+    const plaster=new PBRMaterial('wall',scene);
+    const casters:string[]=[];
+    const study=createChimneyStudy(scene,mesh=>casters.push(mesh.name),plaster);
     const stack=scene.meshes.filter(m=>m.metadata?.chimneyPart);
     const leaf=stack.find(m=>m.metadata.chimneyPart==='Leaf')!;
+    const chase=stack.find(m=>m.metadata.chimneyPart==='Chase')!;
     expect(stack).toHaveLength(11);
+    expect(study.masonry).toBe(true);
+    expect(study.cleanoutOpen).toBe(false);
+    expect(stack.every(m=>m.isEnabled() && casters.includes(m.name))).toBe(true);
+    expect(pipe.every(m=>!m.isEnabled())).toBe(true);
+    expect([...stack,...body].every(m=>m.metadata.liveChimney)).toBe(true);
+    expect(chase.material).toBe(plaster);
+    expect(chase.checkCollisions).toBe(true);
+    const finish=planBounds(chase);
+    expect(finish.x0).toBeCloseTo(21543,1);
+    expect(finish.x1).toBeCloseTo(HOUSE.porches.wingEnd.glazing.startXmm,1);
+    expect(finish.x1-finish.x0).toBeCloseTo(497,1);
+    fixed.forEach((m,i)=>expect(m.position.z).toBeCloseTo(sourceZ[i]+K1.stoveTravel/1000,6));
+    expect(light.getAbsolutePosition().z).toBeCloseTo(origin+K1.stoveTravel/1000,6);
     for (const alternate of [false,true,false,true,false]) {
       study.select(alternate,true);
       study.sync(true);
@@ -53,6 +117,7 @@ it('swaps both ends of K1, the lit appliance, the guard and the cleanout as one 
       fixed.forEach((m,i)=>expect(m.position.z).toBeCloseTo(sourceZ[i]+shift,6));
       expect(light.getAbsolutePosition().z).toBeCloseTo(origin+shift,6);
       expect(leaf.rotation.y).toBeCloseTo(alternate ? -K1.hatch.swing*Math.PI/180 : 0,6);
+      expect(study.cleanoutOpen).toBe(alternate);
       study.sync(false);
       expect([...stack,...pipe].some(m=>m.isEnabled())).toBe(false);
     }

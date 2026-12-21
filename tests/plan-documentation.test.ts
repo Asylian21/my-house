@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { extractPlanGeometry, hull, triangleSilhouette } from '../scripts/plan-documentation/extract';
 import generated from '../lib/plan-geometry.generated.json';
-import { PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ITEM_BY_ID, PLAN_ROOMS, PLAN_FULL_BOUNDS, fitPlanRect, planItemsFor, planRoomNotes, searchPlanItems, zoomPlanAt, unionBounds } from '../lib/plan-documentation';
+import { K1_ITEMS, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ITEM_BY_ID, PLAN_ROOMS, PLAN_FULL_BOUNDS, fitPlanRect, planItemsFor, planRoomNotes, searchPlanItems, zoomPlanAt, unionBounds } from '../lib/plan-documentation';
+import { K1_PLAN, masonryPlan } from '../lib/kylie-plan';
+import { K1 } from '../lib/kylie-masonry';
 import { BEDROOM_FITOUT, CHILDRENS_BEDROOM_FITOUTS, INTERIOR_DOORS, INTERIOR_RENDER_WALLS, KITCHEN_DESIGN, KITCHEN_ISLAND, OFFICE_FITOUT } from '../lib/twin-interior';
 import { LIVING_LAYOUTS, diningTableRectMm } from '../lib/twin-living-layouts';
 import { HEATING_LAYOUTS, HEATING_LAYOUT_IDS, normalizeHeatingLayout } from '../lib/technical-design';
@@ -77,6 +79,41 @@ describe('Documentation of the active 3D model',()=>{
       }
     }
   },30000);
+  it('projects the masonry assembly only in the current C/B/B plan and manual',()=>{
+    const active=planItemsFor('B','B-wall');
+    const get=(id:string)=>active.find(item=>item.id===id)!;
+    const earlier=planItemsFor('B','B');
+    for(const id of Object.values(K1_ITEMS)){
+      expect(get(id)).toMatchObject({roomId:'ROOM-1-03',layout:'B',heatingLayout:'B-wall'});
+      expect(earlier.some(i=>i.id===id)).toBe(false);
+    }
+    for(const id of [LIVING_LAYOUTS.B.stove.id,LIVING_LAYOUTS.B.stove.flue.id,'FIREPLACE-HEARTH-B']){
+      expect(earlier.some(i=>i.id===id)).toBe(true);
+      expect(get(id)).toBeUndefined();
+    }
+    const stove=get(K1_ITEMS.stove),chimney=get(K1_ITEMS.chimney);
+    expect(stove.nominal).toEqual(K1_PLAN.footprint);
+    expect(stove.meshes.some(m=>/ · (THROAT|COLLAR) · /.test(m.name))).toBe(false);
+    expect(masonryPlan(0,126)).toEqual({x:21853,y:18335});
+    for(const item of [stove,get(K1_ITEMS.hearth)]){
+      for(const m of item.meshes){
+        const previous=earlier.flatMap(it=>it.meshes).find(old=>old.name===m.name)!;
+        expect(previous.rect.y0-m.rect.y0).toBeCloseTo(K1.stoveTravel,1);
+        expect(previous.rect.x0).toBeCloseTo(m.rect.x0,1);
+      }
+    }
+    expect(chimney.rect).toEqual({x0:21543,x1:22040,y0:18635,y1:19035});
+    expect(chimney.meshes.find(m=>m.name.includes(' · Liner · '))?.rect).toEqual({x0:21663,x1:21823,y0:18755,y1:18915});
+    expect(chimney.product?.source).toBe(K1.source);
+    expect(get(K1_ITEMS.elbow).rect.y1).toBeGreaterThan(chimney.rect.y0);
+    expect(get(K1_ITEMS.hatch).rect.y0).toBeGreaterThan(chimney.rect.y1);
+    expect(searchPlanItems('plewa','ROOM-1-03','equipment','B','B-wall')).toEqual([chimney]);
+    const notes=planRoomNotes('ROOM-1-03','B','B-wall')!.join(' ');
+    expect(notes).toContain('497 × 400 mm');
+    expect(notes).toContain('Čistiace dvierka sa otvárajú z terasy');
+    expect(notes).not.toContain('Ø150 mm bez kolena');
+    expect(planRoomNotes('ROOM-1-03','B','B')!.join(' ')).toContain('Ø150 mm bez kolena');
+  });
   it('documents both living-room layouts side by side and shows exactly one at a time',()=>{
     const A=planItemsFor('A'),B=planItemsFor('B');
     expect(PLAN_ITEMS).toEqual(A);
@@ -97,7 +134,7 @@ describe('Documentation of the active 3D model',()=>{
     expect(livingB.every(item=>item.layout==='B'&&item.roomId==='ROOM-1-03'&&(item.id.endsWith('-B')||item.id.includes('-B-')))).toBe(true);
     expect(livingA.some(item=>item.id.endsWith('-B'))).toBe(false);
     expect(livingB.reduce((sum,item)=>sum+item.meshes.length,0)).toBe(livingA.reduce((sum,item)=>sum+item.meshes.length,0));
-    expect(generated.meshes.filter(m=>'layout' in m).length).toBe(livingA.concat(livingB).reduce((sum,item)=>sum+item.meshes.length,0));
+    expect(generated.meshes.filter(m=>'layout' in m&&!('heatingLayout' in m)).length).toBe(livingA.concat(livingB).reduce((sum,item)=>sum+item.meshes.length,0));
     for(const [suffix,layout] of [['','A'],['-B','B']] as const){
       const spec=LIVING_LAYOUTS[layout];
       expect(PLAN_ITEM_BY_ID.get(`sofa${suffix}`)?.nominal).toEqual({x0:Math.min(spec.fitout.sofa.mainRectMm.x0,spec.fitout.sofa.chaiseRectMm.x0),y0:Math.min(spec.fitout.sofa.mainRectMm.y0,spec.fitout.sofa.chaiseRectMm.y0),x1:Math.max(spec.fitout.sofa.mainRectMm.x1,spec.fitout.sofa.chaiseRectMm.x1),y1:Math.max(spec.fitout.sofa.mainRectMm.y1,spec.fitout.sofa.chaiseRectMm.y1)});
@@ -109,7 +146,7 @@ describe('Documentation of the active 3D model',()=>{
       // Modelled pieces stay inside their specified envelopes (plus the TV, console and handle protrusions).
       const tv=PLAN_ITEM_BY_ID.get(`LIVING-103-TV-WALL${suffix}`)!;
       expect(Math.max(tv.rect.x1-tv.nominal!.x1,tv.nominal!.x0-tv.rect.x0,tv.rect.y1-tv.nominal!.y1,tv.nominal!.y0-tv.rect.y0)).toBeLessThanOrEqual(120);
-      expect(planRoomNotes('ROOM-1-03',layout)).toEqual([...spec.notes]);
+      expect(planRoomNotes('ROOM-1-03',layout,'B-wall')).toEqual([...spec.notes]);
       // Six numbered chairs per layout, 1–3 on the kitchen/wall side and 4–6 opposite, each on its data footprint.
       const chairs=planItemsFor(layout).filter(item=>item.id.startsWith('DINING-CHAIR-'));
       expect(chairs.map(item=>item.name).sort()).toEqual([1,2,3,4,5,6].map(n=>`Jedálenská stolička ${n}`));

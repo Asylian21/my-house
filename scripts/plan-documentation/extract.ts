@@ -7,6 +7,9 @@ import { HEATING_MODELS, type HeatingModelId } from '../../lib/technical-design'
 import { LIVING_LAYOUTS, type LivingLayoutId } from '../../lib/twin-living-layouts';
 import { SCENE_CENTER_MM } from '../../lib/twin-render-frame';
 import { TwinSceneController } from '../../lib/babylon-scene';
+import { createChimneyStudy } from '../../lib/babylon-chimney';
+import { K1 } from '../../lib/kylie-masonry';
+import { K1_PLAN } from '../../lib/kylie-plan';
 import { buildGarageSuperbVehicle } from '../../lib/babylon-garage-vehicle';
 import { GARAGE_VEHICLE } from '../../lib/twin-garage';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
@@ -155,10 +158,10 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
     buildBathroomFitout(activeContext,materials);
     const shower=scene.meshes.slice(beforeBathroom).filter(mesh=>mesh.name.includes(' · WALK-IN-1250 · '));
     for(const mesh of scene.meshes.slice(beforeWall))heatingOf.set(mesh,'B-wall');
-    const meshes = [...scene.meshes.slice(0,beforeShell),...officeWall,...shower].filter(mesh=>
+    const visible=(mesh:AbstractMesh)=>
       mesh.isVisible && mesh.visibility>0 && !mesh.metadata?.walkCollisionOnly && !mesh.metadata?.navigationGuard && !mesh.metadata?.insideFirebox &&
-      !/^OFFICE-(?:CHAIR|FOOTSTOOL) · (?:lem|prešitie) · /.test(mesh.name) && mesh.getTotalVertices()>0
-    ).map((mesh,index)=>{
+      !/^OFFICE-(?:CHAIR|FOOTSTOOL) · (?:lem|prešitie) · /.test(mesh.name) && mesh.getTotalVertices()>0;
+    const project=(mesh:AbstractMesh,index:number)=>{
       const matrix = mesh.computeWorldMatrix(true);
       const vertices=mesh.getVerticesData('position') ?? [];
       const projected:number[][]=[];
@@ -176,8 +179,32 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
         ?triangleSilhouette(projected,Array.from(mesh.getIndices()??[])):undefined;
       return {id:`mesh-${index}`,name:mesh.name,source:shellNames.has(mesh)?'shell':'interior',rect:{x0:round(x0),y0:round(y0),x1:round(x1),y1:round(y1)},z0:round(z0),z1:round(z1),
         polygon:hull(projected).map(p=>p.join(',')).join(' '),...(silhouettePath?{silhouettePath}:{}),color:surface?.albedoColor?.toHexString() ?? '#c9cbd0',...(layout?{layout}:{}),...(heatingLayout?{heatingLayout}:{})};
-    });
+    };
+    const meshes = [...scene.meshes.slice(0,beforeShell),...officeWall,...shower].filter(visible).map(project);
     meshes.push(...kitchenAirProjections(meshes.length));
+    // Keep every archived component id. Re-project the moved body and
+    // hearth directly from the masonry scene, excluding the straight pipe.
+    createChimneyStudy(scene,()=>{});
+    for(const mesh of scene.meshes){
+      const key=mesh.metadata?.chimneyPart;
+      if(!mesh.metadata?.kyliePart&&!['Elbow','Frame','Seat','Leaf','Latch'].includes(key))continue;
+      if(!mesh.isEnabled()||!visible(mesh))continue;
+      layoutOf.set(mesh,'B');
+      heatingOf.set(mesh,'B-wall');
+      const part=project(mesh,meshes.length);
+      if(key)part.name=`K1 · ${key} · ${mesh.name.split(' · ').at(-1)}`;
+      meshes.push(part);
+    }
+    // A horizontal section shows the finished reveal and the ceramic
+    // opening, not the footprint of the wider roof flashing or skirting.
+    for(const [name,rect,color] of [
+      ['K1 · Chase · Omietnuté teleso pri okne',K1_PLAN.finish,'#59616a'],
+      ['K1 · Liner · Prieduch',K1_PLAN.liner,'#fff'],
+    ] as const){
+      const {x0,y0,x1,y1}=rect;
+      meshes.push({id:`mesh-${meshes.length}`,name,source:'interior',layout:'B',heatingLayout:'B-wall',
+        rect,z0:0,z1:K1.shaft.top,polygon:`${x0},${-y0} ${x1},${-y0} ${x1},${-y1} ${x0},${-y1}`,color});
+    }
     return {revision:4,projection:'World-space orthographic silhouettes in mm at rest, including schematic overhead services. Living-room pieces carry `layout` A or B. Model-specific pieces carry `heatingLayout` A, B (archive) or B-wall (active). Use planItemsFor to exclude superseded openings, walls and fittings.',meshes};
   } finally { scene.dispose(); engine.dispose(); }
 }

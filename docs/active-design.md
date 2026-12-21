@@ -14,21 +14,24 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
-### Obývačka 1.03 · R23
+### Obývačka 1.03 · R24
 
-V [pôdoryse](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03), [3D pri okne](http://localhost:5173/3d?variant=c&heating=b&living=b&view=kylie), manuáli aj Dome je v severozápadnom rohu **[Austroflamm Kylie Xtra 2.0](https://www.austroflamm.com/en/our-stoves/stoves/kylie-xtra-2-0-196264)**. Antracitový plášť so skosenými bokmi má pri podlahe drevený sokel. Zaoblené liatinové dvierka smerujú pod uhlom 45° k sedačke. Drevená rukoväť je vpravo, regulátor pod sklom. Tvar detailov vychádza z dvoch referenčných pohľadov stavebníka z 20. 12. 2026. Archívna obývačka A si ponecháva valcové kachle.
+Od 21. 12. 2026 je hlavným riešením **murovaný komín K1 s kachľami Austroflamm Kylie Xtra 2.0**. Rovnakú zostavu otvára [pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03), [3D pohľad pri okne](http://localhost:5173/3d?variant=c&heating=b&living=b&view=kylie), [manuál](http://localhost:5173/docs/manual?variant=c&heating=b&living=b) aj Dom pre macOS. Kachle stoja v severozápadnom kúte pri pevnom presklení. Liatinové dvierka smerujú pod uhlom 45° k sedačke. Antracitový plášť so skosenými bokmi má pri podlahe drevený sokel, rukoväť je vpravo a regulátor pod sklom.
 
-[Technický list 077101](https://www.austroflamm.com/products/Kylie-Xtra-2.0-IT/technical-data/Kylie-Xtra-2.0-Productdatasheet-077101-en.pdf) udáva šírku 604 mm, hĺbku 406 mm, výšku 1 401 mm, hmotnosť 276 kg a menovitý výkon 7,4 kW. [Spoločný model](../lib/kylie-xtra.ts) kotví os horného hrdla 126 mm od chrbta kachlí na pôvodný bod **X 21 853 mm, Y 18 620 mm**. Dymovod K1 zostáva zvislý bez kolena až do výšky 6 160 mm. Na hrdlo Ø130 mm nadväzuje v modeli priamy súosový prechod na pôvodnú rúru Ø150 mm. Prestup strechou aj výška nad strechou sú bez zmeny. Rez B–B pretína os hrdla.
+**Zarovnanie pri okne.** Podľa [technického listu PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf) má systémové teleso 400 × 400 mm a prieduch 160 × 160 mm. Od hotového povrchu západnej steny po ostenie zostáva 497 mm. Bielu obostavbu preto v interiéri dopĺňa na strane okna 97 mm široký pás až po šikmý strop. Výsledný pôdorys obostavby je **497 × 400 mm**. Jej bočná plocha lícuje s ostením na X 22 040 mm. Poloha kachlí, komínového telesa, prestupu strechou a čistiacich dvierok zostáva z murovaného variantu R23.
 
-Obrys plášťa po natočení zaberá približne 563 × 563 mm. Od rovín stien v modeli zostáva na západe 113 mm a pri štíte 218 mm. Rozmery sú pred započítaním miestnych výstupkov a povrchov. Číra podložka hrubá 8 mm je návrh pre vizualizáciu. [Návod, kapitola 7](https://www.austroflamm.com/products/Kylie-Xtra/technical-data/Kylie-Xtra-Operating-manual-en-077101-945047-V7.0.pdf#page=19) je podkladom na kontrolu odstupov a napojenia. Zmenu priemeru a návrh celej spalinovej cesty musí posúdiť kominár. Pred realizáciou preveriť ochranu podlahy, jej únosnosť, odstupy od vybavenia a presklenia aj prívod vzduchu pri chode digestora.
+| Prvok | Poloha a rozmery v [modeli](../lib/kylie-masonry.ts) |
+| --- | --- |
+| Kachle | [Austroflamm 077101](https://www.austroflamm.com/products/Kylie-Xtra-2.0-IT/technical-data/Kylie-Xtra-2.0-Productdatasheet-077101-en.pdf), šírka 604 mm, hĺbka 406 mm, výška 1 401 mm, 276 kg a 7,4 kW. |
+| Horné hrdlo a dymovod | Os X 21 853 mm, Y 18 335 mm, 126 mm od chrbta kachlí. Dymovod Ø130 mm vedie oblúkom do čela stĺpa približne vo výške 1 740 mm. |
+| Murovaný komín K1 | Os X 21 743 mm, Y 18 835 mm. Pôdorys telesa je X 21 543–21 943 mm, Y 18 635–19 035 mm. Nad strechou zostáva štvorcový plášť široký 400 mm. |
+| Prístup k čisteniu | Dvierka na terase pri pevnom presklení, stred približne 670 mm nad vzťažnou rovinou podlahy. V Dome sa otvárajú klávesom **E**. |
+
+**Podmienky realizácie.** Od rámu ohniska k rohu stola aj k najbližšej zasunutej stoličke je v modeli približne 820 mm. [Výrobca kachlí](https://www.austroflamm.com/products/Kylie-Xtra/technical-data/Kylie-Xtra-Productdatasheet-077101-en.pdf#page=2) uvádza vpredu pri horľavom zariadení 800 mm. Pri vysunutí stoličky môže rezerva zaniknúť. Projektant a kominár musia preveriť odstupy vrátane presklenia, ochranu podlahy, zaťaženie, skladbu a dilatáciu doplnenej obostavby pri okne, dimenzovanie spalinovej cesty, prestup strechou, prívod vzduchu pri chode digestora a prístup cez obvodovú stenu k prieduchu. Dvierka v modeli označujú miesto čistenia. Stavebný detail zostáva na dopracovanie.
 
 #### Porovnanie komínov K1
 
-**Americký** zostáva hlavným návrhom v pôdoryse, reze B–B, manuáli, webovom 3D aj pri bežnom spustení Domu. [Štúdia oboch komínov](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin) je v archíve. V nainštalovanom Dome sa po príchode ku kachliam zobrazí [ovládanie komína](dom-prechadzka.md). Voľba nemení technickú miestnosť ani jej samostatný komín.
-
-**Murovaný** vychádza z vizualizácie od projektanta krbov. Ako rozmerový podklad pre [model](../lib/kylie-masonry.ts) slúži [PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf). Pri svetlom priereze 160 × 160 mm má celé teleso 400 × 400 mm. Biely stĺp stojí v kúte od podlahy po šikmý strop. Do miestnosti vystupuje celých 400 mm. Horný dymovod Ø130 mm vstupuje oblúkom do čela stĺpa vo výške približne 1 740 mm. V tejto štúdii sa kachle s podložkou posunú o 285 mm k jedálni. Os hrdla je na X 21 853 mm, Y 18 335 mm, os murovaného telesa na X 21 743 mm, Y 18 835 mm. Na terase vedľa pevného presklenia sú otváravé čistiace dvierka so stredom približne 670 mm nad vzťažnou rovinou podlahy.
-
-V modeli je od rámu ohniska k rohu stola aj k najbližšej zasunutej stoličke približne 820 mm. [Návod, kap. 7](https://www.austroflamm.com/products/Kylie-Xtra/technical-data/Kylie-Xtra-Operating-manual-en-077101-945047-V7.0.pdf#page=19) uvádza vpredu pri horľavom zariadení 800 mm. Rezerva je malá a vysunutie stoličky ju môže vyčerpať. Ide o porovnanie priestoru. Pred realizáciou treba s projektantom a kominárom potvrdiť typ a dimenzovanie komína, odstupy, statiku, prestup strechou a napojenie čistiaceho otvoru cez obvodovú stenu až do prieduchu. Vonkajšie dvierka v modeli ukazujú miesto prístupu, vnútorný stavebný detail zostáva otvorený.
+**Americký** zostáva druhou možnosťou v [archívnej štúdii](http://localhost:5173/archiv/3d?variant=c&heating=b&living=b&view=komin) a pri kachliach v [Dome](dom-prechadzka.md). Po prepnutí klávesom **K** sa kachle s podložkou posunú o 285 mm späť ku štítovej stene. Z hrdla Ø130 mm na X 21 853 mm, Y 18 620 mm vedie súosový prechod do zvislej rúry Ø150 mm. Murované teleso aj dvierka na terase sa skryjú. Nový bežný štart obnoví murovanú zostavu. Výber nemení komín K2 v technickej miestnosti. Archívna obývačka A si ponecháva valcové kachle.
 
 ### Technická miestnosť 1.07 a bočný dvor
 
@@ -147,7 +150,7 @@ Predchádzajúca **SA25-AKU 274 mm** (12 mm omietka + 250 mm Leiertherm 25/30 AK
 
 Ostatné varianty sa nemažú. Sú dostupné cez `/archiv`; snímky `/v1` a `/v2` zostávajú zachované. Dispozičné štúdie a staršie kombinácie A/B sú historické pracovné alternatívy, nie hlavný návrh.
 
-Hlavné cesty `/koncept-2d`, `/podorys`, `/3d`, `/navrh-3d` a `/docs/manual` sú pevne nastavené na C/B/B. Staré alebo neplatné parametre sa upravia na hlavný návrh, pričom pohľad na parcelu a manuál zostávajú zachované. Hlavná navigácia vždy vedie na C/B/B aj pri prezeraní archívu. Prepínače alternatív sú dostupné iba v `/archiv/podorys`; archívna zostava si zachová výber v manuáli a v `/archiv/3d`.
+Hlavné cesty `/koncept-2d`, `/podorys`, `/3d`, `/navrh-3d` a `/docs/manual` sú pevne nastavené na C/B/B. Staré alebo neplatné parametre sa upravia na hlavný návrh, pričom pohľad na parcelu a manuál zostávajú zachované. Hlavná navigácia vždy vedie na C/B/B aj pri prezeraní archívu. Voľby dispozície A/B sú dostupné iba v `/archiv/podorys`. Archívna zostava si zachová výber v manuáli a v `/archiv/3d`. Komíny K1 sa na webe prepínajú výlučne v archívnej štúdii `/archiv/3d?variant=c&heating=b&living=b&view=komin`.
 
 Sekcie: `/` prehľad projektu, `/docs` dokumentácia, `/3d` dom v 3D, `/podorys` samostatný interiérový plán. Pôvodné adresy zostávajú funkčné.
 

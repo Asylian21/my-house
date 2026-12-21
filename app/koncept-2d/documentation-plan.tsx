@@ -3,7 +3,9 @@ import { SideDoorSwing } from '@/app/site-drawing';
 import { OUTDOOR_UNITS, SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
 import { BATHROOM_FITOUT, INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
-import { ACTIVE_SHOWER_ID, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
+import { ACTIVE_SHOWER_ID, K1_ITEMS, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, isKylieStove, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
+import { K1 } from '@/lib/kylie-masonry';
+import { K1_PLAN } from '@/lib/kylie-plan';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import type { RectMm } from '@/lib/twin-interior';
 import { Box, Door, Label } from './plan-svg';
@@ -20,6 +22,27 @@ function showerPartFor(name:string) {
   if(name.endsWith('termostatická batéria'))return 'mixer';
   if(/sprchová tyč|prívod vody|horný úchyt tyče|spoj hlavice/.test(name))return 'riser';
 }
+// The wall rosette is wider than the pipe. A convex hull of both would
+// draw a tapered funnel. Show the constant bore entering the cut face.
+function elbowOutline(){
+  const {shaft,stove,finish}=K1_PLAN;
+  const length=Math.hypot(shaft.x-stove.x,shaft.y-stove.y);
+  const dx=(shaft.x-stove.x)/length,dy=(shaft.y-stove.y)/length;
+  const r=K1.stove.bore/2,travel=(finish.y0-stove.y)/dy+r;
+  const x=stove.x+r*dy,y=-stove.y+r*dx;
+  return `M${x},${y}l${dx*travel},${-dy*travel}l${-2*r*dy},${-2*r*dx}l${-dx*travel},${dy*travel}A${r} ${r} 0 0 0 ${x} ${y}Z`;
+}
+const elbowPath=elbowOutline();
+export function HatchSwing({ink}:{ink:string}){
+  const {x,y}=K1_PLAN.hinge;
+  const {width,swing}=K1.hatch;
+  const angle=swing*Math.PI/180;
+  const end=`${width*Math.cos(angle)},${width*Math.sin(angle)}`;
+  return <g transform={`translate(${x} ${-y})`} pointerEvents="none" fill="none" stroke={ink} data-k1-hatch="terrace">
+    <path d={`M${width} 0A${width} ${width} 0 0 0 ${end}`} strokeDasharray="22 12" strokeWidth={7}/>
+    <path d={`M0 0L${end}`} strokeWidth={14}/>
+  </g>;
+}
 // The curved basin extends into the counter. Paint its rim on the finished
 // surface and keep the narrow tap legible even in a simplified floor plan.
 export function projectPlanPart(item:PlanItem,mesh:PlanMesh) {
@@ -30,17 +53,21 @@ export function projectPlanPart(item:PlanItem,mesh:PlanMesh) {
   const bowl=vanity&&mesh.name.endsWith('vnútorná čierna misa');
   const showerPart=item.id===ACTIVE_SHOWER_ID?showerPartFor(mesh.name):undefined;
   const glass=showerPart==='glass';
-  const hearth=item.id==='FIREPLACE-HEARTH-B';
-  const kylie=item.id===LIVING_LAYOUTS.B.stove.id;
+  const hearth=item.id==='FIREPLACE-HEARTH-B'||item.id===K1_ITEMS.hearth;
+  const kylie=isKylieStove(item.id);
   const flue=item.id===LIVING_LAYOUTS.B.stove.flue.id;
+  const chimney=item.id===K1_ITEMS.chimney;
+  const hatch=item.id===K1_ITEMS.hatch;
+  const leaf=hatch&&mesh.name.startsWith('K1 · Leaf · ');
+  const path=item.id===K1_ITEMS.elbow?elbowPath:undefined;
   const stoveFill=hearth?'#d8e6e9':flue?'#1f262c':kylie?(
     / · (LID|UPPER|SHELL) · /.test(mesh.name)?'#68696b':
     / · (HANDLE|DIAL|PLINTH) · /.test(mesh.name)?'#c39467':'#292e31'):undefined;
   return {
-    item,mesh,showerPart,kylie,hearth,flue,
-    elevation:basin?BATHROOM_FITOUT.builtIn.counterHeightMm:mesh.z0,
+    item,mesh,showerPart,kylie,hearth,flue,chimney,hatch,leaf,path,
+    elevation:chimney?K1.elbow.height+K1.stove.bore:basin?BATHROOM_FITOUT.builtIn.counterHeightMm:mesh.z0,
     upperCabinet:vanity&&mesh.z0>=BATHROOM_FITOUT.builtIn.overheadCabinetBottomMm,
-    tiny:!tap&&!showerPart&&Math.min(mesh.rect.x1-mesh.rect.x0,mesh.rect.y1-mesh.rect.y0)<35,
+    tiny:!tap&&!showerPart&&!leaf&&Math.min(mesh.rect.x1-mesh.rect.x0,mesh.rect.y1-mesh.rect.y0)<35,
     fill:stoveFill??(glass?'#9cccd1':showerPart||basin?'#232d35':bowl?'#52616b':drain?'#d8e3e7':mesh.color),
     stroke:hearth?'#81a5af':glass?'#317d89':tap||bowl||showerPart==='arm'?'#afc0c9':drain||showerPart?'#202d36':undefined,
   };
@@ -121,7 +148,7 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
     <g className="pd-floors">{rooms.map((room,i)=><g key={room.id} data-room={room.id} opacity={roomId&&room.id!==roomId?0.45:1}>
       {room.rectsMm.map((rect,index)=><Box key={index} r={rect} fill={roomId===room.id?'#e0eaff':drawing?.roomFills?.[room.id]??ROOM_COLORS[i]} stroke="#c7cdd4" strokeWidth="8"/>)}
     </g>)}</g>
-    <g className="pd-model-components">{polygons.map(({item,mesh,tiny,upperCabinet,showerPart,fill:partFill,stroke})=>{
+    <g className="pd-model-components">{polygons.map(({item,mesh,tiny,upperCabinet,showerPart,fill:partFill,stroke,hearth,leaf,path})=>{
       if(isKitchenAir(item.id)||isOfficeComfort(item.id)||drawing?.hideMesh?.(item,mesh))return null;
       const selected=item.id===selectedId, component=mesh.id===componentId;
       const physicalCeiling=/podhľad|štít podhľadu|Podkladová|· podlaha/.test(mesh.name);
@@ -142,13 +169,14 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       const placement=drawing?.meshOverrides?.get(mesh.id);
       const transform=placement?.transform?(move?`${move} ${placement.transform}`:placement.transform):move||undefined;
       const outline=upperCabinet&&!component;
-      return <MeshSilhouette key={mesh.id} mesh={mesh} d={placement?.path} transform={transform} data-item={item.id} data-component={mesh.id} data-shower-part={showerPart} data-layer={acoustic?.material??(item.category==='walls'?exteriorWallLayer(mesh):undefined)} data-acoustic-wall={acoustic?.mark} className={`pd-part${selected?' is-selected':''}${component?' is-component':''}`}
+      const shape=<MeshSilhouette key={mesh.id} mesh={mesh} d={placement?.path??path} transform={transform} data-item={item.id} data-component={mesh.id} data-shower-part={showerPart} data-layer={acoustic?.material??(item.category==='walls'?exteriorWallLayer(mesh):undefined)} data-acoustic-wall={acoustic?.mark} className={`pd-part${selected?' is-selected':''}${component?' is-component':''}`}
         fill={component?'#3974eb':outline?'none':selected&&showerPart?'#3468be':selected&&!acoustic?'#b4cdfb':fill}
         stroke={component?'#1449bd':selected?'#2a65d4':item.category==='walls'?'#343e49':stroke??'#63707b'}
         strokeWidth={component?1.5:selected||outline?1:.45} strokeDasharray={outline?'4 3':undefined}
-        vectorEffect="non-scaling-stroke" fillOpacity={item.id==='FIREPLACE-HEARTH-B' && !selected ? .42 : 1} opacity={roomId&&item.roomId!==roomId&&!acoustic?.rooms.some(id=>id===roomId)&&!selected?0.25:overheadMesh&&!component?0.4:1}>
+        vectorEffect="non-scaling-stroke" fillOpacity={hearth&&!selected ? .42 : 1} opacity={roomId&&item.roomId!==roomId&&!acoustic?.rooms.some(id=>id===roomId)&&!selected?0.25:overheadMesh&&!component?0.4:1}>
         <title>{`${item.name} · ${mesh.name.split(' · ').slice(-1)[0]}`}</title>
       </MeshSilhouette>;
+      return leaf?<g key={mesh.id}>{shape}<HatchSwing ink={selected?'#2a65d4':'#4b5663'}/></g>:shape;
     })}</g>
     {drawing?.overlay}
     {heatingLayout==='B-wall'&&!siteVisible&&layers.openings&&!drawing&&<SideDoorSwing/>}
@@ -225,13 +253,16 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
 
 export function ItemMiniature({item,componentId}:{item:PlanItem;componentId?:string|null}) {
   const patternPrefix=`pd-mini-${useId().replace(/[^a-z0-9_-]/gi,'')}`;
-  const mesh=item.meshes.find(m=>m.id===componentId),r=mesh?.rect??item.rect;
+  const mesh=item.meshes.find(m=>m.id===componentId);
+  const swing=item.id===K1_ITEMS.hatch&&!mesh;
+  const r=mesh?.rect??(swing?{...item.rect,y1:K1_PLAN.hinge.y+K1.hatch.width}:item.rect);
   const pad=Math.max(r.x1-r.x0,r.y1-r.y0)*.16+50;
   return <svg viewBox={`${r.x0-pad} ${-r.y1-pad} ${r.x1-r.x0+pad*2} ${r.y1-r.y0+pad*2}`} aria-label={`Pohľad zhora: ${item.name}`} role="img">
     <AcousticHatches prefix={patternPrefix}/>
     {isOfficeComfort(item.id)&&!mesh?<OfficeComfort id={item.id}/>:isKitchenAir(item.id)?<KitchenAir id={item.id} compact/>:item.meshes.map(m=>projectPlanPart(item,m)).sort((a,b)=>a.elevation-b.elevation)
-      .map(({mesh:m,upperCabinet,fill,stroke})=>upperCabinet&&m.id!==componentId?null:
-        <MeshSilhouette key={m.id} mesh={m} fill={m.id===componentId?'#3e78e9':acousticMeshInfo(m.name)?`url(#${patternPrefix}-${acousticMeshInfo(m.name)!.material})`:fill} opacity={componentId&&m.id!==componentId?0.15:1} stroke={stroke??'#677486'} strokeWidth=".5" vectorEffect="non-scaling-stroke"/>)}
+      .map(({mesh:m,upperCabinet,fill,stroke,path})=>upperCabinet&&m.id!==componentId?null:
+        <MeshSilhouette key={m.id} mesh={m} d={path} fill={m.id===componentId?'#3e78e9':acousticMeshInfo(m.name)?`url(#${patternPrefix}-${acousticMeshInfo(m.name)!.material})`:fill} opacity={componentId&&m.id!==componentId?0.15:1} stroke={stroke??'#677486'} strokeWidth=".5" vectorEffect="non-scaling-stroke"/>)}
+    {swing&&<HatchSwing ink="#4b5663"/>}
   </svg>;
 }
 

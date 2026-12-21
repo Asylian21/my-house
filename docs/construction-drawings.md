@@ -1,5 +1,11 @@
 # Výkresová dokumentácia C/B/B
 
+**21. 12. 2026 · Obývačka 1.03 v [R24](active-design.md).** Hlavná zostava má kachle Austroflamm Kylie Xtra 2.0 a murovaný komín K1. V interiéri sa čelo rozširuje o **97 mm** až po ostenie pevného okna O8 na X 22 040 mm. Hotový rozmer je **497 × 400 mm**. Teleso [PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf) má v návrhu 400 × 400 mm s prieduchom 160 × 160 mm. Priama zvislá rúra zostáva druhou možnosťou mimo hlavnej výkresovej sady.
+
+- **RE-02** vedie rez B-B cez horné hrdlo kachlí na X 21 853 a Y 18 335 mm. Dymovod Ø130 mm s kolenom vstupuje do komína vo výške M+1,740. Pôdorysný detail 1 : 10 ukazuje napojenie na ostenie O8.
+- **ST-01** zobrazuje komín v osi X 21 743 a Y 18 835 mm. Rozšírenie pri okne končí v interiéri. Ústie je na M+6,160.
+- **PO-07** zobrazuje čistiace dvierka z krytej terasy. Krídlo má 240 × 330 mm so stredom na M+0,670. Založenie komína, napojenie, odstupy, prívod vzduchu a prestupy stenou a strechou vyžadujú posúdenie v R08.
+
 **20. 12. 2026 · Technická miestnosť 1.07 v [R21 · Čelom k bojleru](active-design.md).** Kotol pri východnej fasáde smeruje na západ k závesnému bojleru pri práčovni. Medzi kotlom a bočnými dverami stojí zásobník peliet. Akumulačná nádrž je v kúte pri kuchyni. Priečky a dvere zostávajú na mieste. Modelované odstupy kotla nevyhovujú návodu výrobcu.
 
 Revízia **16. 9. 2026**: [vnútorná priečka garáže SP14](construction-garage-partition.md) má 140 mm namiesto 301 mm; plocha garáže po zarovnaní zuba pri regáli je 25,151355 m². Regál má 1 839 × 500 mm a kosačka je o 161 mm bližšie k stene, s medzerou 20 mm. Všetky aktuálne listy, farebné aj čiernobiele exporty, výkazy, model a knižnica sa obnovujú z tejto geometrie. Vonkajší úsek pri lodžii a osi základov zostávajú.
@@ -9,7 +15,7 @@ Zadanie zo 14.09.2026: pôdorys sa nemení. Nové pohľady, rezy, základové a 
 
 ## Vytvorenie a kontrola
 
-`npm run docs:drawings` obnoví meranú geometriu a vytvorí farebnú aj čiernobielu vektorovú sadu pod `output/pdf/construction-cbb/`. Mierka výkresov je 1:50 na A1 841 × 594 mm; detail vrstiev 1:5 a detail monolitu 1:10 majú vlastnú mierku. Situácia je rozdelená na dva nadväzujúce listy bez zmenšenia. Tlačiť na 100 %, bez prispôsobenia strane.
+`npm run docs:drawings` obnoví meranú geometriu a vytvorí farebnú aj čiernobielu vektorovú sadu pod `output/pdf/construction-cbb/`. Mierka výkresov je 1:50 na A1 841 × 594 mm. Detail vrstiev má mierku 1:5, detaily monolitu a K1 majú mierku 1:10 a technická miestnosť 1:20. Situácia je rozdelená na dva nadväzujúce listy bez zmenšenia. Tlačiť na 100 %, bez prispôsobenia strane.
 
 `node scripts/construction-documentation/verify.mjs` kontroluje kódy, polohy a šírky otvorov, rezové roviny, horný svetlík, skutočnú strechu v reze, výber B/B a pretečenie textov. Vizuálne treba skontrolovať každý list oboch posledných PDF. Záznam `model-snapshot.json` obsahuje odtlačky zdrojov; `drawing-register.json` uvádza stav každého listu. Staré pásy F-01 až F-11 nie sú vstupom nového návrhu.
 

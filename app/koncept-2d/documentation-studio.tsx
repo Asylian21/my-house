@@ -4,7 +4,9 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEv
 import { flushSync } from 'react-dom';
 import Link from '@/app/project-link';
 import { ArrowDownToLine, ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, Contrast, FileSpreadsheet, Focus, Hand, ImageDown, Layers3, List, Maximize2, Minus, MousePointer2, Palette, PanelLeftClose, PanelLeftOpen, Plus, Printer, Ruler, Search, X } from 'lucide-react';
-import { ACTIVE_SHOWER_ID, PLAN_CATEGORIES, PLAN_FULL_BOUNDS, PLAN_ITEM_BY_ID, PLAN_MESH_BY_ID, PLAN_ROOMS, fitPlanRect, formatMm, numberSk, planItemsFor, planRoomNotes, rectSize, searchPlanItems, zoomPlanAt, type PlanCategory, type PlanItem } from '@/lib/plan-documentation';
+import { K1 } from '@/lib/kylie-masonry';
+import { KYLIE } from '@/lib/kylie-xtra';
+import { ACTIVE_SHOWER_ID, K1_ITEMS, isKylieStove, PLAN_CATEGORIES, PLAN_FULL_BOUNDS, PLAN_ITEM_BY_ID, PLAN_MESH_BY_ID, PLAN_ROOMS, fitPlanRect, formatMm, numberSk, planItemsFor, planRoomNotes, rectSize, searchPlanItems, zoomPlanAt, type PlanCategory, type PlanItem } from '@/lib/plan-documentation';
 import { EXPORT_LEVELS, type ExportLevel } from '@/lib/plan-export';
 import { rasterizePlanView } from '@/lib/plan-png';
 import { DEFAULT_LIVING_LAYOUT_ID, normalizeLivingLayout, LIVING_LAYOUTS, LIVING_LAYOUT_IDS, type LivingLayoutId } from '@/lib/twin-living-layouts';
@@ -352,7 +354,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
           {kitchenCamera&&<Link className="pd-focus-item" href={`/archiv/podorys/technicka?view=3d&camera=${kitchenCamera}`}>
             {kitchenCamera==='kitchen'?'Klimatizácia v 3D':'Trasa odťahu v 3D'}<ArrowUpRight size={15} aria-hidden="true"/>
           </Link>}
-          {!archive&&(selected.id===LIVING_LAYOUTS.B.stove.id||selected.id===LIVING_LAYOUTS.B.stove.flue.id||selected.id==='FIREPLACE-HEARTH-B')&&<Link className="pd-focus-item" href={`${designHref('/3d')}&view=kylie`}>
+          {!archive&&Object.values(K1_ITEMS).some(id=>id===selected.id)&&<Link className="pd-focus-item" href={`${designHref('/3d')}&view=kylie`}>
             Kachle pri okne v 3D<Layers3 size={15} aria-hidden="true"/>
           </Link>}
           {isOfficeComfort(selected.id)&&!archive&&<Link className="pd-focus-item" href={`${designHref('/3d')}&room=1.04`}>
@@ -365,9 +367,9 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
             {sideEntry?'Bočný vstup v 3D':'Bránka a chodník na parcele'}<ArrowUpRight size={15} aria-hidden="true"/>
           </Link>}
           {component?<div className="pd-selected-component"><button onClick={()=>setComponentId(null)}><ArrowLeft size={14}/>Celý prvok</button><strong>{component.name.split(' · ').slice(-1)[0]}</strong><span>Rozmery konkrétnej súčasti modelu</span></div>:null}
-          <h3>{component?'Rozmery súčasti':selected.opening?'Stavebný otvor':selected.id===LIVING_LAYOUTS.B.stove.id?'Obrys natočených kachlí':selected.nominal?'Rozmery podľa zadania modelu':'Celkový rozmer modelu'}</h3>
-          {selected.opening&&!component?<dl className="pd-dimension-grid"><div><dt>Šírka otvoru</dt><dd>{formatMm(selected.opening.width,unit)}</dd></div><div><dt>Výška otvoru</dt><dd>{formatMm(selected.opening.height,unit)}</dd></div><div><dt>Parapet od podlahy</dt><dd>{formatMm(selected.opening.sill,unit)}</dd></div></dl>:<Dimensions rect={component?.rect??selected.nominal??selected.rect} height={component?component.z1-component.z0:selected.id===LIVING_LAYOUTS.B.stove.id?LIVING_LAYOUTS.B.stove.bodyHeightMm:selected.z1-selected.z0} unit={unit}/>}
-          <p className="pd-dimension-note">{!component&&selected.id===LIVING_LAYOUTS.B.stove.id?'Pôdorysný obal plášťa po natočení o 45°. Výška kachlí je bez podložky a prechodu na dymovod.':'↔ vodorovne, ↕ zvislo v pôdoryse. Výška je zvislý rozmer prvku. Osadenie od podlahy je uvedené nižšie.'}</p>
+          <h3>{component?'Rozmery súčasti':selected.opening?'Stavebný otvor':selected.id===K1_ITEMS.chimney?'Hotový obrys pri okne':isKylieStove(selected.id)?'Obrys natočených kachlí':selected.nominal?'Rozmery podľa zadania modelu':'Celkový rozmer modelu'}</h3>
+          {selected.opening&&!component?<dl className="pd-dimension-grid"><div><dt>Šírka otvoru</dt><dd>{formatMm(selected.opening.width,unit)}</dd></div><div><dt>Výška otvoru</dt><dd>{formatMm(selected.opening.height,unit)}</dd></div><div><dt>Parapet od podlahy</dt><dd>{formatMm(selected.opening.sill,unit)}</dd></div></dl>:<Dimensions rect={component?.rect??selected.nominal??selected.rect} height={component?component.z1-component.z0:isKylieStove(selected.id)?KYLIE.height:selected.z1-selected.z0} unit={unit}/>}
+          <p className="pd-dimension-note">{!component&&isKylieStove(selected.id)?'Pôdorysný obal plášťa po natočení o 45°. Výška kachlí je bez podložky a prechodu na dymovod.':!component&&selected.id===K1_ITEMS.chimney?'Šírka a hĺbka zahŕňajú dorovnanie čela po okno. Výška siaha k ústiu komína.':'↔ vodorovne, ↕ zvislo v pôdoryse. Výška je zvislý rozmer prvku. Osadenie od podlahy je uvedené nižšie.'}</p>
           {selected.product&&!component&&<div className="pd-product-spec"><span>{selected.product.label}</span><strong>{selected.product.dimensions}</strong><a href={selected.product.source} target="_blank" rel="noreferrer">Technický list výrobcu ↗</a></div>}{selected.opening?.clearWidth&&!component&&<p className="pd-object-note"><strong>Čistý priechod {formatMm(selected.opening.clearWidth,unit)}</strong></p>}{selected.note&&!component&&<p className="pd-object-note">{selected.note}</p>}
           <details className="pd-precise" open={!!component}><summary>Presná poloha a priestorový rozsah<ChevronDown size={14}/></summary><dl><div><dt>Spodná hrana</dt><dd>{formatMm(component?.z0??selected.z0,unit)}</dd></div><div><dt>Horná hrana</dt><dd>{formatMm(component?.z1??selected.z1,unit)}</dd></div><div><dt>Rozsah ↔</dt><dd>{formatMm((component?.rect??selected.rect).x1-(component?.rect??selected.rect).x0,unit)}</dd></div><div><dt>Rozsah ↕</dt><dd>{formatMm((component?.rect??selected.rect).y1-(component?.rect??selected.rect).y0,unit)}</dd></div></dl><p>Rozsah zahŕňa všetky diely a presahy. Pri natočených alebo oblých prvkoch ide o najmenší obdĺžnik okolo modelu. Zobrazenie je zaokrúhlené na 1 mm.</p></details>
           <div className="pd-parts-heading"><h3>Súčasti prvku</h3><span>{selected.meshes.length}</span></div><p className="pd-dimension-note">Aj drobné alebo prekryté diely vyberieš tu.</p>
@@ -483,6 +485,10 @@ function RoomGuidance({roomId,livingLayout,heatingLayout}:{roomId:string;livingL
   return <div className="pd-room-guidance">
     <h3>Prečo je to takto</h3>
     {notes.map(note=><p key={note}>{note}</p>)}
+    {roomId==='ROOM-1-03'&&livingLayout==='B'&&heatingLayout==='B-wall'&&<div className="pd-source-links">
+      <a href={KYLIE.source} target="_blank" rel="noreferrer">{KYLIE.label} ↗</a>
+      <a href={K1.source} target="_blank" rel="noreferrer">{K1.system} ↗</a>
+    </div>}
     {roomId==='ROOM-1-07'&&<div className="pd-source-links">
       <a href={HEATING_SOURCES.boiler} target="_blank" rel="noreferrer">Kotol ↗</a>
       <a href={HEATING_SOURCES.accumulator} target="_blank" rel="noreferrer">Nádrž ↗</a>

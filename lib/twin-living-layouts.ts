@@ -12,6 +12,8 @@
  * millimetres in the house frame (x east, y toward the garden).
  */
 import { KYLIE, kylieFootprint } from "./kylie-xtra";
+import { K1 } from "./kylie-masonry";
+import { K1_PLAN } from "./kylie-plan";
 import { HOUSE as SOURCE_HOUSE, SOURCES, type Point2Mm } from "./twin-site";
 import {
   FIREPLACE_STOVE,
@@ -199,6 +201,36 @@ export const FIREPLACE_STOVE_B: CornerStove = Object.freeze({
   },
 });
 
+/** Current C/B/B placement. The straight assembly stays the renderer's
+ * unshifted datum and is still used by the earlier living-room studies. */
+export const MASONRY_STOVE_B = {
+  ...FIREPLACE_STOVE_B,
+  sourceId: SOURCES.clientKylieMasonryR24.id,
+  id: `${FIREPLACE_STOVE_B.id}-K1`,
+  centerMm: K1_PLAN.stove,
+  footprintMm: K1_PLAN.footprint,
+  product: {
+    ...KYLIE, axis: K1_PLAN.stove,
+    pipe: { diameter: K1.stove.bore, start: K1.stove.z, end: K1.elbow.height },
+  },
+  system: K1.system,
+  finishMm: K1_PLAN.finish,
+  hatchMm: K1_PLAN.hatch,
+  elbow: K1.elbow,
+  flue: {
+    id: `${FIREPLACE_STOVE_B.flue.id}-K1`,
+    centerMm: K1_PLAN.shaft,
+    widthMm: K1.shaft.width,
+    linerWidthMm: K1.shaft.liner,
+    baseElevationMm: 0,
+    terminationElevationMm: K1.shaft.top,
+    roofFace: FIREPLACE_STOVE_B.flue.roofFace,
+  },
+} as const;
+
+export const MASONRY_STOVE_NOTE = `Kachle ${KYLIE.label} stoja šikmo k sedačke. Dymovod Ø${K1.stove.bore} mm vedie cez koleno do murovaného komína K1 (${K1.system}). Teleso ${K1.shaft.width} × ${K1.shaft.width} mm má prieduch ${K1.shaft.liner} × ${K1.shaft.liner} mm. Vnútri siaha omietnuté čelo až po ostenie okna. Doplnenie o ${K1.finish.extension} mm vytvorí súvislý pôdorys ${K1.finish.width} × ${K1.finish.depth} mm. Čistiace dvierka sa otvárajú z terasy.`;
+export const STRAIGHT_STOVE_NOTE = "Austroflamm Kylie Xtra 2.0 stoja pri pevnom presklení. Dvierka smerujú šikmo k sedačke. Nad horným vývodom Ø130 mm je navrhnutý priamy prechod na pôvodný zvislý dymovod Ø150 mm bez kolena. Os prestupu zostáva na X 21 853 a Y 18 620 mm.";
+
 const mm = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 /** Worktop edge of the peninsula on the living-room side (11. 9. 2026: flush with the terrace-door reveal). */
 export const PENINSULA_WORKTOP_EDGE_YMM = KITCHEN_RUN.peninsulaRectMm.y1 + KITCHEN_RUN.peninsulaOverhangMm;
@@ -251,7 +283,7 @@ const B: LivingLayout = {
     "TV zostava 3 401 × 437 mm stojí na plnej časti záhradného štítu (24 140–27 541 mm), 100 mm od rámu pevného presklenia. Stred 98″ televízora leží na osi sedačky; od čela hlavného modulu je 2 768 mm, od očí sediaceho približne 3,4 m, čo dáva zorný uhol ≈ 35° (odporúčaných 30–40°).",
     "L-sedačka 2 900 × 1 230 mm s ležadlom 1 100 × 2 750 mm je otočená chrbtom ku kuchyni a stojí 200 mm od východnej steny. Na požiadavku stavebníka z 13. 9. 2026 je posunutá o 200 mm ku kuchynskému drezu. Medzi operadlom (14 600 mm) a hranou pracovnej dosky ostrovčeka (13 800 mm) zostáva priechod 800 mm k jeho obslužnej strane; koberec 3 150 × 3 400 mm spája sedačku s TV stenou a dva oválne stolíky sú v rohu L.",
     "Jedálenský stôl 900 × 2 000 mm pre šesť osôb stojí pozdĺž západnej steny (22 500–23 400 × 15 400–17 400 mm) s tromi stoličkami na každej dlhšej strane: pri stene ostáva 957 mm na odsunutie stoličky, na východ 1 041 mm k sedačke (911 mm za sediacim). Terasové posuvné dvere, nástup z chodby aj pás 1 838 mm pri ostrovčeku zostávajú voľné.",
-    "Austroflamm Kylie Xtra 2.0 stoja pri pevnom presklení. Dvierka smerujú šikmo k sedačke. Nad horným vývodom Ø130 mm je navrhnutý priamy prechod na pôvodný zvislý dymovod Ø150 mm bez kolena. Os prestupu zostáva na X 21 853 a Y 18 620 mm.",
+    MASONRY_STOVE_NOTE,
     "Pred montážou treba potvrdiť napojenie s kominárom, prívod vzduchu pri zapnutom digestore, odstupy, ochranu podlahy a únosnosť podkladu pre 276 kg.",
     "Kuchynská linka, ostrovček s varnou doskou aj bočné rameno pri východnej stene sú v oboch variantoch rovnaké; mení sa len obývacia a jedálenská zóna.",
     KITCHEN_NOTE,

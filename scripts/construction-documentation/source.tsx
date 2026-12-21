@@ -13,8 +13,10 @@ import kitchenAir from '../../lib/kitchen-air.json';
 import { cooling, formerOpening } from '../../lib/office-comfort.json';
 import readingCorner from '../../lib/reading-corner.json';
 import showerColumn from '../../lib/shower-column.json';
-import { kyliePlan, kylieProfile } from '../../lib/kylie-xtra';
-import { LIVING_LAYOUTS } from '../../lib/twin-living-layouts';
+import { kylieProfile } from '../../lib/kylie-xtra';
+import { K1, k1Masonry } from '../../lib/kylie-masonry';
+import { K1_PLAN, masonryPlan } from '../../lib/kylie-plan';
+import { LIVING_LAYOUTS, MASONRY_STOVE_B } from '../../lib/twin-living-layouts';
 import h200Junction from '../../lib/h200-junction.json';
 import { DECK_BOARD_LAYOUT } from '../../lib/deck-boards';
 import { EXTERIOR_RENDER_STABILITY } from '../../lib/twin-viewport-contract';
@@ -66,7 +68,18 @@ export function drawingSource() {
       y0:entryOpening.facade.outer-CLIENT_BRIEF.entrance.proposedLandingDepthMm,y1:entryOpening.facade.outer},
     stepHeightMm:CLIENT_BRIEF.entrance.proposedRiserMm,minimumStepCount:CLIENT_BRIEF.entrance.minimumStepCount,
     absoluteElevations:CLIENT_BRIEF.entrance.absoluteElevations};
-  return {design:ACTIVE_DESIGN,house:HOUSE,rooms,doors:INTERIOR_DOORS,walls:INTERIOR_WALLS,triangle,garageGable,
+  // B-B cuts the stove outlet. The chimney behind it meets the roof on
+  // a different axis, and only the plaster inside continues to the window.
+  const {Stack,Apron,Vent,Crown}=k1Masonry();
+  const top=(part:typeof Stack)=>Math.max(...part.vertices.map(([, ,z])=>z));
+  const width=(points:typeof Stack.vertices)=>2*Math.max(...points.map(([x])=>Math.abs(x-K1.shaft.x)));
+  const cap=Apron.vertices.filter(([, ,z])=>z>K1.shaft.top);
+  const stove={...MASONRY_STOVE_B,source:K1.source,bodyMm:K1_PLAN.body,linerMm:K1_PLAN.liner,
+    crown:{stackTopMm:top(Stack),widthMm:width(Crown.vertices),ventWidthMm:width(Vent.vertices),
+      capWidthMm:width(cap),capBottomMm:Math.min(...cap.map(([, ,z])=>z)),capTopMm:top(Apron)},
+    hatch:{widthMm:K1.hatch.width,heightMm:K1.hatch.length,centerElevationMm:K1.hatch.height}};
+  const stackRoof=(x:number)=>roofHeightMm(stove.flue.roofFace,x,stove.flue.centerMm.y);
+  return {design:ACTIVE_DESIGN,house:{...HOUSE,flues:[stove.flue]},rooms,doors:INTERIOR_DOORS,walls:INTERIOR_WALLS,triangle,garageGable,
     clientBrief:CLIENT_BRIEF,entryProposal,showerFootprint:BATHROOM_FITOUT.shower.footprintMm,showerColumn,
     foundationFloorLevelMm:floorFromFoundation(CLIENT_BRIEF.foundations.reportedExistingLowerStrip.topAboveRoadMm,CLIENT_BRIEF.foundations.slab.topAboveUpperStripMm,CLIENT_BRIEF.services.floorAssemblyThicknessMm),
     elevations:{floor:elevationBasis(0),roofEdge:elevationBasis(HOUSE.eavesElevationMm),ridgePlane:elevationBasis(HOUSE.ridgeElevationMm)},
@@ -80,9 +93,10 @@ export function drawingSource() {
     shellMeshes:SHELL_WALL_MESHES,interiorMeshes:INTERIOR_WALL_MESHES,materials:MATERIAL_LEGEND,planExtent:PLAN_EXTENT,
     terraces:TERRACES,acousticAssemblies:ACOUSTIC_ASSEMBLIES,acousticWalls:ACOUSTIC_WALL_SPECS,h200Junction,
     kitchenAir,officeComfort:{cooling,formerOpening,...readingCorner},roof:deriveJoinedRoofGeometry(),roofParameters:ACTIVE_JOINED_ROOF_PARAMETERS,
-    heating:HEATING_MODELS[heatingKey],serviceProjection,living:LIVING_LAYOUTS[ACTIVE_DESIGN.livingLayout],deck:DECK_BOARD_LAYOUT,renderTerrain:EXTERIOR_RENDER_STABILITY,
-    stoveCasingMm:kylieProfile.map(([x,depth])=>kyliePlan(x,depth)),
-    livingFlueRoofMm:roofHeightMm('WING_INNER',LIVING_LAYOUTS.B.stove.centerMm.x,LIVING_LAYOUTS.B.stove.centerMm.y),
+    heating:HEATING_MODELS[heatingKey],serviceProjection,living:{...LIVING_LAYOUTS[ACTIVE_DESIGN.livingLayout],stove},deck:DECK_BOARD_LAYOUT,renderTerrain:EXTERIOR_RENDER_STABILITY,
+    stoveCasingMm:kylieProfile.map(([x,depth])=>masonryPlan(x,depth)),
+    livingFlueRoofMm:stackRoof(stove.flue.centerMm.x),
+    livingFlueRoofEdgesMm:[stackRoof(stove.bodyMm.x0),stackRoof(stove.bodyMm.x1)],
   };
 }
 

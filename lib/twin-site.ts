@@ -239,6 +239,13 @@ export const SOURCES = {
     date: "20. 12. 2026",
     kind: "CLIENT_REVISION",
   },
+  clientKylieMasonryR24: {
+    id: "SRC-CLIENT-KYLIE-MASONRY-R24",
+    title: "Obývačka · Kylie Xtra s murovaným komínom K1",
+    detail: "Hlavná zostava má murovaný komín s čelom zarovnaným po ostenie okna a čistiacimi dvierkami z terasy. Priamy americký komín zostáva druhou možnosťou.",
+    date: "21. 12. 2026",
+    kind: "CLIENT_REVISION",
+  },
   clientKitchenRevision20260823: {
     id: "SRC-CLIENT-KITCHEN-20260823",
     title: "Revízia stavebníka · vstavaná chladnička",

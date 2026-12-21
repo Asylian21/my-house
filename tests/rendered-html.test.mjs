@@ -948,8 +948,16 @@ test('the living room stove view returns to 1.03 and does not replace room or ar
   const view='/3d'+design+'&view=kylie';
   const markup=async path=>(await (await render(path)).text()).replaceAll('&amp;','&');
   const plan=await markup(room);
-  for (const id of ['FIREPLACE-STOVE-B-KYLIE-XTRA','FIREPLACE-HEARTH-B','FLUE-LIVING-103-B'])
+  for (const id of ['FIREPLACE-STOVE-B-KYLIE-XTRA-K1','FIREPLACE-HEARTH-B-K1','FLUE-LIVING-103-B-K1','K1-ELBOW-B','K1-HATCH-B'])
     assert.ok(plan.includes('data-item="'+id+'"'),id);
+  for (const id of ['FIREPLACE-STOVE-B-KYLIE-XTRA','FIREPLACE-HEARTH-B','FLUE-LIVING-103-B'])
+    assert.ok(!plan.includes('data-item="'+id+'"'),id);
+  assert.ok(plan.includes('data-k1-hatch="terrace"'));
+  assert.ok(plan.includes('PLEWA M.KE 16'));
+  const manual=await markup('/docs/manual'+design);
+  assert.ok(manual.includes('497 × 400 mm'));
+  assert.ok(manual.includes('Čistiace dvierka K1 z terasy'));
+  assert.ok(!manual.includes('Ø150 mm bez kolena'));
   assert.ok(plan.includes('Austroflamm Kylie Xtra 2.0'));
   assert.ok(!plan.includes('FIREPLACE-STOVE-B-2026-09-11'));
   const detail=await markup(view);
@@ -1141,7 +1149,9 @@ test('shows the independent wall exhaust and indoor split only on the current de
 
 test('keeps the bathroom basin above its counter and below the tap in the default plan', async () => {
   const html=await (await render('/podorys?variant=c&heating=b&living=b&room=1.05')).text();
-  const drawing=html.match(/<g class="pd-model-components">([\s\S]*?)<\/g>/)?.[1];
+  // The K1 hatch contains nested groups. Stop at the next layer in the
+  // first drawing so the print copy cannot supply missing basin parts.
+  const drawing=html.match(/<g class="pd-model-components">([\s\S]*?)<g class="pd-doors">/)?.[1];
   assert.ok(drawing);
   const vanity=Array.from(drawing.matchAll(/<title>Kúpeľňová zostava · ([^<]+)<\/title>/g), match=>match[1]);
   const layers=['súvislá tmavá doska pod umývadlom','veľké matne čierne umývadlo',

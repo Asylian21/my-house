@@ -21,6 +21,16 @@ for variant in ('color', 'mono'):
             content = page.extract_text() or ''
             assert len(content) > 100, f'Empty page {index + 1}'
             assert 'NEVYDANÉ NA REALIZÁCIU' in content
+            # Dimensions on paper distinguish the flush interior surround
+            # (1:10) from the K1 roof penetration and terrace door (1:50).
+            for width, height in {
+                'D1.1.RE-02': [(49.7, 40), (40, 40), (16, 16)],
+                'D1.1.ST-01': [(8, 8), (3.2, 3.2)],
+                'D1.1.PO-07': [(4.8, 6.6)],
+            }.get(register[index]['id'], []):
+                assert any(abs(r['width'] / mm_to_pt - width) < 0.01
+                           and abs(r['height'] / mm_to_pt - height) < 0.01
+                           for r in page.rects), f'K1 {width} × {height} mm on page {index + 1}'
             if register[index]['id'] == 'D1.1.002-C-RE':
                 # Existing five-metre bar: five adjacent 20 mm paper segments.
                 bars = [r for r in page.rects

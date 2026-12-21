@@ -121,7 +121,7 @@ export function clientServicesSheet(d,draw){
   for(const room of d.rooms)for(const r of room.rectsMm)out+=rect(u(r.x0),v(r.y1),(r.x1-r.x0)/50,(r.y1-r.y0)/50,'hair',excluded.includes(room.number)?'url(#no-heat)':'url(#heat-area)');
   const s=d.showerFootprint;
   out+=rect(u(s.x0),v(s.y1),(s.x1-s.x0)/50,(s.y1-s.y0)/50,'unknown','url(#no-heat)');
-  out+=svg+technicalRoomDetail(d,draw);
+  out+=svg+draw.livingStackFootprint(d,u,v)+technicalRoomDetail(d,draw);
   out+=text(535,50,'ROZSAH PODLAHOVÉHO VYKUROVANIA',3.7,'bold');
   out+=table(535,60,290,[['Miestnosť',.2],['Rozsah zadania',.8]],d.rooms.map(r=>[r.number,excluded.includes(r.number)?'Bez podlahového vykurovania':r.number==='1.05'?'Áno; okrem sprchovej plochy':'Podlahové vykurovanie']),10).svg;
   out+=rect(535,226,12,7,'thin','url(#heat-area)')+text(553,231,'Priestor s požadovaným vykurovaním',2.7);
@@ -130,7 +130,7 @@ export function clientServicesSheet(d,draw){
   const shower=d.showerColumn;
   out+=text(535,280,'SPRCHA 1.05 · PRIEČKA PRI TECHNICKEJ MIESTNOSTI 1.07',3.3,'bold');
   out+=paragraph(535,288,`Vývody vody na strane technickej miestnosti. Os batérie X ${mm(shower.centerXmm)} mm, rozstup vývodov ${mm(shower.supplySpacingMm)} mm. Sprcha ${mm(s.x1-s.x0)} × ${mm(s.y1-s.y0)} mm má vstup 660 mm a sklo dlhé 500 mm. Trasu rozvodov a utesnenie prestupov určí projektant.`,290,3).svg;
-  out+=paragraph(535,310,'Bodkovaná plocha znamená požadovaný rozsah vykurovania, nie kladačský plán rúrok. Nábytok, steny a zariadenia, tepelné straty, okruhy, rozstupy a regulácia musia vstúpiť do samostatného výpočtu.',290,3).svg;
+  out+=paragraph(535,310,'Bodkovaná plocha znamená požadovaný rozsah vykurovania. Trasy pri komíne K1 a kachliach treba koordinovať so založením a ochranou podlahy. Kladačský plán zohľadní aj nábytok, steny, zariadenia, tepelné straty, okruhy, rozstupy a reguláciu.',290,3).svg;
   const {boiler}=d.heating;
   out+=text(535,330,'1.07 · NEDOSTATOČNÉ ODSTUPY KOTLA · PRIESTOROVÁ ŠTÚDIA',3.3,'bold');
   out+=paragraph(535,338,`Od čela kotla po bojler je v pôdoryse ${mm(boiler.frontServiceClearanceMm)} mm, k priečke sprchy zboku ${mm(boiler.modeledSideClearanceMm)} mm a k fasáde vzadu ${mm(boiler.modeledRearClearanceMm)} mm. DEFRO Firewood Duo Plus, návod II/2024, s. 16, obr. 7 požaduje aspoň 2 000 mm pred kotlom a 500 mm po bokoch aj vzadu. Pred montážou prepracovať osadenie a preveriť prívod vzduchu aj komín.`,290,3).svg;

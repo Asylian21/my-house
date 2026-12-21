@@ -7,7 +7,7 @@ import { HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '
  * from the generated projection. Sizes are plan millimetres; the sheet itself
  * is laid out in paper millimetres at 1:50 (A1 landscape).
  */
-import { ACTIVE_SHOWER_ID, PLAN_ITEMS, PLAN_ITEM_BY_ID, PLAN_ROOMS, exteriorWallLayer, numberSk, planItemsFor, type PlanItem, type PlanMesh } from './plan-documentation';
+import { ACTIVE_SHOWER_ID, K1_ITEMS, PLAN_ITEMS, PLAN_ITEM_BY_ID, PLAN_ROOMS, exteriorWallLayer, numberSk, planItemsFor, type PlanItem, type PlanMesh } from './plan-documentation';
 import { ACOUSTIC_ASSEMBLIES, ACOUSTIC_ASSEMBLY, ACOUSTIC_WALL_SPECS, acousticMeshInfo } from './acoustic-walls';
 import { ACTIVE_LAYOUT_ID, INTERIOR_DOORS, INTERIOR_WALLS, type InteriorDoor, type RectMm } from './twin-interior';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUT_IDS, type LivingLayoutId } from './twin-living-layouts';
@@ -489,6 +489,7 @@ export const ALWAYS_DRAWN=/betónový stupeň/;
 const CLUTTER=/kartónová|plastový box|plechovka|kufrík|vedro|hadica|LONG-TOOL|PELLET-BAG|SAFETY-GROUP|FEED-HOSE|AUGER|BURNER|BOILER-BASE|DRAWING|-ART$|WINDOW$|betónový stupeň/;
 /** Listed but without a plan label: stacked, overhead or wall-mounted parts. */
 const TABLE_ONLY=/DRYER|kitchen-(oven|extractor|upper|air|exhaust|hood-return)|office-air|OVERHEAD|HYDRAULIC-RESERVE|-lamp$|-board$|MIRROR|HOOKS|PEGBOARD|GARAGE-SHELF|VACUUM|LIGHT1|LIGHT2|kitchen-sink/;
+const permanentK1=(item:PlanItem)=>item.id===K1_ITEMS.chimney||item.id===K1_ITEMS.hatch;
 const FIXED_FURNITURE=/CABINET|DRESSING|kitchen-|WARDROBE|TV-WALL|ENTRY-BENCH/;
 const LOOSE_EQUIPMENT=/MOWER|vehicle|kartónová|plastový box|plechovka|kufrík|vedro|hadica|LONG-TOOL/;
 export const isFixedItem=(item:PlanItem)=>(item.category==='equipment'&&!LOOSE_EQUIPMENT.test(item.id))||(item.category==='furniture'&&FIXED_FURNITURE.test(item.id));
@@ -503,14 +504,16 @@ function codeItems(layout:LivingLayoutId,heatingLayout:HeatingModelId):CodedItem
     const letter:ItemCode=item.category==='furniture'?'N':item.category==='equipment'?'Z':item.category==='lighting'?'L':'F';
     const room=PLAN_ROOMS.find(r=>r.id===item.roomId);
     const origin=room?room.bounds:{x0:F.x0,y0:F.y0};
-    return {code:`${letter}${++counters[letter]}`,letter,item,level:isFixedItem(item)?4:5,labeled:!TABLE_ONLY.test(item.id),room,
+    const labeled=!TABLE_ONLY.test(item.id)&&!permanentK1(item)&&item.id!==K1_ITEMS.elbow;
+    return {code:`${letter}${++counters[letter]}`,letter,item,level:isFixedItem(item)?4:5,labeled,room,
       fromWest:Math.round(item.rect.x0-origin.x0),fromSouth:Math.round(item.rect.y0-origin.y0),
       width:Math.round(item.rect.x1-item.rect.x0),depth:Math.round(item.rect.y1-item.rect.y0),height:Math.round(item.z1-item.z0),mount:Math.round(item.z0),cell:gridCell(item.rect)};
   });
 }
 const CODED_BY_LAYOUT=Object.fromEntries(LIVING_LAYOUT_IDS.flatMap(layout=>(Object.keys(HEATING_MODELS) as HeatingModelId[]).map(heating=>[`${layout}-${heating}`,codeItems(layout,heating)]))) as Record<string,CodedItem[]>;
 export const CODED_ITEMS:CodedItem[]=CODED_BY_LAYOUT[`${DEFAULT_LIVING_LAYOUT_ID}-${DEFAULT_HEATING_LAYOUT_ID}`];
-export const drawnItems=(level:ExportLevel,layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID)=>level<4?[]:planItemsFor(layout,heatingLayout).filter(item=>isPlanItem(item)&&(level>=5||isFixedItem(item)));
+export const drawnItems=(level:ExportLevel,layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID)=>
+  planItemsFor(layout,heatingLayout).filter(item=>level<4?permanentK1(item):isPlanItem(item)&&(level>=5||isFixedItem(item)));
 
 export const STRUCTURAL_EXTRAS=PLAN_ITEMS.filter(item=>ALWAYS_DRAWN.test(item.id));
 /** Parts above the conventional 1,2 m cut are drawn dashed. */

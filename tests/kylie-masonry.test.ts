@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { K1, k1Masonry } from "../lib/kylie-masonry";
+import { HOUSE } from "../lib/twin-site";
 import { KYLIE, kylieFootprint, kyliePlan } from "../lib/kylie-xtra";
 import { kylieGeometry, type StovePart } from "../lib/kylie-geometry";
 import { diningChairSeatRectMm, diningTableRectMm, LIVING_DINING_FITOUT_B } from "../lib/twin-living-layouts";
@@ -23,7 +24,17 @@ describe("K1 comparison at the living-room pier",()=>{
     }
     const [left,right]=bounds(kit.Chase,0);
     expect(left).toEqual(6343);
-    expect(right).toBeLessThan(K1.terrace.window);
+    expect(right).toBe(HOUSE.porches.wingEnd.glazing.startXmm-SCENE_CENTER_MM.x);
+    expect(right-left).toBe(497);
+    expect(K1.finish).toEqual({width:497,depth:400,extension:97});
+    const jamb=kit.Chase.vertices.filter(([px])=>px===right);
+    for(const py of [-8235,-7840]){
+      const corner=jamb.filter(([,v])=>v===py);
+      expect(corner.some(([, ,z])=>z===0)).toBe(true);
+      expect(corner.some(([, ,z])=>z>3050)).toBe(true);
+    }
+    expect(K1.hatch.x).toBe(6543);
+    expect(K1.shaft.x+K1.shaft.width/2+K1.finish.extension).toBe(right);
     const front=K1.shaft.y+K1.shaft.width/2;
     expect(bounds(kit.Chase,1)[0]).toBe(-8235);
     expect(K1.shaft.liner).toBe(160);
