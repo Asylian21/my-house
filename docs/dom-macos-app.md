@@ -1,12 +1,18 @@
 # Dom pre macOS
 
-Aktuálna verzia **R27 z 21. decembra 2026** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+**Dom R28** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Kláves **T** rozbalí čas a počasie priamo v scéne. Pre pohľad na Mliečnu cestu vyberte **Jasno** a **23:00**.
 
 * [Prechádzka, počasie, Môj dom, scény a kvalita obrazu](dom-prechadzka.md)
-* [Kontrola vydania R27 a staršie merania výkonu](dom-overenie.md)
+* [Kontroly jednotlivých vydaní a merania výkonu](dom-overenie.md)
 * [Obnova editovateľnej scény C/B/B](unreal-main-recovery.md)
+
+## Čítanie+ v obývačke 1.03
+
+V hlavnej scéne C/B/B je medzi murovaným komínom a televízorom **Čítanie+**. Pod pevným oknom O8 vedie od komína až po knižnicu kamenná lavica. Sedák pri knihách je vo výške 45 cm. Šesť osvetlených priehradiek nahradilo ľavé dvierka TV zostavy. Nad knižnicou a televízorom siahajú dubové lamely až po šikmý strop.
+
+Pre [celú štítovú stenu](../output/unreal/dom-citanie-20261221-r28/Otvorit-citanie.command) alebo [detail lavice a knižnice](../output/unreal/dom-citanie-20261221-r28/Otvorit-kniznicu.command) najprv ukončite otvorený Dom. Ďalšie dva pohľady sú [z pohovky a z terasy](#priame-pohľady-v-nainštalovanej-aplikácii). Úprava sa týka iba Unrealu. Webový pôdorys a galéria s [návrhom č. 12](http://localhost:5173/archiv/3d/obyvacka?variant=c&heating=b&living=b&navrh=citanie-lamely) zostávajú bez zmeny.
 
 ## Strecha a dažďová voda
 
@@ -16,15 +22,17 @@ Na prezeranie jednotlivých záberov bez spustenia aplikácie slúži [lokálna 
 
 ## Okno v obývačke 1.03
 
-Nad pevným oknom O8 je trojuholníkový svetlík O11. Jeho horný rám je teraz **rovnobežný so šikmým stropom**. Pás bielej omietky medzi nimi má od ľavého rohu až po vrchol rovnakú šírku. Na [detaile svetlíka](../output/unreal/dom-okno-20261221-r26/Nahlady/54-okno.png) vidno šikmý rám, na [celom zábere štítovej steny](../output/unreal/dom-okno-20261221-r26/Nahlady/55-okno-celok.png) aj polohu oboch okien voči stropu.
+Nad pevným oknom O8 je trojuholníkový svetlík O11. Jeho horný rám zostáva **rovnobežný so šikmým stropom**. Pás bielej omietky medzi nimi má od ľavého rohu až po vrchol rovnakú šírku. Dubové lamely do svetlíka nezasahujú.
 
-Obe okná sú široké 1 850 mm. Spodná hrana svetlíka zostáva 3 050 mm nad podlahou, jeho vrchol je približne vo výške 4 346 mm. Biela obostavba komína siaha po ľavé ostenie, vysoká skrinka pri televízore po pravé. Ich čelá zostávajú v jednej rovine. Poloha kachlí a stolovania sa oproti R25 nezmenila.
+Obe okná sú široké 1 850 mm. Spodný rám O8 začína 390 mm nad podlahou. Spodná hrana svetlíka zostáva 3 050 mm nad podlahou, jeho vrchol je približne vo výške 4 346 mm. Biela obostavba komína siaha po ľavé ostenie, knižnica pri televízore po pravé. Poloha kachlí a stolovania sa oproti R25 nezmenila.
 
 ## Kachle v obývačke 1.03
 
 Pri bežnom štarte uvidíte pri okne **Austroflamm Kylie Xtra 2.0 s murovaným komínom K1**. Dvierka smerujú k sedačke. Namierte na ne a stlačte **E** alebo kliknite. Akcia **Zahasiť** vypne oheň, **Rozkúriť** ho znovu zapne.
 
-[Pohľad od stola](../output/unreal/dom-okno-20261221-r26/Nahlady/38-obyvacka.png) · [Celé kachle](../output/unreal/dom-okno-20261221-r26/Nahlady/36-krb.png) · [Detail ohniska](../output/unreal/dom-okno-20261221-r26/Nahlady/37-ohen.png)
+[Kachle pri novej lavici](../output/unreal/dom-citanie-20261221-r28/Nahlady/06-kachle.png) · [Obývačka v R28](../output/unreal/dom-citanie-20261221-r28/Nahlady/05-obyvacka.png)
+
+Zábery kachlí z R26 ešte ukazujú pôvodné okno po zem. [Pohľad od stola](../output/unreal/dom-okno-20261221-r26/Nahlady/38-obyvacka.png) · [Celé kachle](../output/unreal/dom-okno-20261221-r26/Nahlady/36-krb.png) · [Detail ohniska](../output/unreal/dom-okno-20261221-r26/Nahlady/37-ohen.png)
 
 Keď prídete ku kachliam, vpravo hore sa zobrazí panel **Krb · varianty komína**. [Variant prepnete](../output/unreal/dom-okno-20261221-r26/Nahlady/51-krb-prepnutie.png) klávesom **K**. Môžete tiež stlačiť **Tab** a kliknúť na názov variantu. Ak postava bráni presunutiu kachlí, ustúpte o krok.
 
@@ -65,7 +73,7 @@ Model ukazuje trasu a manžety prestupov. Pred realizáciou treba preveriť výr
 
 ## Technická miestnosť 1.07 s prepínačom rozloženia
 
-[Pozrieť bojler a nádrž pri kuchyni](../output/unreal/dom-dazd-20261221-final/Otvorit-bojler.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-dazd-20261221-final/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-okno-20261221-r26/Project/BreziTwin/BreziTwin.uproject)
+[Pozrieť bojler a nádrž pri kuchyni](../output/unreal/dom-dazd-20261221-final/Otvorit-bojler.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-dazd-20261221-final/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-citanie-20261221-r28/Project/BreziTwin/BreziTwin.uproject)
 
 Pri každom vstupe do miestnosti sa vpravo hore zobrazí panel **Technická miestnosť · varianty** s predvolenou voľbou **Čelom k bojleru**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť.
 
@@ -138,8 +146,12 @@ Ide o priestorovú štúdiu. [Odstupy, komín, preprava nádrže a vzduchotechni
 
 Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. Všetky odkazy otvárajú tú istú aplikáciu. Z koreňa projektu funguje aj `npm run unreal:open -- room-1-07`.
 
-| Pohľad | Otvoriť v R27 |
+| Pohľad | Otvoriť v R28 |
 | --- | --- |
+| Čítanie+ od jedálne | [Štítová stena](../output/unreal/dom-citanie-20261221-r28/Otvorit-citanie.command) |
+| Lavica a osvetlená knižnica | [Detail knižnice](../output/unreal/dom-citanie-20261221-r28/Otvorit-kniznicu.command) |
+| Čítanie+ z pohovky | [Pohľad z pohovky](../output/unreal/dom-citanie-20261221-r28/Otvorit-citanie-z-pohovky.command) |
+| Zvýšený parapet z terasy | [Parapet z terasy](../output/unreal/dom-citanie-20261221-r28/Otvorit-okno-z-terasy.command) |
 | Šikmý rám a pás omietky | [Svetlík O11](../output/unreal/dom-dazd-20261221-final/Otvorit-okno.command) |
 | Obe okná pod šikmým stropom | [Celá štítová stena](../output/unreal/dom-dazd-20261221-final/Otvorit-okno-celok.command) |
 | Austroflamm pri presklení | [Krb v obývačke](../output/unreal/dom-dazd-20261221-final/Otvorit-krb.command) |
@@ -188,15 +200,15 @@ Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unr
 
 [Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **Čelom k bojleru**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
 
-[Obnova editovateľnej mapy a zdrojov R27](unreal-main-recovery.md) používa lokálny ZIP overený oproti `unreal/current-release.json`. Na kontrolu už nainštalovaného Domu použite z koreňa projektu tieto príkazy.
+[Obnova editovateľnej mapy a zdrojov](unreal-main-recovery.md) používa lokálny ZIP overený oproti [výberu vydania](../unreal/current-release.json). Na kontrolu nainštalovaného Domu R28 použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-dazd-20261221-final
+export DOM_VISUAL_OUTPUT=output/unreal/dom-citanie-20261221-r28
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
-node scripts/unreal/dom-boiler-qa.mjs --installed controls roofInlet roofRain rainTank rainGarden
+node scripts/unreal/dom-boiler-qa.mjs --installed controls nook nookBooks nookSofa nookTerrace
 ```
 
-[Záznam overenia inštalácie R27](../output/unreal/dom-dazd-20261221-final/native-installed-review.json) spája štart, panel Môj dom, ovládanie a štyri zábery strechy a záhrady s konkrétnou mapou a aplikáciou. [Staršie skúšky](dom-overenie.md) patria k uvedeným vydaniam.
+Kontrolu strechy a záhrady z [vydania R27](dom-overenie.md) možno zopakovať s voľbami `roofInlet roofRain rainTank rainGarden`.
 
 ## Pôvodná verzia r46a z októbra 2026
 

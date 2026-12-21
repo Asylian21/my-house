@@ -14,9 +14,17 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
+### Čítanie+ v obývačke 1.03 · Unreal R28
+
+V [Dome pre macOS](dom-macos-app.md) je predvolenou súčasťou C/B/B [návrh č. 12 **Čítanie + lamely**](http://localhost:5173/archiv/3d/obyvacka?variant=c&heating=b&living=b&navrh=citanie-lamely). Zmena platí len pre Unreal. Verejný pôdorys a webová galéria zostávajú bez zmeny.
+
+Pod pevným oknom O8 siaha od komína po knižnicu murovaná lavica široká **1 850 mm**. Horná plocha kamennej dosky je 390 mm nad podlahou. Pri komíne ostáva 910 mm voľnej dosky. Na strane knižnice je ľanový sedák 932 × 570 mm s hrúbkou 60 mm. Výška sedu je **450 mm**.
+
+Pri pravom ostení nahrádza tri dvierka TV zostavy knižnica so šiestimi osvetlenými priehradkami. Nad knižnicou a televízorom sleduje 79 dubových lamiel oba sklony stropu. Trojuholníkový svetlík O11 zostáva celý voľný. Poloha kachlí, oba varianty komína K1 aj odvodnenie strechy z R27 sa nemenia.
+
 ### Strecha a dažďová voda · R27
 
-Hlavný návrh C/B/B má od 21. 12. 2026 zapustené žľaby na všetkých štyroch odkvapových hranách. Cez oba štíty pokračuje falcovaný lem. Desať skrytých zvodov Z01 až Z10 vedie cez tri zberače a filter k akumulačnej nádrži pod trávnikom za bazénom. Vjazd má vlastnú vetvu s predčistením do samostatnej retencie. Osadenie domu, sklon strechy aj okná ostávajú podľa R26.
+Hlavný návrh C/B/B má od 21. 12. 2026 zapustené žľaby na všetkých štyroch odkvapových hranách. Cez oba štíty pokračuje falcovaný lem. Desať skrytých zvodov Z01 až Z10 vedie cez tri zberače a filter k akumulačnej nádrži pod trávnikom za bazénom. Vjazd má vlastnú vetvu s predčistením do samostatnej retencie. Osadenie domu a sklon strechy ostávajú podľa R26.
 
 [Strecha](/podorys?variant=c&heating=b&living=b&view=roof) a [Dažďová voda](/podorys?variant=c&heating=b&living=b&view=rain) sú vrstvy hlavného pôdorysu. V [3D pohľade pod povrch](/3d?variant=c&heating=b&living=b&view=rain-tank) sa dajú porovnať podzemné trasy s domom, bazénom a záhradou. Na koordináciu odvodnenia majú tieto vrstvy prednosť pred starším zakreslením v IO 01.
 

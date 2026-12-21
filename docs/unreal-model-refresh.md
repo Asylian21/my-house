@@ -1,4 +1,4 @@
-# Aktuálny model domu v Unreal
+# Archív exportu domu do Unrealu z 22. septembra 2026
 
 Revízia 22. septembra 2026 prenáša hlavný návrh C/B/B zo spoločnej Babylon scény. Export teraz odovzdáva `ACTIVE_DESIGN` výslovne; historické predvolené hodnoty rendererov A/A sa nemenia.
 
@@ -51,4 +51,4 @@ Výstupy aktuálnej revízie sú v `output/unreal/model-refresh-20260922`: `mode
 - Pri 1 920 × 1 080: kuchyňa 17,17 ms priemer / 17,60 ms P95, ulica 14,00 / 14,38 ms, terasa 15,96 / 16,44 ms. Spätná kontrola runtime reportov potvrdila 100 % renderovanie a 200 % TSR históriu: diagnostický režim ignoroval pomenovaný parameter Výkon. Meranie zahŕňa 240 ustálených snímok po 240 zahrievacích; nejde o benchmark pohybu celým domom ani natívneho 4K.
 - Vstup do chôdze prešiel testom podlahy a kapsuly. Automatizovaná interakcia cez macOS accessibility dvakrát skončila timeoutom, preto ručný WASD pohyb a vizuálna plynulosť zoomu zatiaľ nie sú natívne potvrdené. Politika zachytenia vstupu a časovo nezávislý zoom prešli C++ testami.
 
-`model-visual-review.json` zaznamenáva rozsah vizuálnej kontroly a zostávajúce obmedzenia tohto balíka. `output/unreal/model-refresh-current.json` vyberá aktuálne skontrolovaný balík pre `npm run unreal:open`. Výslovný výber historického balíka cez pôvodné premenné prostredia zostáva dostupný.
+`model-visual-review.json` zaznamenáva rozsah vizuálnej kontroly a zostávajúce obmedzenia tohto balíka. V tejto revízii vyberal balík súbor `output/unreal/model-refresh-current.json`. Dnes `npm run unreal:open` otvorí [nainštalovaný Dom](dom-macos-app.md). Výslovný výber historického balíka cez pôvodné premenné prostredia zostáva dostupný.

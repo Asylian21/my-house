@@ -1,8 +1,12 @@
 # Obnova hlavnej scény Unreal
 
-Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu. Vo vydaní **dom-dazd-20261221-final** je predvolené kúrenie **Čelom k bojleru** podľa [detailu 1.07](active-design.md). Drevník siaha od rohu po bočnú bránku. Na každom ramene klesá pultová strecha od otvoreného okraja o 75 mm k plotu. Obe roviny sa v rohu spájajú po uhlopriečke. Pod nimi a okolo kláta je veľkoformátová betónová dlažba. Pri dome zostáva 450 mm široký štrkový pás. Polohu určuje [spoločný model pozemku](../lib/twin-active-site.ts).
+Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu.
 
-V obývačke 1.03 je horná hrana trojuholníkového svetlíka O11 rovnobežná s podhľadom. Spodné okno O8, obostavba komína a TV zostava si zachovávajú rozmery z R25. Pri bežnom štarte je predvolený **murovaný komín K1**. Z [kachlí Austroflamm Kylie Xtra 2.0](active-design.md) vedie oblúk do bieleho stĺpa zarovnaného s ostením okna. Čistiace dvierka sa otvárajú z terasy. Pri kachliach môžete klávesom **K** prepnúť na **Americký** s rovnou rúrou. Ďalšie stlačenie **K**, voľba **Môj dom → Obnoviť dom** alebo nový bežný štart vrátia murovaný komín. Rozloženie technickej miestnosti aj vonkajší komín K2 zostávajú podľa R21.
+V R28 je v obývačke 1.03 predvolené [Čítanie+](active-design.md). Pod oknom O8 je murovaná lavica s kamennou doskou vo výške 390 mm a ľanovým sedákom na strane knižnice. Nad knižnicou a televízorom sú dubové lamely. Trojuholníkový svetlík O11 si zachováva tvar z R26. Strecha aj odvodnenie zostávajú z R27.
+
+Pri bežnom štarte je predvolený **murovaný komín K1**. Z [kachlí Austroflamm Kylie Xtra 2.0](active-design.md) vedie oblúk do bieleho stĺpa zarovnaného s ostením okna. Čistiace dvierka sa otvárajú z terasy. Pri kachliach môžete klávesom **K** prepnúť na **Americký** s rovnou rúrou. Ďalšie stlačenie **K**, voľba **Môj dom → Obnoviť dom** alebo nový bežný štart vrátia murovaný komín. Rozloženie technickej miestnosti aj vonkajší komín K2 zostávajú podľa R21.
+
+Drevník siaha od rohu po bočnú bránku. Na každom ramene klesá pultová strecha od otvoreného okraja o 75 mm k plotu. Obe roviny sa v rohu spájajú po uhlopriečke. Pod nimi a okolo kláta je veľkoformátová betónová dlažba. Pri dome zostáva 450 mm široký štrkový pás. Polohu určuje [spoločný model pozemku](../lib/twin-active-site.ts).
 
 Aj v tomto vydaní si môžete sadnúť do ušiaka v pracovni **1.04** a vyložiť si nohy na podnožku. V režime chôdze sa postavte k ušiaku, namierte naň a stlačte **E**. Pri sadnutí sa nohy automaticky oprú o podnožku. Ďalším stlačením **E** vstanete.
 
@@ -12,7 +16,7 @@ Pri technickej miestnosti **1.07** vedie [chodník od bočnej bránky](../lib/si
 
 Kuchyňa a obývacia zóna si zachovávajú [vybavenie z R12](../lib/kitchen-air.json). Odťah digestora Miele DA 2698 prechádza cez technickú miestnosť a ústi na východnej fasáde pri hornom rohu dverí. Vonkajšia jednotka obývačky je na konzolách 406 mm od dverí. Pri pracovni stojí druhá jednotka na pätkách priamo za vnútornou jednotkou. Na kuchynskej strane nad vnútornými dverami ostáva Daikin Stylish FTXA50CW.
 
-V R27 má [technická miestnosť](active-design.md) 7,10 m², WC 3,54 m² a kúpeľňa 8,02 m². Bočné dvere, bránka a chodník sú o 200 mm bližšie k obývačke ako v R18. Kotol pri sprche smeruje na západ k závesnému bojleru Dražice OKH 125 NTR/DV. Zásobník stojí medzi kotlom a dverami na dvor. Nádrž 800 l je v kúte pri kuchyni, s vývodmi šikmo k bojleru. Dymovod ide priamo cez fasádu do komína posunutého o 370 mm k dverám na os Y 8 471 mm. Rekuperácia a malý regál sú odstránené. Výduch digestora má os Y 10 546 mm.
+[Technická miestnosť](active-design.md) má 7,10 m², WC 3,54 m² a kúpeľňa 8,02 m². Bočné dvere, bránka a chodník sú o 200 mm bližšie k obývačke ako v R18. Kotol pri sprche smeruje na západ k závesnému bojleru Dražice OKH 125 NTR/DV. Zásobník stojí medzi kotlom a dverami na dvor. Nádrž 800 l je v kúte pri kuchyni, s vývodmi šikmo k bojleru. Dymovod ide priamo cez fasádu do komína posunutého o 370 mm k dverám na os Y 8 471 mm. Rekuperácia a malý regál sú odstránené. Výduch digestora má os Y 10 546 mm.
 
 Pri vstupe do technickej miestnosti sa zobrazí rozloženie **Čelom k bojleru**. Kláves **K** prepína na **Pôvodné** rozloženie kúrenia so súčasnými priečkami. Model slúži na posúdenie priestoru. [Odstupy kotla](active-design.md) sú menšie ako minimá v návode DEFRO.
 
@@ -20,7 +24,7 @@ Git obsahuje výber vydania, kontrolné súčty, nástroj na obnovu a autorské 
 
 ## Obnovenie z čistého klonu
 
-Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz hľadá archív v `output/unreal/source-backups/dom-cbb-20261221-dazd-r27-editable.zip` a obnoví ho do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
+Z koreňa repozitára použite Python 3.9 alebo novší. Predvolený príkaz načíta názov archívu z poľa `editableSource.filename` v [súbore vydania](../unreal/current-release.json), vyhľadá ho v `output/unreal/source-backups/` a obnoví do nového adresára `output/unreal/restored-main/Project/BreziTwin`.
 
 ```sh
 python3 scripts/unreal/editable-source.py restore
@@ -29,12 +33,13 @@ python3 scripts/unreal/editable-source.py restore
 Pri obnove z iného disku alebo do iného umiestnenia zadajte obe cesty podľa potreby.
 
 ```sh
+archive=$(python3 -c 'import json; print(json.load(open("unreal/current-release.json"))["editableSource"]["filename"])')
 python3 scripts/unreal/editable-source.py restore \
-  --archive "/Volumes/Zaloha/dom-cbb-20261221-dazd-r27-editable.zip" \
+  --archive "/Volumes/Zaloha/$archive" \
   --destination "$PWD/output/unreal/obnova/BreziTwin"
 ```
 
-Editovateľný archív R27 má 2 195 786 496 bajtov a SHA-256 `d12a1e64fa5ee66a0a27f5b6a5bfa22c6b2e30409750f032f707660eccad2051`. Nástroj skontroluje dĺžku a SHA-256 archívu, identitu vydania aj SHA-256 každého zo **6 393 súborov**. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
+Nástroj skontroluje veľkosť a SHA-256 archívu, identitu vydania, počet súborov aj SHA-256 každého z nich. Projekt sprístupní až po úspešnej kontrole všetkých súborov. Vytlačí cestu k `BreziTwin.uproject`.
 
 ## Otvorenie v editore na Macu
 
@@ -50,12 +55,16 @@ open -a "$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app" \
   --args "$PROJECT" /Game/Brezi/Maps/Brezi
 ```
 
-Pri [opätovnom otvorení mapy R27](../output/unreal/dom-dazd-20261221-final/visual-import-report.json) v editore UE **5.8.2, build 56702186** sa kontroluje 6 867 objektov. Scéna má 78 pohľadov. Osem nových ukazuje [odvodnenie domu](odvodnenie-strechy.md).
+[Kontrola mapy R28](../scripts/unreal/dom-nook-validation.mjs) v UE **5.8.2, build 56702186** porovnáva scénu po opätovnom otvorení s R27. Po nahradení troch dvierok knižnicou očakáva 141 definícií vybavenia a 531 väzieb na pohyblivé objekty. Z 82 pohľadov ukazujú [štyri nové](../scripts/unreal/dom-nook-views.json) Čítanie+ a osem pôvodných [odvodnenie domu](odvodnenie-strechy.md).
 
 Mapa uchováva diely oboch komínov. Predvolenú polohu kachlí a viditeľnosť murovaného komína nastaví [inicializácia vybavenia domu](../unreal/BreziTwin/Source/BreziTwin/BreziHomeInventory.cpp) pred prvým záberom v hre. Na kontrolu hlavného návrhu spustite v editore **Play** alebo otvorte Dom. Samotná zmena pohľadu počas prehliadky zachová zvolený variant.
 
 | Pohľad v Dome | Identifikátor | Skúška | Skratka na pôvodnom Macu |
 | --- | --- | --- | --- |
+| Čítanie+ · celá štítová stena | `living-nook` | `nook` | [Otvorit-citanie.command](../output/unreal/dom-citanie-20261221-r28/Otvorit-citanie.command) |
+| Čítanie+ · lavica a knižnica | `living-nook-books` | `nookBooks` | [Otvorit-kniznicu.command](../output/unreal/dom-citanie-20261221-r28/Otvorit-kniznicu.command) |
+| Čítanie+ · pohľad z pohovky | `living-nook-sofa` | `nookSofa` | [Otvorit-citanie-z-pohovky.command](../output/unreal/dom-citanie-20261221-r28/Otvorit-citanie-z-pohovky.command) |
+| Čítanie+ · parapet z terasy | `living-nook-terrace` | `nookTerrace` | [Otvorit-okno-z-terasy.command](../output/unreal/dom-citanie-20261221-r28/Otvorit-okno-z-terasy.command) |
 | Strecha · odvodnenie domu | `roof-rain` | `roofRain` | [Otvorit-strechu.command](../output/unreal/dom-dazd-20261221-final/Otvorit-strechu.command) |
 | Strecha · vnútorný roh pri terase | `roof-valley` | `roofValley` | [Otvorit-uzlabie.command](../output/unreal/dom-dazd-20261221-final/Otvorit-uzlabie.command) |
 | Strecha · detail žľabu a vtoku | `roof-edge` | `roofEdge` | [Otvorit-lem.command](../output/unreal/dom-dazd-20261221-final/Otvorit-lem.command) |
@@ -94,7 +103,7 @@ Mapa uchováva diely oboch komínov. Predvolenú polohu kachlí a viditeľnosť 
 | Odťah v technickej miestnosti | `hood-duct` | `hoodDuct` | [Otvorit-odtah.command](../output/unreal/dom-dazd-20261221-final/Otvorit-odtah.command) |
 | Vyústenie digestora na fasáde | `hood-outlet` | `hoodOutlet` | [Otvorit-vyustku.command](../output/unreal/dom-dazd-20261221-final/Otvorit-vyustku.command) |
 
-Tabuľka uvádza dostupné pohľady a názvy samostatných skúšok. [Kontrola vydania R27](dom-overenie.md) zahŕňa štart, ovládanie a pohľady zo strechy a záhrady. Skratky na krb a americký komín používajú rovnaký pohľad `living-kylie`. Americká verzia pridáva parameter `-BreziAmerican`, ktorý zvolí rovnú rúru iba pri tomto spustení. Pred výberom inej štartovacej skratky ukončite otvorený Dom.
+Tabuľka uvádza dostupné pohľady a názvy samostatných skúšok. Aj skratky uložené v priečinku R27 spúšťajú [aktuálne nainštalovaný Dom](../scripts/unreal/open-current.mjs). Skratky na krb a americký komín používajú rovnaký pohľad `living-kylie`. Americká verzia pridáva parameter `-BreziAmerican`, ktorý zvolí rovnú rúru iba pri tomto spustení. Pred výberom inej štartovacej skratky ukončite otvorený Dom.
 
 Na overenie presnej obnovy použite kontrolný súčet pred prvým uložením mapy.
 
@@ -103,7 +112,20 @@ sha=$(python3 -c 'import json; print(json.load(open("unreal/current-release.json
 echo "$sha  output/unreal/restored-main/Project/BreziTwin/Content/Brezi/Maps/Brezi.umap" | shasum -a 256 -c -
 ```
 
-## Balík R27 na pôvodnom Macu
+## Balík R28 na pôvodnom Macu
+
+[Import Čítania+](../scripts/unreal/dom-nook-import.py) vychádza z kópie R27 a [geometrie návrhu č. 12](../scripts/unreal/dom-nook-export.py). Pri obnove z editovateľného archívu R28 už import neopakujte.
+
+Balík R28 nájdete v `output/unreal/dom-citanie-20261221-r28/package/Mac/BreziTwin.app`. [Overenie inštalácie](dom-macos-app.md#obnova-aktuálnej-zostavy-s-oboma-rozloženiami) skontroluje Dom v Aplikáciách. Inštalátor uloží predchádzajúci Dom do `output/unreal/dom-citanie-20261221-r28/installation-rollback/Dom.app`.
+
+Ak sa potrebujete vrátiť z R28 na R27, ukončite Dom a spustite nasledujúci príkaz. Obnoví lokálnu aplikáciu a výber inštalácie. Výber editovateľnej scény v Gite zostane nezmenený.
+
+```sh
+DOM_VISUAL_OUTPUT=output/unreal/dom-citanie-20261221-r28 \
+  node scripts/unreal/visual-upgrade-promotion.mjs rollback
+```
+
+## Archív R27 · balík na pôvodnom Macu
 
 [Postup importu strechy a odvodnenia](odvodnenie-strechy.md) vychádza z kópie R26. Pri obnove hotovej mapy R27 z editovateľného archívu už tento import neopakujte.
 

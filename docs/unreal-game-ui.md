@@ -111,10 +111,10 @@ pripojenie UI automatizácie vypršalo; jeho interakcie v pôvodnom profile
 preto neoznačujeme za overené. [Záznam otvorenia](../output/unreal/archviz-game-20260922/hud-ui-handoff.json).
 
 
-## Aktuálny balík s voľným preletom
+## Septembrový balík s voľným preletom
 
 Balík **6632907850d19f434cd65ccd43d8fd95dec1791dfe1711ee458d563c724a7584**
-je od 22. 9. 2026 nastavený pre `npm run unreal:open`.
+bol 22. 9. 2026 nastavený pre `npm run unreal:open`. Dnes príkaz otvorí [nainštalovaný Dom](dom-macos-app.md).
 [Záznam overenia](../output/unreal/archviz-game-20260922/flight-visual-review.json)
 viaže presný balík, sedem zmenených natívnych zdrojov, testy a interaktívnu kontrolu.
 

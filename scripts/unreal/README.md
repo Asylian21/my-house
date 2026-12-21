@@ -1,18 +1,15 @@
 # Březí 6012/26 → Unreal Engine na macOS
 
-Tri výstupy používajú tú istú pracovnú verziu dát: technická 2D dokumentácia,
-interaktívna Babylon scéna a samostatný Unreal projekt. Export nemení pôdorys
-ani schválenosť zdrojových revízií. Aktívny variant sa číta z `twin-interior.ts`;
-fasádne úpravy z `twin-active-house.ts`, parcela a technické prvky z `twin-site.ts`,
-doménový katastrálny záznam a provenance z `twin-domain.ts`.
-
 ## Aktuálna prechádzka C / B / B
 
-`npm run unreal:open` otvorí vizuálne overený balík
-`output/unreal/rural-context-20260923-r4` podľa `output/unreal/model-refresh-current.json`.
-Obsahuje aktuálnu kuchyňu a okná, animovanú postavu, chôdzu všetkými miestnosťami,
-otváranie dverí, kompaktný herný panel a menu s miestnosťami, atmosférou a nastaveniami ovládania,
-zoom, vnútorné svetlá a detaily materiálov.
+Hlavná vetva `main` používa [vydanie určené v current-release.json](../../unreal/current-release.json).
+Príkaz `npm run unreal:open` overí lokálny záznam `output/unreal/dom-app-current.json`
+a otvorí [nainštalovaný Dom](../../docs/dom-macos-app.md) v `/Applications/Dom.app`.
+Pri ďalších úpravách vychádzajte z [editovateľnej mapy hlavného vydania](../../docs/unreal-main-recovery.md).
+Základná šablóna `unreal/BreziTwin` ani samotný export z webu neobsahujú všetky úpravy scény vrátane Čítania+.
+
+## Podklady z vývoja starších vydaní
+
 [Nové herné rozhranie a jeho overenie](../../docs/unreal-game-ui.md),
 [archviz základ a prehliadka domu](../../docs/unreal-archviz-game.md).
 [Materiály, modelové detaily a natívne 4K zábery](../../docs/unreal-photoreal.md)

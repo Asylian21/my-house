@@ -1,4 +1,6 @@
-# Natívna prechádzka domom C/B/B
+# Archív pôvodnej prechádzky domom C/B/B
+
+Pre [aktuálnu prechádzku](dom-prechadzka.md) a [nastavenia nainštalovaného Domu](dom-macos-app.md) použite návody k hlavnému vydaniu. Nižšie sú záznamy zo skúšok starších zostáv.
 
 Táto základná revízia používa aktuálny dom, interiér, okná a kuchyňu z [obnovy modelu](unreal-model-refresh.md). Jej balík `output/unreal/walk-game-20260922` a pôvodné výsledky nižšie zostávajú zachované. Nadväzujúci [Archviz Game](unreal-archviz-game.md) pridáva predvolenú animovanú postavu, kameru so zoomom, viditeľný panel miestností, vnútorné svetlá a podrobnejšie materiály.
 

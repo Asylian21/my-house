@@ -1,8 +1,8 @@
-# Finálny exteriér a vyčistenie projektu
+# Archív exteriéru r46a a čistenia projektu z októbra 2026
 
 Používateľ 2. októbra 2026 potvrdil spokojnosť s výsledkom. Finálna uložená scéna zostáva C / B / B, s uličným aj pravým kolmým odstupom 3 000 mm.
 
-Spustenie: [Dom.app](/Applications/Dom.app), `npm run unreal:open` alebo [Spustit-finalny-exterier.command](/Users/davidzita/www/dom/Spustit-finalny-exterier.command). Všetky predvolené vstupy otvárajú aktuálnu samostatnú aplikáciu. Obsahuje schválenú scénu r46a a pri bežnom spustení používa profil **Plný model**, Retina rozlíšenie a finálny pohľad z úrovne očí. [Podrobnosti inštalácie](dom-macos-app.md) · [Výkonové merania](unreal-performance.md).
+Príkaz `npm run unreal:open` aj [skratka na spustenie](../Spustit-finalny-exterier.command) dnes otvárajú [nainštalovaný Dom](dom-macos-app.md). Nasledujúce [výkonové merania](unreal-performance.md) patria k októbrovej scéne r46a s profilom **Plný model**, Retina rozlíšením a pohľadom z úrovne očí.
 
 [Finálna galéria](../output/unreal/exterior-validation-20260930-r1/r46a-final-original-pair-gallery-r32-r1.html) obsahuje dve porovnania zo štyroch pôvodných snímok 1920 × 1080. Oba pôvodné natívne procesy skončili úspešne, bez zmeny vstupných súborov. Fototextúra krytiny priniesla viditeľný miestny detail; samostatný prínos úpravy listov nie je z kombinovaného porovnania preukázaný. Následné výkonové merania a vizuálna kontrola profilu Plný model sú zaznamenané osobitne v dokumentácii výkonu.
 

@@ -2,11 +2,19 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R27 z 21. decembra 2026
+## Nainštalovaný Dom R28 z 21. decembra 2026
+
+[Čítanie+ v hlavnej scéne](../output/unreal/dom-citanie-20261221-r28/Nahlady/01-citanie.png) zachováva svetlík O11. [Detail lavice](../output/unreal/dom-citanie-20261221-r28/Nahlady/02-kniznica.png) ukazuje voľnú dosku pri kachliach a sedák pri knižnici. Z [pohovky](../output/unreal/dom-citanie-20261221-r28/Nahlady/03-pohovka.png) vidno napojenie lamiel na hornú hranu TV zostavy. Z [terasy](../output/unreal/dom-citanie-20261221-r28/Nahlady/04-terasa.png) je viditeľný nový parapet.
+
+- [Kontrola uloženej mapy](../scripts/unreal/dom-nook-validation.mjs) preverila zmenu výšky rámu, skla a jeho kolízie, výšku sedáka aj konce 79 lamiel pod šikminou. Ostatné časti domu vrátane strechy a oboch komínových variantov zostali na mieste.
+- [Skúšobný balík](../output/unreal/dom-citanie-20261221-r28/native-candidate-review.json) aj [nainštalovaná aplikácia](../output/unreal/dom-citanie-20261221-r28/native-installed-review.json) prešli skúškou ovládania 209 prvkov vrátane 19 dverí. Oproti R27 ubudli presne tri dvierka na mieste otvorenej knižnice.
+- [Kontrola archívu projektu](../output/unreal/dom-citanie-20261221-r28/archive-verification.json) overila obsah všetkých 6 407 súborov. [Aktuálne vydanie](../unreal/current-release.json) určuje balík aj editovateľnú mapu.
+
+## Predchádzajúci Dom R27 z 21. decembra 2026
 
 - [Overenie pred výmenou](../output/unreal/dom-dazd-20261221-final/native-candidate-review.json) a [kontrola z Aplikácií](../output/unreal/dom-dazd-20261221-final/native-installed-review.json) zahŕňajú štart a panel Môj dom. Skúška ovládania preverila 212 zariadení vrátane 19 dverí.
-- Z inštalácie vznikli zábery detailu vtoku, celku domu, prístupov k nádržiam a dažďového záhona. [Postup kontroly](dom-macos-app.md#obnova-aktuálnej-zostavy-s-oboma-rozloženiami) používa tú istú zostavu.
-- [Záznam o inštalácii](../output/unreal/dom-dazd-20261221-final/visual-installation.json) a [výber vydania](../unreal/current-release.json) sa zhodujú v odtlačkoch balíka a mapy. Pri skúšobnej obnove prešla kontrola všetkých 6 393 súborov editovateľného projektu.
+- V R27 vznikli zábery detailu vtoku, celku domu, prístupov k nádržiam a dažďového záhona.
+- [Záznam o inštalácii](../output/unreal/dom-dazd-20261221-final/visual-installation.json) zachytáva odtlačky balíka a mapy R27. Pri skúšobnej obnove prešla kontrola všetkých 6 393 súborov editovateľného projektu.
 
 ## Predchádzajúci Dom R26 z 21. decembra 2026
 
