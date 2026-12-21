@@ -11,7 +11,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { verifyPackagedPayload } from './package-verify.mjs';
 import { resolveAppLaunch, requireIdleApp, inspectLauncherExecution } from './app-launch.mjs';
-import { hasAlignedGable, hasGableWindow, hasLargerBath, hasNorthHinges, inheritsReadingChair } from './dom-home-qa.mjs';
+import { hasAlignedGable, hasGableWindow, hasLargerBath, hasNorthHinges, hasReadingNook, inheritsReadingChair } from './dom-home-qa.mjs';
 import { prepareRealtimeWalk } from './realtime-walk-contract.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -187,6 +187,13 @@ export function assertGlassInventory(runtime, receipt) {
     const fittings = receipt.changes.find(change=>change.file==='Data/dom-fittings.json');
     assert.equal(fittings?.afterSha256,'f758c47775d647ff14c660a6ab473574540f556bbca93408379f7ee0f680904d',
       'Expected the office controls without EAST-01');
+  } else if (hasReadingNook(receipt)) {
+    // R28 replaces only MEDIA-1422-1-{1,2,3} with open shelves. O8 keeps its glass ID.
+    assert.deepEqual(receipt.changes.filter(change=>change.file==='Data/dom-fittings.json'),[{
+      file:'Data/dom-fittings.json',
+      beforeSha256:'2877746e57578a3e7c8876faaf1f813a39fa27aed434c8199a8e0894cdbdef49',
+      afterSha256:'5335005f07da41e32dd7ed5bac573949814b6e1e54f0c1c6129bb232fbd74508',
+    }], 'R28 fittings must retire only the three MEDIA-1422 cabinet doors');
   } else if (hasGableWindow(receipt)) {
     // R26 changes the slope of O11. All R25 hinges and glass IDs are retained.
     assert(!receipt.changes.some(change=>change.file==='Data/dom-fittings.json'),'R26 retains the R25 fittings');

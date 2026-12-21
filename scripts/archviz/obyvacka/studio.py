@@ -1687,4 +1687,5 @@ def generate():
             print("RENDERED", dest.name, round(time.perf_counter() - start, 2), flush=True)
 
 
-generate()
+if __name__ == "__main__":
+    generate()

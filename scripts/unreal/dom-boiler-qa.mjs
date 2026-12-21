@@ -1,7 +1,7 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,hasMasonryDefault,hasAlignedGable,hasGableWindow,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,hasMasonryDefault,hasAlignedGable,hasGableWindow,hasReadingNook,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
 import {assertGlassInventory} from './dom-performance-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
@@ -186,7 +186,7 @@ const verify=async (id,extra,view,layout)=>{
     assert.equal(r.rhi,'Metal');
     assert.equal(r.buildConfiguration,'Shipping');
     assert.equal(r.activeView,view);
-    if (view==='living-gable' || view==='living-gable-wide') {
+    if (view==='living-gable' || view==='living-gable-wide' || view.startsWith('living-nook')) {
       assertGlassInventory(r,target);
       info.glazing=r.doubleGlass.filter(p=>p.sourceId==='DOM_00190' || p.sourceId==='DOM_00200');
       assert(info.glazing.every(p=>p.configured && p.ior===1.52),'Missing O8/O11 glass binding');
@@ -248,11 +248,16 @@ const verify=async (id,extra,view,layout)=>{
       }
       info.hatch=hatch;
     }
-    const deviceCount=hasChimney(target)?212:hasReadingChair?211:210;
+    const deviceCount=hasReadingNook(target)?209:hasChimney(target)?212:hasReadingChair?211:210;
     assert.equal(info.home.devices,deviceCount);
     const front = {'BLIND-FRONT-07':'blind','BLIND-FRONT-07-TILT':'tilt','CURTAIN-FRONT-07':'curtain'};
     for (const stage of report.stages) {
       assert.equal(stage.count,deviceCount);
+      if (hasReadingNook(target)) {
+        const media = stage.items.map(item => item.id).filter(id => /^MEDIA-142[25]-/.test(id));
+        assert.deepEqual(media.sort(), ['MEDIA-1425-1-1','MEDIA-1425-1-2','MEDIA-1425-1-3'],
+          'Only the right TV cabinet still has operating doors');
+      }
       if (hasReadingChair) {
         const chair=stage.items.find(item=>item.id==='seat-reading');
         assert(chair?.available && !chair.remote && chair.kind==='sit');
@@ -326,6 +331,10 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  ...hasReadingNook(target)?{
+    nook:['living-nook',0],nookBooks:['living-nook-books',0],
+    nookSofa:['living-nook-sofa',0],nookTerrace:['living-nook-terrace',0],
+  }:{},
   ...hasGableWindow(target)?{gable:['living-gable',0],gableWide:['living-gable-wide',0]}:{},
   american:['living-kylie',0],
   k1Wide:['living-k1-wide',0],plewaWide:['living-plewa-wide',0],

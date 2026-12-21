@@ -1,0 +1,6 @@
+[
+  {"id":"living-nook","label":"Čítanie+ · celá štítová stena","eyeCm":[934,-287,190],"targetCm":[934,-780,236],"horizontalFovDegrees":92,"walking":false},
+  {"id":"living-nook-books","label":"Čítanie+ · lavica a osvetlená knižnica","eyeCm":[884,-533,135],"targetCm":[853,-788,142],"horizontalFovDegrees":80,"walking":false},
+  {"id":"living-nook-sofa","label":"Čítanie+ · pohľad z pohovky","eyeCm":[1066.8,-460.8,115],"targetCm":[874.3,-779.8,164],"horizontalFovDegrees":89,"walking":false},
+  {"id":"living-nook-terrace","label":"Čítanie+ · zvýšený parapet z terasy","eyeCm":[954,-1010,174],"targetCm":[813,-881,96],"horizontalFovDegrees":90,"walking":false}
+]
