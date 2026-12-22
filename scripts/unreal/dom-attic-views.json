@@ -1,0 +1,8 @@
+[
+  {"id":"hood-duct","eyeCm":[1086,197,153],"targetCm":[1108,16,148],"horizontalFovDegrees":106},
+  {"id":"hood-outlet","eyeCm":[1453,313,173],"targetCm":[1284,383,251],"horizontalFovDegrees":84},
+  {"id":"hood-path","eyeCm":[1214,66,156],"targetCm":[1040,182,132],"horizontalFovDegrees":107},
+  {"id":"sanitary-wc","eyeCm":[772,22,141],"targetCm":[888,118,141],"horizontalFovDegrees":117},
+  {"id":"sanitary-bath","eyeCm":[782,406,156],"targetCm":[1030,322,163],"horizontalFovDegrees":97},
+  {"id":"exhaust-east","eyeCm":[1453,400,165],"targetCm":[1284,361,226],"horizontalFovDegrees":94}
+]

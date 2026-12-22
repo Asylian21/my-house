@@ -27,7 +27,9 @@ export const nookDonor = '38e07d9bece65925c86cdb1fb4094e3c4dd14c5494950877a66a98
 export const tuningDonor = 'e5783bcb81bea3d56482fc8a74003af04823801b87d1a6aecc133eb9bcbc1ffb';
 export const joineryDonor = '76e5340c9d67e8f3119a0c8e2f91b598318c0f7928560c3b231da07e63443217';
 export const extractDonor = '0e59beb74b3227b76b063b1f56072c97a0e99ff88acbef9265bd84363f4d5ac3';
-export const hasExtract = receipt => receipt?.baselinePackageReceiptSha256 === extractDonor;
+export const atticDonor = '82c36c4e3c7db6685d859a67d336fff62d7f7361b04346a535b3f1b6430ba7b1';
+export const hasAttic = receipt => receipt?.baselinePackageReceiptSha256 === atticDonor;
+export const hasExtract = receipt => hasAttic(receipt) || receipt?.baselinePackageReceiptSha256 === extractDonor;
 export const hasJoinery = receipt => hasExtract(receipt) || receipt?.baselinePackageReceiptSha256 === joineryDonor;
 // R30 keeps the R29 renderer and the R28 reading nook.
 export const hasRuntimeTuning = receipt => hasJoinery(receipt) || receipt?.baselinePackageReceiptSha256 === tuningDonor;
@@ -43,7 +45,7 @@ export const hasNorthHinges = receipt => hasTurnedBoiler(receipt) || receipt?.ba
 export const northGatePoint = [1573.04298,123.07438,102];
 export const hasLargerBath = receipt => hasNorthHinges(receipt) || receipt?.baselinePackageReceiptSha256 === roomsDonor;
 const readingChairDonors = new Set([
-  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor, drainageDonor, nookDonor, tuningDonor, joineryDonor, extractDonor,
+  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor, drainageDonor, nookDonor, tuningDonor, joineryDonor, extractDonor, atticDonor,
   'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4',
   '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf',
   '013470b0429187523b5198aa73e92cbcf27e9acf594ffbe77e87b60f941f6925',
@@ -144,7 +146,7 @@ export function verifyHomeQA(report, receipt) {
     assert.deepEqual(stage.errors, []);
     const items = stableMap(stage.items,'interaction');
     assert.equal(stage.count, items.size);
-    if (hasExtract(receipt)) assert.equal(items.size, 215, 'R31 must keep every R30 control');
+    if (hasExtract(receipt)) assert.equal(items.size, 215, 'Ventilation revisions must keep every R30 control');
     for (const row of items.values()) {
       assert(row.pointCm?.length === 3 && row.pointCm.every(Number.isFinite), 'Invalid point for ' + row.id);
       assert(!row.blocked && Number.isFinite(row.level) && Number.isFinite(row.progress), 'Blocked or invalid ' + row.id);

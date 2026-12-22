@@ -189,7 +189,7 @@ export function assertGlassInventory(runtime, receipt) {
       'Expected the office controls without EAST-01');
   } else if (hasExtract(receipt)) {
     assert.deepEqual(receipt.changes.filter(c=>c.file.startsWith('Data/')).map(c=>c.file), ['Data/viewpoints.json'],
-      'R31 may only update the camera list in the R30 data files');
+      'Ventilation revisions may only update the camera list in the R30 data files');
   } else if (hasJoinery(receipt)) {
     // R30 changes the appliance tower and WC drawers, retaining all R29 window controls.
     assert.deepEqual(receipt.changes.filter(change=>change.file==='Data/dom-fittings.json'),[{

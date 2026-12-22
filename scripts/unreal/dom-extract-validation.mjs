@@ -9,9 +9,7 @@ import { hashFile, ROOT } from './visual-upgrade.mjs';
 const read = async file => JSON.parse(await readFile(file, 'utf8'));
 const same = assert.deepEqual;
 const map = 'Brezi/Maps/Brezi.umap';
-const folder = 'Brezi/VisualUpgrade/Dom2/Extract/';
-const product = 'lib/kitchen-air.json';
-const finishes = {
+export const extractFinishes = {
   V1Zinc: 'Zinc', V1Cloud: 'Cloud', V1TerminalZinc: 'Zinc', V1TerminalCharcoal: 'Charcoal',
   V2WC: 'Porcelain', V2Bath: 'Porcelain', V2Common: 'Porcelain', V2Cloud: 'Cloud', V2Charcoal: 'Charcoal',
   V2TerminalZinc: 'Zinc', V2TerminalCharcoal: 'Charcoal',
@@ -42,10 +40,12 @@ function verifyRuns(geometry, { exhaust, sanitary: { wc, bath, common } }) {
   }
 }
 
-function verifyActors(before, after, report, { hidden, geometry }) {
+function verifyActors(before, after, report, { hidden, geometry }, { namespace, finishes, retire }) {
   const expectedHidden = [];
+  const folder = 'Brezi/VisualUpgrade/Dom2/'+namespace+'/';
+  const labels = new Set(retire);
   for (const [path, row] of Object.entries(before)) {
-    if (row.tags.some(tag=>/^DomKitchenAir=Duct(Zinc|Cloud|Charcoal)$/.test(tag))) {
+    if (row.tags.some(tag=>labels.has(tag))) {
       expectedHidden.push(path);
       const [part] = row.components;
       assert(!row.hidden && part.visible && !part.hiddenInGame && part.collision.includes('NO_COLLISION'));
@@ -54,7 +54,7 @@ function verifyActors(before, after, report, { hidden, geometry }) {
     }
     same(after[path], row, 'Unexpected actor change '+path);
   }
-  assert.equal(expectedHidden.length, 3);
+  same(expectedHidden.flatMap(p=>before[p].tags.filter(tag=>labels.has(tag))).sort(), retire.toSorted());
   same(hidden.toSorted(), expectedHidden.sort());
   same(report.changedActors.toSorted(), expectedHidden);
   same(report.removedActors, []);
@@ -64,7 +64,8 @@ function verifyActors(before, after, report, { hidden, geometry }) {
   same(Object.keys(geometry).sort(), Object.keys(finishes).sort());
   for (const [key, spec] of Object.entries(geometry)) {
     const row = after[spec.actor];
-    same(row.tags, ['BreziVisualUpgrade20261008','ExtractPart='+key]);
+    // The reloaded witness emits tags in alphabetical order.
+    same(row.tags, ['BreziVisualUpgrade20261008',namespace+'Part='+key].sort());
     same(row.transform, [[0,0,0],[0,0,0,1],[1,1,1]]);
     assert.equal(row.components.length, 1);
     const [part] = row.components;
@@ -76,26 +77,28 @@ function verifyActors(before, after, report, { hidden, geometry }) {
     assert.equal(spec.material.split('.').at(-1), 'M_Core'+finishes[key]);
     assert(spec.triangles > 0 && spec.mesh === part.mesh);
     const [lo,hi] = spec.bounds;
-    for (const [i,[min,max]] of [[860,1300],[-75,400],[key === 'V1Cloud' ? 160 : 180,275]].entries())
-      assert(lo[i] >= min && lo[i] < hi[i] && hi[i] <= max, 'Duct outside the service area '+key);
+    assert(lo.length === 3 && hi.length === 3 && lo.every((v,i)=>Number.isFinite(v) && Number.isFinite(hi[i]) && v<hi[i]));
   }
 }
 
-export async function verifyExtract(config, clone, changes, report) {
-  assert.equal(clone.packageReceiptSha256, extractDonor);
-  assert.equal(clone.sourceHashes.Content[map], '45034f7413a33694f5738705c2a9e9e8f8e8f44f0b3d47b60e50b98ae5dfb055');
+// Both revisions may only replace their predecessor's ducts and reframe
+// cameras. Compare every other actor and every other content file verbatim.
+export async function verifyVentilation(config, clone, changes, report, contract) {
+  const {donor, mapHash, product, namespace, finishes, actorCount, kind} = contract;
+  assert.equal(clone.packageReceiptSha256, donor);
+  assert.equal(clone.sourceHashes.Content[map], mapHash);
   const file = name=>resolve(config.output,name);
   for (const name of ['visual-baseline-witness.json','dom2-reloaded-witness.json'])
     assert.equal(await hashFile(file(name)),report.witnesses[name]);
-  same(report.productHashes, {[product]: await hashFile(resolve(ROOT,product))});
+  same(report.productHashes, {'lib/kitchen-air.json': await hashFile(resolve(ROOT,product))});
   const before = await read(file('visual-baseline-witness.json'));
   const after = await read(file('dom2-reloaded-witness.json'));
-  assert.equal(Object.keys(before).length, 6913);
-  same(report.passes.map(p=>p.kind), ['extract']);
-  verifyActors(before, after, report, report.passes[0]);
-  verifyRuns(report.passes[0].geometry, await read(resolve(ROOT,product)));
+  assert.equal(Object.keys(before).length, actorCount);
+  same(report.passes.map(p=>p.kind), [kind]);
+  verifyActors(before, after, report, report.passes[0], contract);
 
   const views = 'Data/viewpoints.json';
+  const folder = 'Brezi/VisualUpgrade/Dom2/'+namespace+'/';
   const allowed = [map, views, ...Object.keys(finishes).map(key=>folder+'SM_'+key+'.uasset')];
   same(changes.map(r=>r.file).sort(), allowed.sort());
   for (const [name,hash] of Object.entries(clone.geometry.inputHashes))
@@ -105,17 +108,37 @@ export async function verifyExtract(config, clone, changes, report) {
   same(verifyHomeBindings(after, await data(fittings)), {fittings:147, tilt:15, moving:543, switches:15});
   same(report.bindings, {verifiedActors:543, verifiedSwitches:15, dataSha256:clone.sourceHashes.Content[fittings]});
   const original = await read(resolve(clone.sourceProject,'Content',views));
-  const extra = await read(resolve(import.meta.dirname,'dom-extract-views.json'));
+  const extra = await read(resolve(import.meta.dirname,'dom-'+kind+'-views.json'));
+  contract.updateViews(original.views,extra);
+  assert.equal(new Set(original.views.map(v=>v.id)).size, 90);
+  same(await data(views), original);
+  return read(resolve(ROOT,product));
+}
+
+function updateViews(views,extra) {
   same(extra.map(v=>v.id).sort(), ['exhaust-east','hood-path','sanitary-bath','sanitary-wc']);
   assert(extra.every(v=>v.walking===false));
   // Keep the existing menu entries and links aimed at the relocated equipment.
   for (const [id, target] of [['hood-duct','hood-path'], ['hood-outlet','exhaust-east']]) {
-    const camera = original.views.find(v=>v.id===id);
+    const camera = views.find(v=>v.id===id);
     const pose = extra.find(v=>v.id===target);
     assert(camera?.walking === false);
     for (const field of ['eyeCm','targetCm','horizontalFovDegrees']) camera[field] = pose[field];
   }
-  original.views.push(...extra);
-  assert.equal(new Set(original.views.map(v=>v.id)).size, 90);
-  same(await data(views), original);
+  views.push(...extra);
+}
+
+export async function verifyExtract(config, clone, changes, report) {
+  const spec = await verifyVentilation(config,clone,changes,report,{
+    donor: extractDonor, mapHash: '45034f7413a33694f5738705c2a9e9e8f8e8f44f0b3d47b60e50b98ae5dfb055',
+    kind: 'extract', namespace: 'Extract', finishes: extractFinishes, actorCount: 6913,
+    product: 'lib/archive/kitchen-air-r31.json', updateViews,
+    retire: ['Zinc','Cloud','Charcoal'].map(material=>'DomKitchenAir=Duct'+material),
+  });
+  const {geometry} = report.passes[0];
+  for (const [key,{bounds:[lo,hi]}] of Object.entries(geometry)) {
+    for (const [i,[min,max]] of [[860,1300],[-75,400],[key === 'V1Cloud' ? 160 : 180,275]].entries())
+      assert(lo[i] >= min && hi[i] <= max, 'Duct outside the service area '+key);
+  }
+  verifyRuns(geometry,spec);
 }
