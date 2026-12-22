@@ -41,8 +41,8 @@ namespace BreziDeviceQA
     const TArray<FShot>& Views()
     {
         static const TArray<FShot> Shots{
-            {TEXT("oven-closed"), {886,-194,141},{851,-77,112}, 67, 14., {{TEXT("KITCHEN-OVEN"),0}}},
-            {TEXT("oven-open"), {886,-194,141},{851,-77,112}, 67, 14., {{TEXT("KITCHEN-OVEN"),1}}},
+            {TEXT("oven-closed"), {886,-194,127},{851,-77,96}, 67, 14., {{TEXT("KITCHEN-OVEN"),0}}},
+            {TEXT("oven-open"), {886,-194,127},{851,-77,96}, 67, 14., {{TEXT("KITCHEN-OVEN"),1}}},
             {TEXT("storage"), {888,-202,146},{905,-81,116}, 88, 14.,
                 {{TEXT("KITCHEN-FRIDGE"),1},{TEXT("KITCHEN-COOK-1-2"),1},{TEXT("KITCHEN-HOOD-1"),1}}},
             {TEXT("dishwasher-closed"), {1009,-93,99},{1048,-197,48}, 83, 14.,

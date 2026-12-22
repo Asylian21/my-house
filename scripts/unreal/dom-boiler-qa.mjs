@@ -1,7 +1,7 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,hasMasonryDefault,hasAlignedGable,hasGableWindow,hasReadingNook,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,hasMasonryDefault,hasAlignedGable,hasGableWindow,hasReadingNook,hasJoinery,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
 import {assertGlassInventory} from './dom-performance-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
@@ -35,6 +35,7 @@ assert.equal(target.appPath,expectedApp);
 assert.equal(launch.executable,resolve(expectedApp,'Contents/MacOS/BreziTwin'));
 const read=async f=>JSON.parse(await readFile(f));
 const bindings=verifyHomeBindings(await read(resolve(conf.output,'dom2-reloaded-witness.json')),await read(resolve(conf.project,'Content/Data/dom-fittings.json')));
+if (hasJoinery(target)) assert.deepEqual(bindings,{fittings:147,tilt:15,moving:543,switches:15});
 console.log(bindings);
 const stamp='HomeQA-Boiler-'+randomUUID();
 const evidence=resolve(conf.output,'qa',stamp);
@@ -248,7 +249,7 @@ const verify=async (id,extra,view,layout)=>{
       }
       info.hatch=hatch;
     }
-    const deviceCount=hasReadingNook(target)?209:hasChimney(target)?212:hasReadingChair?211:210;
+    const deviceCount=hasJoinery(target)?215:hasReadingNook(target)?209:hasChimney(target)?212:hasReadingChair?211:210;
     assert.equal(info.home.devices,deviceCount);
     const front = {'BLIND-FRONT-07':'blind','BLIND-FRONT-07-TILT':'tilt','CURTAIN-FRONT-07':'curtain'};
     for (const stage of report.stages) {
@@ -331,6 +332,10 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  ...hasJoinery(target)?{
+    ovens:['kitchen-ovens',0],ovensDetail:['kitchen-ovens-detail',0],
+    vanity:['wc-vanity',0],vanityDetail:['wc-vanity-detail',0],
+  }:{},
   ...hasReadingNook(target)?{
     nook:['living-nook',0],nookBooks:['living-nook-books',0],
     nookSofa:['living-nook-sofa',0],nookTerrace:['living-nook-terrace',0],

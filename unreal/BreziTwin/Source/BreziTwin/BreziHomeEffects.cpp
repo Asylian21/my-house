@@ -34,7 +34,7 @@ namespace BreziEffects
         // Interior-review-service bowls sit below the retired flat caps.
         // Match the sloped liner at each spout, just above the wet surface.
         if (Id == TEXT("KITCHEN-TAP")) return 70.34f;
-        if (Id == TEXT("WC-TAP")) return 72.99f;
+        if (Id == TEXT("WC-TAP")) return 70.35f;
         if (Id == TEXT("BATH-TAP")) return 94.62f;
         if (Id == TEXT("VANITY-TAP")) return 83.13f;
         if (Id == TEXT("GARAGE-TAP")) return 69.64f;
@@ -228,7 +228,7 @@ void UBreziHomeEffects::SpawnDevice(FBreziEffectItem& Item, const FString& Id)
     }
     else if (K == TEXT("flush"))
     {
-        Item.Origin = P.X > 0. ? FVector(853.3,159.,29.2) : FVector(-61.75,579.6,29.2);
+        Item.Origin = P.X > 0. ? FVector(P.X,159.,29.2) : FVector(-61.75,579.6,29.2);
         Shape(Item, Sphere, Water, Item.Origin, FVector(12.,11.,1.), .74f);
     }
     else if (K == TEXT("pool"))
@@ -263,7 +263,7 @@ void UBreziHomeEffects::SpawnDevice(FBreziEffectItem& Item, const FString& Id)
     else if (K == TEXT("oven"))
     {
         Shape(Item, Cube, Led, P, FVector(4.,.14,.28), 70.f, Heat);
-        Glow(Item, FVector(P.X,P.Y-7.,114.), Flame, 55.f*F, 52.f);
+        Glow(Item, P + FVector(0.,-7.,-24.3), Flame, 55.f*F, 52.f);
         Loop = TEXT("Fan"); Gain = .075f;
     }
     else if (K == TEXT("washer") || K == TEXT("dryer") || K == TEXT("dishwasher"))

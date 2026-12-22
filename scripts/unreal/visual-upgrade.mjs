@@ -34,6 +34,7 @@ const readingImporter = script => script === resolve(import.meta.dirname, 'dom-r
 const accessImporter = script => script === resolve(import.meta.dirname, 'dom-access-import.py');
 const drainageImporter = script => script === resolve(import.meta.dirname, 'dom-drainage-import.py');
 const nookImporter = script => script === resolve(import.meta.dirname, 'dom-nook-import.py');
+const joineryImporter = script => script === resolve(import.meta.dirname, 'dom-joinery-import.py');
 const gableImporter = script => script === resolve(import.meta.dirname, 'dom-gable-import.py');
 const windowImport = (script, clone) => gableImporter(script) && clone.packageReceiptSha256 === windowDonor;
 const masonryImporter = script => script === resolve(import.meta.dirname, 'dom-masonry-import.py');
@@ -45,7 +46,7 @@ const roomsImporter = script => script === resolve(import.meta.dirname, 'dom-roo
 const pultImporter = script => script === resolve(import.meta.dirname, 'dom-pult-import.py');
 const drevnikImporter = script => script === resolve(import.meta.dirname, 'dom-drevnik-import.py');
 const woodcourtImporter = script => script === resolve(import.meta.dirname, 'dom-woodcourt-import.py');
-const dom2Importer = script => gableImporter(script) || masonryImporter(script) || chimneyImporter(script) || kylieImporter(script) || turnImporter(script) || entranceImporter(script) || roomsImporter(script) || weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script)
+const dom2Importer = script => joineryImporter(script) || gableImporter(script) || masonryImporter(script) || chimneyImporter(script) || kylieImporter(script) || turnImporter(script) || entranceImporter(script) || roomsImporter(script) || weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script)
   || readingImporter(script) || accessImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
 const workshopImporter = script => nookImporter(script) || drainageImporter(script) || dom2Importer(script) || centeredImporter(script) || kitchenImporter(script) || officeImporter(script) || woodcourtImporter(script) || drevnikImporter(script)
   || pultImporter(script) || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
@@ -549,7 +550,15 @@ export async function validateContent(config = configuration()) {
   same(report.finalContentHashes, roomView ? { ...after, [roomView.file]: roomView.beforeSha256 } : after, 'Importer saved content hashes differ');
   const home = script === resolve(import.meta.dirname, 'dom2-import.py');
   await verifyReusedRuntime(config, clone, runtime, script);
-  if (nookImporter(script)) {
+  if (joineryImporter(script)) {
+    const { verifyEditor } = await import('./dom2-runtime.mjs');
+    const { verifyJoineryDelta, verifyJoinery } = await import('./dom-joinery-validation.mjs');
+    verifyJoineryDelta(clone, runtime.quality);
+    await verifyEditor(config);
+    same(await inventory(resolve(ROOT,'unreal/BreziTwin/Source'),{authoring:true}), runtime.quality.delta.sourceHashes,
+      'Joinery runtime changed after staging');
+    await verifyJoinery(config, clone, changes, report);
+  } else if (nookImporter(script)) {
     const { verifyNook } = await import('./dom-nook-validation.mjs');
     await verifyNook(config, clone, changes, report);
   } else if (drainageImporter(script)) {
@@ -689,7 +698,8 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: nookImporter(script) ? 'Build Čítanie+ with a raised O8 sill, linen window seat, illuminated oak bookcase and slatted gable. Preserve O11 and both K1 options.'
+    scope: joineryImporter(script) ? 'Lower the kitchen oven, replace one drawer with a built-in microwave above it and fit a full-width guest vanity with a recentered WC.'
+      : nookImporter(script) ? 'Build Čítanie+ with a raised O8 sill, linen window seat, illuminated oak bookcase and slatted gable. Preserve O11 and both K1 options.'
       : drainageImporter(script) ? 'Folded roof perimeter, recessed eaves with concealed drops, raised PV field and roof viewpoints. Preserve the walking and collision shell.'
       : windowImport(script, clone) ? 'Align the O11 diagonal with the living room vault while retaining both jambs, the base and the O8 opening.'
       : gableImporter(script) ? 'Align the plastered K1 and TV cabinet to the narrower fixed window. Keep both flue options, roof penetration and outdoor cleanout.'
@@ -794,7 +804,10 @@ export async function importVisuals(config, scriptName, { auditOnly = false } = 
   await verifyDonor(config, clone);
   const runtime = await verifyRuntimeAuthoring(config, clone, {editorImport: dom2Importer(script)});
   await verifyReusedRuntime(config, clone, runtime, script);
-  if (gableImporter(script)) {
+  if (joineryImporter(script)) {
+    const { verifyJoineryDelta } = await import('./dom-joinery-validation.mjs');
+    verifyJoineryDelta(clone, runtime.quality, {editorImport:true});
+  } else if (gableImporter(script)) {
     const { verifyGableDelta } = await import('./dom-gable-validation.mjs');
     verifyGableDelta(clone, runtime.quality, {editorImport:true});
   } else if (masonryImporter(script)) {

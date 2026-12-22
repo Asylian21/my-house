@@ -12,6 +12,15 @@ const release = resolve(root,'output/unreal/interior-textiles-workshop-20261119'
 const audit = resolve(release,'visual-native-audit.json');
 const witness = resolve(release,'visual-baseline-witness.json');
 const read = file => JSON.parse(readFileSync(file,'utf8'));
+const {toilet,vanity} = read(resolve(root,'lib/guest-wc.json'));
+const stack = read(resolve(root,'lib/kitchen-appliance-stack.json'));
+const toiletX = (toilet.footprintMm.x0 + toilet.footprintMm.x1)/2;
+const {tap,basin} = vanity;
+const inventory = readFileSync(resolve(source,'BreziHomeInventory.cpp'),'utf8');
+const effects = readFileSync(resolve(source,'BreziHomeEffects.cpp'),'utf8');
+const equipment = [...inventory.matchAll(/\{TEXT\("([A-Z-]+)"\), TEXT\("[^"]+"\), TEXT\("[^"]+"\), TEXT\("(\w+)"\), TEXT\("(DOM_\d+)"\), \{([^}]+)\}, \{([^}]+)\}/g)]
+  .map(([,id,kind,tag,point,emitter])=>({id,kind,tag,point:point.split(',').map(Number),emitter:emitter.split(',').map(Number)}));
+const planMm = ([x,y,z]) => [15200 + 10*x,10800 - 10*y,10*z];
 
 test('native reach, selection, movement, reversals and dimmer policy', t => {
   const dir = mkdtempSync(resolve(tmpdir(),'dom-home-policy-'));
@@ -25,23 +34,61 @@ test('native reach, selection, movement, reversals and dimmer policy', t => {
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
 
+test('guest WC controls and water effects follow the basin, spout and cistern', () => {
+  const faucet = equipment.find(item=>item.id==='WC-TAP');
+  assert.deepEqual([faucet.kind,faucet.tag],['faucet','DOM_00902']);
+  const [controlX,controlY,controlZ] = planMm(faucet.point);
+  assert(controlX>=tap.x-20 && controlX<=tap.x && controlY===tap.y && controlZ===tap.spoutZ+10);
+  assert.deepEqual(planMm(faucet.emitter),[tap.outletX,tap.y,tap.spoutZ]);
+  assert(tap.outletX>basin.x0 && tap.outletX<basin.x1 && tap.y>basin.y0 && tap.y<basin.y1);
+  const [,floor] = effects.match(/if \(Id == TEXT\("WC-TAP"\)\) return ([\d.]+)f/);
+  assert(Number(floor)*10>=basin.z0 && Number(floor)*10<=basin.z0+5, 'Water misses the bowl floor');
+
+  const flush = equipment.find(item=>item.id==='WC-FLUSH');
+  const {concealedCisternRectMm:cistern,footprintMm:bowl} = toilet;
+  assert.deepEqual([flush.kind,flush.tag],['flush','DOM_00891']);
+  assert.equal(toiletX,(cistern.x0+cistern.x1)/2);
+  assert.deepEqual(planMm(flush.point),[toiletX,cistern.y1+8,900]);
+  const [x,y,z] = planMm(flush.emitter);
+  assert.equal(x,toiletX);
+  assert(y>cistern.y1 && y<bowl.y1 && z===toilet.seatElevationMm+10);
+  const [,waterY,waterZ] = effects.match(/Item\.Origin = P\.X > 0\. \? FVector\(P\.X,([\d.]+),([\d.]+)\)/);
+  const [,surfaceY,surfaceZ] = planMm([0,Number(waterY),Number(waterZ)]);
+  assert(surfaceY>cistern.y1 && surfaceY<bowl.y1 && surfaceZ>0 && surfaceZ<toilet.seatElevationMm);
+});
+
+test('oven controls stay on the upper fascia and the glow follows the lowered oven', () => {
+  const device = equipment.find(item=>item.id==='OVEN');
+  assert.deepEqual([device.kind,device.tag],['oven','DOM_00661']);
+  const {oven,centerXmm,frontYmm} = stack;
+  for (const [x,y,z] of [planMm(device.point),planMm(device.emitter)]) {
+    assert(Math.abs(x-centerXmm)<=1 && y>=frontYmm && y<=frontYmm+15);
+    assert(z>=oven.bottomMm+oven.heightMm-100 && z<=oven.bottomMm+oven.heightMm);
+  }
+  const [,offset] = effects.match(/K == TEXT\("oven"\)[^}]+Glow\(Item, P \+ FVector\(([-.\d,]+)\), Flame/);
+  const [x,y,z] = planMm(offset.split(',').map((v,i)=>device.emitter[i]+Number(v)));
+  assert(Math.abs(x-centerXmm)<=1 && y>frontYmm && y<frontYmm+100);
+  assert(Math.abs(z-(oven.bottomMm+oven.heightMm/2))<10, 'Oven glow detached from the door');
+});
+
 test('current equipment references unique C/B/B scene anchors', {skip:!existsSync(audit)||!existsSync(witness)}, () => {
   const meshes = read(audit).meshes;
   const actors = read(witness);
-  const cpp = readFileSync(resolve(source,'BreziHomeInventory.cpp'),'utf8');
   const shift = read(resolve(root,'lib/technical-equipment.json')).partitionShiftMm/10;
   const shower = read(resolve(root,'lib/shower-column.json'));
   assert.equal(shift,-7);
-  const westOffsets = {'WC-TAP':shift,'BATH-TAP':shift/2,WASHER:shift,DRYER:shift};
-  const matches = [...cpp.matchAll(/\{TEXT\("([A-Z-]+)"\), TEXT\("[^"]+"\), TEXT\("[^"]+"\), TEXT\("(\w+)"\), TEXT\("(DOM_\d+)"\), \{([^}]+)\}, \{([^}]+)\}/g)];
+  const westOffsets = {'BATH-TAP':shift/2,WASHER:shift,DRYER:shift};
   const ids = new Set();
-  for (const [,id,kind,tag,point,emitter] of matches) {
+  for (const {id,kind,tag,point,emitter} of equipment) {
     assert(!ids.has(id),'Duplicate '+id);
     ids.add(id);
-    const world = point.split(',').map(Number);
     // Map the facade-side boiler back to the original regulator anchor.
     // Account for the moved partition and the longer vanity.
     const toOriginal = ([x,y,z], mouth=false) => {
+      // Rebase on the November oven bottom, tap outlet and flush plate centre.
+      if (id==='OVEN') return [x,y,z+(850-stack.oven.bottomMm)/10];
+      if (id==='WC-FLUSH') return [x+(23733-toiletX)/10,y,z];
+      if (id==='WC-TAP') return [x+(24490-tap.outletX)/10,y+(tap.y-10245)/10,z+(1024-tap.spoutZ)/10];
       if (kind==='boiler') return [2220.1-x,433.4-y,z];
       if (kind==='shower') {
         // The control and spray nozzle share a half-turn, each around its own centre.
@@ -54,10 +101,10 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
       }
       return [x+(westOffsets[id]??0),y,z];
     };
-    const anchor = toOriginal(world);
+    const anchor = toOriginal(point);
     if (kind==='boiler') {
       assert.equal(tag,'DOM_00793');
-      const led = toOriginal(emitter.split(',').map(Number));
+      const led = toOriginal(emitter);
       assert(Math.hypot(led[0]-1075.2115,led[1]-200.5,led[2]-137.1)<.15, 'Detached boiler LEDs');
     }
     const candidates = meshes.filter(m=>actors[m.actor]?.tags?.includes(tag));
@@ -69,7 +116,7 @@ test('current equipment references unique C/B/B scene anchors', {skip:!existsSyn
         coord <= m.localBounds.max[k]*scale[k]+translation[k]+8);
     }), 'No scene anchor for '+id+' / '+tag);
     if (kind==='faucet' || kind==='shower') {
-      const [x,y,z] = toOriginal(emitter.split(',').map(Number),true);
+      const [x,y,z] = toOriginal(emitter,true);
       // The visible rain disk is a separate component above its wall mixer.
       const mouth = kind==='shower' ? 'DOM_00922' : tag;
       const part = meshes.find(m=>actors[m.actor]?.tags?.includes(mouth));

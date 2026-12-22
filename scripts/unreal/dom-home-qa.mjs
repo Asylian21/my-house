@@ -25,8 +25,10 @@ export const windowDonor = '812f08be0db254b02a58492a4973dc9ec3c5204c24d5d154c3be
 export const drainageDonor = 'f9826ba092a40e6971b012f2c211320832c31501ce1ca952420f949ef7864110';
 export const nookDonor = '38e07d9bece65925c86cdb1fb4094e3c4dd14c5494950877a66a9879dd2d87cb';
 export const tuningDonor = 'e5783bcb81bea3d56482fc8a74003af04823801b87d1a6aecc133eb9bcbc1ffb';
-// R29 changes only the runtime. The R28 scene stays byte-identical.
-export const hasRuntimeTuning = receipt => receipt?.baselinePackageReceiptSha256 === tuningDonor;
+export const joineryDonor = '76e5340c9d67e8f3119a0c8e2f91b598318c0f7928560c3b231da07e63443217';
+export const hasJoinery = receipt => receipt?.baselinePackageReceiptSha256 === joineryDonor;
+// R30 keeps the R29 renderer and the R28 reading nook.
+export const hasRuntimeTuning = receipt => hasJoinery(receipt) || receipt?.baselinePackageReceiptSha256 === tuningDonor;
 export const hasReadingNook = receipt => hasRuntimeTuning(receipt) || receipt?.baselinePackageReceiptSha256 === nookDonor;
 export const hasRoofDrainage = receipt => hasReadingNook(receipt) || receipt?.baselinePackageReceiptSha256 === drainageDonor;
 export const hasGableWindow = receipt => hasRoofDrainage(receipt) || receipt?.baselinePackageReceiptSha256 === windowDonor;
@@ -39,7 +41,7 @@ export const hasNorthHinges = receipt => hasTurnedBoiler(receipt) || receipt?.ba
 export const northGatePoint = [1573.04298,123.07438,102];
 export const hasLargerBath = receipt => hasNorthHinges(receipt) || receipt?.baselinePackageReceiptSha256 === roomsDonor;
 const readingChairDonors = new Set([
-  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor, drainageDonor, nookDonor, tuningDonor,
+  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor, drainageDonor, nookDonor, tuningDonor, joineryDonor,
   'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4',
   '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf',
   '013470b0429187523b5198aa73e92cbcf27e9acf594ffbe77e87b60f941f6925',
@@ -109,6 +111,25 @@ export function verifyReadingPose(report,heightCm) {
   return r;
 }
 
+function verifyJoineryControls(items) {
+  const check = (id, kind, parts, point) => {
+    const row = items.get(id);
+    assert(row?.available && !row.remote && row.kind === kind && row.parts === parts, 'Unexpected control '+id);
+    assert(row.pointCm.every((value, i) => Math.abs(value-point[i]) < .001), 'Misaligned control '+id);
+  };
+  assert(!items.has('KITCHEN-OVEN-DRAWER-3'), 'Obsolete drawer overlaps the lowered oven');
+  check('KITCHEN-OVEN', 'appliance', 4, [851,-85.5,111]);
+  check('OVEN', 'oven', 0, [849,-83,116]);
+  check('KITCHEN-MICROWAVE', 'appliance', 3, [866.7,-82.75,142.6]);
+  check('KITCHEN-OVEN-UPPER', 'hinged', 2, [872.8,-82.35,167]);
+  check('WC-TAP', 'faucet', 0, [947,71,102]);
+  check('WC-FLUSH', 'flush', 0, [833.3,176,90]);
+  for (const [col,y] of [39.1,98.8,158.5].entries()) {
+    for (const [row,z] of [50.9,78.9].entries())
+      check(`WC-VANITY-${col+1}-${row+1}`, 'slide', 2, [909.7,y,z]);
+  }
+}
+
 export function verifyHomeQA(report, receipt) {
   assert.deepEqual(report.failures, []);
   assert(report.passed && report.gameTicks > 500, 'Not enough real game frames');
@@ -125,6 +146,7 @@ export function verifyHomeQA(report, receipt) {
       assert(row.pointCm?.length === 3 && row.pointCm.every(Number.isFinite), 'Invalid point for ' + row.id);
       assert(!row.blocked && Number.isFinite(row.level) && Number.isFinite(row.progress), 'Blocked or invalid ' + row.id);
     }
+    if (hasJoinery(receipt)) verifyJoineryControls(items);
     assert.equal(stage.doors.doorCount,16+3);
     assert.equal(stage.doors.memberCount,84);
     assert.equal(stableMap(stage.doors.doors,'door').size,19);

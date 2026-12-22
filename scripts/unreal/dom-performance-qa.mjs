@@ -11,7 +11,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { verifyPackagedPayload } from './package-verify.mjs';
 import { resolveAppLaunch, requireIdleApp, inspectLauncherExecution } from './app-launch.mjs';
-import { hasAlignedGable, hasGableWindow, hasLargerBath, hasNorthHinges, hasReadingNook, hasRuntimeTuning, inheritsReadingChair } from './dom-home-qa.mjs';
+import { hasAlignedGable, hasGableWindow, hasJoinery, hasLargerBath, hasNorthHinges, hasReadingNook, hasRuntimeTuning, inheritsReadingChair } from './dom-home-qa.mjs';
 import { prepareRealtimeWalk } from './realtime-walk-contract.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -187,6 +187,13 @@ export function assertGlassInventory(runtime, receipt) {
     const fittings = receipt.changes.find(change=>change.file==='Data/dom-fittings.json');
     assert.equal(fittings?.afterSha256,'f758c47775d647ff14c660a6ab473574540f556bbca93408379f7ee0f680904d',
       'Expected the office controls without EAST-01');
+  } else if (hasJoinery(receipt)) {
+    // R30 changes the appliance tower and WC drawers, retaining all R29 window controls.
+    assert.deepEqual(receipt.changes.filter(change=>change.file==='Data/dom-fittings.json'),[{
+      file:'Data/dom-fittings.json',
+      beforeSha256:'5335005f07da41e32dd7ed5bac573949814b6e1e54f0c1c6129bb232fbd74508',
+      afterSha256:'a377fdd1a8db22710b13ef0f423c4ffccb43389ce12f77d20a75af4ebd942d00',
+    }], 'R30 fittings must include the appliance tower and six WC drawers');
   } else if (hasRuntimeTuning(receipt)) {
     assert.deepEqual(receipt.changes,[],'R29 must keep every R28 scene file');
   } else if (hasReadingNook(receipt)) {

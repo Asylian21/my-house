@@ -1,0 +1,6 @@
+[
+  {"id":"kitchen-ovens","label":"Kuchyňa · rúra a mikrovlnka pri pracovnej doske","eyeCm":[752,-282,128],"targetCm":[879,-82,118],"horizontalFovDegrees":96,"walking":false},
+  {"id":"kitchen-ovens-detail","label":"Kuchyňa · detail oboch spotrebičov","eyeCm":[849.1,-197,121],"targetCm":[849.1,-82,112],"horizontalFovDegrees":86,"walking":false},
+  {"id":"wc-vanity","label":"WC 1.06 · pohľad od dverí","eyeCm":[774,24,110],"targetCm":[888,115,105],"horizontalFovDegrees":116,"walking":false},
+  {"id":"wc-vanity-detail","label":"WC 1.06 · umývadlo a batéria","eyeCm":[814,114,151],"targetCm":[928,71,82],"horizontalFovDegrees":64,"walking":false}
+]
