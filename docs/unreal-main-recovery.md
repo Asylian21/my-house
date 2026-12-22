@@ -1,13 +1,13 @@
 # Obnova hlavnej scény Unreal
 
-Hlavnú scénu **C/B/B · R31** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu.
+Hlavnú scénu **C/B/B · R32** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu.
 
-R31 pridáva [dva samostatné odťahy](../lib/kitchen-air.json). Po obnove overte polohu výustiek na východnej fasáde v pohľade `exhaust-east`. Súradnice aj výšky osí nad podlahou sú v milimetroch.
+R32 presúva [oba odťahy na povalu](../lib/kitchen-air.json). Po obnove skontrolujte v pohľade `hood-path`, že v technickej miestnosti nevidno potrubie digestora. V pohľadoch `sanitary-wc` a `sanitary-bath` majú byť na strope vo výške 2 600 mm biele kruhové ventily s presahom 8 mm do miestnosti. Ventil vo WC má priemer 150 mm, v kúpeľni 175 mm. V pohľade `exhaust-east` overte dve samostatné výustky v jednej výške s rozstupom osí 1 420 mm. Rozmery aj súradnice v tabuľke sú v milimetroch.
 
-| Trasa | Priebeh pod stropom | Os Y na fasáde | Výška osi |
+| Trasa | Priebeh na povale | Os Y na fasáde | Výška osi nad podlahou |
 | --- | --- | ---: | ---: |
-| V1 · digestor Miele DA 2698 | Ø150 z kuchyne po osi X 24 996 popri WC, potom pozdĺž steny so sprchou v technickej miestnosti | 8 120 | 2 386 |
-| V2 · WC a kúpeľňa | Ø100 z WC a Ø125 z kúpeľne sa spájajú na X 25 020. Spoločná vetva Ø160 s ventilátorom vedie po kúpeľňovej strane priečky. | 7 650 | 2 426 |
+| V1 · digestor Miele DA 2698 | Potrubie Ø150 stúpa z hornej skrinky na X 24 996 do výšky 3 410. Nad kúpeľňou sa stáča na východ. | 7 620 | 2 845 |
+| V2 · WC a kúpeľňa | Vetvy Ø100 z WC a Ø125 z kúpeľne sa spájajú nad pracovňou na X 25 020, Y 6 200, Z 3 380. K fasáde pokračuje spoločná vetva Ø160 s ventilátorom. | 6 200 | 2 845 |
 
 Kuchynský stĺp s rúrou a mikrovlnkou a závesná zostava so šiestimi výsuvmi vo WC zostávajú z R30. Pôvodný [odťah ponad dvere](../lib/archive/kitchen-air-r30.json) patrí k R30 a k archívnej štúdii DEFRO.
 
@@ -64,16 +64,16 @@ open -a "$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app" \
   --args "$PROJECT" /Game/Brezi/Maps/Brezi
 ```
 
-[Kontrola mapy R31](../scripts/unreal/dom-extract-validation.mjs) nadväzuje na R30. Po opätovnom otvorení má scéna 90 kamier, 147 definícií vybavenia a 543 väzieb na pohyblivé objekty. V aplikácii zostáva 215 interakcií. K 86 pohľadom z R30 pribudli [štyri pohľady na odťahy](../scripts/unreal/dom-extract-views.json).
+[Kontrola mapy R32](../scripts/unreal/dom-attic-validation.mjs) porovnáva znovu otvorenú scénu s R31. Z pôvodných 6 924 objektov sa skryje iba 11 dielov označených `ExtractPart`. Nahradí ich 11 statických dielov `AtticPart` bez kolízií. Počet kamier zostáva 90. [Šesť pohľadov na odťahy](../scripts/unreal/dom-attic-views.json) mení polohu, cieľ a zorný uhol pri zachovaní identifikátorov. [Spoločná kontrola](../scripts/unreal/dom-extract-validation.mjs) overí aj nezmenené podklady chôdze, 147 definícií vybavenia, 543 väzieb na pohyblivé objekty a 15 vypínačov. V aplikácii zostáva 215 interakcií.
 
 Mapa uchováva diely oboch komínov. Predvolenú polohu kachlí a viditeľnosť murovaného komína nastaví [inicializácia vybavenia domu](../unreal/BreziTwin/Source/BreziTwin/BreziHomeInventory.cpp) pred prvým záberom v hre. Na kontrolu hlavného návrhu spustite v editore **Play** alebo otvorte Dom. Samotná zmena pohľadu počas prehliadky zachová zvolený variant.
 
 | Pohľad v Dome | Identifikátor | Skúška | Skratka na pôvodnom Macu |
 | --- | --- | --- | --- |
-| V1 v technickej miestnosti | `hood-path` | `hoodPath` | [Otvorit-digestor.command](../output/unreal/dom-odtah-20261222-r31/Otvorit-digestor.command) |
-| V2 v samostatnom WC | `sanitary-wc` | `sanitaryWC` | [Otvorit-odtah-wc.command](../output/unreal/dom-odtah-20261222-r31/Otvorit-odtah-wc.command) |
-| V2 v kúpeľni pri sprche | `sanitary-bath` | `sanitaryBath` | [Otvorit-odtah-kupelna.command](../output/unreal/dom-odtah-20261222-r31/Otvorit-odtah-kupelna.command) |
-| V1 a V2 na východnej fasáde | `exhaust-east` | `exhaustEast` | [Otvorit-vyduchy.command](../output/unreal/dom-odtah-20261222-r31/Otvorit-vyduchy.command) |
+| Voľný strop technickej miestnosti | `hood-path` | `hoodPath` | [Otvorit-digestor.command](../output/unreal/dom-povala-20261222-r32/Otvorit-digestor.command) |
+| Stropný ventil V2 v samostatnom WC | `sanitary-wc` | `sanitaryWC` | [Otvorit-odtah-wc.command](../output/unreal/dom-povala-20261222-r32/Otvorit-odtah-wc.command) |
+| Stropný ventil V2 v kúpeľni | `sanitary-bath` | `sanitaryBath` | [Otvorit-odtah-kupelna.command](../output/unreal/dom-povala-20261222-r32/Otvorit-odtah-kupelna.command) |
+| V1 a V2 na východnej fasáde | `exhaust-east` | `exhaustEast` | [Otvorit-vyduchy.command](../output/unreal/dom-povala-20261222-r32/Otvorit-vyduchy.command) |
 | Kuchyňa pri ostrovčeku | `kitchen-ovens` | `ovens` | [Otvorit-kuchynu.command](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-kuchynu.command) |
 | Stĺp vedľa chladničky | `kitchen-ovens-detail` | `ovensDetail` | [Otvorit-mikrovlnku.command](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-mikrovlnku.command) |
 | WC 1.06 od dverí | `wc-vanity` | `vanity` | [Otvorit-wc.command](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-wc.command) |
@@ -117,8 +117,8 @@ Mapa uchováva diely oboch komínov. Predvolenú polohu kachlí a viditeľnosť 
 | Kúpeľňa a práčovňa po posune priečky | `core-laundry` | `laundry` | [Otvorit-kupelnu.command](../output/unreal/dom-dazd-20261221-final/Otvorit-kupelnu.command) |
 | Klát a jednotka na pätkách pri pracovni | `office-east` | `officeEast` | [Otvorit-pracovnu-zvonka.command](../output/unreal/dom-dazd-20261221-final/Otvorit-pracovnu-zvonka.command) |
 | Klimatizácia nad dverami | `kitchen-air` | `kitchenAir` | [Otvorit-klimu.command](../output/unreal/dom-dazd-20261221-final/Otvorit-klimu.command) |
-| Starší odkaz na aktuálnu trasu V1 | `hood-duct` | `hoodDuct` | [Otvorit-odtah.command](../output/unreal/dom-dazd-20261221-final/Otvorit-odtah.command) |
-| Starší odkaz na obe výustky | `hood-outlet` | `hoodOutlet` | [Otvorit-vyustku.command](../output/unreal/dom-dazd-20261221-final/Otvorit-vyustku.command) |
+| Technická miestnosť smerom ku kuchyni | `hood-duct` | `hoodDuct` | [Otvorit-odtah.command](../output/unreal/dom-dazd-20261221-final/Otvorit-odtah.command) |
+| Obe výustky zboku | `hood-outlet` | `hoodOutlet` | [Otvorit-vyustku.command](../output/unreal/dom-dazd-20261221-final/Otvorit-vyustku.command) |
 
 Tabuľka uvádza dostupné pohľady a názvy samostatných skúšok. Aj skratky uložené v priečinku R27 spúšťajú [aktuálne nainštalovaný Dom](../scripts/unreal/open-current.mjs). Skratky na krb a americký komín používajú rovnaký pohľad `living-kylie`. Americká verzia pridáva parameter `-BreziAmerican`, ktorý zvolí rovnú rúru iba pri tomto spustení. Pred výberom inej štartovacej skratky ukončite otvorený Dom.
 
@@ -129,7 +129,24 @@ sha=$(python3 -c 'import json; print(json.load(open("unreal/current-release.json
 echo "$sha  output/unreal/restored-main/Project/BreziTwin/Content/Brezi/Maps/Brezi.umap" | shasum -a 256 -c -
 ```
 
-## Balík R31 na pôvodnom Macu
+## Balík R32 na pôvodnom Macu
+
+[Import rozvodov na povale](../scripts/unreal/dom-attic-import.py) pracuje s oddelenou kópiou R31. [Pracovný projekt R32](../output/unreal/dom-povala-20261222-r32/Project/BreziTwin/BreziTwin.uproject) aj editovateľný archív R32 už obsahujú nové rozvody, ventily a upravené pohľady. Po obnove z archívu import neopakujte.
+
+Balík sa vytvára v `output/unreal/dom-povala-20261222-r32/package/Mac/BreziTwin.app`. [Kontrola nainštalovanej aplikácie](dom-macos-app.md#obnova-aktuálnej-zostavy-s-oboma-rozloženiami) zahŕňa všetkých šesť upravených pohľadov.
+
+Na návrat z **R32 na R31** ukončite Dom a overte, že záloha R31 je v `output/unreal/dom-povala-20261222-r32/installation-rollback/Dom.app`. V koreňovom priečinku repozitára spustite nasledujúci príkaz. Obnoví lokálnu aplikáciu a výber inštalácie. Výber editovateľnej scény v Gite zostane nezmenený.
+
+```sh
+DOM_VISUAL_OUTPUT=output/unreal/dom-povala-20261222-r32 \
+  node scripts/unreal/visual-upgrade-promotion.mjs rollback
+```
+
+<a id="balík-r31-na-pôvodnom-macu"></a>
+
+## Archív R31 · balík na pôvodnom Macu
+
+[Trasy R31](../lib/archive/kitchen-air-r31.json) viedli pod stropmi miestností. [Štyri vtedajšie pohľady](../scripts/unreal/dom-extract-views.json) doplnili 86 kamier z R30.
 
 [Import odťahov V1 a V2](../scripts/unreal/dom-extract-import.py) vychádza z kópie R30. [Pracovný projekt R31](../output/unreal/dom-odtah-20261222-r31/Project/BreziTwin/BreziTwin.uproject) aj editovateľný archív R31 už obsahujú obe trasy a štyri nové kamery. Po obnove z archívu import neopakujte.
 

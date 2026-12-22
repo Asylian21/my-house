@@ -2,7 +2,15 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R31 z 22. decembra 2026
+## Nainštalovaný Dom R32 z 22. decembra 2026
+
+V [technickej miestnosti](../output/unreal/dom-povala-20261222-r32/Nahlady/01-digestor.png) už pod stropom nevedie potrubie. V [samostatnom WC](../output/unreal/dom-povala-20261222-r32/Nahlady/02-wc.png) aj v [kúpeľni](../output/unreal/dom-povala-20261222-r32/Nahlady/03-kupelna.png) vidno po jednom plochom ventile. Ventilátor oboch miestností je na povale. Vstavaný digestor má samostatný odťah. [Z dvora](../output/unreal/dom-povala-20261222-r32/Nahlady/04-fasada.png) vidno oddelené výduchy pod lemom východnej fasády.
+
+V [bežnom pôdoryse](../output/unreal/dom-povala-20261222-r32/Nahlady/05-podorys.png) sú viditeľné len koncové prvky. [Obe trasy](../output/unreal/dom-povala-20261222-r32/Nahlady/06-povala.png) sa zobrazia cez **Vrstvy → Odťahy na povale**. [Šikmý prestup od digestora, izoláciu a kondenzát](kitchen-island.md#odťahy-v1-a-v2) treba preveriť pred realizáciou. Model zobrazuje rozmiestnenie, steny v Unreale ostávajú súvislé.
+
+V [skúšobnej zostave](../output/unreal/dom-povala-20261222-r32/native-candidate-review.json) aj [po inštalácii](../output/unreal/dom-povala-20261222-r32/native-installed-review.json) prebehla kontrola 215 zariadení vrátane 19 dverí, 14 krokov cez technickú na dvor a späť, spustenia prechádzky a panela Môj dom. Pri [overení zálohy](../output/unreal/dom-povala-20261222-r32/archive-verification.json) sa skontrolovalo 6 459 súborov. Výkon sa pri tomto vydaní nemeral.
+
+## Predchádzajúci Dom R31 z 22. decembra 2026
 
 [Pôdorys odťahov](../output/unreal/dom-odtah-20261222-r31/Nahlady/05-podorys.png) sa dá porovnať so zábermi priamo z aplikácie. [Digestor V1](../output/unreal/dom-odtah-20261222-r31/Nahlady/01-digestor.png) vedie popri nádrži ponad bojler. Biele nasávanie [vo WC](../output/unreal/dom-odtah-20261222-r31/Nahlady/02-wc.png) sa spája s vetvou [v kúpeľni](../output/unreal/dom-odtah-20261222-r31/Nahlady/03-kupelna.png) pred ventilátorom V2. [Z dvora](../output/unreal/dom-odtah-20261222-r31/Nahlady/04-fasada.png) vidno oba výduchy medzi oknom a K2.
 

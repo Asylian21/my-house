@@ -14,11 +14,11 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
-### Odťahy cez východnú fasádu · web a Unreal R31
+### Skryté odťahy cez povalu · web a Unreal R32
 
-V [pôdoryse](http://localhost:5173/podorys?variant=c&heating=b&living=b) vedie **oranžový V1** z digestora Ø150 mm popri priečke s WC a pri sprche sa stáča na východ. **Zelený V2** spája samostatné nasávanie vo WC 1.06 a v kúpeľni s práčovňou 1.05. Za spojením je jeden ventilátor a výduch Ø160 mm. Každé potrubie má vlastný prestup cez fasádu. Rekuperácia zostáva zrušená.
+Kuchyňa má vstavaný digestor. V technickej miestnosti zostáva strop voľný. V samostatnom WC a kúpeľni s práčovňou vidno iba dva biele kruhové ventily s presahom 8 mm. Spoločný ventilátor je na povale. V [pôdoryse](http://localhost:5173/podorys?variant=c&heating=b&living=b) zobrazí rozvody voľba **Vrstvy → Odťahy na povale**.
 
-**Pred vŕtaním treba potvrdiť polohy výduchov.** V pôdoryse delí kryt V2 od okna sprchy len 128,5 mm a kryt V1 od plášťa komína K2 len 116 mm. Projektanti vzduchotechniky a požiarnej bezpečnosti spolu s kominárom preveria aj bočné dvere, spätné nasávanie a náhradný vzduch pri súbehu odťahov s kúrením. [Trasy, výšky a otvorené otázky](kitchen-island.md#odťahy-v1-a-v2).
+V1 z kuchyne a V2 zo sanitárnych miestností sú oddelené až po výduchy na východnej fasáde. Vzduch sa odvádza von. Rekuperácia zostáva zrušená. Pred realizáciou preveriť najmä šikmý prestup nosnou stenou, drevenú konštrukciu stropu, izoláciu, kondenzát, hluk ventilátora nad pracovňou a súbeh s kúrením. [Trasy, výšky a otvorené otázky](kitchen-island.md#odťahy-v1-a-v2).
 
 ### Kuchyňa 1.03 a WC 1.06 · web a Unreal R30
 
@@ -120,7 +120,7 @@ Kuchyňa 18. 10. 2026: zdedená medzera **97 mm** pri stene WC a technickej mies
 
 Kuchyňa 22. 9. 2026, revízia po vizuálnom pripomienkovaní: dubová nadstavba široká **3 210 mm** vo výške **2 258–2 700 mm** končí zarovno s varnou nikou pred dverami. Predchádzajúce premostenie nad dverami a vysoké ľavé zakončenie boli na požiadavku stavebníka odstránené. Pri okne zostáva nízka bočná linka a nad ňou súvislá svetlá stena. Digestor má viditeľnú 80 mm kazetu, filtre a grafitové čelo so spodnou hranou vo výške 1 520 mm.
 
-**R31 · Kuchyňa a technická miestnosť.** Na kuchynskej strane zostáva v osi dverí Daikin Stylish FTXA50CW. [Odťah V1 v 3D](http://localhost:5173/3d?variant=c&heating=b&living=b&view=kitchen-exhaust) vedie ponad bojler k stene pri sprche. [V2 v kúpeľni](http://localhost:5173/3d?variant=c&heating=b&living=b&view=bath-exhaust) prijíma aj vzduch zo [samostatného WC](http://localhost:5173/3d?variant=c&heating=b&living=b&view=wc-exhaust). Archívne zostavy A a B zachovávajú recirkuláciu.
+**R32 · Kuchyňa a technická miestnosť.** Na kuchynskej strane zostáva v osi dverí Daikin Stylish FTXA50CW. [Digestor V1](http://localhost:5173/3d?variant=c&heating=b&living=b&view=kitchen-exhaust) vedie priamo zo skrinky cez stenu na povalu. [Strop technickej miestnosti](http://localhost:5173/3d?variant=c&heating=b&living=b&view=utility-ceiling) zostáva bez viditeľného rozvodu. [Kúpeľňa](http://localhost:5173/3d?variant=c&heating=b&living=b&view=bath-exhaust) a [WC](http://localhost:5173/3d?variant=c&heating=b&living=b&view=wc-exhaust) majú každý vlastný ventil V2. Archívne zostavy A a B zachovávajú recirkuláciu.
 
 Všetky ďalšie úpravy a opravy vychádzajú z C/B/B. Výber musí prechádzať z pôdorysu do 3D aj dokumentácie. Predvolené hodnoty historických geometrických generátorov sa nemenia; hlavné vstupné stránky používajú `ACTIVE_DESIGN`.
 

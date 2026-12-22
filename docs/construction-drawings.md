@@ -1,6 +1,6 @@
 # Výkresová dokumentácia C/B/B
 
-**22. 12. 2026 · Odťahy R31.** Na TZ-01 sú dva samostatné okruhy. V1 vedie cez 1.07 popri priečke s WC, V2 spája 1.06 a 1.05 v kúpeľni. PO-02 kótuje oba výduchy pri okne sprchy a komíne K2. Polohy sú návrhové. [Čo preveriť pred prestupmi](kitchen-island.md#odťahy-v1-a-v2).
+**22. 12. 2026 · Odťahy R32.** Na TZ-01 sú v strope WC a kúpeľne vyznačené ploché ventily. PO-02 zobrazuje dva samostatné rozvody na povale a kótuje oddelené výduchy pod lemom východnej fasády. V1 vedie od vstavaného digestora a V2 spája ventily vo WC a kúpeľni. Ventilátor je na povale za spojením vetiev. [Čo preveriť pred prestupmi](kitchen-island.md#odťahy-v1-a-v2).
 
 **21. 12. 2026 · Obývačka 1.03 v [R26](active-design.md).** Horná hrana svetlíka O11 teraz sleduje sklon podhľadu. Detail na PO-07 ukazuje rovnomerný pás omietky nad šikmým rámom. Obe ostenia a spodná hrana otvoru zostávajú na mieste.
 
