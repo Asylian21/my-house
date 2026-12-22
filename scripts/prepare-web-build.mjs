@@ -47,7 +47,8 @@ let removedBytes = 0;
 // Keep both snapshots intact. The Worker serves the original URLs through
 // their identical snapshot copies to fit the 256 MiB expanded Sites limit.
 for (const [name, target] of Object.entries(sharedAssets)) {
-  assert(/^\/(assets|archviz)\//.test(name) && /^\/v[12]-assets\//.test(target));
+  const preview = name === '/og-digital-twin.png' && target === '/v2-assets/og-digital-twin.png';
+  assert(preview || (/^\/(assets|archviz)\//.test(name) && /^\/v[12]-assets\//.test(target)));
   assert(!name.includes('..') && !target.includes('..'));
   const duplicate = resolve(client, name.slice(1));
   const bytes = await readFile(duplicate);
