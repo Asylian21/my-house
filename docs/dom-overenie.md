@@ -2,7 +2,15 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R30 z 22. decembra 2026
+## Nainštalovaný Dom R31 z 22. decembra 2026
+
+[Pôdorys odťahov](../output/unreal/dom-odtah-20261222-r31/Nahlady/05-podorys.png) sa dá porovnať so zábermi priamo z aplikácie. [Digestor V1](../output/unreal/dom-odtah-20261222-r31/Nahlady/01-digestor.png) vedie popri nádrži ponad bojler. Biele nasávanie [vo WC](../output/unreal/dom-odtah-20261222-r31/Nahlady/02-wc.png) sa spája s vetvou [v kúpeľni](../output/unreal/dom-odtah-20261222-r31/Nahlady/03-kupelna.png) pred ventilátorom V2. [Z dvora](../output/unreal/dom-odtah-20261222-r31/Nahlady/04-fasada.png) vidno oba výduchy medzi oknom a K2.
+
+V [skúšobnej zostave](../output/unreal/dom-odtah-20261222-r31/native-candidate-review.json) aj [po inštalácii](../output/unreal/dom-odtah-20261222-r31/native-installed-review.json) prešla kontrola 215 zariadení vrátane 19 dverí, 14 krokov cez technickú na dvor a späť, spustenie prechádzky aj panel Môj dom. Pri opakovanej kontrole štartu nainštalovanej aplikácie bolo herné okno v popredí a postava viditeľná. Overená [editovateľná záloha](../output/unreal/dom-odtah-20261222-r31/archive-verification.json) obsahuje 6 448 súborov. Výkon sa pri tomto vydaní nemeral.
+
+Model znázorňuje potrubia, ventilátor, uchytenie a manžety prestupov. Steny v Unreale zostávajú súvislé. [Prietoky, súbeh s kúrením a odstupy](kitchen-island.md#odťahy-v1-a-v2) treba posúdiť pred realizáciou.
+
+## Predchádzajúci Dom R30 z 22. decembra 2026
 
 Zábery priamo z aplikácie ukazujú [kuchyňu od ostrovčeka](../output/unreal/dom-kuchyna-wc-20261222-r30/Nahlady/01-kuchyna.png), [mikrovlnku nad rúrou](../output/unreal/dom-kuchyna-wc-20261222-r30/Nahlady/02-mikrovlnka.png), [WC od dverí](../output/unreal/dom-kuchyna-wc-20261222-r30/Nahlady/03-wc.png) a [detail umývadla](../output/unreal/dom-kuchyna-wc-20261222-r30/Nahlady/04-umyvadlo.png).
 

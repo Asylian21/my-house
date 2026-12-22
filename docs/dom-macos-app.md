@@ -1,6 +1,6 @@
 # Dom pre macOS
 
-**Dom R30** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+**Dom R31** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Kláves **T** rozbalí čas a počasie priamo v scéne. Pre pohľad na Mliečnu cestu vyberte **Jasno** a **23:00**.
 
@@ -73,13 +73,17 @@ Pod drevníkom aj na pracovnej ploche je svetlosivá betónová dlažba so šká
 
 Nad dverami z kuchyne do technickej miestnosti visí biela vnútorná jednotka **Daikin Stylish FTXA50CW**. Má šírku 798 mm, siaha od 2 620 do 2 915 mm nad podlahou a vystupuje do miestnosti o 189 mm. Jej vonkajšia jednotka je na konzolách 406 mm od bočných dverí. Jednotka pracovne stojí na dvoch nízkych pätkách priamo za stenou s vnútornou jednotkou. Polohy sú návrhové.
 
-Z digestora **Miele DA 2698** vedie samostatná rúra s priemerom 150 mm cez hornú skrinku a stenu do technickej miestnosti. Pod stropom sa stáča nad okrajom akumulačnej nádrže a pokračuje ponad dvere k východnej fasáde. Antracitová výustka pri hornom rohu bočných dverí smeruje vodorovne von. Od jednotky obývačky má v pôdoryse odstup 140 mm. Odťah aj klimatizácia zostávajú v oboch rozloženiach kúrenia.
+**V1 · Digestor.** Z digestora Miele DA 2698 vedie samostatné potrubie Ø150 mm cez hornú skrinku a stenu do technickej miestnosti. Pod stropom pokračuje rovno popri priečke s WC. Pri stene so sprchou sa stáča k východnej fasáde. V [pôdoryse technickej miestnosti](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) je trasa oranžová.
 
-Model ukazuje trasu a manžety prestupov. Pred realizáciou treba preveriť výrez v skrinke, prestupy v nosnej a obvodovej stene, prístup k hornej časti nádrže, polohu výustky a [súbeh s kotlom a prívod vzduchu](active-design.md).
+**V2 · WC a kúpeľňa.** Od stropnej mriežky vo WC 1.06 vedie potrubie Ø100 mm do kúpeľne 1.05. Tam sa pripojí vetva Ø125 mm. Spoločný ventilátor odvádza vzduch potrubím Ø160 mm pozdĺž kúpeľňovej strany priečky so sprchou. V [pôdoryse kúpeľne](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.05) je V2 zelená. Šípky ukazujú smer prúdenia.
+
+Na [východnej fasáde](../output/unreal/dom-odtah-20261222-r31/Otvorit-vyduchy.command) sú dve samostatné výustky. Ich osi sú vodorovne od seba 470 mm. V2 je o 40 mm vyššie než V1. [Štyri priame pohľady](#priame-pohľady-v-nainštalovanej-aplikácii) ukazujú obe trasy zvnútra aj zvonka.
+
+Model ukazuje polohu potrubí a prestupov. Pred realizáciou treba preveriť výrez v skrinke, prestupy cez steny, prístup k ventilátoru a nádrži, odstupy výustiek od komína a [súbeh s kotlom a prívod vzduchu](active-design.md).
 
 ## Technická miestnosť 1.07 s prepínačom rozloženia
 
-[Pozrieť bojler a nádrž pri kuchyni](../output/unreal/dom-dazd-20261221-final/Otvorit-bojler.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-dazd-20261221-final/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-kuchyna-wc-20261222-r30/Project/BreziTwin/BreziTwin.uproject)
+[Pozrieť bojler a nádrž pri kuchyni](../output/unreal/dom-dazd-20261221-final/Otvorit-bojler.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-dazd-20261221-final/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal R31](../output/unreal/dom-odtah-20261222-r31/Project/BreziTwin/BreziTwin.uproject)
 
 Pri každom vstupe do miestnosti sa vpravo hore zobrazí panel **Technická miestnosť · varianty** s predvolenou voľbou **Čelom k bojleru**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť.
 
@@ -152,8 +156,12 @@ Ide o priestorovú štúdiu. [Odstupy, komín, preprava nádrže a vzduchotechni
 
 Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. Všetky odkazy otvárajú tú istú aplikáciu. Z koreňa projektu funguje aj `npm run unreal:open -- room-1-07`.
 
-| Pohľad | Otvoriť v R30 |
+| Pohľad | Otvoriť v R31 |
 | --- | --- |
+| V1 od kuchyne po stenu so sprchou | [Odťah digestora](../output/unreal/dom-odtah-20261222-r31/Otvorit-digestor.command) |
+| V2 v samostatnom WC 1.06 | [Mriežka vo WC](../output/unreal/dom-odtah-20261222-r31/Otvorit-odtah-wc.command) |
+| V2 pri sprche v kúpeľni 1.05 | [Spoločný odťah](../output/unreal/dom-odtah-20261222-r31/Otvorit-odtah-kupelna.command) |
+| V1 a V2 na východnej fasáde | [Oba výduchy](../output/unreal/dom-odtah-20261222-r31/Otvorit-vyduchy.command) |
 | Kuchyňa pri ostrovčeku | [Kuchyňa](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-kuchynu.command) |
 | Stĺp vedľa chladničky | [Rúra a mikrovlnka](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-mikrovlnku.command) |
 | WC 1.06 od dverí | [Celá zostava](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-wc.command) |
@@ -180,8 +188,8 @@ Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. 
 | Hlavová sprcha a batéria | [Sprcha](../output/unreal/dom-dazd-20261221-final/Otvorit-sprchu.command) |
 | Peň so sekerou a jednotka na pätkách | [Pracovňa zvonka](../output/unreal/dom-dazd-20261221-final/Otvorit-pracovnu-zvonka.command) |
 | Pohľad z kuchyne | [Klimatizácia nad dverami](../output/unreal/dom-dazd-20261221-final/Otvorit-klimu.command) |
-| Potrubie nad dverami zvnútra technickej | [Odťah digestora](../output/unreal/dom-dazd-20261221-final/Otvorit-odtah.command) |
-| Ukončenie potrubia pri bočných dverách | [Výustka](../output/unreal/dom-dazd-20261221-final/Otvorit-vyustku.command) |
+| Starší odkaz na rovnaký pohľad | [V1 nad bojlerom](../output/unreal/dom-dazd-20261221-final/Otvorit-odtah.command) |
+| Starší odkaz na rovnaký pohľad | [Oba výduchy na fasáde](../output/unreal/dom-dazd-20261221-final/Otvorit-vyustku.command) |
 | Kotol so zásobníkom a priamym dymovodom | [Kotol](../output/unreal/dom-dazd-20261221-final/Otvorit-technicku.command) |
 | Priestor pri bočných dverách | [Bočné dvere](../output/unreal/dom-dazd-20261221-final/Otvorit-priestor.command) |
 | Prestup, konzola a čistiace dvierka | [Komín](../output/unreal/dom-dazd-20261221-final/Otvorit-komin.command) |
@@ -210,15 +218,16 @@ Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unr
 
 [Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **Čelom k bojleru**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
 
-[Obnova editovateľnej mapy a zdrojov](unreal-main-recovery.md) používa lokálny ZIP overený oproti [výberu vydania](../unreal/current-release.json). Na kontrolu nainštalovaného Domu R30 použite z koreňa projektu tieto príkazy.
+[Obnova editovateľnej mapy a zdrojov](unreal-main-recovery.md) používa lokálny ZIP overený oproti [výberu vydania](../unreal/current-release.json). R31 má 90 kamier, 147 definícií vybavenia, 543 väzieb na pohyblivé objekty a 215 interakcií. Na kontrolu nainštalovaného Domu R31 použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-kuchyna-wc-20261222-r30
+export DOM_VISUAL_OUTPUT=output/unreal/dom-odtah-20261222-r31
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
+node scripts/unreal/dom-boiler-qa.mjs --installed hoodPath sanitaryWC sanitaryBath exhaustEast
 node scripts/unreal/dom-boiler-qa.mjs --installed controls nook nookBooks nookSofa nookTerrace
 ```
 
-Kontrolu strechy a záhrady z [vydania R27](dom-overenie.md) možno zopakovať s voľbami `roofInlet roofRain rainTank rainGarden`.
+Kontrolu strechy a záhrady z [vydania R27](dom-overenie.md) možno zopakovať s voľbami `roofInlet roofRain rainTank rainGarden`. Pri [návrate z R31 na R30](unreal-main-recovery.md#balík-r31-na-pôvodnom-macu) použite zálohu vytvorenú pri inštalácii R31.
 
 ## Pôvodná verzia r46a z októbra 2026
 

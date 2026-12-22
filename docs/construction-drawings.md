@@ -1,5 +1,7 @@
 # Výkresová dokumentácia C/B/B
 
+**22. 12. 2026 · Odťahy R31.** Na TZ-01 sú dva samostatné okruhy. V1 vedie cez 1.07 popri priečke s WC, V2 spája 1.06 a 1.05 v kúpeľni. PO-02 kótuje oba výduchy pri okne sprchy a komíne K2. Polohy sú návrhové. [Čo preveriť pred prestupmi](kitchen-island.md#odťahy-v1-a-v2).
+
 **21. 12. 2026 · Obývačka 1.03 v [R26](active-design.md).** Horná hrana svetlíka O11 teraz sleduje sklon podhľadu. Detail na PO-07 ukazuje rovnomerný pás omietky nad šikmým rámom. Obe ostenia a spodná hrana otvoru zostávajú na mieste.
 
 **Zostava pri okne z R25** má kachle Austroflamm Kylie Xtra 2.0 a murovaný komín K1. Hotová obostavba má **647 × 437 mm**. Na jednej strane dosadá na ostenie okna O8, na druhej strane okna má rovnakú hĺbku TV zostava. Teleso [PLEWA M.KE 16](https://www.plewa.de/wp-content/uploads/2023/04/Produktdatenblatt_M.KE_2023-Web.pdf) má v návrhu 400 × 400 mm s prieduchom 160 × 160 mm. Priama zvislá rúra zostáva druhou možnosťou mimo hlavnej výkresovej sady.
@@ -49,7 +51,7 @@ Následná obrazová požiadavka stavebníka dopĺňa **D1.1.ZA-03: priestorový
 - Voda a odpad sa vedú **nad nosnou doskou** v novej podlahovej skladbe. Žiadne dodatočné vrty do dosky. Nový návrh musí určiť priemery, trasy, spády, križovania, celkovú hrúbku vrstiev a presné vývody cez obvod.
 - Nové základy, doska, vence, preklady, krov, oceľové rámy a spoje vyžadujú koordinovaný statický výpočet aktuálneho domu. Geotechnické parametre založenia domu ani nový statický výpočet nie sú doložené.
 - H200 a SM30 zostávajú vo zvolenej geometrii. Ich pôvodnú nosnú funkciu, stabilitu, kotvenie a napojenia treba vyriešiť v novom návrhu.
-- V 1.07 ide dymovod Ø159 mm priamo cez východnú stenu na osi Y 8 471 mm, vo výške 1 014 mm nad podlahou. Vonkajší komín K2 má os X 28 315 mm a Y 8 471 mm. Je oddelený od komína K1 v obývačke aj od výduchu digestora V1. Prestup, výška, kotvenie a odstupy zostávajú otvorené v R08.
+- V 1.07 ide dymovod Ø159 mm priamo cez východnú stenu na osi Y 8 471 mm, vo výške 1 014 mm nad podlahou. Vonkajší komín K2 má os X 28 315 mm a Y 8 471 mm. Je oddelený od komína K1 v obývačke aj od výduchov V1 a V2. Prestup, výška, kotvenie a odstupy zostávajú otvorené v R08.
 
 ### Doplnenie stavebníka 14.09.2026: výšky, kúrenie, povala a rozostavané základy
 

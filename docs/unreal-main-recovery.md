@@ -1,6 +1,15 @@
 # Obnova hlavnej scény Unreal
 
-Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu.
+Hlavnú scénu **C/B/B · R31** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu.
+
+R31 pridáva [dva samostatné odťahy](../lib/kitchen-air.json). Po obnove overte polohu výustiek na východnej fasáde v pohľade `exhaust-east`. Súradnice aj výšky osí nad podlahou sú v milimetroch.
+
+| Trasa | Priebeh pod stropom | Os Y na fasáde | Výška osi |
+| --- | --- | ---: | ---: |
+| V1 · digestor Miele DA 2698 | Ø150 z kuchyne po osi X 24 996 popri WC, potom pozdĺž steny so sprchou v technickej miestnosti | 8 120 | 2 386 |
+| V2 · WC a kúpeľňa | Ø100 z WC a Ø125 z kúpeľne sa spájajú na X 25 020. Spoločná vetva Ø160 s ventilátorom vedie po kúpeľňovej strane priečky. | 7 650 | 2 426 |
+
+Kuchynský stĺp s rúrou a mikrovlnkou a závesná zostava so šiestimi výsuvmi vo WC zostávajú z R30. Pôvodný [odťah ponad dvere](../lib/archive/kitchen-air-r30.json) patrí k R30 a k archívnej štúdii DEFRO.
 
 Od R28 je v obývačke 1.03 predvolené [Čítanie+](active-design.md). Pod oknom O8 je murovaná lavica s kamennou doskou vo výške 390 mm a ľanovým sedákom na strane knižnice. Nad knižnicou a televízorom sú dubové lamely. Trojuholníkový svetlík O11 si zachováva tvar z R26. Strecha aj odvodnenie zostávajú z R27.
 
@@ -14,9 +23,9 @@ Pri technickej miestnosti **1.07** vedie [chodník od bočnej bránky](../lib/si
 
 [Ušiak a podnožka](../lib/reading-corner.json) sú natočené o 12° smerom k čelnému oknu FRONT-07. Kreslo má šírku 880 mm, výšku 1 080 mm a sedadlo vo výške 450 mm. Podnožka má rozmery 540 × 440 mm a výšku 410 mm. Na [plnej východnej stene pracovne](../lib/office-comfort.json) zostáva klimatizácia Daikin Stylish FTXA20CW.
 
-Kuchyňa a obývacia zóna si zachovávajú [vybavenie z R12](../lib/kitchen-air.json). Odťah digestora Miele DA 2698 prechádza cez technickú miestnosť a ústi na východnej fasáde pri hornom rohu dverí. Vonkajšia jednotka obývačky je na konzolách 406 mm od dverí. Pri pracovni stojí druhá jednotka na pätkách priamo za vnútornou jednotkou. Na kuchynskej strane nad vnútornými dverami ostáva Daikin Stylish FTXA50CW.
+Kuchyňa a obývacia zóna si zachovávajú klimatizáciu z R12. Vonkajšia jednotka obývačky je na konzolách 406 mm od dverí. Pri pracovni stojí druhá jednotka na pätkách priamo za vnútornou jednotkou. Na kuchynskej strane nad vnútornými dverami ostáva Daikin Stylish FTXA50CW.
 
-[Technická miestnosť](active-design.md) má 7,10 m², WC 3,54 m² a kúpeľňa 8,02 m². Bočné dvere, bránka a chodník sú o 200 mm bližšie k obývačke ako v R18. Kotol pri sprche smeruje na západ k závesnému bojleru Dražice OKH 125 NTR/DV. Zásobník stojí medzi kotlom a dverami na dvor. Nádrž 800 l je v kúte pri kuchyni, s vývodmi šikmo k bojleru. Dymovod ide priamo cez fasádu do komína posunutého o 370 mm k dverám na os Y 8 471 mm. Rekuperácia a malý regál sú odstránené. Výduch digestora má os Y 10 546 mm.
+[Technická miestnosť](active-design.md) má 7,10 m², WC 3,54 m² a kúpeľňa 8,02 m². Bočné dvere, bránka a chodník sú o 200 mm bližšie k obývačke ako v R18. Kotol pri sprche smeruje na západ k závesnému bojleru Dražice OKH 125 NTR/DV. Zásobník stojí medzi kotlom a dverami na dvor. Nádrž 800 l je v kúte pri kuchyni, s vývodmi šikmo k bojleru. Dymovod ide priamo cez fasádu do komína posunutého o 370 mm k dverám na os Y 8 471 mm. Rekuperácia a malý regál sú odstránené.
 
 Pri vstupe do technickej miestnosti sa zobrazí rozloženie **Čelom k bojleru**. Kláves **K** prepína na **Pôvodné** rozloženie kúrenia so súčasnými priečkami. Model slúži na posúdenie priestoru. [Odstupy kotla](active-design.md) sú menšie ako minimá v návode DEFRO.
 
@@ -55,12 +64,16 @@ open -a "$UE_ROOT/Engine/Binaries/Mac/UnrealEditor.app" \
   --args "$PROJECT" /Game/Brezi/Maps/Brezi
 ```
 
-[Kontrola mapy R28](../scripts/unreal/dom-nook-validation.mjs) v UE **5.8.2, build 56702186** porovnáva scénu po opätovnom otvorení s R27. Po nahradení troch dvierok knižnicou očakáva 141 definícií vybavenia a 531 väzieb na pohyblivé objekty. Z 82 pohľadov ukazujú [štyri nové](../scripts/unreal/dom-nook-views.json) Čítanie+ a osem pôvodných [odvodnenie domu](odvodnenie-strechy.md).
+[Kontrola mapy R31](../scripts/unreal/dom-extract-validation.mjs) nadväzuje na R30. Po opätovnom otvorení má scéna 90 kamier, 147 definícií vybavenia a 543 väzieb na pohyblivé objekty. V aplikácii zostáva 215 interakcií. K 86 pohľadom z R30 pribudli [štyri pohľady na odťahy](../scripts/unreal/dom-extract-views.json).
 
 Mapa uchováva diely oboch komínov. Predvolenú polohu kachlí a viditeľnosť murovaného komína nastaví [inicializácia vybavenia domu](../unreal/BreziTwin/Source/BreziTwin/BreziHomeInventory.cpp) pred prvým záberom v hre. Na kontrolu hlavného návrhu spustite v editore **Play** alebo otvorte Dom. Samotná zmena pohľadu počas prehliadky zachová zvolený variant.
 
 | Pohľad v Dome | Identifikátor | Skúška | Skratka na pôvodnom Macu |
 | --- | --- | --- | --- |
+| V1 v technickej miestnosti | `hood-path` | `hoodPath` | [Otvorit-digestor.command](../output/unreal/dom-odtah-20261222-r31/Otvorit-digestor.command) |
+| V2 v samostatnom WC | `sanitary-wc` | `sanitaryWC` | [Otvorit-odtah-wc.command](../output/unreal/dom-odtah-20261222-r31/Otvorit-odtah-wc.command) |
+| V2 v kúpeľni pri sprche | `sanitary-bath` | `sanitaryBath` | [Otvorit-odtah-kupelna.command](../output/unreal/dom-odtah-20261222-r31/Otvorit-odtah-kupelna.command) |
+| V1 a V2 na východnej fasáde | `exhaust-east` | `exhaustEast` | [Otvorit-vyduchy.command](../output/unreal/dom-odtah-20261222-r31/Otvorit-vyduchy.command) |
 | Kuchyňa pri ostrovčeku | `kitchen-ovens` | `ovens` | [Otvorit-kuchynu.command](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-kuchynu.command) |
 | Stĺp vedľa chladničky | `kitchen-ovens-detail` | `ovensDetail` | [Otvorit-mikrovlnku.command](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-mikrovlnku.command) |
 | WC 1.06 od dverí | `wc-vanity` | `vanity` | [Otvorit-wc.command](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-wc.command) |
@@ -104,8 +117,8 @@ Mapa uchováva diely oboch komínov. Predvolenú polohu kachlí a viditeľnosť 
 | Kúpeľňa a práčovňa po posune priečky | `core-laundry` | `laundry` | [Otvorit-kupelnu.command](../output/unreal/dom-dazd-20261221-final/Otvorit-kupelnu.command) |
 | Klát a jednotka na pätkách pri pracovni | `office-east` | `officeEast` | [Otvorit-pracovnu-zvonka.command](../output/unreal/dom-dazd-20261221-final/Otvorit-pracovnu-zvonka.command) |
 | Klimatizácia nad dverami | `kitchen-air` | `kitchenAir` | [Otvorit-klimu.command](../output/unreal/dom-dazd-20261221-final/Otvorit-klimu.command) |
-| Odťah v technickej miestnosti | `hood-duct` | `hoodDuct` | [Otvorit-odtah.command](../output/unreal/dom-dazd-20261221-final/Otvorit-odtah.command) |
-| Vyústenie digestora na fasáde | `hood-outlet` | `hoodOutlet` | [Otvorit-vyustku.command](../output/unreal/dom-dazd-20261221-final/Otvorit-vyustku.command) |
+| Starší odkaz na aktuálnu trasu V1 | `hood-duct` | `hoodDuct` | [Otvorit-odtah.command](../output/unreal/dom-dazd-20261221-final/Otvorit-odtah.command) |
+| Starší odkaz na obe výustky | `hood-outlet` | `hoodOutlet` | [Otvorit-vyustku.command](../output/unreal/dom-dazd-20261221-final/Otvorit-vyustku.command) |
 
 Tabuľka uvádza dostupné pohľady a názvy samostatných skúšok. Aj skratky uložené v priečinku R27 spúšťajú [aktuálne nainštalovaný Dom](../scripts/unreal/open-current.mjs). Skratky na krb a americký komín používajú rovnaký pohľad `living-kylie`. Americká verzia pridáva parameter `-BreziAmerican`, ktorý zvolí rovnú rúru iba pri tomto spustení. Pred výberom inej štartovacej skratky ukončite otvorený Dom.
 
@@ -116,7 +129,22 @@ sha=$(python3 -c 'import json; print(json.load(open("unreal/current-release.json
 echo "$sha  output/unreal/restored-main/Project/BreziTwin/Content/Brezi/Maps/Brezi.umap" | shasum -a 256 -c -
 ```
 
-## Balík R30 na pôvodnom Macu
+## Balík R31 na pôvodnom Macu
+
+[Import odťahov V1 a V2](../scripts/unreal/dom-extract-import.py) vychádza z kópie R30. [Pracovný projekt R31](../output/unreal/dom-odtah-20261222-r31/Project/BreziTwin/BreziTwin.uproject) aj editovateľný archív R31 už obsahujú obe trasy a štyri nové kamery. Po obnove z archívu import neopakujte.
+
+Balík je v `output/unreal/dom-odtah-20261222-r31/package/Mac/BreziTwin.app`. [Kontrola nainštalovanej aplikácie](dom-macos-app.md#obnova-aktuálnej-zostavy-s-oboma-rozloženiami) zahŕňa pohľady na potrubia aj výustky.
+
+Na návrat z **R31 na R30** ukončite Dom a overte, že záloha R30 je v `output/unreal/dom-odtah-20261222-r31/installation-rollback/Dom.app`. V koreňovom priečinku repozitára spustite tento príkaz. Obnoví lokálnu aplikáciu a výber inštalácie. Výber editovateľnej scény v Gite zostane nezmenený.
+
+```sh
+DOM_VISUAL_OUTPUT=output/unreal/dom-odtah-20261222-r31 \
+  node scripts/unreal/visual-upgrade-promotion.mjs rollback
+```
+
+<a id="balík-r30-na-pôvodnom-macu"></a>
+
+## Archív R30 · balík na pôvodnom Macu
 
 [Import kuchyne a WC](../scripts/unreal/dom-joinery-import.py) vychádza z kópie R29. V editovateľnom archíve R30 už sú obe miestnosti upravené. Import po obnove neopakujte. [Kontrola znovu otvorenej mapy](../scripts/unreal/dom-joinery-validation.mjs) očakáva 147 definícií, 543 väzieb na pohyblivé objekty a 15 vypínačov. Štyri [nové pohľady](../scripts/unreal/dom-joinery-views.json) dopĺňajú pôvodných 82.
 
@@ -141,6 +169,8 @@ DOM_VISUAL_OUTPUT=output/unreal/dom-vykon-20261222-r29d \
 ```
 
 ## Archív R28 · balík na pôvodnom Macu
+
+[Kontrola mapy R28](../scripts/unreal/dom-nook-validation.mjs) v UE **5.8.2, build 56702186** porovnáva scénu po opätovnom otvorení s R27. Po nahradení troch dvierok knižnicou očakáva 141 definícií vybavenia a 531 väzieb na pohyblivé objekty. Z 82 pohľadov ukazujú [štyri nové](../scripts/unreal/dom-nook-views.json) Čítanie+ a osem pôvodných [odvodnenie domu](odvodnenie-strechy.md).
 
 [Import Čítania+](../scripts/unreal/dom-nook-import.py) vychádza z kópie R27 a [geometrie návrhu č. 12](../scripts/unreal/dom-nook-export.py). Pri obnove z editovateľného archívu R28 už import neopakujte.
 

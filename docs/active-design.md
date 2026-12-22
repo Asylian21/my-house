@@ -14,6 +14,12 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
+### Odťahy cez východnú fasádu · web a Unreal R31
+
+V [pôdoryse](http://localhost:5173/podorys?variant=c&heating=b&living=b) vedie **oranžový V1** z digestora Ø150 mm popri priečke s WC a pri sprche sa stáča na východ. **Zelený V2** spája samostatné nasávanie vo WC 1.06 a v kúpeľni s práčovňou 1.05. Za spojením je jeden ventilátor a výduch Ø160 mm. Každé potrubie má vlastný prestup cez fasádu. Rekuperácia zostáva zrušená.
+
+**Pred vŕtaním treba potvrdiť polohy výduchov.** V pôdoryse delí kryt V2 od okna sprchy len 128,5 mm a kryt V1 od plášťa komína K2 len 116 mm. Projektanti vzduchotechniky a požiarnej bezpečnosti spolu s kominárom preveria aj bočné dvere, spätné nasávanie a náhradný vzduch pri súbehu odťahov s kúrením. [Trasy, výšky a otvorené otázky](kitchen-island.md#odťahy-v1-a-v2).
+
 ### Kuchyňa 1.03 a WC 1.06 · web a Unreal R30
 
 V [stĺpe pri chladničke](kitchen-island.md#rúra-a-vstavaná-mikrovlnka) zostali pod rúrou dve zásuvky. Rúra je o 220 mm nižšie. Od podlahy zaberá pás 630–1 225 mm a mikrovlnka nad ňou 1 235–1 617 mm. V pôdoryse otvorí symbol spotrebiča čelný pohľad s výškami. [Rozmery stĺpa](../lib/kitchen-appliance-stack.json) používa aj import do Unrealu.
@@ -114,7 +120,7 @@ Kuchyňa 18. 10. 2026: zdedená medzera **97 mm** pri stene WC a technickej mies
 
 Kuchyňa 22. 9. 2026, revízia po vizuálnom pripomienkovaní: dubová nadstavba široká **3 210 mm** vo výške **2 258–2 700 mm** končí zarovno s varnou nikou pred dverami. Predchádzajúce premostenie nad dverami a vysoké ľavé zakončenie boli na požiadavku stavebníka odstránené. Pri okne zostáva nízka bočná linka a nad ňou súvislá svetlá stena. Digestor má viditeľnú 80 mm kazetu, filtre a grafitové čelo so spodnou hranou vo výške 1 520 mm.
 
-**R21 · Kuchyňa a technická miestnosť.** Samostatné potrubie digestora Ø150 mm prechádza cez stenu do technickej miestnosti. Oblúk vedie ponad okraj akumulačnej nádrže. Nad vnútornými dverami sa potrubie tiahne pod stropom k východnej fasáde na osi Y 10 546 mm. Výduch V1 je v modeli 1 401 mm vyššie ako horná hrana vonkajšej jednotky obývačky. V pôdoryse ho delí 140 mm od jednotky a 26 mm od okraja otvoru EAST-03. Overiť detail prekladu a náhradný vzduch pri kúrení. Na strane obývačky zostáva v osi dverí Daikin Stylish FTXA50CW. Archívne zostavy A a B zachovávajú recirkuláciu. [Popis trasy](kitchen-island.md).
+**R31 · Kuchyňa a technická miestnosť.** Na kuchynskej strane zostáva v osi dverí Daikin Stylish FTXA50CW. [Odťah V1 v 3D](http://localhost:5173/3d?variant=c&heating=b&living=b&view=kitchen-exhaust) vedie ponad bojler k stene pri sprche. [V2 v kúpeľni](http://localhost:5173/3d?variant=c&heating=b&living=b&view=bath-exhaust) prijíma aj vzduch zo [samostatného WC](http://localhost:5173/3d?variant=c&heating=b&living=b&view=wc-exhaust). Archívne zostavy A a B zachovávajú recirkuláciu.
 
 Všetky ďalšie úpravy a opravy vychádzajú z C/B/B. Výber musí prechádzať z pôdorysu do 3D aj dokumentácie. Predvolené hodnoty historických geometrických generátorov sa nemenia; hlavné vstupné stránky používajú `ACTIVE_DESIGN`.
 
