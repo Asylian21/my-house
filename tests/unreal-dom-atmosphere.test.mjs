@@ -33,6 +33,16 @@ print(json.dumps(out))
   } finally { rmSync(temp, {recursive:true, force:true}); }
 });
 
+test('Room lamps are skipped only where no opening or open door can show them', () => {
+  const temp = mkdtempSync(resolve(tmpdir(), 'dom-rooms-'));
+  try {
+    const binary = resolve(temp, 'probe');
+    execFileSync('c++', ['-std=c++17', '-O2', '-Wall', '-Wextra', '-Werror',
+      resolve(import.meta.dirname, 'unreal-dom-room-lights.cpp'), '-o', binary]);
+    assert.match(execFileSync(binary, [], { encoding: 'utf8' }), /room light checks passed/);
+  } finally { rmSync(temp, {recursive:true, force:true}); }
+});
+
 test('All local sound effects produce deterministic, bounded and audible mono samples', () => {
   execFileSync('python3', ['-B', '-c', `
 from scripts.unreal.dom_atmosphere import LOOPS, CUES, RATE, foley

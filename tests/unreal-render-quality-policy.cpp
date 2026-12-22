@@ -13,7 +13,13 @@ void Check(bool Value, const char* Message)
 int main()
 {
     static_assert(NativeProfileSchemaVersion == 1);
-    static_assert(RecipeRevision == 9);
+    static_assert(RecipeRevision == 10);
+    // Fotoreal stays the untouched reference; Plynulosť has no lamp shadows to share.
+    static_assert(!ShareRoomLights(Profile::Cinematic) && !ShareRoomLights(Profile::Performance) && !ShareRoomLights(Profile::Unknown));
+    static_assert(ShareRoomLights(Profile::Native) && ShareRoomLights(Profile::Balanced)
+        && ShareRoomLights(Profile::RealtimeFull) && ShareRoomLights(Profile::Automatic));
+    static_assert(FarFieldSunShadows(Profile::Cinematic) && !FarFieldSunShadows(Profile::Balanced) && !FarFieldSunShadows(Profile::Native));
+    static_assert(!CullHiddenPlants(Profile::Cinematic) && CullHiddenPlants(Profile::Balanced) && CullHiddenPlants(Profile::Performance));
     static_assert(static_cast<int>(Profile::Native) == 0 && static_cast<int>(Profile::Balanced) == 1
         && static_cast<int>(Profile::Performance) == 2 && static_cast<int>(Profile::Cinematic) == 3
         && static_cast<int>(Profile::RealtimeFull) == 4 && static_cast<int>(Profile::Automatic) == 5);

@@ -508,6 +508,7 @@ void ABreziPlayerController::Tick(float DeltaSeconds)
     if (bWalking && bHudCursor) UpdateCursorTarget();
     ObserveInteraction(false);
     if (SaveInputAfter > 0 && FPlatformTime::Seconds() >= SaveInputAfter) SaveInputPreferences();
+    UpdateBackgroundPower();
     TickAdaptiveRenderQuality();
     RefreshRenderQualityScenePolicy();
     UpdateAccessibleSubtrees();

@@ -15,6 +15,7 @@ class ABreziVegetationPatch : public AActor
     GENERATED_BODY()
 public:
     ABreziVegetationPatch();
+    virtual void PreRegisterAllComponents() override;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Březí")
     TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Instances;

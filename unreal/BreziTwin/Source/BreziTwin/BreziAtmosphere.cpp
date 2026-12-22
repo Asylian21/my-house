@@ -1,6 +1,8 @@
 #include "BreziAtmosphere.h"
 #include "BreziAtmospherePolicy.h"
 #include "BreziAtmospherePrecipitation.h"
+#include "BreziAtmosphereRooms.h"
+#include "BreziDoors.h"
 #include "BreziDoubleGlassActor.h"
 #include "BreziExteriorLighting.h"
 #include "BreziPawn.h"
@@ -139,6 +141,7 @@ void UBreziAtmosphere::Initialize(UWorld* InWorld, UBreziExteriorLighting* InExt
             Lamp.Light = Light;
             Lamp.Lumens = Light->Intensity;
             Group.Center += Light->GetComponentLocation();
+            Group.Room = BreziAtmosphereRooms::Index(TCHAR_TO_ANSI(*Id));
             ++Count;
             break;
         }
@@ -407,12 +410,39 @@ void UBreziAtmosphere::ApplyLights()
             if (URectLightComponent* Light = Lamp.Light.Get())
             {
                 Light->SetIntensity(Lamp.Lumens * Level);
-                Light->SetVisibility(Level > 0.f);
+                Light->SetVisibility(Level > 0.f && Group.bInView);
             }
         for (const auto& Weak : Group.Diffusers)
             if (auto* Mat = Weak.Get()) Mat->SetScalarParameterValue(TEXT("Flux"), Level * 44.f);
     }
     if (Exterior.IsValid()) Exterior->SetCircuitLevels(NightAlpha, GetLight(TEXT("EXT-TERRACE")), GetLight(TEXT("EXT-POOL")));
+}
+
+bool UBreziAtmosphere::UpdateRoomLights(const FVector& Eye, const UBreziDoors* Doors)
+{
+    if (!Scene.IsValid() || Eye.ContainsNaN()) return bEyeInside;
+    const double Outside = BreziAtmosphereRooms::DistanceOutside(Eye.X, Eye.Y, Eye.Z);
+    bEyeInside = BreziAtmosphereRooms::Inside(Outside, bEyeInside);
+    bFillHidden = !bEyeInside && BreziAtmosphereRooms::FillHidden(Outside, bFillHidden);
+    // Mirrors, curtains and indirect light can show any room to an indoor eye.
+    unsigned Rooms = BreziAtmosphereRooms::All;
+    if (!bEyeInside)
+        Rooms = BreziAtmosphereRooms::Reach(BreziAtmosphereRooms::Exposed(Eye.X, Eye.Y),
+            [Doors](const char* Id) { return Doors && Doors->IsFullyClosed(Id); });
+    // Windows visibly glow at night and in dark weather, never in full sun.
+    const bool bFullSun = WeatherMode == 0 && NightAlpha <= 0. && BaseLux >= .5f * DaySun;
+    for (auto& Pair : Circuits)
+    {
+        FBreziCircuit& Group = Pair.Value;
+        if (Group.Room == INDEX_NONE) continue;
+        const bool bOnlyFill = bFullSun && bFillHidden && Group.Manual < 0.f;
+        const bool bInView = !bOnlyFill && (Rooms & (1u << Group.Room)) != 0;
+        if (Group.bInView == bInView) continue;
+        Group.bInView = bInView;
+        for (const auto& Lamp : Group.Lamps)
+            if (URectLightComponent* Light = Lamp.Light.Get()) Light->SetVisibility(Group.Effective > 0.f && bInView);
+    }
+    return bEyeInside;
 }
 
 TArray<FString> UBreziAtmosphere::GetLightIds() const
@@ -489,6 +519,7 @@ TSharedRef<FJsonObject> UBreziAtmosphere::Readback() const
         Group->SetNumberField(TEXT("manual"), Pair.Value.Manual);
         Group->SetNumberField(TEXT("effective"), Pair.Value.Effective);
         Group->SetNumberField(TEXT("diffusers"), Pair.Value.Diffusers.Num());
+        Group->SetBoolField(TEXT("inView"), Pair.Value.bInView);
         TArray<TSharedPtr<FJsonValue>> Lumens;
         for (const auto& Lamp : Pair.Value.Lamps)
             if (const auto* L = Lamp.Light.Get()) Lumens.Add(MakeShared<FJsonValueNumber>(L->Intensity));

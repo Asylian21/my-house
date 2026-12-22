@@ -6,8 +6,11 @@
 namespace BreziDoubleGlass
 {
 constexpr int MaximumCaptureWidth = 512;
-constexpr int MaximumWarmupCaptures = 2;
-constexpr double QuietSeconds = 0.25;
+// Captures keep no history, so a repeat would draw the same image again.
+constexpr int MaximumWarmupCaptures = 1;
+// A capture costs a full scene pass with shadows. Shorter rests also match the
+// slow end of a camera move, where the image is discarded a moment later.
+constexpr double QuietSeconds = 1.0;
 constexpr double CameraDistanceToleranceCm = 0.25;
 constexpr double CameraAngleToleranceDegrees = 0.05;
 

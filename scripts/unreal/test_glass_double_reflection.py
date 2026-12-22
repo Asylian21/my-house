@@ -24,9 +24,9 @@ class DoubleGlassTest(unittest.TestCase):
 int main() {
     using namespace BreziDoubleGlass;
     static_assert(MaximumCaptureWidth == 512);
-    static_assert(MaximumWarmupCaptures == 2);
-    assert(!IsSettled(10.24, 10.0));
-    assert(IsSettled(10.25, 10.0));
+    static_assert(MaximumWarmupCaptures == 1);
+    assert(!IsSettled(10.99, 10.0));
+    assert(IsSettled(11.0, 10.0));
     assert(!IsSettled(9.0, 10.0)); // World time reset cannot bypass debounce.
     // Continuous motion / door changes never settle, even over many frames.
     for (int i=0;i<600;++i) assert(!IsSettled(i/60.0, i/60.0));

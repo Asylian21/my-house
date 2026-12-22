@@ -8,6 +8,7 @@ class ARectLight;
 class ADirectionalLight;
 class ASkyLight;
 class UBreziAtmospherePrecipitation;
+class UBreziDoors;
 class UBreziExteriorLighting;
 class UCameraComponent;
 class UExponentialHeightFogComponent;
@@ -32,6 +33,9 @@ struct FBreziCircuit
     float Effective = -1;
     bool bExterior = false;
     bool bNeedsDayFill = false;
+    // Rendering visibility only. Levels and lumens keep describing the lamps.
+    int32 Room = INDEX_NONE;
+    bool bInView = true;
 };
 
 UCLASS()
@@ -58,6 +62,9 @@ public:
     float GetEffectiveLight(const FString& Id) const;
     bool SetLight(const FString& Id, float Level);
     void ResetLights();
+    // Runs for the main view right before drawing, so a teleport never shows a
+    // room without its lamps. Returns whether the eye is inside the house.
+    bool UpdateRoomLights(const FVector& Eye, const UBreziDoors* Doors);
     TSharedRef<FJsonObject> Readback() const;
 private:
     void BindEnvironment(UWorld* World);
@@ -89,4 +96,5 @@ private:
     float DaySun = 80000.f, SkyIntensity = 1.f, ClearSourceAngle = .5357f;
     float PriorUp = 0.f, PriorDown = 0.f;
     bool bPriorUp = false, bPriorDown = false, bInTransition = false;
+    bool bEyeInside = false, bFillHidden = false;
 };

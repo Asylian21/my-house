@@ -3,6 +3,7 @@
 #include "BreziGameViewportClient.h"
 #include "BreziDoubleGlassActor.h"
 #include "BreziExteriorLighting.h"
+#include "BreziHome.h"
 #include "BreziVegetationPatch.h"
 #include "BreziPawn.h"
 #include "CoreGlobals.h"
@@ -11,8 +12,10 @@
 #include "Engine/Engine.h"
 #include "Engine/RectLight.h"
 #include "EngineUtils.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/FileManager.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/FileHelper.h"
@@ -37,6 +40,7 @@ using namespace BreziRenderQuality;
 constexpr const TCHAR* ProfileSection = TEXT("Brezi.RenderQuality");
 constexpr const TCHAR* ProfileKey = TEXT("ProfileV1");
 constexpr EConsoleVariableFlags UserPriority = ECVF_SetByGameOverride;
+constexpr float BackgroundFrames = 10;
 
 bool VerifyProfileSave(const FConfigFile* Defaults, const FString& SavedPath, bool bFlushed,
     const TCHAR* Expected, bool& bRead)
@@ -127,6 +131,8 @@ TAutoConsoleVariable<float> SceneDistance(TEXT("r.Brezi.Lumen.SceneViewDistance"
     TEXT("Main-view Lumen scene distance in cm; negative preserves authored postprocess settings."));
 TAutoConsoleVariable<float> TraceDistance(TEXT("r.Brezi.Lumen.MaxTraceDistance"), -1,
     TEXT("Main-view Lumen trace distance in cm; negative preserves authored postprocess settings."));
+TAutoConsoleVariable<int32> SharedRoomLights(TEXT("r.Brezi.SharedRoomLights"), 0,
+    TEXT("Light the main view with MegaLights while the eye is inside the house. Zero keeps one pass per lamp."));
 TAutoConsoleVariable<int32> OutputLines(TEXT("r.Brezi.OutputLines"), 0,
     TEXT("Largest main-view temporal upscaler output, as the height of a 16:9 frame with equal pixels. The engine's secondary spatial upscale fills larger viewports; zero keeps the full viewport."));
 
@@ -162,6 +168,11 @@ template<typename Visitor> void VisitSettings(Profile Value, Visitor&& Visit, co
     Visit(TEXT("r.Lumen.Reflections.MaxRoughnessToTraceClamp"), MaxReflectionRoughnessClamp(Value));
     Visit(TEXT("r.Shadow.Virtual.ResolutionLodBiasLocal"), S.LocalShadowLodBias);
     Visit(TEXT("r.Shadow.Virtual.SMRT.RayCountDirectional"), float(Pass.DirectionalRays));
+    Visit(TEXT("r.DistanceFieldShadowing"), float(FarFieldSunShadows(Value)));
+    Visit(TEXT("r.InstanceCulling.OcclusionCull"), float(CullHiddenPlants(Value)));
+    // Ray-traced lamp shadows change the authored light at joinery edges.
+    Visit(TEXT("r.MegaLights.DefaultShadowMethod"), 1);
+    Visit(TEXT("r.Brezi.SharedRoomLights"), float(ShareRoomLights(Value)));
     Visit(TEXT("r.Lumen.ScreenProbeGather.RadianceCache.NumProbesToTraceBudget"), float(S.RadianceProbeBudget));
     Visit(TEXT("r.Brezi.Lumen.FinalGatherQuality"), S.FinalGather);
     Visit(TEXT("r.Brezi.Lumen.ReflectionQuality"), S.ReflectionQuality);
@@ -189,6 +200,7 @@ public:
     FVector LastEye = FVector::ZeroVector, LastDirection = FVector::ZeroVector;
     double LastMove = 0;
     double CheckOwnershipAfter = 0;
+    TWeakObjectPtr<ABreziPlayerController> Owner;
     virtual void SetupView(FSceneViewFamily& Family, FSceneView& View) override
     {
         check(IsInGameThread());
@@ -210,6 +222,11 @@ public:
         // effective main-view budget therefore wins over imported unbound volumes
         // without modifying saved map assets, exposure, materials or geometry.
         auto& PP = View.FinalPostProcessSettings;
+        // Component changes made here still reach this frame's end-of-frame update.
+        const bool bInside = Owner.IsValid() && Owner->UpdateRoomLights(Eye);
+        // Sharing pays for itself through lamp shadows. Without them plain lamps are cheaper.
+        PP.bMegaLights = bInside && SharedRoomLights.GetValueOnGameThread() != 0
+            && LocalLightShadows.GetValueOnGameThread() != 0;
         const auto Override = [](float& Target, const TAutoConsoleVariable<float>& Variable, float Minimum, float Maximum)
         {
             const float Value = Variable.GetValueOnGameThread();
@@ -265,7 +282,9 @@ bool HasRawRenderArguments(const TCHAR* CLI)
 
 void ABreziPlayerController::InitializeRenderQuality()
 {
-    RenderQualityView = FSceneViewExtensions::NewExtension<FRenderQualityView>(GetWorld());
+    const auto QualityView = FSceneViewExtensions::NewExtension<FRenderQualityView>(GetWorld());
+    QualityView->Owner = this;
+    RenderQualityView = QualityView;
     // The imported room lights are stable; retain their authored shadow flags and
     // weak references once, then only revisit them when the shadow policy changes.
     for (TActorIterator<ARectLight> It(GetWorld()); It; ++It)
@@ -387,8 +406,37 @@ bool ABreziPlayerController::ApplyRenderQuality(BreziRenderQuality::Profile Valu
     return !bRenderQualityApplyFailed;
 }
 
+bool ABreziPlayerController::UpdateRoomLights(const FVector& Eye)
+{
+    return Atmosphere && Atmosphere->UpdateRoomLights(Eye, Doors);
+}
+
+void ABreziPlayerController::UpdateBackgroundPower()
+{
+    // A covered or inactive window must not keep the GPU at full load. Tests own
+    // their frame rate, and an existing lower limit always wins.
+    const bool bTest = GIsEditor || bWalkthroughAutomation || (Home && Home->HasQA())
+        || RenderQualityOrigin == Origin::Diagnostic || RenderQualityOrigin == Origin::NamedDiagnostic
+        || RenderQualityOrigin == Origin::RawCommandLine;
+    // Slate assumes it is active until the first switch, so ask the system instead.
+    const bool bRest = !bTest && !FApp::HasFocus();
+    if (bRest == bBackgroundRest) return;
+    IConsoleVariable* Limit = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS"));
+    if (!Limit) return;
+    if (bRest)
+    {
+        const float Current = Limit->GetFloat();
+        if ((Current > 0 && Current <= BackgroundFrames) || !Writable(Limit)) return;
+        ForegroundFrameLimit = Current;
+        Limit->Set(BackgroundFrames, UserPriority);
+    }
+    else if (FMath::IsNearlyEqual(Limit->GetFloat(), BackgroundFrames)) Limit->Set(ForegroundFrameLimit, UserPriority);
+    bBackgroundRest = bRest;
+}
+
 void ABreziPlayerController::TickAdaptiveRenderQuality()
 {
+    if (bBackgroundRest) return;
     if (!BreziAdaptiveQuality::IsAdaptive(RenderQualityProfile) || !RenderQualityView.IsValid()) return;
     const double Now = FPlatformTime::Seconds();
     // This extension belongs to the controller and is read here only on the game thread.

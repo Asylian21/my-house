@@ -171,7 +171,7 @@ def apply_glass(scene,geometry,baseline_material_report):
             'projection':'camera mirrored at actual rear source face; project camera-ray/rear-plane intersection',
             'primaryReflection':'original ThinTranslucent and Lumen unchanged','sourceThicknessMm':24,
             'captureWidth':512,'captureWidthMaximum':512,'captureWarmupFrames':2,
-            'captureUsesLumen':False,'captureBudgetPerFrame':1,'cameraSettleSeconds':.25,
+            'captureUsesLumen':False,'captureBudgetPerFrame':1,'cameraSettleSeconds':1.0,
             'runtimeDisable':'r.Brezi.DoubleGlass 0','sceneChangeDetection':'event-driven world revision for doors, lighting and quality; explicit SceneRevision for additional procedural shader changes'},
         'material':{'asset':material.get_path_name(),'graph':interior.snapshot(u,material)},
         'bindings':[],'geometryWitness':witness,'primaryMaterialGraphs':{},

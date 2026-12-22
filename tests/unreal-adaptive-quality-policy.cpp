@@ -28,7 +28,7 @@ int main()
 {
     using namespace BreziRenderQuality;
     using BreziAdaptiveQuality::TargetFor;
-    static_assert(static_cast<int>(Profile::Automatic) == 5 && NativeProfileSchemaVersion == 1 && RecipeRevision == 9);
+    static_assert(static_cast<int>(Profile::Automatic) == 5 && NativeProfileSchemaVersion == 1 && RecipeRevision == 10);
     Check(TargetFor(2560, 1440, false) == 60 && TargetFor(3456, 2234, false) == 40
         && TargetFor(3840, 2160, false) == 30 && TargetFor(1920, 1080, true) == 30,
         "Targets follow actual drawable size and runtime capability");

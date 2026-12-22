@@ -43,6 +43,8 @@ public:
     virtual void PostProcessInput(float DeltaTime, bool bGamePaused) override;
     void RefreshInterface();
     UBreziDoors* GetDoorSystem() const;
+    // Called by the main view just before drawing; true while the eye is indoors.
+    bool UpdateRoomLights(const FVector& Eye);
     UBreziHome* GetHomeSystem() const;
     UBreziAtmosphere* GetAtmosphere() const;
     bool IsGameplayActive() const;
@@ -174,6 +176,7 @@ private:
     void InitializeRenderQuality();
     void RefreshRenderQualityScenePolicy();
     void TickAdaptiveRenderQuality();
+    void UpdateBackgroundPower();
     bool CanChangeRenderQuality() const;
     bool IsRenderQualitySelected(BreziRenderQuality::Profile Profile) const;
     void SelectRenderQuality(BreziRenderQuality::Profile Profile);
@@ -282,6 +285,8 @@ private:
     TArray<bool> RenderQualityRoomLightShadows;
     int32 RenderQualityLastLocalShadows = -1;
     int32 RenderQualityLastDetailLighting = -1;
+    bool bBackgroundRest = false;
+    float ForegroundFrameLimit = 0;
     bool bReducedMotion = false;
     bool bUseSystemMotion = true;
     bool bIncreaseContrast = false;

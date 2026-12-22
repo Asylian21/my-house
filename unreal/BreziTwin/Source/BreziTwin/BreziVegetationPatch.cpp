@@ -15,6 +15,16 @@ ABreziVegetationPatch::ABreziVegetationPatch()
     Instances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
+void ABreziVegetationPatch::PreRegisterAllComponents()
+{
+    Super::PreRegisterAllComponents();
+    // The mown blades only bend away from their own root; the offset has no time
+    // input. Claiming motion redrew all of them into the velocity buffer each frame.
+    // Patches that do sway in the wind keep their motion vectors.
+    if (Instances && Instances->GetStaticMesh() && Instances->GetStaticMesh()->GetName().StartsWith(TEXT("Mown")))
+        Instances->bWorldPositionOffsetWritesVelocity = false;
+}
+
 void ABreziVegetationPatch::SynchronizeInstanceBounds()
 {
 #if WITH_EDITOR

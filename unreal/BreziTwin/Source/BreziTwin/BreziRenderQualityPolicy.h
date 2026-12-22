@@ -8,7 +8,7 @@
 namespace BreziRenderQuality
 {
 inline constexpr int NativeProfileSchemaVersion = 1;
-inline constexpr int RecipeRevision = 9;
+inline constexpr int RecipeRevision = 10;
 // UE5.8 FSceneViewScreenPercentageConfig::kMinTSRResolutionFraction.
 inline constexpr double MinimumOutputFraction = .25;
 // Append new choices: existing persisted/diagnostic numeric values stay stable.
@@ -68,6 +68,20 @@ constexpr PassBudget Passes(Profile Value)
     // The remaining recipes use the original Epic TSR and High/Epic sun rays.
     return Value == Profile::Performance ? PassBudget{1, 1, 0, 0, 2} : PassBudget{3, 2, 1, 1, 8};
 }
+// Stochastic sampling gives all room lamps one shared cost and keeps their virtual
+// shadow maps. Measured indoors only: outside, few lamps reach the picture and the
+// fixed pass costs more. Plynulosť has no lamp shadows to share, and Fotoreal keeps
+// the exact per-lamp filter as the reference image.
+constexpr bool ShareRoomLights(Profile Value)
+{
+    return IsValid(Value) && Value != Profile::Performance && Value != Profile::Cinematic;
+}
+// Virtual shadow maps already cover the sun across the whole scene. Only the
+// reference recipe repeats the far range with distance fields.
+constexpr bool FarFieldSunShadows(Profile Value) { return Value == Profile::Cinematic; }
+// Skip individual plants behind the house or terrain. The frustum test alone drew
+// the whole garden lawn from the street.
+constexpr bool CullHiddenPlants(Profile Value) { return IsValid(Value) && Value != Profile::Cinematic; }
 inline double LinePixels(int Lines) { return double(Lines) * Lines * 16 / 9; }
 // Fraction of the viewport that TSR outputs before the engine's spatial upscale.
 inline double OutputFraction(int OutputLines, int Width, int Height)
