@@ -29,7 +29,9 @@ export const joineryDonor = '76e5340c9d67e8f3119a0c8e2f91b598318c0f7928560c3b231
 export const extractDonor = '0e59beb74b3227b76b063b1f56072c97a0e99ff88acbef9265bd84363f4d5ac3';
 export const atticDonor = '82c36c4e3c7db6685d859a67d336fff62d7f7361b04346a535b3f1b6430ba7b1';
 export const gardenDonor = '93954498ba1d5fa4d87d20e7171b4491130fda4fb2f319fc7692f397f1513049';
-export const hasGarden = receipt => receipt?.baselinePackageReceiptSha256 === gardenDonor;
+export const salonDonor = 'f5086af87fbb2dc399f298bcdde3acf34268b00aa814c5100d17f01635612b61';
+export const hasSalon = receipt => receipt?.baselinePackageReceiptSha256 === salonDonor;
+export const hasGarden = receipt => hasSalon(receipt) || receipt?.baselinePackageReceiptSha256 === gardenDonor;
 export const hasAttic = receipt => hasGarden(receipt) || receipt?.baselinePackageReceiptSha256 === atticDonor;
 export const hasExtract = receipt => hasAttic(receipt) || receipt?.baselinePackageReceiptSha256 === extractDonor;
 export const hasJoinery = receipt => hasExtract(receipt) || receipt?.baselinePackageReceiptSha256 === joineryDonor;
@@ -47,7 +49,7 @@ export const hasNorthHinges = receipt => hasTurnedBoiler(receipt) || receipt?.ba
 export const northGatePoint = [1573.04298,123.07438,102];
 export const hasLargerBath = receipt => hasNorthHinges(receipt) || receipt?.baselinePackageReceiptSha256 === roomsDonor;
 const readingChairDonors = new Set([
-  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor, drainageDonor, nookDonor, tuningDonor, joineryDonor, extractDonor, atticDonor, gardenDonor,
+  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor, drainageDonor, nookDonor, tuningDonor, joineryDonor, extractDonor, atticDonor, gardenDonor, salonDonor,
   'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4',
   '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf',
   '013470b0429187523b5198aa73e92cbcf27e9acf594ffbe77e87b60f941f6925',

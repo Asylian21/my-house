@@ -1,0 +1,82 @@
+[
+  {
+    "id": "living-salon",
+    "label": "Obývačka · sedačka a stolíky",
+    "eyeCm": [
+      887,
+      -756,
+      123
+    ],
+    "targetCm": [
+      1067,
+      -494,
+      52
+    ],
+    "horizontalFovDegrees": 71,
+    "walking": false
+  },
+  {
+    "id": "living-couch",
+    "label": "Obývačka · z pohľadu pri TV",
+    "eyeCm": [
+      1053,
+      -766,
+      133
+    ],
+    "targetCm": [
+      1064,
+      -487,
+      50
+    ],
+    "horizontalFovDegrees": 65,
+    "walking": false
+  },
+  {
+    "id": "living-tables",
+    "label": "Obývačka · travertín a dub",
+    "eyeCm": [
+      880,
+      -610,
+      83
+    ],
+    "targetCm": [
+      1017,
+      -638,
+      30
+    ],
+    "horizontalFovDegrees": 59,
+    "walking": false
+  },
+  {
+    "id": "living-fabric",
+    "label": "Obývačka · detail čalúnenia",
+    "eyeCm": [
+      905,
+      -562,
+      91
+    ],
+    "targetCm": [
+      970,
+      -441,
+      54
+    ],
+    "horizontalFovDegrees": 55,
+    "walking": false
+  },
+  {
+    "id": "living-coffee",
+    "label": "Obývačka · detail stolíkov",
+    "eyeCm": [
+      984,
+      -713,
+      139
+    ],
+    "targetCm": [
+      1019,
+      -628,
+      32
+    ],
+    "horizontalFovDegrees": 65,
+    "walking": false
+  }
+]
