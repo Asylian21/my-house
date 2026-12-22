@@ -89,3 +89,11 @@
   .pd-office-acoustic-sheet .pd-acoustic-sources { font-size: 8pt; gap: 6px 10px; margin-top: 8px; }
   .pd-office-acoustic-sheet footer { margin-top: 10px; }
 }
+
+.pd-stack-front{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:12px;margin:16px 0;padding:12px;border:1px solid #e6eaf1;border-radius:10px;background:#f8fafc}
+.pd-stack-front svg{width:100%;height:auto}
+.pd-stack-front>div{display:grid;gap:4px}
+.pd-stack-front button{display:block;width:100%;padding:8px;text-align:left;background:transparent;color:#25354a;border:1px solid transparent;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600}
+.pd-stack-front button:hover{background:#e8eef7}
+.pd-stack-front button[aria-pressed=true]{border-color:#b4cdfb;background:#e8f0ff;color:#18499d}
+.pd-stack-front small{display:block;margin-top:3px;font-size:12px;font-weight:400;font-variant-numeric:tabular-nums}

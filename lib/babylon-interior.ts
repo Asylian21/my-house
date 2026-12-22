@@ -8,6 +8,7 @@ import { buildKitchenDesign } from "./babylon-kitchen";
 import { buildKitchenExhaust, exhaustOpening, wallWithCircularOpening, type Exhaust } from "./babylon-kitchen-air";
 import { buildWallSplit } from "./babylon-wall-split";
 import { buildReadingChair, furnitureYaw } from "./babylon-office-comfort";
+import { buildGuestVanity } from "./babylon-guest-wc";
 import showerColumn from "./shower-column.json";
 import { cooling as kitchenCooling } from "./kitchen-air.json";
 import { cooling as officeCooling } from "./office-comfort.json";
@@ -66,7 +67,7 @@ import {
   type LivingLayout,
   type LivingLayoutId,
 } from "./twin-living-layouts";
-import { DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, pelletFeedPath, type HeatingModelId, type ServiceEquipment, type TechnicalHeatingFitout } from "./technical-design";
+import { ACTIVE_WC_FITOUT, DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, pelletFeedPath, type HeatingModelId, type ServiceEquipment, type TechnicalHeatingFitout } from "./technical-design";
 import { type LayerId, type Point2Mm } from "./twin-site";
 import { ARCHIVED_EAST_OPENINGS, ARCHIVED_WING_END, HOUSE } from "./twin-active-house";
 import { MM_TO_M, sceneXM as xM, sceneZM as zM } from "./twin-render-frame";
@@ -2204,7 +2205,8 @@ function buildTechnicalStorageReserve(context:InteriorBuildContext,materials:Int
 }
 
 /** Practical long-axis fitout for the enlarged room 1.06. */
-export function buildWcFitout(context: InteriorBuildContext, materials: InteriorMaterials, fitout = WC_FITOUT) {
+export function buildWcFitout(context: InteriorBuildContext, materials: InteriorMaterials,
+  fitout = context.heatingLayout === "B-wall" ? ACTIVE_WC_FITOUT : WC_FITOUT) {
   const toilet = fitout.toilet;
   const toiletCenter: Point2Mm = {
     x: (toilet.footprintMm.x0 + toilet.footprintMm.x1) / 2,
@@ -2287,6 +2289,19 @@ export function buildWcFitout(context: InteriorBuildContext, materials: Interior
   );
   toiletSeat.scaling.set(0.94, 0.68, 1.28);
   finish(context, toiletSeat, materials.sanitaryCeramic, { shadow: true, pickable: true });
+
+  navigationGuard(
+    context,
+    materials,
+    `${fitout.id} · WALL-HUNG-WC · hladký navigačný obrys`,
+    toilet.footprintMm,
+  );
+  if (fitout.id === ACTIVE_WC_FITOUT.id) {
+    buildGuestVanity(context.scene, materials, (mesh, material) =>
+      finish(context, mesh, material, { shadow: true, pickable: true }));
+    navigationGuard(context, materials, `${fitout.id} · VANITY · hladký navigačný obrys`, ACTIVE_WC_FITOUT.vanity.counter);
+    return;
+  }
 
   const basin = fitout.basin;
   const basinCenter: Point2Mm = {
@@ -2378,12 +2393,6 @@ export function buildWcFitout(context: InteriorBuildContext, materials: Interior
   );
   finish(context, mirror, materials.mirrorGlass, { pickable: true });
 
-  navigationGuard(
-    context,
-    materials,
-    `${fitout.id} · WALL-HUNG-WC · hladký navigačný obrys`,
-    toilet.footprintMm,
-  );
   navigationGuard(
     context,
     materials,

@@ -1,4 +1,5 @@
 import equipment from './technical-equipment.json';
+import guestWc from './guest-wc.json';
 import r20 from './archive/technical-equipment-r20.json';
 import { cooling as officeCooling } from './office-comfort.json';
 import r18 from './archive/technical-equipment-r18.json';
@@ -405,10 +406,21 @@ export function heatingRoomNotes(layout:HeatingModelId){
   ];
 }
 
+/** The compact washbasin remains part of the archived layouts. */
 export const WC_FITOUT={...wc,id:'WC-FITOUT-COMFORT-C',sourceId:SERVICE_CORE_REVISION.id,
   toilet:{...wc.toilet,footprintMm:shift(wc.toilet.footprintMm,300),concealedCisternRectMm:shift(wc.toilet.concealedCisternRectMm,300)},
   basin:{...wc.basin,footprintMm:shift(rect(24332,9970,24682,10520),-shiftMm)},
   clearFloorRectMm:rect(22783,9432,24332-shiftMm,10712),
+};
+
+const { room, toilet, vanity } = guestWc;
+const { x0, y0, x1, y1, z1 } = vanity.basin;
+export const ACTIVE_WC_FITOUT = {
+  ...wc, id: 'WC-FITOUT-GUEST-C', sourceId: guestWc.id,
+  toilet: { ...wc.toilet, ...toilet },
+  basin: { ...wc.basin, footprintMm: rect(x0, y0, x1, y1), rimElevationMm: z1 },
+  vanity,
+  clearFloorRectMm: rect(room.x0, toilet.footprintMm.y1, vanity.counter.x0, room.y1),
 };
 
 const toPartition=(r:RectMm):RectMm=>({...r,x1:SERVICE_CORE_REVISION.bathroomEastMm});

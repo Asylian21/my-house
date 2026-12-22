@@ -10,7 +10,7 @@ import { HOUSE, SIDE_ENTRY_APPROACH } from '../lib/twin-active-house';
 import { SITE_SURFACES } from '../lib/twin-active-site';
 import { SCENE_CENTER_MM } from '../lib/twin-render-frame';
 import { INTERIOR_DOORS, INTERIOR_ROOMS, INTERIOR_WALLS, roomAreaM2 } from '../lib/twin-interior';
-import { BATHROOM_FITOUT, HEATING_LAYOUT_IDS, HEATING_LAYOUTS, HEATING_MODELS, heatingModelFor, PASSAGE_WIDTH_MM, PREVIOUS_SERVICE_CORE, SERVICE_CORE_REVISION, sidePassage, straightPassage, TECHNICAL_HEATING_FITOUT as heating, WC_FITOUT } from '../lib/technical-design';
+import { ACTIVE_WC_FITOUT, BATHROOM_FITOUT, HEATING_LAYOUT_IDS, HEATING_LAYOUTS, HEATING_MODELS, heatingModelFor, PASSAGE_WIDTH_MM, PREVIOUS_SERVICE_CORE, SERVICE_CORE_REVISION, sidePassage, straightPassage, TECHNICAL_HEATING_FITOUT as heating, WC_FITOUT } from '../lib/technical-design';
 import { ACTIVE_DESIGN } from '../lib/twin-design-selection';
 import { planItemsFor, searchPlanItems, unionBounds, type PlanMesh } from '../lib/plan-documentation';
 import { codedItems, drawnItems } from '../lib/plan-export';
@@ -107,9 +107,11 @@ describe('Service core dimensional and access contracts',()=>{
       expect(a.footprintMm.y1-a.footprintMm.y0).toBe(600);
       expect(contains(BATHROOM_FITOUT.builtIn.footprintMm,a.footprintMm)).toBe(true);
     }
-    const sanitary=generated.meshes.filter(m=>m.name.startsWith(WC_FITOUT.id));
-    expect(sanitary.length).toBeGreaterThan(10);
-    for(const m of sanitary)expect(intersects(WC_FITOUT.clearFloorRectMm,m.rect),m.name).toBe(false);
+    for (const wc of [WC_FITOUT, ACTIVE_WC_FITOUT]) {
+      const sanitary=generated.meshes.filter(m=>m.name.startsWith(wc.id));
+      expect(sanitary.length).toBeGreaterThan(10);
+      for(const m of sanitary)expect(intersects(wc.clearFloorRectMm,m.rect),m.name).toBe(false);
+    }
   });
   it('uses the wall layout for main C/B/B, preserving both archived placements',()=>{
     expect(heatingModelFor(ACTIVE_DESIGN.heatingLayout)).toBe('B-wall');
@@ -535,7 +537,8 @@ describe('Service core dimensional and access contracts',()=>{
       expect(wcDoor.kind).toBe('HINGED');
       const wcSpec=INTERIOR_DOORS.find(d=>d.id===wcDoor.id)!;
       const wcMoving=scene.meshes.filter(m=>m.metadata?.doorId===wcDoor.id);
-      const wcObstacles=scene.meshes.filter(m=>(m.name.startsWith(wcSpec.label)&&!m.metadata?.doorId)||m.name.startsWith(WC_FITOUT.id)).map(shape);
+      const wcObstacles=scene.meshes.filter(m=>(m.name.startsWith(wcSpec.label)&&!m.metadata?.doorId)||m.name.startsWith(ACTIVE_WC_FITOUT.id)).map(shape);
+      expect(wcObstacles.some(o=>o.name.includes(' · VANITY · COUNTER'))).toBe(true);
       expect(wcMoving.length).toBeGreaterThanOrEqual(3);
       for(let step=0;step<=360;step++){
         wcDoor.apply(step/360,0);

@@ -9,9 +9,16 @@ export const EXPECTED_MODEL = Object.freeze({
   island: { x0: 23381, y0: 12880, x1: 26021, y1: 13800, z0: 880, z1: 900 },
   sink: { x0: 24091, y0: 12990, x1: 24691, y1: 13390, z0: 700, z1: 703 },
   hob: { x0: 24596, y0: 11077, x1: 25396, y1: 11587 },
-  oven: { x0: 23393, x1: 23989, z0: 850, z1: 1445 },
+  oven: { x0: 23393, x1: 23989, y0: 11609, y1: 11625, z0: 630, z1: 1225 },
+  microwave: { x0: 23393, x1: 23989, y0: 11609, y1: 11625, z0: 1235, z1: 1617 },
   dishwasher: { x0: 25393, x1: 25989 },
   sidePassageMm: 900, workAisleMm: 1247,
+  guestWc: {
+    toilet: { x0: 23348, x1: 23718, y0: 8912, y1: 9432, z0: 180, z1: 460 },
+    counter: { x0: 24283, x1: 24752, y0: 8912, y1: 10712, z0: 820, z1: 850 },
+    basin: { x0: 24311, x1: 24646, y0: 9765, y1: 10415, z0: 700, z1: 850 },
+    mirror: { x0: 24726, x1: 24752, y0: 9092, y1: 10532, z0: 1060, z1: 2160 },
+  },
   office: { startXmm: 24442, widthMm: 2000, heightMm: 1600, sillMm: 900, frameWidthMm: 35, kind: 'fixed' },
   portal: { startXmm: 11990, widthMm: 2200, heightMm: 2400, sillMm: 0 },
 });
@@ -20,9 +27,16 @@ export const MODEL_SOURCE_NAMES = Object.freeze({
   sink: 'KITCHEN-RUN · drez · zapustené dno 600',
   hob: 'KITCHEN-RUN · varná doska · indukcia 800',
   oven: 'KITCHEN-RUN · OVEN-ELEVATED · rúra so zasúvacím krídlom',
+  microwave: 'KITCHEN-RUN · MICROWAVE · vstavaná mikrovlnka',
   dishwasher: 'KITCHEN-RUN · DISHWASHER · umývačka 4',
   back: 'KITCHEN-RUN · nika · minerálna pracovná doska',
   right: 'KITCHEN-RUN · L-RETURN-EAST · minerálna doska pri okne',
+});
+export const GUEST_WC_SOURCE_NAMES = Object.freeze({
+  toilet: 'WC-FITOUT-GUEST-C · WALL-HUNG-WC · keramická misa',
+  counter: 'WC-FITOUT-GUEST-C · VANITY · COUNTER',
+  basin: 'WC-FITOUT-GUEST-C · VANITY · BASIN',
+  mirror: 'WC-FITOUT-GUEST-C · VANITY · MIRROR',
 });
 export const OAK_FRONT_NAMES = [
   'FRIDGE-600 · dubový blok 2026', 'OVEN-TOWER · horné dvierka 2026',
@@ -75,7 +89,14 @@ export function verifyModelRefresh(scene, previous = null) {
   assert.deepEqual(scene.activeDesign, { variant: 'C', heatingLayout: 'B', livingLayout: 'B' }, 'Export must be explicit C/B/B');
   const records = Object.fromEntries(Object.entries(MODEL_SOURCE_NAMES).map(([key, name]) => [key, one(scene, name)]));
   const measured = Object.fromEntries(Object.entries(records).map(([key, object]) => [key, bounds(scene, [object])]));
-  for (const key of ['island', 'sink', 'hob', 'oven', 'dishwasher']) compareBounds(measured[key], EXPECTED_MODEL[key], key);
+  for (const key of ['island', 'sink', 'hob', 'oven', 'microwave', 'dishwasher']) compareBounds(measured[key], EXPECTED_MODEL[key], key);
+  const guestWc = Object.fromEntries(Object.entries(GUEST_WC_SOURCE_NAMES).map(([key, name]) => {
+    const box = bounds(scene, [one(scene, name)]);
+    compareBounds(box, EXPECTED_MODEL.guestWc[key], `guestWc.${key}`);
+    return [key, box];
+  }));
+  assert(!scene.objects.some(o => o.enabled && identity(o).startsWith('WC-FITOUT-COMFORT-C · COMPACT-BASIN')),
+    'Archived compact basin remains in the guest WC');
   const sidePassageMm = measured.right.x0 - measured.island.x1;
   const workAisleMm = measured.island.y0 - measured.back.y1;
   near(sidePassageMm, EXPECTED_MODEL.sidePassageMm, 'Right passage');
@@ -103,7 +124,7 @@ export function verifyModelRefresh(scene, previous = null) {
     selectionMethod: 'Stable sourceId/name and opening IDs; ordinal DOM/material IDs are resolved from this manifest only.',
     kitchen: { measured, islandDimensionsMm: dimensions(measured.island), sidePassageMm, workAisleMm,
       stoneMaterial: stone[0], oakMaterial: oak[0], checkedOakElevations: oak.length },
-    windows: { office, portal }, previous: previous ? summarizePreviousModel(previous) : null,
+    guestWc, windows: { office, portal }, previous: previous ? summarizePreviousModel(previous) : null,
     verification: 'Source manifest geometry and scalar/material texture references only; native import, render and interaction require separate verification.' };
 }
 

@@ -122,11 +122,31 @@ describe('freestanding kitchen island in the active C/B/B design',()=>{
     expect(.9-bowlHit!.pickedPoint!.y).toBeLessThanOrEqual(KITCHEN_DESIGN.sinkDepthMm/1000);
   });
 
-  it('places a retracting-door oven at working height',()=>{
+  it('stacks two flush graphite appliances above exactly two drawers',()=>{
     const oven=scene.getMeshByName('KITCHEN-RUN · OVEN-ELEVATED · rúra so zasúvacím krídlom')!;
-    const b=oven.getBoundingInfo().boundingBox;
-    expect(b.minimumWorld.y*1000).toBeCloseTo(850,1);
-    expect(b.maximumWorld.y*1000).toBeCloseTo(1445,1);
+    const microwave=scene.getMeshByName('KITCHEN-RUN · MICROWAVE · vstavaná mikrovlnka')!;
+    const drawers=scene.meshes.filter(m=>m.name.startsWith('KITCHEN-RUN · OVEN-TOWER · spodná zásuvka'));
+    const upper=scene.getMeshByName('KITCHEN-RUN · OVEN-TOWER · horné dvierka 2026')!;
+    expect(drawers).toHaveLength(2);
+    for(const [mesh,lo,hi] of [[drawers[0],120,360.3],[drawers[1],365.5,610.3],[oven,630,1225],
+      [microwave,1235,1617],[upper,1630,2247]] as const){
+      const b=mesh.getBoundingInfo().boundingBox;
+      expect(b.minimumWorld.y*1000,mesh.name).toBeCloseTo(lo,1);
+      expect(b.maximumWorld.y*1000,mesh.name).toBeCloseTo(hi,1);
+    }
+    expectBounds(bounds(microwave),bounds(oven));
+    expect(microwave.material).toBe(oven.material);
+    expect(KITCHEN_DESIGN.microwave.door).toBe('right-hinged');
+    // Looking from the island, the fridge and hinge are at the low-X end.
+    const pane=bounds(scene.getMeshByName('KITCHEN-RUN · MICROWAVE · priezor dvierok')!);
+    const dial=bounds(scene.getMeshByName('KITCHEN-RUN · MICROWAVE · volič')!);
+    expect(KITCHEN_RUN.fridgeUnitRectMm.x1).toBe(KITCHEN_DESIGN.ovenTowerRectMm.x0);
+    expect(pane.x1).toBeLessThan(dial.x0);
+    for(const [tag,depth] of [['MICROWAVE',318],['OVEN-ELEVATED',548]] as const){
+      const housing=bounds(scene.getMeshByName(`KITCHEN-RUN · ${tag} · vstavané telo`)!);
+      expect(housing.y0).toBeGreaterThan(KITCHEN_BEARING_WALL.y1);
+      expect(bounds(oven).y1-housing.y0).toBeCloseTo(depth,1);
+    }
     expect(bounds(oven).x0).toBeGreaterThanOrEqual(KITCHEN_DESIGN.ovenTowerRectMm.x0);
     expect(bounds(oven).x1).toBeLessThanOrEqual(KITCHEN_DESIGN.ovenTowerRectMm.x1);
     expect(KITCHEN_DESIGN.oven.door).toBe('fully-retracting');

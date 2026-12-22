@@ -9,7 +9,7 @@ import { ARCHIVED_LIVING_DINING_FITOUT_B, ARCHIVED_LIVING_NOTES_B, DEFAULT_LIVIN
 import { K1 } from './kylie-masonry';
 import { ARCHIVED_EAST_OPENINGS, ARCHIVED_WING_END, HOUSE } from './twin-active-house';
 import { CHILDREN_WINDOW_DESIGN } from './twin-children-design';
-import { HEATING_SOURCES, HEATING_MODELS, WALL_HEATING_NOTES, DEFAULT_HEATING_LAYOUT_ID, heatingRoomNotes, heatingTransportNote, type HeatingModelId } from './technical-design';
+import { ACTIVE_WC_FITOUT, WC_FITOUT, HEATING_SOURCES, HEATING_MODELS, WALL_HEATING_NOTES, DEFAULT_HEATING_LAYOUT_ID, heatingRoomNotes, heatingTransportNote, type HeatingModelId } from './technical-design';
 
 export type PlanCategory = 'furniture'|'equipment'|'lighting'|'walls'|'openings'|'finishes';
 export const PLAN_CATEGORIES:Record<PlanCategory,string>={furniture:'Nábytok',equipment:'Vybavenie',lighting:'Svetlá',walls:'Steny',openings:'Okná a dvere',finishes:'Povrchy a detaily'};
@@ -52,6 +52,10 @@ export const formatMm=(n:number,unit:'mm'|'cm'|'m'='mm')=>`${numberSk(n/(unit===
 export const normalizeSearch=(value:string)=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const names:Record<string,string>={BED:'Posteľ',WARDROBE:'Šatníková skriňa',DESK:'Pracovný stôl',CHAIR:'Stolička',FEATURE:'Nástenný panel',ART:'Obraz',LIGHT:'Svietidlo',BOOKS:'Knižnica',READING:'Čitateľský puf',PLAY:'Hrací koberec',DRAWING:'Kreslenie a pastelky',BENCH:'Lavička s botníkom',HOOKS:'Vešiakový panel',OVERHEAD:'Horná skriňa',MIRROR:'Zrkadlo',CABINET:'Skriňová zostava',PRINTER:'Tlačiareň','MONITOR-40-21:9':'Monitor',WHITEBOARD:'Magnetická tabuľa','UTILITY-SINK':'Pracovný drez','GARAGE-RACK':'Úložný regál','GARAGE-SHELF':'Nástenné police',PEGBOARD:'Náradie na stene','LONG-TOOL':'Záhradné náradie',MOWER:'Kosačka','GARAGE-CLUTTER':'Uložené predmety','WOOD-PELLET-BOILER':'Kotol na drevo a pelety','PELLET-HOPPER':'Zásobník peliet','PELLET-AUGER':'Podávač peliet','PELLET-BURNER':'Horák','PELLET-FEED-HOSE':'Hadica podávača','BUFFER-TANK-1000L':'Akumulačná nádrž','BUFFER-TANK-800L':'Akumulačná nádrž','WALL-HUNG-WC':'Závesné WC','COMPACT-BASIN':'Umývadlo so zrkadlom','BATH-1700':'Vaňa','BATH-WALL':'Vaňa',WC:'WC',WINDOW:'Obklad pri okne','VANITY-900':'Umývadlová skrinka so zrkadlom','WALK-IN-1250':'Sprchovací kút','BUILT-IN-2616':'Kúpeľňová zostava','LAUNDRY-TOWER':'Práčovňová skriňa','TOWEL-RADIATOR-600':'Rebríkový radiátor','BATH-105-WASHER':'Práčka','BATH-105-DRYER':'Sušička'};
 const archivedShowerId=`${BATHROOM_FITOUT.id}-WALK-IN-1250`;
+export const GUEST_VANITY_ID=`${ACTIVE_WC_FITOUT.id}-VANITY`;
+const { counter, cabinet, basin, mirror } = ACTIVE_WC_FITOUT.vanity;
+const guestVanityNote=`Závesná dubová zostava má tri moduly a pod nimi ${formatMm(cabinet.z0)} voľného priestoru. Doska ${numberSk(counter.y1-counter.y0)} × ${numberSk(counter.x1-counter.x0)} mm siaha od steny po stenu. Oproti vstupu je zapustené umývadlo ${numberSk(basin.y1-basin.y0)} × ${numberSk(basin.x1-basin.x0)} mm s hranou vo výške ${formatMm(basin.z1)}. Zrkadlo so svetelným lemom má ${numberSk(mirror.y1-mirror.y0)} × ${numberSk(mirror.z1-mirror.z0)} mm.`;
+const guestToiletNote=`Os WC je ${formatMm((ACTIVE_WC_FITOUT.toilet.footprintMm.x0+ACTIVE_WC_FITOUT.toilet.footprintMm.x1)/2-ACTIVE_WC_FITOUT.clearFloorRectMm.x0)} od steny chodby, v strede medzi touto stenou a hranou dosky. Voľný priestor pred misou má ${rectSize(ACTIVE_WC_FITOUT.clearFloorRectMm).map(n=>numberSk(n)).join(' × ')} mm.`;
 export const ACTIVE_SHOWER_ID=`${archivedShowerId}-wall`;
 export const PORCH_GLAZING_ID='Krytá terasa-glazing';
 export const CURRENT_PORCH_GLAZING_ID=`${PORCH_GLAZING_ID}-R25`;
@@ -118,8 +122,11 @@ function semantic(mesh:PlanMesh):[string,string,PlanCategory] {
   }
   if(prefix==='KITCHEN-RUN') {
     if(tag==='FRIDGE-600')return ['kitchen-fridge','Chladnička s mrazničkou','equipment'];
-    if(tag==='OVEN-ELEVATED')return ['kitchen-oven','Rúra vo výške · zasúvacie dvierka','equipment'];
-    if(tag==='OVEN-TOWER')return ['kitchen-oven-tower','Vysoká skriňa pre rúru','furniture'];
+    if(tag==='MICROWAVE')return ['kitchen-microwave','Vstavaná mikrovlnka','equipment'];
+    if(tag==='OVEN-ELEVATED')return [mesh.heatingLayout==='B-wall'?'kitchen-oven':'kitchen-oven-archive','Rúra so zasúvacími dvierkami','equipment'];
+    if(tag==='OVEN-TOWER')return mesh.heatingLayout==='B-wall'
+      ?['kitchen-oven-tower','Vysoká skriňa s dvomi spotrebičmi','furniture']
+      :['kitchen-oven-tower-archive','Vysoká skriňa pre rúru','furniture'];
     if(tag==='DISHWASHER')return ['kitchen-dishwasher','Integrovaná umývačka','equipment'];
     if(tag==='ISLAND-LIGHT')return ['kitchen-island-light','Lineárne svetlo nad ostrovčekom','lighting'];
     if(tag==='ostrovček')return ['kitchen-island','Kuchynský ostrovček','furniture'];
@@ -132,6 +139,7 @@ function semantic(mesh:PlanMesh):[string,string,PlanCategory] {
     return ['kitchen-back','Zadná kuchynská linka','furniture'];
   }
   let key=tag, label=names[tag]??tag;
+  if(prefix===ACTIVE_WC_FITOUT.id&&tag==='VANITY')label='Závesná zostava s umývadlom a zrkadlom';
   if(tag==='LAUNDRY-TOWER'&&/ · (WASHER|DRYER) · /.test(n)){key=n.includes(' · WASHER · ')?'WASHER':'DRYER';label=key==='WASHER'?'Práčka':'Sušička';}
   if(tag==='DESK'&&/moodboard|korkov/.test(n)){key='board';label='Nástenka';}
   if(tag==='DESK'&&/lampa|lampy/.test(n)){key='lamp';label='Stolová lampa';}
@@ -184,6 +192,9 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   if(grouped.has(`${item.id}-R25`)||straightIds.includes(item.id)||item.id===archivedShowerId||item.id==='kitchen-hood-return'||item.id==='1.04-Soklové lišty'||item.id===`Bočná výplň otvoru ${formerOpening.id}`||
     (item.id.startsWith('Východná fasáda · úsek ')&&item.rect.y1<=officeWallEndY))item.archiveOnly=true;
   if(item.id.startsWith('office-'))item.roomId=OFFICE_FITOUT.roomId;
+  if(item.id.startsWith(WC_FITOUT.id+'-'))item.archiveOnly=true;
+  if(item.id===GUEST_VANITY_ID)item.note=guestVanityNote;
+  if(item.id===`${ACTIVE_WC_FITOUT.id}-WALL-HUNG-WC`)item.note=guestToiletNote;
   if(item.id===ACTIVE_SHOWER_ID){
     item.roomId=BATHROOM_FITOUT.roomId;
     item.note=`Hlavová sprcha s priemerom ${showerColumn.headDiameterMm} mm a termostatická batéria sú na priečke pri technickej miestnosti. Rameno vyčnieva ${showerColumn.riserYmm-showerColumn.headYmm} mm od tyče smerom k pracovni. Bezprahová plocha má 1 250 × 1 160 mm, zástena 500 mm a voľný vstup 660 mm. Žľab je pri okne.`;
@@ -263,8 +274,26 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     item.nominal=KITCHEN_DESIGN.backWorktopRectMm;
     item.note='Varná nika medzi dvojicou vysokých skríň a dverami technickej miestnosti. Indukcia 800 mm, po stranách 605 a 625 mm odkladacej plochy; odsávač 880 mm je integrovaný do horných skriniek. Prírodný dub na všetkých čelách, čierna pracovná doska a súvislý čierny obklad.';
   }
-  if(item.id==='kitchen-oven-tower')item.nominal=KITCHEN_DESIGN.ovenTowerRectMm;
-  if(item.id==='kitchen-oven')item.note='Rúra vo výške 850–1 445 mm; dvierka sa úplne zasúvajú pod dutinu. Umývačka je na opačnom konci ostrovčeka a už neleží oproti rúre; zasúvacie dvierka ponechávajú pohodlný prístup k plechom. Geometrická referencia NEFF B64CS71G0B: 596 × 595 × 548 mm; finálnu montáž a vetranie určí zvolený spotrebič.';
+  if(item.id==='kitchen-oven-tower-archive'||item.id==='kitchen-oven-archive'){
+    item.archiveOnly=true;
+    if(item.id==='kitchen-oven-archive')item.note='Rúra vo výške 850–1 445 mm so zasúvacími dvierkami. Pod ňou sú tri zásuvky.';
+    else item.nominal=KITCHEN_DESIGN.ovenTowerRectMm;
+  }
+  if(item.id==='kitchen-oven-tower'){
+    item.nominal=KITCHEN_DESIGN.ovenTowerRectMm;
+    item.note='Vedľa chladničky sú v jednom dubovom stĺpe dve zásuvky, rúra so zasúvacími dvierkami, mikrovlnka a horná skrinka.';
+  }
+  if(item.id==='kitchen-oven'||item.id==='kitchen-microwave'){
+    const microwave=item.id==='kitchen-microwave';
+    const a=microwave?KITCHEN_DESIGN.microwave:KITCHEN_DESIGN.oven;
+    const model=microwave?'NR4WR21G1B':'B64CS71G0B';
+    item.product={label:`NEFF ${model}`,dimensions:`${a.widthMm} × ${a.depthMm} × ${a.heightMm} mm`,
+      source:`https://media3.neff-international.com/Documents/specsheet/en-GB/${model}.pdf`};
+    const position=`Čelo je vo výške ${formatMm(a.bottomMm)} až ${formatMm(a.bottomMm+a.heightMm)} nad podlahou.`;
+    item.note=microwave
+      ?`${position} Mikrovlnná rúra je nad rúrou na pečenie. Dvierka sa otvárajú doprava k chladničke, ovládanie je vľavo. Model slúži ako rozmerová referencia.`
+      :`${position} Pod rúrou zostávajú dve zásuvky. Dvierka sa po otvorení zasunú pod priestor na pečenie. Model slúži ako rozmerová referencia.`;
+  }
   if(item.id==='kitchen-dishwasher'){
     item.nominal=KITCHEN_DESIGN.dishwasherRectMm;
     item.note='Integrovaná umývačka 600 mm v krajnom východnom module ostrovčeka smerom k malému oknu EAST-04. Od drezovej skrinky ju oddeľuje zásuvkový modul 600 mm. Dvierka sa otvárajú do pracovnej uličky, pri plnom otvorení zostáva po protiľahlú dosku 657 mm na obsluhu; bočný priechod 900 mm je voľný.';
@@ -388,6 +417,9 @@ export const PLAN_MESH_BY_ID=new Map(PLAN_ITEMS_ALL.flatMap(item=>item.meshes.ma
 /** Guidance paragraphs of a room; the living room explains the selected layout. */
 export function planRoomNotes(roomId:string,layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID):string[]|undefined {
   if(roomId==='ROOM-1-07')return heatingRoomNotes(heatingLayout);
+  if(roomId===ACTIVE_WC_FITOUT.roomId&&heatingLayout==='B-wall')return [
+    PLAN_ROOM_NOTES[roomId][0],guestToiletNote,guestVanityNote,
+  ];
   if(roomId==='ROOM-1-03')return layout==='B'&&heatingLayout!=='B-wall'?[...ARCHIVED_LIVING_NOTES_B]:[...LIVING_LAYOUTS[layout].notes];
   if(roomId==='ROOM-1-04'&&heatingLayout==='B-wall')return [
     'Pracovňu presvetľuje jediné veľké pevné okno do ulice (2 000 × 1 600 mm). Pri plnej východnej stene je svetlosivé kreslo na čítanie s vysokým operadlom a samostatnou podnožkou. Nad ním je klimatizácia.',

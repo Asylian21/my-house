@@ -10,6 +10,7 @@ import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder.pure';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { InteriorBuildContext, InteriorMaterials } from './babylon-interior';
 import { KITCHEN_DESIGN as d, KITCHEN_ISLAND as island, KITCHEN_RUN as k, type RectMm } from './twin-interior';
+import stack from './kitchen-appliance-stack.json';
 import { HOUSE } from './twin-active-house';
 import { sceneXM as xM, sceneZM as zM } from './twin-render-frame';
 import { KITCHEN_TASK_LIGHT } from './twin-interior-lighting';
@@ -25,7 +26,7 @@ const rect=(x0:number,y0:number,x1:number,y1:number):RectMm=>({x0,y0,x1,y1});
 /** C/B/B kitchen: a quiet cooking niche, two appliance towers and a working island.
  * Names are revision-specific so archived GLB joinery cannot cover the new fitout.
  */
-export function buildKitchenDesign(context:InteriorBuildContext, materials:InteriorMaterials, finish:Finish){
+export function buildKitchenDesign(context:InteriorBuildContext, materials:InteriorMaterials, finish:Finish, scope:'kitchen'|'tower'='kitchen'){
   const scene=context.scene;
   function material(name:string,color:string,roughness:number,texture?:string){
     const m=new PBRMaterial(`Kitchen 2026 · ${name}`,scene);
@@ -102,24 +103,102 @@ export function buildKitchenDesign(context:InteriorBuildContext, materials:Inter
   const run=k.rectMm,back=d.backWorktopRectMm;
   // One 2250 mm datum ties the oak appliance pair to the shallow cooking niche.
   for(const [tag,r] of [['FRIDGE-600',k.fridgeUnitRectMm],['OVEN-TOWER',d.ovenTowerRectMm]] as const){
-    box(`${tag} · dubový blok 2026`,rect(r.x0, r.y0,r.x1,r.y1-12),100,2150,oak,true);
+    if(scope==='tower'&&tag==='FRIDGE-600')continue;
+    const body=rect(r.x0,r.y0,r.x1,r.y1-12);
+    if(tag==='OVEN-TOWER'&&context.heatingLayout==='B-wall'){
+      // Open the housing behind both appliances. The backs stop short of the wall.
+      const recess=rect(r.x0+18,r.y0+35,r.x1-18,body.y1);
+      const carcass=recessed(`${tag} · dubový blok 2026`,body,recess,100,stack.towerHeightMm-100,stack.upperDoorMm[0]-100);
+      finish(carcass,oak,{collide:true,shadow:true,pickable:true});
+    }else box(`${tag} · dubový blok 2026`,body,100,2150,oak,true);
     box(`${tag} · zapustený sokel 2026`,rect(r.x0+25,r.y0+25,r.x1-25,r.y1-55),0,100,shadow);
     box(`${tag} · horná ventilačná medzera`,rect(r.x0+25,r.y0+35,r.x1-25,r.y1-45),2245,5,shadow);
     box(`${tag} · čelná škára 2026`,rect(r.x1-3,r.y1-11,r.x1,r.y1+2),120,2125,shadow);
   }
-  const f=k.fridgeUnitRectMm;
-  box('FRIDGE-600 · delenie mrazničky 2026',rect(f.x0+3,f.y1-11,f.x1-3,f.y1+2),720,4,shadow);
-  box('FRIDGE-600 · zvislý zapustený profil 2026',rect(f.x1-24,f.y1-13,f.x1-12,f.y1+2),980,830,shadow);
-  box('FRIDGE-600 · vetranie sokla 2026',rect(f.x0+60,f.y1-52,f.x1-60,f.y1-48),32,35,shadow);
+  if(scope==='kitchen'){
+    const f=k.fridgeUnitRectMm;
+    box('FRIDGE-600 · delenie mrazničky 2026',rect(f.x0+3,f.y1-11,f.x1-3,f.y1+2),720,4,shadow);
+    box('FRIDGE-600 · zvislý zapustený profil 2026',rect(f.x1-24,f.y1-13,f.x1-12,f.y1+2),980,830,shadow);
+    box('FRIDGE-600 · vetranie sokla 2026',rect(f.x0+60,f.y1-52,f.x1-60,f.y1-48),32,35,shadow);
+  }
   const oven=d.ovenTowerRectMm;
-  box('OVEN-TOWER · horné dvierka 2026',rect(oven.x0+3,oven.y1-10,oven.x1-3,oven.y1+2),1460,787,oak);
-  box('OVEN-TOWER · deliaca škára nad rúrou',rect(oven.x0+3,oven.y1,oven.x1-3,oven.y1+3),1452,5,shadow);
-  for(const z of [360,610,827])box('OVEN-TOWER · spodná zásuvka',rect(oven.x0+3,oven.y1,oven.x1-3,oven.y1+3),z,5,shadow);
-  const ovenFront=rect(k.ovenCenterXmm-d.oven.widthMm/2,oven.y1-4,k.ovenCenterXmm+d.oven.widthMm/2,oven.y1+12);
-  box('OVEN-ELEVATED · rúra so zasúvacím krídlom',ovenFront,d.oven.bottomMm,d.oven.heightMm,glass);
-  box('OVEN-ELEVATED · kontrolný displej',rect(ovenFront.x0+220,oven.y1+13,ovenFront.x1-220,oven.y1+15),1365,35,materials.blackGlass);
-  box('OVEN-ELEVATED · madlo rúry 2026',rect(ovenFront.x0+55,oven.y1+20,ovenFront.x1-55,oven.y1+38),1320,18,metal);
-  box('OVEN-ELEVATED · vnútorné sklo 2026',rect(ovenFront.x0+42,oven.y1+13,ovenFront.x1-42,oven.y1+15),900,370,materials.blackGlass);
+  if(context.heatingLayout==='B-wall'){
+    // One 600 mm bay, from the two deep drawers to the shallow overhead cupboard.
+    const {frontYmm:y,upperDoorMm:[bottom,top],microwave:mw}=stack;
+    const inset=rect(oven.x0+3,y-14,oven.x1-3,y);
+    box('OVEN-TOWER · horné dvierka 2026',inset,bottom,top-bottom,oak);
+    box('OVEN-TOWER · deliaca škára nad mikrovlnkou',rect(inset.x0,y-12,inset.x1,y-2),mw.bottomMm+mw.heightMm,bottom-mw.bottomMm-mw.heightMm,shadow);
+    for(const [index,[z,end]] of stack.drawerFrontsMm.entries()){
+      box(`OVEN-TOWER · spodná zásuvka ${index+1}`,inset,z,end-z,oak);
+      box(`OVEN-TOWER · zapustený úchop ${index+1}`,rect(inset.x0,y-13,inset.x1,y-4),end,(stack.drawerFrontsMm[index+1]?.[0]??d.oven.bottomMm)-end,shadow);
+    }
+    const frontY=y+10;
+    const ovenTop=d.oven.bottomMm+d.oven.heightMm;
+    box('OVEN-TOWER · škára medzi spotrebičmi',rect(inset.x0,y-16,inset.x1,y-4),ovenTop,mw.bottomMm-ovenTop,shadow);
+    const fascia=(tag:string,name:string,a:typeof d.oven)=>{
+      const x0=k.ovenCenterXmm-a.widthMm/2,x1=x0+a.widthMm;
+      box(`${tag} · vstavané telo`,rect(oven.x0+20,frontY-a.depthMm,oven.x1-20,frontY-16),a.bottomMm,a.heightMm,shadow);
+      box(`${tag} · ${name}`,rect(x0,frontY-16,x1,frontY),a.bottomMm,a.heightMm,glass);
+      // Keep the glass details and the slim stainless accents on distinct planes.
+      return (part:string,x:number,z:number,width:number,height:number,m:PBRMaterial,from=0,to=2)=>
+        box(`${tag} · ${part}`,rect(x0+x,frontY+from,x0+x+width,frontY+to),a.bottomMm+z,height,m);
+    };
+    const bake=fascia('OVEN-ELEVATED','rúra so zasúvacím krídlom',d.oven);
+    bake('vnútorné sklo 2026',42,50,512,370,materials.blackGlass);
+    bake('štrbina pod displejom',0,493,d.oven.widthMm,4,shadow);
+    bake('kontrolný displej',220,515,156,35,materials.blackGlass);
+    for(const x of [67,518])bake('úchyt madla',x,470,11,18,metal,0,8);
+    bake('madlo rúry 2026',55,470,486,18,metal,8,26);
+    const heat=fascia('MICROWAVE','vstavaná mikrovlnka',mw);
+    const panel=mw.widthMm-mw.controlWidthMm;
+    heat('priezor dvierok',(mw.doorWidthMm-mw.glassWidthMm)/2,(mw.heightMm-mw.glassHeightMm)/2,mw.glassWidthMm,mw.glassHeightMm,materials.blackGlass);
+    heat('zapustený úchop',mw.doorWidthMm-18,1,17,mw.heightMm-2,materials.blackGlass);
+    heat('škára pri paneli',mw.doorWidthMm,0,panel-mw.doorWidthMm,mw.heightMm,materials.blackGlass);
+    const center=panel+mw.controlWidthMm/2;
+    heat('dotykový panel',center-39,292,78,40,materials.blackGlass);
+    heat('otváranie dvierok',center-20,48,40,4,metal);
+    for(const [part,radius,z,depth,surface] of [['lem',28.2,1.5,3,metal],['volič',26.6,5.75,5.5,glass]] as const){
+      const knob=CreateCylinder(`KITCHEN-RUN · MICROWAVE · ${part}`,{diameter:radius/500,height:depth/1000,tessellation:40},scene);
+      knob.rotation.x=Math.PI/2;
+      knob.position.set(xM(k.ovenCenterXmm+center-mw.widthMm/2),(mw.bottomMm+222)/1000,zM(frontY+z));
+      finish(knob,surface,{shadow:true,pickable:true});
+    }
+    // Merge the small illuminated strokes so the display costs one draw call.
+    const display=material('jantárový displej','#f2ca89',.4);
+    display.emissiveColor=new Color3(.65,.39,.18);
+    bake('indikátor displeja',266,530,64,3,display,2,3);
+    const strokes:Mesh[]=[];
+    function stroke(x:number,z:number,w:number,h:number,offset=2){
+      const cx=k.ovenCenterXmm+center-mw.widthMm/2+x;
+      strokes.push(rawBox('znak',rect(cx-w/2,frontY+offset,cx+w/2,frontY+offset+.5),mw.bottomMm+z-h/2,h));
+    }
+    for(const x of [-22.5,3.8,22.5]){
+      for(const sign of [-1,1]){
+        stroke(x,312+sign*11.2,11,1.5);
+        stroke(x+sign*6.2,312,1.5,21);
+      }
+    }
+    for(const sign of [-1,1]){
+      stroke(-9.4,312+sign*5.3,2,2);
+      stroke(sign*20.3,162,12,1.6,0);
+    }
+    stroke(20.3,162,1.6,12,0);
+    stroke(0,241,1.6,8,8.5);
+    const indicators=Mesh.MergeMeshes(strokes,true,true)!;
+    indicators.name='KITCHEN-RUN · MICROWAVE · displej a voľba času';
+    finish(indicators,display,{pickable:true});
+  }else{
+    // Archived kitchen keeps the high oven and three original drawer splits.
+    box('OVEN-TOWER · horné dvierka 2026',rect(oven.x0+3,oven.y1-10,oven.x1-3,oven.y1+2),1460,787,oak);
+    box('OVEN-TOWER · deliaca škára nad rúrou',rect(oven.x0+3,oven.y1,oven.x1-3,oven.y1+3),1452,5,shadow);
+    for(const z of [360,610,827])box('OVEN-TOWER · spodná zásuvka',rect(oven.x0+3,oven.y1,oven.x1-3,oven.y1+3),z,5,shadow);
+    const ovenFront=rect(k.ovenCenterXmm-d.oven.widthMm/2,oven.y1-4,k.ovenCenterXmm+d.oven.widthMm/2,oven.y1+12);
+    box('OVEN-ELEVATED · rúra so zasúvacím krídlom',ovenFront,850,d.oven.heightMm,glass);
+    box('OVEN-ELEVATED · kontrolný displej',rect(ovenFront.x0+220,oven.y1+13,ovenFront.x1-220,oven.y1+15),1365,35,materials.blackGlass);
+    box('OVEN-ELEVATED · madlo rúry 2026',rect(ovenFront.x0+55,oven.y1+20,ovenFront.x1-55,oven.y1+38),1320,18,metal);
+    box('OVEN-ELEVATED · vnútorné sklo 2026',rect(ovenFront.x0+42,oven.y1+13,ovenFront.x1-42,oven.y1+15),900,370,materials.blackGlass);
+  }
+  if(scope==='tower')return;
   box('nika · spodné korpusy 2026',rect(back.x0,run.y0,run.x1,run.y1-12),100,750,oak,true);
   box('nika · sokel 2026',rect(back.x0+30,run.y0,run.x1-30,run.y1-60),0,100,shadow);
   for(let i=0;i<d.backModules.length-1;i++)front(`nika · zásuvky ${i+1}`,d.backModules[i],d.backModules[i+1],run.y1-3,1,true,oak);

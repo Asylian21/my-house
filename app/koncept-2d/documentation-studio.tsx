@@ -15,6 +15,7 @@ import { HEATING_SOURCES, normalizeHeatingLayout, HEATING_LAYOUTS, HEATING_LAYOU
 import { Box } from './plan-svg';
 import { ItemMiniature, PlanDimensions, PlanGeometry, ROOM_COLORS, StaticPlan, TechnicalClearances, TechnicalLegend } from './documentation-plan';
 import { isKitchenAir } from './kitchen-air';
+import { applianceDimensions, isKitchenStack, StackElevation } from './kitchen-stack';
 import { isOfficeComfort } from './office-comfort';
 import { ExportSheet, PX_PER_MM, SHEET } from './export-sheet';
 import './documentation.css';
@@ -158,6 +159,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
   const kitchenCamera=heatingModel!=='B-wall'?null:selected?.id==='kitchen-air'?'kitchen':
     selected?.id==='kitchen-exhaust'||selected?.id==='kitchen-extractor'?'duct':null;
   const component=componentId?PLAN_MESH_BY_ID.get(componentId)?.mesh:undefined;
+  const appliance=selected&&!component?applianceDimensions(selected.id,selected.rect.y1-selected.rect.y0,unit):null;
   const room=PLAN_ROOMS.find(r=>r.id===roomId),selectedRoom=PLAN_ROOMS.find(r=>r.id===selected?.roomId);
   const results=useMemo(()=>searchPlanItems(query,roomId,category,livingLayout,heatingModel),[query,roomId,category,livingLayout,heatingModel]);
   const zoom=Math.round(fitPlanRect(PLAN_FULL_BOUNDS,view.width/view.height,0).width/view.width*100);
@@ -349,7 +351,9 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
         </div>
         <div ref={selectionPanel} id="pd-inspector-panel-selection" className="pd-inspector-content" role="tabpanel" aria-labelledby="pd-inspector-tab-selection" tabIndex={0} hidden={inspectorTab!=='selection'}>
         {selected?<><div className="pd-inspector-heading"><span className="pd-overline">{PLAN_CATEGORIES[selected.category]}</span><button aria-label="Zavrieť detail" onClick={()=>{setSelectedId(null);setComponentId(null);setMobilePanel('plan');requestAnimationFrame(()=>svg.current?.focus({preventScroll:true}));}}><X size={18}/></button></div><h2 ref={inspectorTitle} tabIndex={-1}>{selected.name}</h2><p className="pd-item-room">{selectedRoom?`${selectedRoom.number} · ${selectedRoom.name}`:'Terasy pri dome'}{selected.layout&&` · obývačka vo variante ${selected.layout}`}</p>
-          {ACOUSTIC_WALL_SPECS.some(w=>w.mark===selected.id)?<AcousticWallDetail mark={selected.id}/>:<div className="pd-item-preview"><ItemMiniature item={selected} componentId={componentId}/><span>POHĽAD ZHORA</span></div>}
+          {isKitchenStack(selected.id)&&!component
+            ?<StackElevation selected={selected.id} unit={unit} onSelect={id=>choose(PLAN_ITEM_BY_ID.get(id)!)}/>
+            :ACOUSTIC_WALL_SPECS.some(w=>w.mark===selected.id)?<AcousticWallDetail mark={selected.id}/>:<div className="pd-item-preview"><ItemMiniature item={selected} componentId={componentId}/><span>POHĽAD ZHORA</span></div>}
           <button className="pd-focus-item" onClick={()=>{fit(component?.rect??selected.rect,700);setMobilePanel('plan');}}><Focus size={17}/>Zobraziť v pláne<ArrowUpRight size={15}/></button>
           {kitchenCamera&&<Link className="pd-focus-item" href={`/archiv/podorys/technicka?view=3d&camera=${kitchenCamera}`}>
             {kitchenCamera==='kitchen'?'Klimatizácia v 3D':'Trasa odťahu v 3D'}<ArrowUpRight size={15} aria-hidden="true"/>
@@ -367,9 +371,9 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
             {sideEntry?'Bočný vstup v 3D':'Bránka a chodník na parcele'}<ArrowUpRight size={15} aria-hidden="true"/>
           </Link>}
           {component?<div className="pd-selected-component"><button onClick={()=>setComponentId(null)}><ArrowLeft size={14}/>Celý prvok</button><strong>{component.name.split(' · ').slice(-1)[0]}</strong><span>Rozmery konkrétnej súčasti modelu</span></div>:null}
-          <h3>{component?'Rozmery súčasti':selected.opening?'Stavebný otvor':selected.id===K1_ITEMS.chimney?'Hotový obrys pri okne':isKylieStove(selected.id)?'Obrys natočených kachlí':selected.nominal?'Rozmery podľa zadania modelu':'Celkový rozmer modelu'}</h3>
+          <h3>{appliance?appliance.title:component?'Rozmery súčasti':selected.opening?'Stavebný otvor':selected.id===K1_ITEMS.chimney?'Hotový obrys pri okne':isKylieStove(selected.id)?'Obrys natočených kachlí':selected.nominal?'Rozmery podľa zadania modelu':'Celkový rozmer modelu'}</h3>
           {selected.opening&&!component?<dl className="pd-dimension-grid"><div><dt>Šírka otvoru</dt><dd>{formatMm(selected.opening.width,unit)}</dd></div><div><dt>Výška otvoru</dt><dd>{formatMm(selected.opening.height,unit)}</dd></div><div><dt>Parapet od podlahy</dt><dd>{formatMm(selected.opening.sill,unit)}</dd></div></dl>:<Dimensions rect={component?.rect??selected.nominal??selected.rect} height={component?component.z1-component.z0:isKylieStove(selected.id)?KYLIE.height:selected.z1-selected.z0} unit={unit}/>}
-          <p className="pd-dimension-note">{!component&&isKylieStove(selected.id)?'Pôdorysný obal plášťa po natočení o 45°. Výška kachlí je bez podložky a prechodu na dymovod.':!component&&selected.id===K1_ITEMS.chimney?'Šírka a hĺbka zahŕňajú dorovnanie čela po okno. Výška siaha k ústiu komína.':'↔ vodorovne, ↕ zvislo v pôdoryse. Výška je zvislý rozmer prvku. Osadenie od podlahy je uvedené nižšie.'}</p>
+          <p className="pd-dimension-note">{appliance?appliance.note:!component&&isKylieStove(selected.id)?'Pôdorysný obal plášťa po natočení o 45°. Výška kachlí je bez podložky a prechodu na dymovod.':!component&&selected.id===K1_ITEMS.chimney?'Šírka a hĺbka zahŕňajú dorovnanie čela po okno. Výška siaha k ústiu komína.':'↔ vodorovne, ↕ zvislo v pôdoryse. Výška je zvislý rozmer prvku. Osadenie od podlahy je uvedené nižšie.'}</p>
           {selected.product&&!component&&<div className="pd-product-spec"><span>{selected.product.label}</span><strong>{selected.product.dimensions}</strong><a href={selected.product.source} target="_blank" rel="noreferrer">Technický list výrobcu ↗</a></div>}{selected.opening?.clearWidth&&!component&&<p className="pd-object-note"><strong>Čistý priechod {formatMm(selected.opening.clearWidth,unit)}</strong></p>}{selected.note&&!component&&<p className="pd-object-note">{selected.note}</p>}
           <details className="pd-precise" open={!!component}><summary>Presná poloha a priestorový rozsah<ChevronDown size={14}/></summary><dl><div><dt>Spodná hrana</dt><dd>{formatMm(component?.z0??selected.z0,unit)}</dd></div><div><dt>Horná hrana</dt><dd>{formatMm(component?.z1??selected.z1,unit)}</dd></div><div><dt>Rozsah ↔</dt><dd>{formatMm((component?.rect??selected.rect).x1-(component?.rect??selected.rect).x0,unit)}</dd></div><div><dt>Rozsah ↕</dt><dd>{formatMm((component?.rect??selected.rect).y1-(component?.rect??selected.rect).y0,unit)}</dd></div></dl><p>Rozsah zahŕňa všetky diely a presahy. Pri natočených alebo oblých prvkoch ide o najmenší obdĺžnik okolo modelu. Zobrazenie je zaokrúhlené na 1 mm.</p></details>
           <div className="pd-parts-heading"><h3>Súčasti prvku</h3><span>{selected.meshes.length}</span></div><p className="pd-dimension-note">Aj drobné alebo prekryté diely vyberieš tu.</p>

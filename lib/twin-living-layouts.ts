@@ -26,7 +26,7 @@ import {
   type RectMm,
 } from "./twin-interior-baseline";
 // The active model's kitchen run follows the 300 mm load-bearing kitchen wall (12. 9. 2026).
-import { INTERIOR_DOORS, INTERIOR_ROOMS, KITCHEN_BEARING_WALL, KITCHEN_BEARING_WALL_EAST, KITCHEN_ISLAND, KITCHEN_RUN } from "./twin-interior";
+import { INTERIOR_DOORS, INTERIOR_ROOMS, KITCHEN_BEARING_WALL, KITCHEN_BEARING_WALL_EAST, KITCHEN_DESIGN, KITCHEN_ISLAND, KITCHEN_RUN } from "./twin-interior";
 import { SERVICE_CORE_REVISION } from "./technical-design";
 
 export type LivingLayoutId = "A" | "B";
@@ -254,7 +254,7 @@ const mm = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " "
 /** Worktop edge of the peninsula on the living-room side (11. 9. 2026: flush with the terrace-door reveal). */
 export const PENINSULA_WORKTOP_EDGE_YMM = KITCHEN_RUN.peninsulaRectMm.y1 + KITCHEN_RUN.peninsulaOverhangMm;
 const islandTop=KITCHEN_ISLAND.worktopRectMm;
-const KITCHEN_NOTE = `Samostatný kuchynský ostrovček má pracovnú dosku ${mm(islandTop.x1-islandTop.x0)} × ${mm(islandTop.y1-islandTop.y0)} mm vo výške ${KITCHEN_RUN.counterHeightMm} mm. Jeho pravá hotová hrana lícuje s koncom pracovnej dosky linky oproti. Medzi ostrovčekom a plnou bočnou linkou zostáva ${mm(KITCHEN_ISLAND.sidePassageMm)} mm široký priechod. Pred zadnou linkou zostáva ${mm(KITCHEN_ISLAND.workAisleMm)} mm medzi doskami (${mm(KITCHEN_RUN.peninsulaRectMm.y0-KITCHEN_RUN.rectMm.y1)} mm medzi korpusmi). Drez 600 × 400 mm je na ostrovčeku, umývačka v krajnom východnom module smerom k malému oknu EAST-04. Od drezu ju oddeľuje zásuvková skrinka 600 mm; otvára sa do pracovnej uličky. Napravo od drezu je ${mm(KITCHEN_ISLAND.preparationWidthMm)} mm súvislej prípravnej plochy. Indukcia 800 mm je v nike pri stene, odsávač 880 mm v horných skrinkách, bez komína pod katedrálovým stropom. Chladnička a rúra so zasúvacími dvierkami tvoria dvojicu vysokých skríň; rúra je vo výške 850–1 445 mm. Všetky kuchynské čelá sú z prírodného dubu; pracovné dosky a obklad niky majú čierny saténový povrch. Zo strany obývačky má ostrovček plytké uzavreté úložisko 260 mm. Pracovnú plochu osvetľuje štíhla línia nad ostrovčekom a svetlo pod skrinkami. Hrana smerom k obývačke (${mm(PENINSULA_WORKTOP_EDGE_YMM)} mm) naďalej lícuje s ostením terasových dverí do dvora. Bočná linka pod oknom EAST-04 zostáva v pôvodnej plnej dĺžke; jej doska končí na tej istej línii smerom k obývačke ako ostrovček. Pod parapetom pokračuje doska bez obkladu.`;
+const kitchenNote = (stack: boolean) => `Samostatný kuchynský ostrovček má pracovnú dosku ${mm(islandTop.x1-islandTop.x0)} × ${mm(islandTop.y1-islandTop.y0)} mm vo výške ${KITCHEN_RUN.counterHeightMm} mm. Jeho pravá hotová hrana lícuje s koncom pracovnej dosky linky oproti. Medzi ostrovčekom a plnou bočnou linkou zostáva ${mm(KITCHEN_ISLAND.sidePassageMm)} mm široký priechod. Pred zadnou linkou zostáva ${mm(KITCHEN_ISLAND.workAisleMm)} mm medzi doskami (${mm(KITCHEN_RUN.peninsulaRectMm.y0-KITCHEN_RUN.rectMm.y1)} mm medzi korpusmi). Drez 600 × 400 mm je na ostrovčeku, umývačka v krajnom východnom module smerom k malému oknu EAST-04. Od drezu ju oddeľuje zásuvková skrinka 600 mm; otvára sa do pracovnej uličky. Napravo od drezu je ${mm(KITCHEN_ISLAND.preparationWidthMm)} mm súvislej prípravnej plochy. Indukcia 800 mm je v nike pri stene, odsávač 880 mm v horných skrinkách, bez komína pod katedrálovým stropom. ${stack ? `V stĺpe vedľa chladničky zostávajú dve zásuvky. Rúra so zasúvacími dvierkami začína ${mm(KITCHEN_DESIGN.oven.bottomMm)} mm nad podlahou a nad ňou je od výšky ${mm(KITCHEN_DESIGN.microwave.bottomMm)} mm vstavaná mikrovlnka.` : "Vedľa chladničky je rúra so zasúvacími dvierkami vo výške 850–1 445 mm nad tromi zásuvkami."} Všetky kuchynské čelá sú z prírodného dubu; pracovné dosky a obklad niky majú čierny saténový povrch. Zo strany obývačky má ostrovček plytké uzavreté úložisko 260 mm. Pracovnú plochu osvetľuje štíhla línia nad ostrovčekom a svetlo pod skrinkami. Hrana smerom k obývačke (${mm(PENINSULA_WORKTOP_EDGE_YMM)} mm) naďalej lícuje s ostením terasových dverí do dvora. Bočná linka pod oknom EAST-04 zostáva v pôvodnej plnej dĺžke; jej doska končí na tej istej línii smerom k obývačke ako ostrovček. Pod parapetom pokračuje doska bez obkladu.`;
 /** 12. 9. 2026: the kitchen's back wall carries the ring beam and the roof frames of the cathedral ceiling; both living layouts share it. */
 const TECH_DOOR = INTERIOR_DOORS.find((door) => door.id === "DOOR-103-107")!;
 const KITCHEN_BAY = INTERIOR_ROOMS.find((room) => room.id === "ROOM-1-03")!.rectsMm[1];
@@ -279,7 +279,7 @@ const A: LivingLayout = {
     "TV zostava 437 × 3 370 mm stojí pri západnej stene medzi kachľami a pevným presklením štítu; 98″ televízor je v strednom poli 2 300 mm. Čelo hlavného modulu sedačky je 4 040 mm od čela TV zostavy.",
     "L-sedačka 1 230 × 2 900 mm s ležadlom 2 750 × 1 100 mm stojí pri východnej stene, 291 mm od nej. Jedálenský stôl 2 000 × 900 mm pre šesť osôb (23 800–25 800 × 14 580–15 480 mm) stojí rovnobežne s polostrovom s tromi stoličkami na každej dlhšej strane: za južnými stoličkami ostáva 650 mm k hrane pracovnej dosky, severné stoja nohami tesne pred kobercom a končia 240 mm pred líniou sedačky, k TV zostave ostáva 1 820 mm voľného nástupu; východný priechod k technickej miestnosti zostáva voľný.",
     "Krbové kachle Ø510 mm stoja 55 mm od západnej steny, 420 mm za koncom terasových dverí a 650 mm pred TV zostavou; dymovod stúpa zvislo v ich osi.",
-    KITCHEN_NOTE,
+    kitchenNote(false),
     BEARING_WALL_NOTE,
   ],
 };
@@ -304,8 +304,8 @@ const B: LivingLayout = {
     "Jedálenský stôl 900 × 2 000 mm pre šesť osôb stojí pozdĺž západnej steny (22 500–23 400 × 15 363–17 363 mm). Od steny ho delí 957 mm, od sedačky 1 041 mm a od hrany dosky ostrovčeka 1 563 mm. Za zasunutou stoličkou ostáva k sedačke 911 mm.",
     MASONRY_STOVE_NOTE,
     "Pred montážou treba potvrdiť napojenie s kominárom, prívod vzduchu pri zapnutom digestore, odstupy, ochranu podlahy a únosnosť podkladu pre 276 kg.",
-    "Kuchynská linka, ostrovček s varnou doskou aj bočné rameno pri východnej stene sú v oboch variantoch rovnaké; mení sa len obývacia a jedálenská zóna.",
-    KITCHEN_NOTE,
+    "Varná doska je pri stene. Drez a umývačka sú v ostrovčeku.",
+    kitchenNote(true),
     BEARING_WALL_NOTE,
   ],
 };
@@ -315,7 +315,9 @@ export const ARCHIVED_LIVING_NOTES_B = [
   B.notes[1],
   "Jedálenský stôl 900 × 2 000 mm pre šesť osôb stojí pozdĺž západnej steny (22 500–23 400 × 15 400–17 400 mm). K západnej stene ostáva 957 mm, k sedačke 1 041 mm.",
   STRAIGHT_STOVE_NOTE,
-  ...B.notes.slice(4),
+  ...B.notes.slice(4,6),
+  kitchenNote(false),
+  BEARING_WALL_NOTE,
 ] as const;
 
 export const LIVING_LAYOUTS: Readonly<Record<LivingLayoutId, LivingLayout>> = Object.freeze({ A, B });

@@ -1,15 +1,16 @@
 import { memo, useId, type ReactNode, type SVGProps } from 'react';
 import { SideDoorSwing } from '@/app/site-drawing';
-import { OUTDOOR_UNITS, SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
+import { ACTIVE_WC_FITOUT, OUTDOOR_UNITS, SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
 import { BATHROOM_FITOUT, INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
-import { ACTIVE_SHOWER_ID, K1_ITEMS, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, isKylieStove, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
+import { ACTIVE_SHOWER_ID, GUEST_VANITY_ID, K1_ITEMS, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, isKylieStove, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
 import { K1 } from '@/lib/kylie-masonry';
 import { K1_PLAN } from '@/lib/kylie-plan';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import type { RectMm } from '@/lib/twin-interior';
 import { Box, Door, Label } from './plan-svg';
 import { KitchenAir, exhaustEdgeY, isKitchenAir } from './kitchen-air';
+import { StackSymbol } from './kitchen-stack';
 import { OfficeComfort, isOfficeComfort } from './office-comfort';
 import { acousticMeshInfo } from '@/lib/acoustic-walls';
 import { AcousticHatches, AcousticWallMarks, BathroomDoorAxis } from './acoustic-wall-detail';
@@ -46,6 +47,9 @@ export function HatchSwing({ink}:{ink:string}){
 // The curved basin extends into the counter. Paint its rim on the finished
 // surface and keep the narrow tap legible even in a simplified floor plan.
 export function projectPlanPart(item:PlanItem,mesh:PlanMesh) {
+  const guestPart=item.id===GUEST_VANITY_ID?mesh.name.split(' · ')[2]:undefined;
+  const rim=ACTIVE_WC_FITOUT.basin.rimElevationMm;
+  const guestElevation=guestPart==='BASIN'?rim:guestPart==='DRAIN'?rim+1:undefined;
   const vanity=item.id===`${BATHROOM_FITOUT.id}-BUILT-IN-2616`;
   const basin=vanity&&mesh.name.endsWith(' umývadlo');
   const tap=vanity&&/batéria$|batérie$/.test(mesh.name);
@@ -65,10 +69,10 @@ export function projectPlanPart(item:PlanItem,mesh:PlanMesh) {
     / · (HANDLE|DIAL|PLINTH) · /.test(mesh.name)?'#c39467':'#292e31'):undefined;
   return {
     item,mesh,showerPart,kylie,hearth,flue,chimney,hatch,leaf,path,
-    elevation:chimney?K1.elbow.height+K1.stove.bore:basin?BATHROOM_FITOUT.builtIn.counterHeightMm:mesh.z0,
+    elevation:chimney?K1.elbow.height+K1.stove.bore:basin?BATHROOM_FITOUT.builtIn.counterHeightMm:guestElevation??mesh.z0,
     upperCabinet:vanity&&mesh.z0>=BATHROOM_FITOUT.builtIn.overheadCabinetBottomMm,
-    tiny:!tap&&!showerPart&&!leaf&&Math.min(mesh.rect.x1-mesh.rect.x0,mesh.rect.y1-mesh.rect.y0)<35,
-    fill:stoveFill??(glass?'#9cccd1':showerPart||basin?'#232d35':bowl?'#52616b':drain?'#d8e3e7':mesh.color),
+    tiny:guestPart!=='TAP'&&!tap&&!showerPart&&!leaf&&Math.min(mesh.rect.x1-mesh.rect.x0,mesh.rect.y1-mesh.rect.y0)<35,
+    fill:stoveFill??(guestPart==='BASIN'?'#dce7ea':glass?'#9cccd1':showerPart||basin?'#232d35':bowl?'#52616b':drain?'#d8e3e7':mesh.color),
     stroke:hearth?'#81a5af':glass?'#317d89':tap||bowl||showerPart==='arm'?'#afc0c9':drain||showerPart?'#202d36':undefined,
   };
 }
@@ -179,6 +183,8 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       return leaf?<g key={mesh.id}>{shape}<HatchSwing ink={selected?'#2a65d4':'#4b5663'}/></g>:shape;
     })}</g>
     {drawing?.overlay}
+    {!drawing&&!details&&layers.equipment&&heatingLayout==='B-wall'&&(!roomId||roomId==='ROOM-1-03')&&
+      polygons.some(({item})=>item.id==='kitchen-microwave')&&<StackSymbol selected={selectedId}/>}
     {heatingLayout==='B-wall'&&!siteVisible&&layers.openings&&!drawing&&<SideDoorSwing/>}
     {heatingLayout==='B-wall'&&layers.equipment&&!drawing&&OUTDOOR_UNITS.map(unit=>{
       const office=unit.mount==='ground';

@@ -499,7 +499,7 @@ export const ALWAYS_DRAWN=/betónový stupeň/;
 /** Drawn (when their level applies) but neither coded nor listed: loose contents and sub-parts. */
 const CLUTTER=/kartónová|plastový box|plechovka|kufrík|vedro|hadica|LONG-TOOL|PELLET-BAG|SAFETY-GROUP|FEED-HOSE|AUGER|BURNER|BOILER-BASE|DRAWING|-ART$|WINDOW$|betónový stupeň/;
 /** Listed but without a plan label: stacked, overhead or wall-mounted parts. */
-const TABLE_ONLY=/DRYER|kitchen-(oven|extractor|upper|air|exhaust|hood-return)|office-air|OVERHEAD|HYDRAULIC-RESERVE|-lamp$|-board$|MIRROR|HOOKS|PEGBOARD|GARAGE-SHELF|VACUUM|LIGHT1|LIGHT2|kitchen-sink/;
+const TABLE_ONLY=/DRYER|kitchen-(oven|microwave|extractor|upper|air|exhaust|hood-return)|office-air|OVERHEAD|HYDRAULIC-RESERVE|-lamp$|-board$|MIRROR|HOOKS|PEGBOARD|GARAGE-SHELF|VACUUM|LIGHT1|LIGHT2|kitchen-sink/;
 const permanentK1=(item:PlanItem)=>item.id===K1_ITEMS.chimney||item.id===K1_ITEMS.hatch;
 const FIXED_FURNITURE=/CABINET|DRESSING|kitchen-|WARDROBE|TV-WALL|ENTRY-BENCH/;
 const LOOSE_EQUIPMENT=/MOWER|vehicle|kartónová|plastový box|plechovka|kufrík|vedro|hadica|LONG-TOOL/;

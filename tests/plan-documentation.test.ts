@@ -210,12 +210,25 @@ describe('Documentation of the active 3D model',()=>{
     expect(sink.meshes.find(m=>m.name.includes('zapustené dno'))?.rect).toEqual(KITCHEN_DESIGN.sinkBowlRectMm);
     const oven=PLAN_ITEM_BY_ID.get('kitchen-oven')!;
     const ovenFront=oven.meshes.find(m=>m.name.includes('rúra so zasúvacím krídlom'))!;
-    expect(ovenFront.z0).toBe(850);
-    expect(ovenFront.z1).toBe(1445);
+    expect(ovenFront.z0).toBe(630);
+    expect(ovenFront.z1).toBe(1225);
+    const microwave=PLAN_ITEM_BY_ID.get('kitchen-microwave')!;
+    expect([microwave.z0,microwave.z1]).toEqual([1235,1617]);
+    expect(microwave.product?.label).toBe('NEFF NR4WR21G1B');
+    expect(microwave.rect.y1-microwave.rect.y0).toBe(KITCHEN_DESIGN.microwave.depthMm+9);
+    expect(oven.rect.y1-oven.rect.y0).toBe(KITCHEN_DESIGN.oven.depthMm+26);
+    expect(microwave.meshes.find(m=>m.name.includes('vstavaná mikrovlnka'))?.rect).toEqual(ovenFront.rect);
+    expect(searchPlanItems('mikrovlnka','ROOM-1-03','equipment','B','B-wall')).toEqual([microwave]);
+    for(const heating of ['A','B'] as const){
+      const older=planItemsFor('B',heating);
+      expect(older.find(i=>i.id==='kitchen-oven-archive')?.z0).toBe(850);
+      expect(older).not.toContain(microwave);
+      expect(older).not.toContain(oven);
+    }
     expect(PLAN_ITEM_BY_ID.get('kitchen-oven-tower')?.nominal).toEqual(KITCHEN_DESIGN.ovenTowerRectMm);
     expect(PLAN_ITEM_BY_ID.get('kitchen-dishwasher')?.nominal).toEqual(KITCHEN_DESIGN.dishwasherRectMm);
     expect(PLAN_ITEM_BY_ID.get('kitchen-island-light')?.category).toBe('lighting');
-    for(const id of ['kitchen-hob','kitchen-sink','kitchen-oven','kitchen-dishwasher','kitchen-extractor']){
+    for(const id of ['kitchen-hob','kitchen-sink','kitchen-oven','kitchen-microwave','kitchen-dishwasher','kitchen-extractor']){
       const item=PLAN_ITEM_BY_ID.get(id)!;
       expect(item.category).toBe('equipment');
       expect(item.roomId).toBe('ROOM-1-03');

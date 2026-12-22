@@ -1,0 +1,27 @@
+{
+  "towerRectMm": { "x0": 23391, "x1": 23991, "y0": 11012, "y1": 11613 },
+  "centerXmm": 23691,
+  "frontYmm": 11615,
+  "towerHeightMm": 2250,
+  "drawerFrontsMm": [[120, 360.3], [365.5, 610.3]],
+  "oven": {
+    "bottomMm": 630,
+    "heightMm": 595,
+    "widthMm": 596,
+    "depthMm": 548,
+    "door": "fully-retracting"
+  },
+  "microwave": {
+    "bottomMm": 1235,
+    "heightMm": 382,
+    "widthMm": 596,
+    "depthMm": 318,
+    "door": "left-hinged",
+    "doorWidthMm": 494,
+    "controlWidthMm": 98,
+    "glassWidthMm": 408,
+    "glassHeightMm": 250
+  },
+  "upperDoorMm": [1630, 2247],
+  "shelfMm": 1935
+}

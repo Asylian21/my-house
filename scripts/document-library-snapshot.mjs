@@ -41,6 +41,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     // Catch geometry or renderer changes in a source-only remote checkout too.
     sources['lib/technical-equipment.json'] = await hash('lib/technical-equipment.json');
     sources['lib/kitchen-air.json'] = await hash('lib/kitchen-air.json');
+    sources['lib/kitchen-appliance-stack.json'] = await hash('lib/kitchen-appliance-stack.json');
+    sources['lib/guest-wc.json'] = await hash('lib/guest-wc.json');
     sources['lib/office-comfort.json'] = await hash('lib/office-comfort.json');
     sources['lib/reading-corner.json'] = await hash('lib/reading-corner.json');
     sources['lib/shower-column.json'] = await hash('lib/shower-column.json');

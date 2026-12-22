@@ -2,11 +2,12 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { buildBathroomFitout, buildInterior, buildLivingDiningFitout, buildLivingFireplace, buildLivingSkirting, buildOfficeComfort, buildOfficeSkirting, buildTechnicalHeatingFitout } from '../../lib/babylon-interior';
+import { buildBathroomFitout, buildInterior, buildLivingDiningFitout, buildLivingFireplace, buildLivingSkirting, buildOfficeComfort, buildOfficeSkirting, buildTechnicalHeatingFitout, buildWcFitout } from '../../lib/babylon-interior';
 import { HEATING_MODELS, type HeatingModelId } from '../../lib/technical-design';
 import { ARCHIVED_LIVING_DINING_FITOUT_B, LIVING_LAYOUTS, type LivingLayoutId } from '../../lib/twin-living-layouts';
 import { SCENE_CENTER_MM } from '../../lib/twin-render-frame';
 import { TwinSceneController } from '../../lib/babylon-scene';
+import { buildKitchenDesign } from '../../lib/babylon-kitchen';
 import { createChimneyStudy } from '../../lib/babylon-chimney';
 import { K1 } from '../../lib/kylie-masonry';
 import { K1_PLAN } from '../../lib/kylie-plan';
@@ -218,6 +219,17 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
         rect,z0:0,z1:K1.shaft.top,polygon:`${x0},${-y0} ${x1},${-y0} ${x1},${-y1} ${x0},${-y1}`,color});
     }
     for(const mesh of revised)if(visible(mesh))meshes.push(project(mesh,meshes.length));
+    // Keep the 850 mm oven in the archive and append only the replacement tower.
+    const activeFixturesStart=scene.meshes.length;
+    buildKitchenDesign(activeContext,materials,(mesh,material)=>{
+      mesh.material=material;
+      return mesh;
+    },'tower');
+    buildWcFitout(activeContext,materials);
+    for(const mesh of scene.meshes.slice(activeFixturesStart))if(visible(mesh)){
+      heatingOf.set(mesh,'B-wall');
+      meshes.push(project(mesh,meshes.length));
+    }
     return {revision:4,projection:'World-space orthographic silhouettes in mm at rest, including schematic overhead services. Living-room pieces carry `layout` A or B. Model-specific pieces carry `heatingLayout` A, B (archive) or B-wall (active). Use planItemsFor to exclude superseded openings, walls and fittings.',meshes};
   } finally { scene.dispose(); engine.dispose(); }
 }

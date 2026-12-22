@@ -8,6 +8,7 @@ import { acousticWallLayers, acousticWallSpec } from './acoustic-walls';
 import { BATHROOM_FITOUT as serviceBathroomFitout } from './technical-design';
 import { OFFICE_DESK_PRODUCT } from './twin-office-desk';
 import kitchenAir from './kitchen-air.json';
+import applianceStack from './kitchen-appliance-stack.json';
 export * from './twin-interior-baseline';
 export { TECHNICAL_HEATING_FITOUT, WC_FITOUT } from './technical-design';
 
@@ -265,7 +266,7 @@ export const KITCHEN_RUN:original.KitchenRun=Object.freeze({
   sinkCenterXmm:24391,
   dishwasherXmm:[25391,25991] as const,
   hobCenterXmm:24996,
-  ovenCenterXmm:23691,
+  ovenCenterXmm:applianceStack.centerXmm,
   extractorCenterXmm:24996,
   extractorWidthMm:880,
   upperCabinets:{bottomMm:1600,topMm:2250,depthMm:500},
@@ -294,9 +295,13 @@ export const KITCHEN_ISLAND=Object.freeze({
 export const KITCHEN_DESIGN=Object.freeze({
   id:KITCHEN_RUN.designSourceId,
   worktopThicknessMm:20,
-  ovenTowerRectMm:rect(23391,kitchenBackRunRectMm.y0,23991,kitchenBackRunRectMm.y1),
+  ovenTowerRectMm:applianceStack.towerRectMm,
   backWorktopRectMm:rect(23991,kitchenBackRunRectMm.y0,kitchenBackRunRectMm.x1+20,kitchenBackRunRectMm.y1+20),
-  oven:{bottomMm:850,heightMm:595,widthMm:596,depthMm:548,door:'fully-retracting' as const},
+  oven:applianceStack.oven,
+  // The shared cabinet builder calls the low-X (fridge) end "left" in plan.
+  // Facing the back run from the island, that hinge is on the viewer's right.
+  microwave:{...applianceStack.microwave,
+    door:applianceStack.microwave.door==='left-hinged'?'right-hinged':'left-hinged'},
   hobRectMm:rect(24596,kitchenBackRunRectMm.y0+65,25396,kitchenBackRunRectMm.y0+575),
   sinkBowlRectMm:rect(24091,12990,24691,13390),
   sinkDepthMm:200,

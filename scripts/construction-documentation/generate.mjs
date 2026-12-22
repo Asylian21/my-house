@@ -35,7 +35,9 @@ modelFiles.push('lib/office-comfort.json','lib/reading-corner.json','lib/shower-
 modelFiles.push('app/site-drawing.tsx','lib/babylon-firewood-rack.ts','lib/babylon-chopping-block.ts','lib/babylon-woodcourt-paving.ts');
 modelFiles.push('lib/kylie-plan.ts','lib/kylie-masonry.ts','lib/twin-render-frame.ts','lib/babylon-chimney.ts');
 modelFiles.push('lib/living-gable.ts','lib/gable-window.ts');
-data.provenance={date:'2026-12-21',gitHead:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),files:{}};
+modelFiles.push('lib/kitchen-appliance-stack.json','app/koncept-2d/kitchen-stack.tsx',
+  'lib/guest-wc.json','lib/babylon-guest-wc.ts');
+data.provenance={date:'2026-12-22',gitHead:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),files:{}};
 for(const f of modelFiles)data.provenance.files[f]=createHash('sha256').update(await readFile(resolve(root,f))).digest('hex');
 await writeFile(resolve(out,'model-snapshot.json'),JSON.stringify(data,null,2));
 const browser=await chromium.launch({headless:true});
