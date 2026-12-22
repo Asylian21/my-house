@@ -14,6 +14,14 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
+### Kuchyňa 1.03 a WC 1.06 · web a Unreal R30
+
+V [stĺpe pri chladničke](kitchen-island.md#rúra-a-vstavaná-mikrovlnka) zostali pod rúrou dve zásuvky. Rúra je o 220 mm nižšie. Od podlahy zaberá pás 630–1 225 mm a mikrovlnka nad ňou 1 235–1 617 mm. V pôdoryse otvorí symbol spotrebiča čelný pohľad s výškami. [Rozmery stĺpa](../lib/kitchen-appliance-stack.json) používa aj import do Unrealu.
+
+V [samostatnom WC za kuchyňou](../lib/guest-wc.json) sa os misy posunula o 200 mm k chodbe. Od steny chodby aj od hrany dosky je teraz vzdialená 750 mm. Pred misou ostáva voľných 1 500 × 1 280 mm. Miestnosť má pôvodných 1 969 × 1 800 mm.
+
+Kamenná doska široká 1 800 mm a hlboká 469 mm siaha od steny po stenu. Horná plocha je vo výške 850 mm. Pod doskou sú tri závesné dubové moduly so šiestimi výsuvmi a priestorom na odpad. Pod nimi ostáva 270 mm na upratovanie. Zapustené umývadlo má 650 × 335 mm, podsvietené zrkadlo 1 440 × 1 100 mm.
+
 ### Výkon · Unreal R29
 
 R29 mení len vykresľovanie. Mapa, geometria, dispozícia, materiály aj osadenie C/B/B s odstupmi 3 000 mm sú zhodné s R28. [Merania a otvorené body](dom-overenie.md#nainštalovaný-dom-r29-z-22-decembra-2026).

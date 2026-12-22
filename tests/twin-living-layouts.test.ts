@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ARCHIVED_LIVING_DINING_FITOUT_B,
+  ARCHIVED_LIVING_NOTES_B,
   DEFAULT_LIVING_LAYOUT_ID,
   FIREPLACE_STOVE_B,
   LIVING_DINING_FITOUT_B,
@@ -213,12 +214,18 @@ describe("switchable living-room layouts of room 1.03", () => {
     expect(B.stove.flue.id).not.toBe(FIREPLACE_STOVE.flue.id);
     expect(B.stove.flue.terminationElevationMm).toBe(FIREPLACE_STOVE.flue.terminationElevationMm);
 
-    // Kitchen is shared; the notes say so and quote the key clearances.
+    // The footprint stays fixed, but only the active kitchen has stacked appliances.
     expect(B.notes.join(" ")).toMatch(/priechod 800 mm/);
     expect(B.notes.join(" ")).toMatch(/957 mm/);
     expect(B.notes.join(" ")).toMatch(/1 041 mm/);
     expect(B.notes.join(" ")).toMatch(/pre šesť osôb/);
-    expect(B.notes.join(" ")).toMatch(/rovnaké/);
+    expect(B.notes.join(" ")).toMatch(/630 mm nad podlahou.*1 235 mm vstavaná mikrovlnka/);
+    expect(B.notes.join(" ")).not.toContain("850–1 445 mm");
+    for (const notes of [LIVING_LAYOUTS.A.notes, ARCHIVED_LIVING_NOTES_B]) {
+      expect(notes.join(" ")).toContain("850–1 445 mm");
+      expect(notes.join(" ")).not.toContain("mikrovlnka");
+      expect(notes.join(" ")).toContain("2 640 × 920 mm");
+    }
     expect(B.notes.join(" ")).toMatch(/2 640 × 920 mm/);
     expect(B.notes.join(" ")).toMatch(/900 mm široký priechod/);
     expect(LIVING_LAYOUTS.A.notes.join(" ")).toMatch(/pre šesť osôb/);

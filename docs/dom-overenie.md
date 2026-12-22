@@ -2,6 +2,14 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
+## Nainštalovaný Dom R30 z 22. decembra 2026
+
+Zábery priamo z aplikácie ukazujú [kuchyňu od ostrovčeka](../output/unreal/dom-kuchyna-wc-20261222-r30/Nahlady/01-kuchyna.png), [mikrovlnku nad rúrou](../output/unreal/dom-kuchyna-wc-20261222-r30/Nahlady/02-mikrovlnka.png), [WC od dverí](../output/unreal/dom-kuchyna-wc-20261222-r30/Nahlady/03-wc.png) a [detail umývadla](../output/unreal/dom-kuchyna-wc-20261222-r30/Nahlady/04-umyvadlo.png).
+
+V [skúšobnej zostave](../output/unreal/dom-kuchyna-wc-20261222-r30/native-candidate-review.json) aj [po inštalácii](../output/unreal/dom-kuchyna-wc-20261222-r30/native-installed-review.json) prebehla kontrola 215 prvkov vrátane 19 dverí, 15 svetiel a štyroch polôh postavy. Samostatná skúška overila trasu cez technickú miestnosť na dvor a späť. Overenie [editovateľnej zálohy](../output/unreal/dom-kuchyna-wc-20261222-r30/archive-verification.json) zahŕňalo 6 437 súborov.
+
+R30 preberá nastavenia vykresľovania z R29. V tejto kontrole sa výkon nemeral.
+
 ## Nainštalovaný Dom R29 z 22. decembra 2026
 
 R29 zrýchľuje vykresľovanie. Mapa a obsah sú bajt po bajte zhodné s R28.

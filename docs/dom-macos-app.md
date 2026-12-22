@@ -1,12 +1,18 @@
 # Dom pre macOS
 
-**Dom R29** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+**Dom R30** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Kláves **T** rozbalí čas a počasie priamo v scéne. Pre pohľad na Mliečnu cestu vyberte **Jasno** a **23:00**.
 
 * [Prechádzka, počasie, Môj dom, scény a kvalita obrazu](dom-prechadzka.md)
 * [Kontroly jednotlivých vydaní a merania výkonu](dom-overenie.md)
 * [Obnova editovateľnej scény C/B/B](unreal-main-recovery.md)
+
+## Mikrovlnka v kuchyni a vstavaná zostava vo WC 1.06
+
+Pri chladničke sú nad sebou dve zásuvky, rúra so zasúvacími dvierkami, mikrovlnka a skrinka. Namierte na dvierka mikrovlnky a stlačte **E**. Otvoria sa smerom k chladničke. Model ukazuje pohyb dvierok bez simulácie ohrevu.
+
+Vo WC za kuchyňou vyskúšajte šesť výsuvov pod kamennou doskou. Zostava je zavesená po celej šírke miestnosti. [Rozmery a poloha zariadení](active-design.md) sú spoločné pre web aj Unreal.
 
 ## Čítanie+ v obývačke 1.03
 
@@ -73,7 +79,7 @@ Model ukazuje trasu a manžety prestupov. Pred realizáciou treba preveriť výr
 
 ## Technická miestnosť 1.07 s prepínačom rozloženia
 
-[Pozrieť bojler a nádrž pri kuchyni](../output/unreal/dom-dazd-20261221-final/Otvorit-bojler.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-dazd-20261221-final/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-citanie-20261221-r28/Project/BreziTwin/BreziTwin.uproject)
+[Pozrieť bojler a nádrž pri kuchyni](../output/unreal/dom-dazd-20261221-final/Otvorit-bojler.command) · [Otvoriť technickú miestnosť](../output/unreal/dom-dazd-20261221-final/Otvorit-technicku.command) · [Začať prechádzku v obývačke](../Spustit-finalny-exterier.command) · [Projekt Unreal](../output/unreal/dom-kuchyna-wc-20261222-r30/Project/BreziTwin/BreziTwin.uproject)
 
 Pri každom vstupe do miestnosti sa vpravo hore zobrazí panel **Technická miestnosť · varianty** s predvolenou voľbou **Čelom k bojleru**. Kláves **K** prepína medzi rozloženiami. Po stlačení **Tab** môžete na voľbu kliknúť.
 
@@ -146,8 +152,12 @@ Ide o priestorovú štúdiu. [Odstupy, komín, preprava nádrže a vzduchotechni
 
 Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. Všetky odkazy otvárajú tú istú aplikáciu. Z koreňa projektu funguje aj `npm run unreal:open -- room-1-07`.
 
-| Pohľad | Otvoriť v R28 |
+| Pohľad | Otvoriť v R30 |
 | --- | --- |
+| Kuchyňa pri ostrovčeku | [Kuchyňa](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-kuchynu.command) |
+| Stĺp vedľa chladničky | [Rúra a mikrovlnka](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-mikrovlnku.command) |
+| WC 1.06 od dverí | [Celá zostava](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-wc.command) |
+| Zapustená misa a batéria | [Detail umývadla](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-umyvadlo.command) |
 | Čítanie+ od jedálne | [Štítová stena](../output/unreal/dom-citanie-20261221-r28/Otvorit-citanie.command) |
 | Lavica a osvetlená knižnica | [Detail knižnice](../output/unreal/dom-citanie-20261221-r28/Otvorit-kniznicu.command) |
 | Čítanie+ z pohovky | [Pohľad z pohovky](../output/unreal/dom-citanie-20261221-r28/Otvorit-citanie-z-pohovky.command) |
@@ -200,10 +210,10 @@ Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unr
 
 [Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **Čelom k bojleru**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
 
-[Obnova editovateľnej mapy a zdrojov](unreal-main-recovery.md) používa lokálny ZIP overený oproti [výberu vydania](../unreal/current-release.json). Na kontrolu nainštalovaného Domu R29 použite z koreňa projektu tieto príkazy.
+[Obnova editovateľnej mapy a zdrojov](unreal-main-recovery.md) používa lokálny ZIP overený oproti [výberu vydania](../unreal/current-release.json). Na kontrolu nainštalovaného Domu R30 použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-vykon-20261222-r29d
+export DOM_VISUAL_OUTPUT=output/unreal/dom-kuchyna-wc-20261222-r30
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
 node scripts/unreal/dom-boiler-qa.mjs --installed controls nook nookBooks nookSofa nookTerrace
 ```

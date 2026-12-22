@@ -44,13 +44,22 @@ Po vizuálnej pripomienke stavebníka sa ruší premostenie nad dverami aj skri�
 
 Dvere do technickej miestnosti ostávajú samostatne v svetlej stene, bez dreveného rámovania nábytkom. Pri okne pokračuje nízka bočná linka s čiernou pracovnou doskou a krátkym 180 mm obkladom pri stene. Plocha nad ňou zostáva voľná. Kuchynská zostava končí **80 mm pred stavebným otvorom dverí**. Dvere, ostrovček a bočný priechod sa neposúvajú. Oprava z 18. 10. 2026 prisúva celú zadnú zostavu o 97 mm k stene a zväčšuje pracovnú uličku o rovnakú hodnotu. Predchádzajúci návrh s celoplošným premostením je nahradený touto revíziou; staršie snímky a prvý Unreal balík zostávajú zachované ako história.
 
-## Rúra vo vysokej skrini
+## Rúra a vstavaná mikrovlnka
 
-Čelo rúry začína **850 mm** a končí **1 445 mm** nad podlahou. Jej stred je približne vo výške 1 148 mm, takže sa plech vyberá bez hlbokého predkláňania. Vedľa rúry ostáva dostupná odkladacia plocha. Dvierka sa majú po otvorení úplne zasunúť pod pečiaci priestor, aby bol pohodlný prístup k plechom. Umývačka po poslednom presune už nie je oproti rúre; zasúvacie dvierka zostávajú komfortným prvkom návrhu.
+V [hlavnom návrhu C/B/B](active-design.md) ostáva vedľa chladničky 600 mm široký dubový stĺp. Spodná hrana rúry klesla o 220 mm na **630 mm** nad podlahou. Pod rúrou zostali dve zásuvky. Nad ňou pribudla mikrovlnka s grafitovým čelom rovnakej šírky. Dvierka mikrovlnky sa otvárajú doprava k chladničke, ovládanie je vľavo. Dvierka rúry sa po otvorení zasunú pod priestor na pečenie.
 
-Rozmerovou a funkčnou referenciou je **NEFF N 90 B64CS71G0B, Slide & Hide**: vonkajší rozmer **596 × 595 × 548 mm** (šírka × výška × hĺbka), montážna nika **560–568 × 585–595 × 550 mm**. Ide o referenciu pre návrh, nie objednávku spotrebiča. [Výrobné rozmery NEFF](https://media3.neff-international.com/Documents/specsheet/en-GB/B64CS71G0B.pdf).
+| Časť zostavy zdola nahor | Rozsah nad podlahou | Šírka × výška × hĺbka spotrebiča |
+| --- | --- | --- |
+| Čelá dvoch zásuviek | 120 – 610 mm | — |
+| [NEFF N 90 B64CS71G0B](https://media3.neff-international.com/Documents/specsheet/en-GB/B64CS71G0B.pdf) | 630 – 1 225 mm | 596 × 595 × 548 mm |
+| [NEFF N 70 NR4WR21G1B](https://media3.neff-international.com/Documents/specsheet/en-GB/NR4WR21G1B.pdf) | 1 235 – 1 617 mm | 596 × 382 × 318 mm |
+| Horné dvierka | 1 630 – 2 247 mm | — |
 
-Vetranie rúry nesmie uzavrieť nábytková zadná stena ani plná polica. Aktuálny montážny návod pre jednu rúru vo vysokej skrini zobrazuje priebežné zadné vetracie výrezy najmenej **35 mm** a voľnú cestu vzduchu hore. Požiadavku **200 cm²** v sokli uvádza pre dva spotrebiče nad sebou; nevydávame ju za univerzálny predpis pre túto jednu rúru. Presnú policu, čelné medzery a elektrické pripojenie určí detail vybraného výrobku. [NEFF, montážny návod 9002026524_B, s. 40–43](https://media3.bsh-group.com/Documents/9002026524_B.pdf).
+[Spoločné rozmery pre web a Unreal](../lib/kitchen-appliance-stack.json) opisujú priestorový návrh. V [pôdoryse](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.03) sa po výbere jedného zo spotrebičov zobrazí čelný pohľad s výškami. V archívnej zostave ostáva pôvodná rúra vo výške 850 – 1 445 mm nad tromi zásuvkami.
+
+**Hĺbka modelu s ovládaním.** Pri mikrovlnke je k 318 mm pridaných 9 mm na vystupujúci otočný ovládač, spolu **327 mm**. Rúra s modelovaným madlom zaberá **574 mm** vrátane presahu 26 mm. V pôdoryse má záves mikrovlnky menšiu súradnicu X, pri chladničke. Z pohľadu od ostrovčeka je to pravá strana.
+
+Typy NEFF sú rozmerové a vzhľadové vzory. Pred výrobou nábytku treba podľa montážnych návodov oboch vybraných spotrebičov overiť výšky ník, oddelenie spotrebičov, odvetranie sokla a chrbta skrine aj elektrické pripojenie. Medzera 10 mm medzi čelami neudáva hrúbku nosnej police.
 
 ## Odťah cez technickú miestnosť na fasádu
 

@@ -2,7 +2,7 @@
 
 Hlavnú scénu **C/B/B** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu.
 
-V R28 je v obývačke 1.03 predvolené [Čítanie+](active-design.md). Pod oknom O8 je murovaná lavica s kamennou doskou vo výške 390 mm a ľanovým sedákom na strane knižnice. Nad knižnicou a televízorom sú dubové lamely. Trojuholníkový svetlík O11 si zachováva tvar z R26. Strecha aj odvodnenie zostávajú z R27.
+Od R28 je v obývačke 1.03 predvolené [Čítanie+](active-design.md). Pod oknom O8 je murovaná lavica s kamennou doskou vo výške 390 mm a ľanovým sedákom na strane knižnice. Nad knižnicou a televízorom sú dubové lamely. Trojuholníkový svetlík O11 si zachováva tvar z R26. Strecha aj odvodnenie zostávajú z R27.
 
 Pri bežnom štarte je predvolený **murovaný komín K1**. Z [kachlí Austroflamm Kylie Xtra 2.0](active-design.md) vedie oblúk do bieleho stĺpa zarovnaného s ostením okna. Čistiace dvierka sa otvárajú z terasy. Pri kachliach môžete klávesom **K** prepnúť na **Americký** s rovnou rúrou. Ďalšie stlačenie **K**, voľba **Môj dom → Obnoviť dom** alebo nový bežný štart vrátia murovaný komín. Rozloženie technickej miestnosti aj vonkajší komín K2 zostávajú podľa R21.
 
@@ -61,6 +61,10 @@ Mapa uchováva diely oboch komínov. Predvolenú polohu kachlí a viditeľnosť 
 
 | Pohľad v Dome | Identifikátor | Skúška | Skratka na pôvodnom Macu |
 | --- | --- | --- | --- |
+| Kuchyňa pri ostrovčeku | `kitchen-ovens` | `ovens` | [Otvorit-kuchynu.command](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-kuchynu.command) |
+| Stĺp vedľa chladničky | `kitchen-ovens-detail` | `ovensDetail` | [Otvorit-mikrovlnku.command](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-mikrovlnku.command) |
+| WC 1.06 od dverí | `wc-vanity` | `vanity` | [Otvorit-wc.command](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-wc.command) |
+| Zapustená misa a batéria | `wc-vanity-detail` | `vanityDetail` | [Otvorit-umyvadlo.command](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-umyvadlo.command) |
 | Čítanie+ · celá štítová stena | `living-nook` | `nook` | [Otvorit-citanie.command](../output/unreal/dom-citanie-20261221-r28/Otvorit-citanie.command) |
 | Čítanie+ · lavica a knižnica | `living-nook-books` | `nookBooks` | [Otvorit-kniznicu.command](../output/unreal/dom-citanie-20261221-r28/Otvorit-kniznicu.command) |
 | Čítanie+ · pohľad z pohovky | `living-nook-sofa` | `nookSofa` | [Otvorit-citanie-z-pohovky.command](../output/unreal/dom-citanie-20261221-r28/Otvorit-citanie-z-pohovky.command) |
@@ -112,7 +116,20 @@ sha=$(python3 -c 'import json; print(json.load(open("unreal/current-release.json
 echo "$sha  output/unreal/restored-main/Project/BreziTwin/Content/Brezi/Maps/Brezi.umap" | shasum -a 256 -c -
 ```
 
-## Balík R29 na pôvodnom Macu
+## Balík R30 na pôvodnom Macu
+
+[Import kuchyne a WC](../scripts/unreal/dom-joinery-import.py) vychádza z kópie R29. V editovateľnom archíve R30 už sú obe miestnosti upravené. Import po obnove neopakujte. [Kontrola znovu otvorenej mapy](../scripts/unreal/dom-joinery-validation.mjs) očakáva 147 definícií, 543 väzieb na pohyblivé objekty a 15 vypínačov. Štyri [nové pohľady](../scripts/unreal/dom-joinery-views.json) dopĺňajú pôvodných 82.
+
+Balík je v `output/unreal/dom-kuchyna-wc-20261222-r30/package/Mac/BreziTwin.app`. Záloha na návrat k R29 je v `output/unreal/dom-kuchyna-wc-20261222-r30/installation-rollback/Dom.app`.
+
+Ak sa potrebujete vrátiť z R30 na R29, ukončite Dom a spustite nasledujúci príkaz. Výber editovateľnej scény v Gite zostane nezmenený.
+
+```sh
+DOM_VISUAL_OUTPUT=output/unreal/dom-kuchyna-wc-20261222-r30 \
+  node scripts/unreal/visual-upgrade-promotion.mjs rollback
+```
+
+## Archív R29 · balík na pôvodnom Macu
 
 R29 používa mapu aj obsah R28 bez zmeny. Líši sa desiatimi súbormi C++ v `unreal/BreziTwin/Source/BreziTwin`. Balík je v `output/unreal/dom-vykon-20261222-r29d/package/Mac/BreziTwin.app`, predchádzajúci Dom R28 v `output/unreal/dom-vykon-20261222-r29d/installation-rollback/Dom.app`.
 

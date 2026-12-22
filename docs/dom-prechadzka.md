@@ -2,6 +2,8 @@
 
 **HLAVNÝ NÁVRH C / B / B** zachováva schválenú dispozíciu, technickú miestnosť aj obývaciu zónu. Uličný a pravý kolmý odstup v modeli sú 3 000 mm. Ide o odvodené osadenie podľa projektových podkladov.
 
+Od R30 môžete v [kuchyni](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-kuchynu.command) otvoriť mikrovlnku nad rúrou a vo [WC za kuchyňou](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-wc.command) vysunúť zásuvky pod umývadlom. Na otvorenie priameho pohľadu najprv ukončite bežiaci Dom.
+
 Od R28 uvidíte v obývačke **Čítanie+**. Pri zatvorenej aplikácii môžete otvoriť [celú štítovú stenu](../output/unreal/dom-citanie-20261221-r28/Otvorit-citanie.command) alebo [detail lavice a knižnice](../output/unreal/dom-citanie-20261221-r28/Otvorit-kniznicu.command).
 
 Od R27 si môžete [otvoriť strechu a záhradu](dom-macos-app.md#strecha-a-dažďová-voda) aj priamo cez osem nových pohľadov.
