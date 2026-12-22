@@ -1,5 +1,5 @@
-import { airViewFor, airViewFov, type SiteView } from './site-views';
-import { siteMetalwork } from './rainwater-geometry';
+import { inspectionViewFor, airViewFov, type SiteView } from './site-views';
+import { inspectionCovers, siteMetalwork } from './rainwater-geometry';
 import { SERVICE_CORE_REVISION, DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, heatingModelFor, type HeatingModelId } from './technical-design';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, houseFluesForLiving, livingWalkArrival, type LivingLayoutId } from './twin-living-layouts';
 import type { TwinDesignSelection } from './twin-design-selection';
@@ -4827,7 +4827,7 @@ export class TwinSceneController {
       Network:"#32b7da", Storage:"#1c97cb", Retention:"#9480dc", Bypass:"#d88c42", Pump:"#65bd74", Pipes:"#32b7da",
     };
     const roofKit = roofMetalwork();
-    for (const [part, sheet] of Object.entries({...roofKit,...siteMetalwork()})) {
+    for (const [part, sheet] of Object.entries({...roofKit,...siteMetalwork({separateGrate:true})})) {
       if (part === "Skin") continue;
       const mesh = new Mesh((part in roofKit ? "Strecha · " : "Záhrada · ") + sheet.label, this.scene);
       const data = new VertexData();
@@ -4845,7 +4845,10 @@ export class TwinSceneController {
       mesh.metadata={cameraOccluder:part in roofKit,roofPart:part};
       mesh.receiveShadows=true;
       mesh.isPickable=false;
-      if (colours[part]) {
+      if (inspectionCovers.has(part)) {
+        mesh.setEnabled(false);
+        this.rainOverlay.set(mesh,{normal,study:normal,drop:false});
+      } else if (colours[part]) {
         const study=surfaceMaterial(this.scene, "IO 01 · "+part, colours[part]);
         study.emissiveColor=study.diffuseColor.scale(.5);
         this.rainOverlay.set(mesh,{normal,study,drop:part==="Pipes"});
@@ -4854,7 +4857,7 @@ export class TwinSceneController {
         this.realisticOnly(mesh);
         if (part!=="Pipes") this.castShadow(mesh);
         this.register(mesh, "building");
-      } else if (colours[part]) {
+      } else if (colours[part] || inspectionCovers.has(part)) {
         const id=part==="Storage"?"OBJ-RAIN-TANK":part==="Retention"?"OBJ-INFILTRATION":undefined;
         this.register(mesh, "rainwater", id);
       } else {
@@ -8019,7 +8022,7 @@ export class TwinSceneController {
 
   private applyCameraPreset(preset: CameraPreset | SiteView) {
     // Interior inspection uses a shorter lens distance than a site overview.
-    const inspection = airViewFor(preset);
+    const inspection = inspectionViewFor(preset);
     this.orbitCamera.lowerRadiusLimit = inspection || preset === "kylie" || preset === "roof-edge" ? 0.85 : ORBIT_ZOOM.lowerRadiusLimitM;
     this.orbitCamera.upperBetaLimit = inspection ? 2.7 : Math.PI / 2.02;
     if (!this.archiveRoof) this.renderDrainage(preset === "rain-tank");

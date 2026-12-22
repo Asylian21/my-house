@@ -68,7 +68,25 @@ export function serviceGrade(x:number,y:number) {
   return -10;
 }
 
-export function siteMetalwork(){
+// The linear grate at the gate stays in the built scene even when the circular
+// inspection covers are put aside. Older exports used a single batch for both.
+function grate(trim:Sheet,rims:Sheet){
+  const {x0,x1,y}=drivewayDrain;
+  box(trim,x0,y-70,-35,x1,y+70,-9);
+  for(let i=x0+8;i<x1;i+=30)box(rims,i-6,y-72,-13,i+6,y+72,-6);
+  for(const s of [-1,1])box(rims,x0,y+73*s-4,-23,x1,y+73*s+4,-5);
+}
+
+export function drivewayGrate(){
+  const DriveSlot=new Sheet('Žľab pri vjazde','shadow');
+  const DriveGrate=new Sheet('Rošt pri vjazde','fold');
+  grate(DriveSlot,DriveGrate);
+  return {DriveSlot,DriveGrate};
+}
+
+export const inspectionCovers = new Set(['Covers','DeckCovers','ManholeRims','Keyholes']);
+
+export function siteMetalwork({separateGrate=false}={}){
   const network=new Sheet('Strešné zberače','shadow');
   const storage=new Sheet('Akumulácia a filter','metal');
   const reserve=new Sheet('Retenčný priestor','metal');
@@ -116,13 +134,12 @@ export function siteMetalwork(){
   const {x0,x1,y}=drivewayDrain;
   box(bypass,x0,y-76,-315,x1,y+76,-22);
   vertical(bypass,x0,y,76,-834,-260);
-  box(trim,x0,y-70,-35,x1,y+70,-9);
-  for(let i=x0+8;i<x1;i+=30)box(rims,i-6,y-72,-13,i+6,y+72,-6);
-  for(const s of [-1,1])box(rims,x0,y+73*s-4,-23,x1,y+73*s+4,-5);
+  if(!separateGrate)grate(trim,rims);
   covers(trim,rims,field,deck,...gardenTap,101,-9);
   vertical(pump,filter.x,filter.y,filter.diameter*.35,filter.out-220,filter.out-90);
   return {Network:network,Storage:storage,Retention:reserve,Bypass:bypass,Pump:pump,
-    Covers:field,ManholeRims:rims,Keyholes:trim,DeckCovers:deck,...planting()};
+    Covers:field,ManholeRims:rims,Keyholes:trim,DeckCovers:deck,...planting(),
+    ...(separateGrate?drivewayGrate():{})};
 }
 
 // Illustrate the shallow planted discharge zone without carving the original

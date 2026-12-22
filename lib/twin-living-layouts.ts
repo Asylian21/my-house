@@ -11,6 +11,8 @@
  * and both variants seat six at a 2 000 × 900 mm table. All values are plan
  * millimetres in the house frame (x east, y toward the garden).
  */
+import { TABLES } from './salon/tables';
+import { SCENE_CENTER_MM } from './twin-render-frame';
 import { KYLIE, kylieFootprint } from "./kylie-xtra";
 import { LIVING_GABLE } from "./living-gable";
 import { K1 } from "./kylie-masonry";
@@ -31,7 +33,13 @@ import { SERVICE_CORE_REVISION } from "./technical-design";
 
 export type LivingLayoutId = "A" | "B";
 
-export interface CoffeeTableSpec {
+export type CoffeeTableSpec = {
+  readonly centerMm:Point2Mm;
+  readonly widthMm:number;
+  readonly depthMm:number;
+  readonly topElevationM:number;
+  readonly top:"TRAVERTINE"|"SMOKED_OAK";
+} | {
   readonly centerMm: Point2Mm;
   /** Base cylinder diameter and the plan scaling that turns it into an oval. */
   readonly diameterM: number;
@@ -121,8 +129,8 @@ export function diningChairSeatRectMm(
 
 /** Plan bounding box of an oval coffee table. */
 export function coffeeTableRectMm(table: CoffeeTableSpec): RectMm {
-  const halfX = (table.diameterM * table.scaleX * 1000) / 2;
-  const halfY = (table.diameterM * table.scaleZ * 1000) / 2;
+  const halfX = ("widthMm" in table ? table.widthMm : table.diameterM * table.scaleX * 1000) / 2;
+  const halfY = ("depthMm" in table ? table.depthMm : table.diameterM * table.scaleZ * 1000) / 2;
   return {
     x0: table.centerMm.x - halfX,
     x1: table.centerMm.x + halfX,
@@ -293,14 +301,14 @@ const B: LivingLayout = {
   fitout: LIVING_DINING_FITOUT_B,
   stove: FIREPLACE_STOVE_B,
   rugRectMm: { x0: 24241, y0: 14900, x1: 27391, y1: 18300 },
-  coffeeTables: [
-    { centerMm: { x: 25221, y: 17520 }, diameterM: 1.15, scaleX: 0.7, scaleZ: 1.12, topElevationM: 0.34, pedestalDiameterM: 0.34, top: "LIMESTONE" },
-    { centerMm: { x: 25681, y: 16880 }, diameterM: 0.78, scaleX: 0.76, scaleZ: 1.05, topElevationM: 0.42, pedestalDiameterM: 0.24, top: "OAK" },
-  ],
-  coffeeTableGuardRectMm: { x0: 24770, y0: 16420, x1: 26030, y1: 18210 },
+  coffeeTables: TABLES.map(({x,y,width,depth,top},i)=>({
+    centerMm:{x:SCENE_CENTER_MM.x+x*10,y:SCENE_CENTER_MM.y+y*10},
+    widthMm:width*10,depthMm:depth*10,topElevationM:top/100,top:i===0?"TRAVERTINE":"SMOKED_OAK",
+  })),
+  coffeeTableGuardRectMm: { x0: 24770, y0: 16420, x1: 25930, y1: 17790 },
   notes: [
     "TV zostava 3 501 × 437 mm vypĺňa stenu od pravého ostenia pevného okna po východnú stenu (24 040–27 541 mm). Skrinka pri okne je široká 701 mm. Stred 98″ televízora zostáva na osi sedačky, 2 768 mm od čela hlavného modulu.",
-    "L-sedačka 2 900 × 1 230 mm s ležadlom 1 100 × 2 750 mm je otočená chrbtom ku kuchyni a stojí 200 mm od východnej steny. Na požiadavku stavebníka z 13. 9. 2026 je posunutá o 200 mm ku kuchynskému drezu. Medzi operadlom (14 600 mm) a hranou pracovnej dosky ostrovčeka (13 800 mm) zostáva priechod 800 mm k jeho obslužnej strane; koberec 3 150 × 3 400 mm spája sedačku s TV stenou a dva oválne stolíky sú v rohu L.",
+    "L-sedačka 2 900 × 1 230 mm s ležadlom 1 100 × 2 750 mm je otočená chrbtom ku kuchyni a stojí 200 mm od východnej steny. Na požiadavku stavebníka z 13. 9. 2026 je posunutá o 200 mm ku kuchynskému drezu. Medzi operadlom (14 600 mm) a hranou pracovnej dosky ostrovčeka (13 800 mm) zostáva priechod 800 mm k jeho obslužnej strane; koberec 3 150 × 3 400 mm spája sedačku s TV stenou a dva stolíky. Travertínová doska so zaoblenými rohmi má 1 060 × 840 mm a je vo výške 360 mm. Pri ležadle stojí menší stolík z dymového duba s priemerom 540 mm a okrajom vo výške 440 mm.",
     "Jedálenský stôl 900 × 2 000 mm pre šesť osôb stojí pozdĺž západnej steny (22 500–23 400 × 15 363–17 363 mm). Od steny ho delí 957 mm, od sedačky 1 041 mm a od hrany dosky ostrovčeka 1 563 mm. Za zasunutou stoličkou ostáva k sedačke 911 mm.",
     MASONRY_STOVE_NOTE,
     "Pred montážou treba potvrdiť napojenie s kominárom, prívod vzduchu pri zapnutom digestore, odstupy, ochranu podlahy a únosnosť podkladu pre 276 kg.",
@@ -310,9 +318,14 @@ const B: LivingLayout = {
   ],
 };
 
+export const ARCHIVED_COFFEE_GUARD_B = { x0: 24770, y0: 16420, x1: 26030, y1: 18210 };
+export const ARCHIVED_TABLES_B: readonly CoffeeTableSpec[] = [
+    { centerMm: { x: 25221, y: 17520 }, diameterM: 1.15, scaleX: 0.7, scaleZ: 1.12, topElevationM: 0.34, pedestalDiameterM: 0.34, top: "LIMESTONE" },
+    { centerMm: { x: 25681, y: 16880 }, diameterM: 0.78, scaleX: 0.76, scaleZ: 1.05, topElevationM: 0.42, pedestalDiameterM: 0.24, top: "OAK" },
+  ];
 export const ARCHIVED_LIVING_NOTES_B = [
   "TV zostava 3 401 × 437 mm stojí na plnej časti záhradného štítu (24 140–27 541 mm), 100 mm od rámu pevného presklenia. Stred 98″ televízora leží na osi sedačky.",
-  B.notes[1],
+    "L-sedačka 2 900 × 1 230 mm s ležadlom 1 100 × 2 750 mm je otočená chrbtom ku kuchyni a stojí 200 mm od východnej steny. Na požiadavku stavebníka z 13. 9. 2026 je posunutá o 200 mm ku kuchynskému drezu. Medzi operadlom (14 600 mm) a hranou pracovnej dosky ostrovčeka (13 800 mm) zostáva priechod 800 mm k jeho obslužnej strane; koberec 3 150 × 3 400 mm spája sedačku s TV stenou a dva oválne stolíky sú v rohu L.",
   "Jedálenský stôl 900 × 2 000 mm pre šesť osôb stojí pozdĺž západnej steny (22 500–23 400 × 15 400–17 400 mm). K západnej stene ostáva 957 mm, k sedačke 1 041 mm.",
   STRAIGHT_STOVE_NOTE,
   ...B.notes.slice(4,6),

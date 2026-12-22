@@ -27,6 +27,8 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 import earcut from "earcut";
+import { salon, finishes as salonFinishes } from "./salon";
+import type { Finish as SalonFinish } from "./salon/mesh";
 import { warmLivingMaterial } from "./babylon-living-palette";
 import { acousticWallLayers, acousticWallSpec } from "./acoustic-walls";
 
@@ -61,6 +63,8 @@ import {
 } from "./twin-interior";
 import {
   ARCHIVED_LIVING_DINING_FITOUT_B,
+  ARCHIVED_TABLES_B,
+  ARCHIVED_COFFEE_GUARD_B,
   DEFAULT_LIVING_LAYOUT_ID,
   LIVING_DINING_FITOUT_B,
   LIVING_LAYOUTS,
@@ -5382,6 +5386,48 @@ function moduleFrame(body: RectMm, facing: FurnitureFacing) {
  * positions live in `LIVING_LAYOUTS`; this builder only adds finish, soft
  * geometry, integrated lighting and navigation-safe collision envelopes.
  */
+function buildSalon(context: InteriorBuildContext) {
+  const {scene,anisotropy}=context;
+  const surfaces=new Map<SalonFinish,PBRMaterial>();
+  function material(key:SalonFinish) {
+    const cached=surfaces.get(key);
+    if(cached)return cached;
+    const [hex,roughness,metallic]=salonFinishes[key];
+    const name="Salon · "+key;
+    const cloth=["Oat","Flax","Moss","Spice"].includes(key);
+    const m=cloth ? texturedPbr(scene,name,"living-boucle-ecru-albedo","boucle-taupe-normal",anisotropy,roughness,.35)
+      :key==="Oak" ? texturedPbr(scene,name,"living-natural-oak-albedo","oak-veneer-normal",anisotropy,roughness,.21)
+      :key==="Stone" ? texturedPbr(scene,name,"living-warm-stone-albedo","stone-dark-normal",anisotropy,roughness,.17)
+      :pbr(scene,name,hex,roughness,metallic);
+    const tone=Color3.FromHexString(hex).toLinearSpace();
+    // Multiply the physical swatch by the respective scan's mean reflectance correction.
+    m.albedoColor=key==="Oak" ? tone.multiply(new Color3(1.95,2.77,4.27))
+      : key==="Stone" || cloth ? tone.multiply(new Color3(1.29,1.39,1.56)) : tone;
+    if(cloth){
+      m.sheen.isEnabled=true;
+      m.sheen.roughness=.83;
+      m.sheen.intensity=.19;
+      m.sheen.color=tone;
+    }
+    surfaces.set(key,m);
+    return m;
+  }
+  for(const [key,part] of Object.entries(salon())){
+    const mesh=new Mesh("LIVING-103-SOFA-L · SALON · "+part.label,scene);
+    const data=new VertexData();
+    data.positions=part.vertices.flatMap(([x,y,z])=>[x/100,z/100,-y/100]);
+    data.indices=part.indices.slice().reverse();
+    const normals:number[]=[];
+    VertexData.ComputeNormals(data.positions,data.indices,normals);
+    data.normals=normals;
+    data.uvs=part.uvs.flat();
+    data.colors=part.shade.flatMap(s=>[s,s,s,1]);
+    data.applyToMesh(mesh);
+    mesh.metadata={salonPart:key,planColor:salonFinishes[part.finish][0]};
+    finish(context,mesh,material(part.finish),{shadow:true,pickable:true});
+  }
+}
+
 export function buildLivingDiningFitout(
   context: InteriorBuildContext,
   materials: InteriorMaterials,
@@ -5577,38 +5623,43 @@ export function buildLivingDiningFitout(
     1,
   );
   finish(context, rug, materials.rug);
-  // New source names prevent the older capsule-shaped GLB export from
-  // replacing these pieces; both presentation modes use this upholstery.
-  const tailored = (label: string, rect: RectMm, height: number, base: number, radius: number, material = materials.upholstery) =>
-    upholsteredBox(context, `LIVING-103-SOFA-L · TAILORED · ${label}`, rect, height, base, radius, material);
-  const main = sofa.mainRectMm, chaise = sofa.chaiseRectMm;
-  // Cushions are laid out in the module frame: `u` along the main module from
-  // the arm toward the chaise, `v` from the backrest toward the front edge.
-  const frame = moduleFrame(main, sofa.facing);
-  const L = frame.rect, mainLength = frame.length, mainDepth = frame.depth;
-  const chaiseLocal = frame.local(chaise);
-  const seatTop = sofa.seatHeightMm * MM_TO_M, seatThickness = 0.19;
-  const seatBase = seatTop - seatThickness;
-  for (const [rect, label] of [
-    [L(0, chaiseLocal.u0, 0, mainDepth), "hlavný modul"],
-    [chaise, "ležadlo"],
-  ] as const) {
-    const { u0, u1, v0, v1 } = frame.local(rect);
-    tailored(`${label} · zapustený dubový sokel`, L(u0 + 50, u1 - 50, v0 + 65, v1 - 65), 0.1, 0.055, 0.012, materials.kitchenFront);
-    tailored(`${label} · čalúnený rám`, rect, seatBase - 0.14, 0.14, 0.025);
+  const currentSalon = layout.id === "B" && context.heatingLayout === "B-wall" && !context.archivedLiving;
+  if (currentSalon) {
+    buildSalon(context);
+  } else {
+    // New source names prevent the older capsule-shaped GLB export from
+    // replacing these pieces; both presentation modes use this upholstery.
+    const tailored = (label: string, rect: RectMm, height: number, base: number, radius: number, material = materials.upholstery) =>
+      upholsteredBox(context, `LIVING-103-SOFA-L · TAILORED · ${label}`, rect, height, base, radius, material);
+    const main = sofa.mainRectMm, chaise = sofa.chaiseRectMm;
+    // Cushions are laid out in the module frame: `u` along the main module from
+    // the arm toward the chaise, `v` from the backrest toward the front edge.
+    const frame = moduleFrame(main, sofa.facing);
+    const L = frame.rect, mainLength = frame.length, mainDepth = frame.depth;
+    const chaiseLocal = frame.local(chaise);
+    const seatTop = sofa.seatHeightMm * MM_TO_M, seatThickness = 0.19;
+    const seatBase = seatTop - seatThickness;
+    for (const [rect, label] of [
+      [L(0, chaiseLocal.u0, 0, mainDepth), "hlavný modul"],
+      [chaise, "ležadlo"],
+    ] as const) {
+      const { u0, u1, v0, v1 } = frame.local(rect);
+      tailored(`${label} · zapustený dubový sokel`, L(u0 + 50, u1 - 50, v0 + 65, v1 - 65), 0.1, 0.055, 0.012, materials.kitchenFront);
+      tailored(`${label} · čalúnený rám`, rect, seatBase - 0.14, 0.14, 0.025);
+    }
+    tailored("rovné čalúnené operadlo", L(20, mainLength - 20, 20, 210), 0.56, 0.24, 0.03);
+    const seatRanges = [[175, 970], [985, 1780], [1820, 2715]] as const;
+    for (const [index, [u0, u1]] of seatRanges.entries()) {
+      tailored(`sedák ${index+1} · piesková tkanina`, L(u0, u1, 245, mainDepth - 20), seatThickness, seatBase, 0.035);
+      const back = tailored(`chrbtový vankúš ${index+1}`, L(u0, u1, 155, 370), 0.49, seatTop - 0.025, 0.045);
+      frame.tilt(back, 0.085);
+    }
+    tailored("sedák ležadla · piesková tkanina", L(chaiseLocal.u0 + 20, 2715, mainDepth - 5, chaiseLocal.v1 - 20), seatThickness, seatBase, 0.035);
+    tailored("rovná podrúčka pri kraji", L(0, 155, 0, mainDepth), 0.46, 0.18, 0.035);
+    tailored("rovná podrúčka ležadla", L(mainLength - 160, mainLength, 0, chaiseLocal.v1), 0.46, 0.18, 0.035);
+    const accent = tailored("ľanový vankúš · tlmená oliva", L(1350, 1750, 350, 530), 0.4, seatTop - 0.015, 0.055, materials.accentFabric);
+    frame.tilt(accent, 0.15);
   }
-  tailored("rovné čalúnené operadlo", L(20, mainLength - 20, 20, 210), 0.56, 0.24, 0.03);
-  const seatRanges = [[175, 970], [985, 1780], [1820, 2715]] as const;
-  for (const [index, [u0, u1]] of seatRanges.entries()) {
-    tailored(`sedák ${index+1} · piesková tkanina`, L(u0, u1, 245, mainDepth - 20), seatThickness, seatBase, 0.035);
-    const back = tailored(`chrbtový vankúš ${index+1}`, L(u0, u1, 155, 370), 0.49, seatTop - 0.025, 0.045);
-    frame.tilt(back, 0.085);
-  }
-  tailored("sedák ležadla · piesková tkanina", L(chaiseLocal.u0 + 20, 2715, mainDepth - 5, chaiseLocal.v1 - 20), seatThickness, seatBase, 0.035);
-  tailored("rovná podrúčka pri kraji", L(0, 155, 0, mainDepth), 0.46, 0.18, 0.035);
-  tailored("rovná podrúčka ležadla", L(mainLength - 160, mainLength, 0, chaiseLocal.v1), 0.46, 0.18, 0.035);
-  const accent = tailored("ľanový vankúš · tlmená oliva", L(1350, 1750, 350, 530), 0.4, seatTop - 0.015, 0.055, materials.accentFabric);
-  frame.tilt(accent, 0.15);
   navigationGuard(
     context,
     materials,
@@ -5622,28 +5673,32 @@ export function buildLivingDiningFitout(
     sofa.chaiseRectMm,
   );
 
-  // Limestone and natural oak tables sit inside the conversation zone.
-  for (const [index, spec] of layout.coffeeTables.entries()) {
-    const top = CreateCylinder(
-      `LIVING-103-SOFA-L · oválny konferenčný stolík ${index + 1}`,
-      { height: 0.045, diameter: spec.diameterM, tessellation: 48 },
-      context.scene,
-    );
-    top.position.set(xM(spec.centerMm.x), spec.topElevationM, zM(spec.centerMm.y));
-    top.scaling.set(spec.scaleX, 1, spec.scaleZ);
-    finish(context, top, spec.top === "LIMESTONE" ? materials.worktop : materials.livingCabinet, {
-      shadow: true,
-      pickable: true,
-    });
-    const pedestal = CreateCylinder(
-      `LIVING-103-SOFA-L · dubová podnož konferenčného stolíka ${index + 1}`,
-      { height: spec.topElevationM - 0.025, diameter: spec.pedestalDiameterM, tessellation: 32 },
-      context.scene,
-    );
-    pedestal.position.set(xM(spec.centerMm.x), (spec.topElevationM - 0.025) / 2, zM(spec.centerMm.y));
-    finish(context, pedestal, materials.kitchenFront, { shadow: true });
+  // Keep the archive's original tabletops, chair positions and identifiers.
+  if (!currentSalon) {
+    for (const [index, spec] of (layout.id === "B" ? ARCHIVED_TABLES_B : layout.coffeeTables).entries()) {
+      if (!("diameterM" in spec)) throw new Error("Expected archived table");
+      const top = CreateCylinder(
+        `LIVING-103-SOFA-L · oválny konferenčný stolík ${index + 1}`,
+        { height: 0.045, diameter: spec.diameterM, tessellation: 48 },
+        context.scene,
+      );
+      top.position.set(xM(spec.centerMm.x), spec.topElevationM, zM(spec.centerMm.y));
+      top.scaling.set(spec.scaleX, 1, spec.scaleZ);
+      finish(context, top, spec.top === "LIMESTONE" ? materials.worktop : materials.livingCabinet, {
+        shadow: true,
+        pickable: true,
+      });
+      const pedestal = CreateCylinder(
+        `LIVING-103-SOFA-L · dubová podnož konferenčného stolíka ${index + 1}`,
+        { height: spec.topElevationM - 0.025, diameter: spec.pedestalDiameterM, tessellation: 32 },
+        context.scene,
+      );
+      pedestal.position.set(xM(spec.centerMm.x), (spec.topElevationM - 0.025) / 2, zM(spec.centerMm.y));
+      finish(context, pedestal, materials.kitchenFront, { shadow: true });
+    }
   }
-  navigationGuard(context, materials, "LIVING-103-SOFA-L · navigačný obrys stolíkov", layout.coffeeTableGuardRectMm);
+  navigationGuard(context, materials, "LIVING-103-SOFA-L · navigačný obrys stolíkov",
+    layout.id === "B" && !currentSalon ? ARCHIVED_COFFEE_GUARD_B : layout.coffeeTableGuardRectMm);
 
   // ---- six-seat dining zone: a classic rectangular oak table with a proper
   // apron, four tapered legs, framed chairs and a pair of calm pendants.

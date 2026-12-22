@@ -1248,7 +1248,10 @@ test('separates project sections and defaults the current floor plan to C/B/B',a
     if(path!=='/archiv'&&!immersive)assert.match(html,/HLAVNÝ NÁVRH/,path);
     assert.doesNotMatch(html,/aria-label="Variant (technickej miestnosti|obývacej zóny)"|role="tablist" aria-label="Varianty pôdorysu"/,path);
     if(path==='/podorys'||path==='/koncept-2d'||path==='/docs/manual'){
-      assert.match(html,/data-item="sofa-B"/);
+      for (const id of ['sofa-B','coffee-1-B','coffee-2-B']) {
+        assert.match(html,new RegExp('data-item="'+id+'-R34"'));
+        assert.doesNotMatch(html,new RegExp('data-item="'+id+'"'));
+      }
       assert.match(html,/data-item="TECHNICAL-PLUS15-DBOS800-WALL-WOOD-PELLET-BOILER"/);
       assert.match(html,/data-item="TECHNICAL-PLUS15-DBOS800-WALL-CHIMNEY"/);
       assert.doesNotMatch(html,/data-item="TECHNICAL-[^"]*OPEN-SHELVING"/);

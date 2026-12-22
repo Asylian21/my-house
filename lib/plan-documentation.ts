@@ -112,6 +112,10 @@ function semantic(mesh:PlanMesh):[string,string,PlanCategory] {
   if(wardrobe)return [prefix,wardrobe.label.replace(/ · (posuvné|otváravé) dubové čelá$/,'')+(prefix==='C-DRESSING-0'?' · ľavá':prefix==='C-DRESSING-1'?' · pravá':''),'furniture'];
   if(/koberec|koberca/.test(n)||tag==='PLAY')return [`${prefix}-rug-${tag==='PLAY'?'play':'bed'}`,tag==='PLAY'?'Hrací koberec':'Koberec','finishes'];
   if(prefix==='LIVING-103-SOFA-L') {
+    if(tag==='SALON'&&/stolík(?:a|u)? [12]$/.test(n)){
+      const index=n.slice(-1);
+      return ['coffee-'+index,index==='1'?'Travertínový konferenčný stolík':'Dubový odkladací stolík','furniture'];
+    }
     if(/stolíka|stolík/.test(n))return [`coffee-${n.match(/\d+$/)?.[0]}`,`Konferenčný stolík ${n.match(/\d+$/)?.[0]}`,'furniture'];
     return ['sofa','Rohová sedačka','furniture'];
   }
@@ -191,7 +195,7 @@ const officeWallEndY=HOUSE.facades.east.openings.find(o=>o.id==='EAST-02')!.star
 /** Every documented item of the model, including both living-room layouts. */
 export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   item.rect=unionBounds(item.meshes.map(m=>m.rect));item.z0=Math.min(...item.meshes.map(m=>m.z0));item.z1=Math.max(...item.meshes.map(m=>m.z1));item.roomId=closestRoom(item.rect);
-  if(grouped.has(`${item.id}-R25`)||straightIds.includes(item.id)||item.id===archivedShowerId||item.id==='kitchen-hood-return'||item.id==='1.04-Soklové lišty'||item.id===`Bočná výplň otvoru ${formerOpening.id}`||
+  if(grouped.has(`${item.id}-R25`)||grouped.has(`${item.id}-R34`)||straightIds.includes(item.id)||item.id===archivedShowerId||item.id==='kitchen-hood-return'||item.id==='1.04-Soklové lišty'||item.id===`Bočná výplň otvoru ${formerOpening.id}`||
     (item.id.startsWith('Východná fasáda · úsek ')&&item.rect.y1<=officeWallEndY))item.archiveOnly=true;
   if(item.id.startsWith('office-'))item.roomId=OFFICE_FITOUT.roomId;
   if(item.id.startsWith(WC_FITOUT.id+'-'))item.archiveOnly=true;
@@ -200,6 +204,18 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   if(item.id===ACTIVE_SHOWER_ID){
     item.roomId=BATHROOM_FITOUT.roomId;
     item.note=`Hlavová sprcha s priemerom ${showerColumn.headDiameterMm} mm a termostatická batéria sú na priečke pri technickej miestnosti. Rameno vyčnieva ${showerColumn.riserYmm-showerColumn.headYmm} mm od tyče smerom k pracovni. Bezprahová plocha má 1 250 × 1 160 mm, zástena 500 mm a voľný vstup 660 mm. Žľab je pri okne.`;
+  }
+  if(item.id==='sofa-B-R34'){
+    item.z0=0;
+    item.note='Čalúnená rohová sedačka so súvislým ležadlom. Sedáky sú približne 450 mm nad podlahou. Za operadlom ostáva 800 mm k ostrovčeku.';
+  }
+  if(item.id==='coffee-1-B-R34'||item.id==='coffee-2-B-R34'){
+    // Keep accessories in the drawing while dimensioning the actual furniture.
+    const large=item.id==='coffee-1-B-R34';
+    item.z0=0;
+    item.z1=LIVING_LAYOUTS.B.coffeeTables[large?0:1].topElevationM*1000;
+    item.note=large?'Travertínová doska so zaoblenými rohmi na dvoch rebrovaných dubových podnožiach. Výška 360 mm.':
+      'Stolík z dymového duba má priemer 540 mm. Zvýšený okraj je vo výške 440 mm a čiastočne presahuje nad travertínovú dosku.';
   }
   if(item.id==='office-air'){
     const ac=officeCooling;
@@ -243,7 +259,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   }
   for(const layoutId of LIVING_LAYOUT_IDS){
     const spec=LIVING_LAYOUTS[layoutId],suffix=layoutSuffix(layoutId);
-    if(item.id===`sofa${suffix}`)item.nominal=unionBounds([spec.fitout.sofa.mainRectMm,spec.fitout.sofa.chaiseRectMm]);
+    if(item.id.replace(/-R34$/,'')===`sofa${suffix}`)item.nominal=unionBounds([spec.fitout.sofa.mainRectMm,spec.fitout.sofa.chaiseRectMm]);
     const fitout=layoutId==='B'&&item.archiveOnly?ARCHIVED_LIVING_DINING_FITOUT_B:spec.fitout;
     const original=item.id.replace(/-R25$/,'');
     if(original===`LIVING-103-TV-WALL${suffix}`)item.nominal=fitout.tvWall.rectMm;

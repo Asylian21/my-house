@@ -366,6 +366,9 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
           {airCamera&&<Link className="pd-focus-item" href={`${designHref('/3d')}&view=${airCamera}`}>
             {airCamera==='kitchen-air'?'Klimatizácia v 3D':airCamera==='kitchen-exhaust'?'Digestor v 3D':'Stropný ventil v 3D'}<ArrowUpRight size={15} aria-hidden="true"/>
           </Link>}
+          {!archive&&selected.id.endsWith('-B-R34')&&<Link className="pd-focus-item" href={designHref('/3d')+'&view='+(selected.id==='sofa-B-R34'?'salon':'tables')}>
+            {selected.id==='sofa-B-R34'?'Sedačka a stolíky v 3D':'Stolíky v 3D'}<Layers3 size={15} aria-hidden="true"/>
+          </Link>}
           {!archive&&Object.values(K1_ITEMS).some(id=>id===selected.id)&&<Link className="pd-focus-item" href={`${designHref('/3d')}&view=kylie`}>
             Kachle pri okne v 3D<Layers3 size={15} aria-hidden="true"/>
           </Link>}

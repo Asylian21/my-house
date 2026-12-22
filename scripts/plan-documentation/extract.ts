@@ -191,11 +191,12 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
     const beforeBathroom=scene.meshes.length;
     buildBathroomFitout(activeContext,materials);
     const shower=scene.meshes.slice(beforeBathroom).filter(mesh=>mesh.name.includes(' · WALK-IN-1250 · '));
-    // R25 changes the window-side cabinet and the dining set. The sofa
-    // stays in both layouts and the archive keeps its original component ids.
+    // R25 changes the window-side cabinet and the dining set. Append the
+    // R34 upholstered pieces separately so older mesh numbers stay stable.
     const beforeLiving=scene.meshes.length;
     buildLivingDiningFitout(activeContext,materials,LIVING_LAYOUTS.B);
     const revisedLiving=scene.meshes.slice(beforeLiving).filter(mesh=>/^LIVING-103-(TV-WALL|DINING)/.test(mesh.name));
+    const salon=scene.meshes.slice(beforeLiving).filter(mesh=>mesh.metadata?.salonPart);
     for(const mesh of revisedLiving)layoutOf.set(mesh,'B');
     const beforeSkirting=scene.meshes.length;
     buildLivingSkirting(activeContext,materials);
@@ -263,6 +264,14 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
     }
     // Append V2 so previously issued mesh numbers remain stable.
     meshes.push(...sanitaryProjections(meshes.length));
+    // No convex hull around both legs, bindings or tassels. Project the
+    // visible top of each piece with the same plan-axis conversion as R25.
+    for (const mesh of salon) {
+      if (!/^(Body[01]|Frame|ArmWest|ArmEast|Seat[012]|Back[012]|Linen|Velvet|Kidney|Throw|Travertine|Tray|Inlay|Binding|Book|Cup|Coaster)$/.test(mesh.metadata.salonPart))continue;
+      layoutOf.set(mesh,'B');
+      const part=project(mesh,meshes.length);
+      meshes.push({...part,color:mesh.metadata.planColor,revision:'R34'});
+    }
     return {revision:4,projection:'World-space orthographic silhouettes in mm at rest, including schematic overhead services. Living-room pieces carry `layout` A or B. Model-specific pieces carry `heatingLayout` A, B (archive) or B-wall (active). Use planItemsFor to exclude superseded openings, walls and fittings.',meshes};
   } finally { scene.dispose(); engine.dispose(); }
 }
