@@ -38,7 +38,7 @@ test('inactive adaptation, stale renderer settings and cropped output fail', () 
 function modern(performance) {
   const r = runtime();
   Object.assign(r.gameplayUI.automaticQuality, { active: !performance, performanceActive: performance,
-    tier: performance ? 2 : 1, recipeRevision: 9, targetFps: 60, screenPercentage: 60,
+    tier: performance ? 2 : 1, recipeRevision: 10, targetFps: 60, screenPercentage: 60,
     renderLines: 864, outputLines: performance ? 1440 : 0 });
   Object.assign(r.renderSettings, {
     'r.ScreenPercentage': 60, 'r.ScreenPercentage.MaxResolution': 864, 'r.Brezi.OutputLines': performance ? 1440 : 0,
@@ -104,6 +104,7 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
     baselinePackageReceiptSha256:'812f08be0db254b02a58492a4973dc9ec3c5204c24d5d154c3be480ae6df2ae0',
     changes:[{file:'Data/viewpoints.json'},{file:'Data/walking.json'}],
   };
+  const tuning = { baselinePackageReceiptSha256:'e5783bcb81bea3d56482fc8a74003af04823801b87d1a6aecc133eb9bcbc1ffb', changes:[] };
   for (const profile of ['automatic','performance','full','balanced']) {
     const r = profile==='full' ? runtime() : modern(profile==='performance');
     const check = (sample,source) => {
@@ -126,6 +127,8 @@ test('only the office revision removes EAST-01, with the other 18 pane identitie
     check(r,gable);
     check(r,window);
     assert.throws(()=>check(r,{...window,changes:gable.changes}),/R26 retains/);
+    check(r,tuning);
+    assert.throws(()=>check(r,{...tuning,changes:gable.changes}),/R29 must keep/);
     for (const id of ['DOM_00190','DOM_00200']) {
       const bad = structuredClone(r);
       bad.doubleGlass.find(p=>p.sourceId===id).sourceId='DOM_00178';

@@ -24,7 +24,10 @@ export const gableDonor = '32cf553725d47d0d9417a522cd35eed27a7572674cd81b96a3623
 export const windowDonor = '812f08be0db254b02a58492a4973dc9ec3c5204c24d5d154c3be480ae6df2ae0';
 export const drainageDonor = 'f9826ba092a40e6971b012f2c211320832c31501ce1ca952420f949ef7864110';
 export const nookDonor = '38e07d9bece65925c86cdb1fb4094e3c4dd14c5494950877a66a9879dd2d87cb';
-export const hasReadingNook = receipt => receipt?.baselinePackageReceiptSha256 === nookDonor;
+export const tuningDonor = 'e5783bcb81bea3d56482fc8a74003af04823801b87d1a6aecc133eb9bcbc1ffb';
+// R29 changes only the runtime. The R28 scene stays byte-identical.
+export const hasRuntimeTuning = receipt => receipt?.baselinePackageReceiptSha256 === tuningDonor;
+export const hasReadingNook = receipt => hasRuntimeTuning(receipt) || receipt?.baselinePackageReceiptSha256 === nookDonor;
 export const hasRoofDrainage = receipt => hasReadingNook(receipt) || receipt?.baselinePackageReceiptSha256 === drainageDonor;
 export const hasGableWindow = receipt => hasRoofDrainage(receipt) || receipt?.baselinePackageReceiptSha256 === windowDonor;
 export const hasAlignedGable = receipt => hasGableWindow(receipt) || receipt?.baselinePackageReceiptSha256 === gableDonor;
@@ -36,7 +39,7 @@ export const hasNorthHinges = receipt => hasTurnedBoiler(receipt) || receipt?.ba
 export const northGatePoint = [1573.04298,123.07438,102];
 export const hasLargerBath = receipt => hasNorthHinges(receipt) || receipt?.baselinePackageReceiptSha256 === roomsDonor;
 const readingChairDonors = new Set([
-  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor, drainageDonor, nookDonor,
+  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor, drainageDonor, nookDonor, tuningDonor,
   'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4',
   '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf',
   '013470b0429187523b5198aa73e92cbcf27e9acf594ffbe77e87b60f941f6925',

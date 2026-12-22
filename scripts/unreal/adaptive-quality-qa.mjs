@@ -39,7 +39,7 @@ function assertAdaptiveEffects(runtime, performance, state, receipt) {
 export function assertAutomaticReadback(runtime, profile = 'automatic', receipt) {
   assert(['automatic', 'performance'].includes(profile), 'Expected an adaptive render profile');
   const state = runtime.gameplayUI?.automaticQuality;
-  const adaptive = state?.recipeRevision === 9;
+  const adaptive = [9, 10].includes(state?.recipeRevision);
   const performance = profile === 'performance';
   if (adaptive) assertAdaptiveEffects(runtime, performance, state, receipt);
   else {
