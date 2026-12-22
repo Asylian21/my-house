@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 import { domStartupPolicy } from '../scripts/unreal/visual-upgrade.mjs';
 import { verifyPointerProbe } from '../scripts/unreal/dom-pointer-qa.mjs';
 import { render } from '../scripts/unreal/dom-ambient.mjs';
+import { assertGlassInventory } from '../scripts/unreal/dom-performance-qa.mjs';
+import { atticDonor, gardenDonor, hasAttic, hasGarden } from '../scripts/unreal/dom-home-qa.mjs';
 
 test('ambient master is stereo with a continuous seam and headroom for interactions',()=>{
   const {wav,stats}=render();
@@ -31,6 +33,19 @@ test('app and launch fixture keep identical arguments',async()=>{
     {fullscreen:true,defaultMouseSensitivity:1.32});
   assert.equal(source,await readFile(new URL('../scripts/unreal/dom-startup-entry.cpp',import.meta.url),'utf8'));
   assert.match(source,/DomDefaults\[\] = \{"-fullscreen", "-BreziOutput=retina",\s*"-BreziView=interior", "-BreziGameplay"\}/);
+});
+
+test('garden inherits attic fixtures without a new camera or window change',()=>{
+  const panelIds=[178,190,200,221,239,258,265,281,291,307,312,328,335,371,398,416,434,439];
+  const runtime={doubleGlass:panelIds.map(id=>({sourceId:'DOM_00'+id}))};
+  const garden={baselinePackageReceiptSha256:gardenDonor,changes:[]};
+  const attic={baselinePackageReceiptSha256:atticDonor,changes:[{file:'Data/viewpoints.json'}]};
+  assert(hasAttic(garden) && hasGarden(garden) && !hasGarden(attic));
+  assertGlassInventory(runtime,garden);
+  assertGlassInventory(runtime,attic);
+  assert.throws(()=>assertGlassInventory(runtime,{...garden,changes:attic.changes}));
+  assert.throws(()=>assertGlassInventory(runtime,{...attic,changes:[]}));
+  assert.throws(()=>assertGlassInventory({doubleGlass:runtime.doubleGlass.slice(1)},garden));
 });
 
 test('live probe rejects a stuck pointer, ignored preferences, missing loading screen and inaudible interaction',()=>{
