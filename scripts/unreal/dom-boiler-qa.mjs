@@ -1,7 +1,7 @@
 // Exercise the two room layouts in a packaged, isolated UE process. Game input
 // goes through Unreal bindings. No native keyboard, pointer or timing claims.
 import {checkPackage,configuration,hashFile} from './visual-upgrade.mjs';
-import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,hasMasonryDefault,hasAlignedGable,hasGableWindow,hasReadingNook,hasJoinery,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
+import {expectedPoseCount,hasLargerBath,hasNorthHinges,hasTurnedBoiler,hasKylie,hasChimney,hasMasonryDefault,hasAlignedGable,hasGableWindow,hasReadingNook,hasJoinery,hasExtract,northGatePoint,verifyHomeBindings,verifyHomeFiles,verifyReadingPose} from './dom-home-qa.mjs';
 import {assertGlassInventory} from './dom-performance-qa.mjs';
 import {resolveAppLaunch} from './app-launch.mjs';
 import {homedir} from 'node:os';
@@ -194,7 +194,7 @@ const verify=async (id,extra,view,layout)=>{
     }
     const ui=r.gameplayUI;
     info.ui=ui;
-    const inside=['boiler','boiler-cabinet','room-1-07','core-service','core-air','hood-duct'].includes(view);
+    const inside=['boiler','boiler-cabinet','room-1-07','core-service','core-air','hood-duct','hood-path'].includes(view);
     assert.equal(ui.technicalLayoutCount,2);
     assert.equal(ui.technicalInRoom,inside);
     assert.equal(ui.technicalPanelVisible,inside);
@@ -332,6 +332,10 @@ const verify=async (id,extra,view,layout)=>{
   console.log(JSON.stringify({id,capture:info.capture,home:info.home,layouts:info.walk?.layouts}));
 };
 const options={
+  ...hasExtract(target)?{
+    hoodPath:['hood-path',0],sanitaryWC:['sanitary-wc',0],
+    sanitaryBath:['sanitary-bath',0],exhaustEast:['exhaust-east',0],
+  }:{},
   ...hasJoinery(target)?{
     ovens:['kitchen-ovens',0],ovensDetail:['kitchen-ovens-detail',0],
     vanity:['wc-vanity',0],vanityDetail:['wc-vanity-detail',0],

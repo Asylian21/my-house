@@ -1,12 +1,14 @@
-"""Verify R19 using the actual indexed mesh builder, without a running editor."""
+"""Exercise the archived and R31 extraction geometry without an Unreal editor."""
 import json
 from math import hypot
 from pathlib import Path
 import runpy
 import unittest
+from unittest.mock import patch
 
 hardware = runpy.run_path(str(Path(__file__).with_name('dom-dhw-import.py')))['hardware']
 import dom_kitchen_air as air
+import dom_extract as extract
 
 
 def section(row, axis, level):
@@ -23,8 +25,10 @@ def section(row, axis, level):
 class KitchenAir(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.parts = air.build(hardware)
-        cls.spec = json.loads(air.SOURCE.read_bytes())
+        archive = air.SOURCE.parent / 'archive/kitchen-air-r30.json'
+        with patch.object(air, 'SOURCE', archive):
+            cls.parts = air.build(hardware)
+            cls.spec = json.loads(air.SOURCE.read_bytes())
 
     def points(self, prefix):
         return [v for k,p in self.parts.items() if k.startswith(prefix) for v in p.row['verticesCm']]
@@ -85,6 +89,85 @@ class KitchenAir(unittest.TestCase):
         front = list(section(self.parts['DuctCharcoal'].row,0,1287.))
         levels = {round(z,3) for _,y,z in front if 16.4<y<34.4 and z<247}
         self.assertEqual(len(levels),12)
+
+
+class ExtractionR31(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.spec = json.loads(extract.SOURCE.read_bytes())
+        cls.parts = extract.build()
+        cls.rows = {key: dict(verticesCm=batch.vertices, indices=[i for tri in batch.tris for i in tri])
+                    for key, batch in cls.parts.items()}
+
+    def test_native_batches(self):
+        expected = {'V1Zinc','V1Cloud','V2WC','V2Bath','V2Common','V2Cloud','V2Charcoal',
+                    'V1TerminalZinc','V1TerminalCharcoal','V2TerminalZinc','V2TerminalCharcoal'}
+        self.assertEqual(set(self.parts),expected)
+        for key,batch in self.parts.items():
+            with self.subTest(key=key):
+                self.assertEqual(batch.material,extract.FINISHES[key])
+                self.assertFalse(batch.collision)
+                self.assertTrue(batch.tris)
+                self.assertEqual(len(batch.vertices),len(batch.uv))
+                self.assertEqual(len(batch.vertices),len(batch.colors))
+                for tri in batch.tris:
+                    a,b,c = (batch.vertices[i] for i in tri)
+                    self.assertGreater(hardware.length(hardware.cross(hardware.minus(b,a),hardware.minus(c,a))),1e-8)
+
+    def check_run(self, key, a, b, diameter, stations):
+        # Cut through the actual triangles away from bends and clamps.
+        # Interpolate the graded centreline in UE cm independently of the builder.
+        axis = 0 if a[0]!=b[0] else 1
+        self.assertEqual(a[1-axis],b[1-axis])
+        self.assertLess(b[2],a[2])
+        for station in stations:
+            with self.subTest(key=key,station=station):
+                t = (station-a[axis])/(b[axis]-a[axis])
+                self.assertTrue(0 < t < 1)
+                z = a[2]+t*(b[2]-a[2])
+                cut = list(section(self.rows[key],axis,station))
+                self.assertGreaterEqual(len(cut),40)
+                for point in cut:
+                    radius = hypot(point[1-axis]-a[1-axis],point[2]-z)
+                    self.assertAlmostEqual(radius,diameter/20,delta=.03)
+
+    def test_hood_to_east_wall(self):
+        hood = self.spec['exhaust']
+        self.assertEqual(hood['diameterMm'],150)
+        start, bend, turn, end = extract.axes(hood)
+        self.assertEqual(start,(979.6,-53.2,195))
+        self.assertEqual(turn,(979.6,268,241.7))
+        self.check_run('V1Zinc',bend,turn,150,(-21.2,0,8.8,145,241))
+        self.check_run('V1Zinc',turn,end,150,(1001,1111,1231,1264,1283.9))
+
+    def test_sanitary_branches_and_fan(self):
+        wc,bath,common = [self.spec['sanitary'][key] for key in ('wc','bath','common')]
+        self.assertEqual([wc['diameterMm'],bath['diameterMm'],common['diameterMm']],[100,125,160])
+        wc_in, bend, turn, wc_out = extract.axes(wc)
+        bath_in, elbow, bath_out = extract.axes(bath)
+        junction, end = extract.axes(common)
+        self.assertEqual(wc_in,(882,155,228))
+        self.assertEqual(bath_in,(982,380,226))
+        self.assertEqual(wc_out,bath_out)
+        self.assertEqual(bath_out,junction)
+        self.check_run('V2WC',bend,turn,100,(188.8,202.8,300))
+        self.check_run('V2WC',turn,junction,100,(902,946))
+        self.check_run('V2Bath',elbow,junction,125,(335,359,364))
+        self.check_run('V2Common',junction,end,160,(1080,1160,1231,1283.9))
+        centre = (common['fanCenterXmm']-15200)/10
+        cut = list(section(self.rows['V2Common'],0,centre))
+        z = junction[2]+(centre-junction[0])*(end[2]-junction[2])/(end[0]-junction[0])
+        self.assertAlmostEqual(max(hypot(y-junction[1],h-z) for _,y,h in cut),11,delta=.03)
+
+    def test_two_separate_east_grilles(self):
+        for key,y,z in [('V1TerminalCharcoal',268,238.6), ('V2TerminalCharcoal',315,242.6)]:
+            points = self.parts[key].vertices
+            for i,(lo,hi) in enumerate(((1284,1298),(y-12,y+12),(z-12,z+12))):
+                self.assertAlmostEqual(min(v[i] for v in points),lo)
+                self.assertAlmostEqual(max(v[i] for v in points),hi)
+            levels = {round(h,3) for _,v,h in section(self.rows[key],0,1287)
+                      if abs(v-y)<9 and h<z+9}
+            self.assertEqual(len(levels),12)
 
 
 if __name__ == '__main__':

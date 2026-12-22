@@ -11,7 +11,7 @@ import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { verifyPackagedPayload } from './package-verify.mjs';
 import { resolveAppLaunch, requireIdleApp, inspectLauncherExecution } from './app-launch.mjs';
-import { hasAlignedGable, hasGableWindow, hasJoinery, hasLargerBath, hasNorthHinges, hasReadingNook, hasRuntimeTuning, inheritsReadingChair } from './dom-home-qa.mjs';
+import { hasAlignedGable, hasExtract, hasGableWindow, hasJoinery, hasLargerBath, hasNorthHinges, hasReadingNook, hasRuntimeTuning, inheritsReadingChair } from './dom-home-qa.mjs';
 import { prepareRealtimeWalk } from './realtime-walk-contract.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -187,6 +187,9 @@ export function assertGlassInventory(runtime, receipt) {
     const fittings = receipt.changes.find(change=>change.file==='Data/dom-fittings.json');
     assert.equal(fittings?.afterSha256,'f758c47775d647ff14c660a6ab473574540f556bbca93408379f7ee0f680904d',
       'Expected the office controls without EAST-01');
+  } else if (hasExtract(receipt)) {
+    assert.deepEqual(receipt.changes.filter(c=>c.file.startsWith('Data/')).map(c=>c.file), ['Data/viewpoints.json'],
+      'R31 may only update the camera list in the R30 data files');
   } else if (hasJoinery(receipt)) {
     // R30 changes the appliance tower and WC drawers, retaining all R29 window controls.
     assert.deepEqual(receipt.changes.filter(change=>change.file==='Data/dom-fittings.json'),[{

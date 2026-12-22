@@ -1,0 +1,6 @@
+[
+  {"id":"hood-path","label":"Odťah V1 · technická miestnosť","eyeCm":[1202,65,167],"targetCm":[1031,202,198],"horizontalFovDegrees":118,"walking":false},
+  {"id":"sanitary-wc","label":"Odťah V2 · samostatné WC","eyeCm":[785,32,144],"targetCm":[877,150,166],"horizontalFovDegrees":106,"walking":false},
+  {"id":"sanitary-bath","label":"Odťah V2 · kúpeľňa pri sprche","eyeCm":[800,397,157],"targetCm":[1035,318,202],"horizontalFovDegrees":85,"walking":false},
+  {"id":"exhaust-east","label":"Východná fasáda · výduchy V1 a V2","eyeCm":[1456,349,173],"targetCm":[1286,277,204],"horizontalFovDegrees":88,"walking":false}
+]

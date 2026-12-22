@@ -7,7 +7,7 @@ import { execFile, spawn } from 'node:child_process';
 import { basename, dirname, isAbsolute, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { drainageDonor, nookDonor, windowDonor } from './dom-home-qa.mjs';
+import { drainageDonor, extractDonor, nookDonor, windowDonor } from './dom-home-qa.mjs';
 import { hashFile, verifyPackage, verifyPackagedPayload } from './package-verify.mjs';
 import { sealStartupEntry } from './startup-entry-package.mjs';
 import { inspectStartupEntry } from './startup-entry.mjs';
@@ -35,6 +35,7 @@ const accessImporter = script => script === resolve(import.meta.dirname, 'dom-ac
 const drainageImporter = script => script === resolve(import.meta.dirname, 'dom-drainage-import.py');
 const nookImporter = script => script === resolve(import.meta.dirname, 'dom-nook-import.py');
 const joineryImporter = script => script === resolve(import.meta.dirname, 'dom-joinery-import.py');
+const extractImporter = script => script === resolve(import.meta.dirname, 'dom-extract-import.py');
 const gableImporter = script => script === resolve(import.meta.dirname, 'dom-gable-import.py');
 const windowImport = (script, clone) => gableImporter(script) && clone.packageReceiptSha256 === windowDonor;
 const masonryImporter = script => script === resolve(import.meta.dirname, 'dom-masonry-import.py');
@@ -48,7 +49,7 @@ const drevnikImporter = script => script === resolve(import.meta.dirname, 'dom-d
 const woodcourtImporter = script => script === resolve(import.meta.dirname, 'dom-woodcourt-import.py');
 const dom2Importer = script => joineryImporter(script) || gableImporter(script) || masonryImporter(script) || chimneyImporter(script) || kylieImporter(script) || turnImporter(script) || entranceImporter(script) || roomsImporter(script) || weatherImporter(script) || boilerImporter(script) || coreImporter(script) || dhwImporter(script) || doorImporter(script)
   || readingImporter(script) || accessImporter(script) || script === resolve(import.meta.dirname, 'dom2-import.py');
-const workshopImporter = script => nookImporter(script) || drainageImporter(script) || dom2Importer(script) || centeredImporter(script) || kitchenImporter(script) || officeImporter(script) || woodcourtImporter(script) || drevnikImporter(script)
+const workshopImporter = script => extractImporter(script) || nookImporter(script) || drainageImporter(script) || dom2Importer(script) || centeredImporter(script) || kitchenImporter(script) || officeImporter(script) || woodcourtImporter(script) || drevnikImporter(script)
   || pultImporter(script) || script === resolve(import.meta.dirname, 'interior-textiles-workshop-import.py');
 const isolatedInteriorImporter = script => workshopImporter(script) || script === resolve(import.meta.dirname, 'interior-review-import.py');
 export async function requireNativeIdle({ isolatedEditorProject } = {}) {
@@ -216,6 +217,8 @@ async function verifyReusedRuntime(config, clone, runtime, script) {
     assert.equal(clone.packageReceiptSha256, '013470b0429187523b5198aa73e92cbcf27e9acf594ffbe77e87b60f941f6925', 'Expected the R16 woodcourt donor');
   else if (woodcourtImporter(script))
     assert.equal(clone.packageReceiptSha256, '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf', 'Expected the R15 side entrance donor');
+  else if (extractImporter(script))
+    assert.equal(clone.packageReceiptSha256, extractDonor, 'Expected the R30 kitchen and WC donor');
   else if (nookImporter(script))
     assert.equal(clone.packageReceiptSha256, nookDonor, 'Expected the R27 roof and rainwater donor');
   else if (drainageImporter(script))
@@ -550,7 +553,10 @@ export async function validateContent(config = configuration()) {
   same(report.finalContentHashes, roomView ? { ...after, [roomView.file]: roomView.beforeSha256 } : after, 'Importer saved content hashes differ');
   const home = script === resolve(import.meta.dirname, 'dom2-import.py');
   await verifyReusedRuntime(config, clone, runtime, script);
-  if (joineryImporter(script)) {
+  if (extractImporter(script)) {
+    const { verifyExtract } = await import('./dom-extract-validation.mjs');
+    await verifyExtract(config, clone, changes, report);
+  } else if (joineryImporter(script)) {
     const { verifyEditor } = await import('./dom2-runtime.mjs');
     const { verifyJoineryDelta, verifyJoinery } = await import('./dom-joinery-validation.mjs');
     verifyJoineryDelta(clone, runtime.quality);
@@ -698,7 +704,8 @@ export async function validateContent(config = configuration()) {
     originalMapSha256: clone.sourceHashes.Content['Brezi/Maps/Brezi.umap'],
     sourceMapPath: resolve(config.project, 'Content/Brezi/Maps/Brezi.umap'), sourceMapSha256: after['Brezi/Maps/Brezi.umap'],
     changes, declaredChangedAssets: roomView ? [...report.changedAssets, roomView.file] : report.changedAssets, contentHashes: after,
-    scope: joineryImporter(script) ? 'Lower the kitchen oven, replace one drawer with a built-in microwave above it and fit a full-width guest vanity with a recentered WC.'
+    scope: extractImporter(script) ? 'Reroute the kitchen hood and add independent bathroom and WC extraction to the east facade. Keep R30 controls and the walking shell.'
+      : joineryImporter(script) ? 'Lower the kitchen oven, replace one drawer with a built-in microwave above it and fit a full-width guest vanity with a recentered WC.'
       : nookImporter(script) ? 'Build Čítanie+ with a raised O8 sill, linen window seat, illuminated oak bookcase and slatted gable. Preserve O11 and both K1 options.'
       : drainageImporter(script) ? 'Folded roof perimeter, recessed eaves with concealed drops, raised PV field and roof viewpoints. Preserve the walking and collision shell.'
       : windowImport(script, clone) ? 'Align the O11 diagonal with the living room vault while retaining both jambs, the base and the O8 opening.'

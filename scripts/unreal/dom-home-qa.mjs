@@ -26,7 +26,9 @@ export const drainageDonor = 'f9826ba092a40e6971b012f2c211320832c31501ce1ca95242
 export const nookDonor = '38e07d9bece65925c86cdb1fb4094e3c4dd14c5494950877a66a9879dd2d87cb';
 export const tuningDonor = 'e5783bcb81bea3d56482fc8a74003af04823801b87d1a6aecc133eb9bcbc1ffb';
 export const joineryDonor = '76e5340c9d67e8f3119a0c8e2f91b598318c0f7928560c3b231da07e63443217';
-export const hasJoinery = receipt => receipt?.baselinePackageReceiptSha256 === joineryDonor;
+export const extractDonor = '0e59beb74b3227b76b063b1f56072c97a0e99ff88acbef9265bd84363f4d5ac3';
+export const hasExtract = receipt => receipt?.baselinePackageReceiptSha256 === extractDonor;
+export const hasJoinery = receipt => hasExtract(receipt) || receipt?.baselinePackageReceiptSha256 === joineryDonor;
 // R30 keeps the R29 renderer and the R28 reading nook.
 export const hasRuntimeTuning = receipt => hasJoinery(receipt) || receipt?.baselinePackageReceiptSha256 === tuningDonor;
 export const hasReadingNook = receipt => hasRuntimeTuning(receipt) || receipt?.baselinePackageReceiptSha256 === nookDonor;
@@ -41,7 +43,7 @@ export const hasNorthHinges = receipt => hasTurnedBoiler(receipt) || receipt?.ba
 export const northGatePoint = [1573.04298,123.07438,102];
 export const hasLargerBath = receipt => hasNorthHinges(receipt) || receipt?.baselinePackageReceiptSha256 === roomsDonor;
 const readingChairDonors = new Set([
-  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor, drainageDonor, nookDonor, tuningDonor, joineryDonor,
+  roomsDonor, entranceDonor, turnDonor, kylieDonor, chimneyDonor, masonryDonor, gableDonor, windowDonor, drainageDonor, nookDonor, tuningDonor, joineryDonor, extractDonor,
   'f7fac7e5b31040a9d238c805eedded97e172c8d3eb7c582378d29b5e19c606d4',
   '66c303476cf1308a9a16ca877416edaf827ba9fd20d34686996f50d9331f3adf',
   '013470b0429187523b5198aa73e92cbcf27e9acf594ffbe77e87b60f941f6925',
@@ -142,6 +144,7 @@ export function verifyHomeQA(report, receipt) {
     assert.deepEqual(stage.errors, []);
     const items = stableMap(stage.items,'interaction');
     assert.equal(stage.count, items.size);
+    if (hasExtract(receipt)) assert.equal(items.size, 215, 'R31 must keep every R30 control');
     for (const row of items.values()) {
       assert(row.pointCm?.length === 3 && row.pointCm.every(Number.isFinite), 'Invalid point for ' + row.id);
       assert(!row.blocked && Number.isFinite(row.level) && Number.isFinite(row.progress), 'Blocked or invalid ' + row.id);

@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "release": "dom-kuchyna-wc-20261222-r30",
+  "release": "dom-odtah-20261222-r31",
   "activeDesign": "C/B/B",
   "streetAndRightSetbackMm": 3000,
   "unrealEngine": "5.8.2",
   "engineChangelist": 56702186,
   "defaultMap": "/Game/Brezi/Maps/Brezi",
-  "packageReceiptSha256": "0e59beb74b3227b76b063b1f56072c97a0e99ff88acbef9265bd84363f4d5ac3",
-  "sourceMapSha256": "45034f7413a33694f5738705c2a9e9e8f8e8f44f0b3d47b60e50b98ae5dfb055",
+  "packageReceiptSha256": "82c36c4e3c7db6685d859a67d336fff62d7f7361b04346a535b3f1b6430ba7b1",
+  "sourceMapSha256": "2a2a329e486b279968edde8cc577338cb959428312b54c2ee4f0250f9339557f",
   "editableSource": {
-    "filename": "dom-cbb-20261222-kuchyna-wc-r30-editable.zip",
-    "bytes": 2197504667,
-    "sha256": "859269bc5e7238347dcf01990fbc71024c13c135d7abbfbfb92fbd469e48fe77",
-    "inventorySha256": "10aaf10ca0160808259e5f5052ded227e37d71849a8ec5262c190bf7c8ff54a3",
-    "fileCount": 6437
+    "filename": "dom-cbb-20261222-odtah-r31-editable.zip",
+    "bytes": 2198293725,
+    "sha256": "bc29302997982f3e49592882e30d3d9621c84d4533054781e28f3705185b39e4",
+    "inventorySha256": "ebe0805129ab7601d1d3b750ab309dc28fef7f9d56f899ec9612e9e6beb752b7",
+    "fileCount": 6448
   }
 }
