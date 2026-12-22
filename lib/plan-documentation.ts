@@ -78,9 +78,9 @@ function semantic(mesh:PlanMesh):[string,string,PlanCategory] {
   if(prefix==='OFFICE-AIR')return ['office-air','Klimatizácia v pracovni · '+officeCooling.model,'equipment'];
   if(mesh.heatingLayout==='B-wall'&&prefix==='Východná fasáda')return ['office-east-wall','Východná stena pracovne','walls'];
   if(prefix==='KITCHEN-AIR')return ['kitchen-air','Klimatizácia nad dverami · '+air.cooling.model,'equipment'];
-  if(prefix==='KITCHEN-EXHAUST')return ['kitchen-exhaust','V1 · Odťah digestora cez technickú miestnosť','equipment'];
-  if(prefix==='WC-EXHAUST')return ['wc-exhaust','V2 · Odťah zo samostatného WC','equipment'];
-  if(prefix==='BATH-EXHAUST')return ['bath-exhaust','V2 · Odťah z kúpeľne a spoločný ventilátor','equipment'];
+  if(prefix==='KITCHEN-EXHAUST')return ['kitchen-exhaust','V1 · Odťah digestora cez povalu','equipment'];
+  if(prefix==='WC-EXHAUST')return ['wc-exhaust','V2 · Stropný ventil na WC','equipment'];
+  if(prefix==='BATH-EXHAUST')return ['bath-exhaust','V2 · Stropný ventil v kúpeľni a spoločný odťah','equipment'];
   if(prefix==='KITCHEN-RUN' && /vratn(á mriežka|ej mriežky)/.test(n))return ['kitchen-hood-return','Vratná mriežka odsávača','equipment'];
   const acoustic=acousticMeshInfo(n);
   if(acoustic)return [acoustic.mark,`${acoustic.mark} · ${acoustic.assembly.name} (${acoustic.assembly.code})`,'walls'];
@@ -312,7 +312,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
   }
   if(item.id==='kitchen-exhaust'){
     const duct=air.exhaust;
-    item.roomId='ROOM-1-07';
+    item.roomId='ROOM-1-03';
     item.product={label:duct.model+' · samostatný odťah',dimensions:`Ø ${duct.diameterMm} mm`,source:duct.source};
     item.note=EXHAUST_NOTES.kitchen+' '+EXHAUST_NOTES.terminals;
   }
@@ -355,7 +355,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     if(item.id===`${h.id}-BUFFER-TANK-${t.nominalVolumeL}L`){
       item.name=`DEFRO DBO-S ${numberSk(t.nominalVolumeL)} l`;
       item.product={label:'Nádrž s izoláciou · priemer × výška',dimensions:`Ø${numberSk(t.outerDiameterMm)} × ${numberSk(t.heightMm)} mm`,source:HEATING_SOURCES.accumulator};
-      item.note=(wall?`Nádrž stojí vľavo pri kuchyni. Popri priečke s WC vedie pod stropom odťah digestora V1. Štyri vývody smerujú šikmo k závesnému bojleru. Od plášťa po stenu kuchyne zostáva ${t.wallClearanceMm} mm. Pred montážou treba preveriť prístup k prípojkám, izolácii a odvzdušneniu. `:'Vľavo hore nad kotlom, 30 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
+      item.note=(wall?`Nádrž stojí vľavo pri kuchyni. Štyri vývody smerujú šikmo k závesnému bojleru. Od plášťa po stenu kuchyne zostáva ${t.wallClearanceMm} mm. Pred montážou treba preveriť prístup k prípojkám, izolácii a odvzdušneniu. `:'Vľavo hore nad kotlom, 30 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
     }
     if(item.id.endsWith('-PELLET-HOPPER'))item.note='openingGapMm' in b.hopper?`Zásobník peliet na ${b.hopper.nominalPelletCapacityKg} kg stojí medzi kotlom a dverami na dvor. Po okraj dverného otvoru zostáva ${b.hopper.openingGapMm} mm. Šikmý podávač vedie k horáku. Prístup na plnenie a polohu podávača musí potvrdiť dodávateľ.`:'Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
     if(item.id.endsWith('-PELLET-BURNER'))item.note='Úzky horák na zatvorených dvierkach. Celkový predný presah J = 429 mm je z výrobného výkresu. Šírka 220 mm, výška 260 mm a delenie na teleso 350 mm + krčok 79 mm sú zaokrúhlené proporcie odvodené z výkresu; detailné montážne rozmery treba potvrdiť.';
@@ -431,7 +431,10 @@ export function planRoomNotes(roomId:string,layout:LivingLayoutId=DEFAULT_LIVING
   if(roomId===ACTIVE_WC_FITOUT.roomId&&heatingLayout==='B-wall')return [
     PLAN_ROOM_NOTES[roomId][0],guestToiletNote,guestVanityNote,EXHAUST_NOTES.wc,
   ];
-  if(roomId==='ROOM-1-03')return layout==='B'&&heatingLayout!=='B-wall'?[...ARCHIVED_LIVING_NOTES_B]:[...LIVING_LAYOUTS[layout].notes];
+  if(roomId==='ROOM-1-03'){
+    if(heatingLayout==='B-wall')return [...LIVING_LAYOUTS[layout].notes,EXHAUST_NOTES.kitchen];
+    return layout==='B'?[...ARCHIVED_LIVING_NOTES_B]:[...LIVING_LAYOUTS[layout].notes];
+  }
   if(roomId==='ROOM-1-04'&&heatingLayout==='B-wall')return [
     'Pracovňu presvetľuje jediné veľké pevné okno do ulice (2 000 × 1 600 mm). Pri plnej východnej stene je svetlosivé kreslo na čítanie s vysokým operadlom a samostatnou podnožkou. Nad ním je klimatizácia.',
     ...PLAN_ROOM_NOTES[roomId],

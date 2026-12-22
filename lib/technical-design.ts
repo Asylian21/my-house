@@ -371,10 +371,11 @@ const {wc:wcBranch,bath:bathBranch,common}=sanitary;
 const hoodOutlet=exhaust.axisMm.at(-1)!;
 const sanitaryOutlet=common.axisMm.at(-1)!;
 export const EXHAUST_NOTES={
-  kitchen:`Odťah V1 Ø ${exhaust.diameterMm} mm vedie od digestora priamo cez stenu do technickej miestnosti. Popri priečke s WC pokračuje ponad bojler a pri stene kúpeľne sa stáča na východ. Os výduchu je ${hoodOutlet[2].toLocaleString('sk-SK')} mm nad podlahou. Odvetranie WC a kúpeľne V2 má samostatný výduch.`,
-  wc:`V2 odsáva vzduch zo samostatného WC cez matné biele potrubie Ø ${wcBranch.diameterMm} mm pod stropom. Za priečkou pokračuje v kúpeľni 1.05 k spoločnému ventilátoru. Navrhovaný prietok ${wcBranch.flowM3h} m³/h musí potvrdiť projektant.`,
-  bath:`V2 spája v kúpeľni matné biele potrubie Ø ${bathBranch.diameterMm} mm s vetvou zo samostatného WC. Spoločný ventilátor odvádza vzduch potrubím Ø ${common.diameterMm} mm cez východnú fasádu. Navrhované prietoky ${bathBranch.flowM3h} m³/h z kúpeľne a ${wcBranch.flowM3h} m³/h z WC, spolu ${bathBranch.flowM3h+wcBranch.flowM3h} m³/h, musí potvrdiť projektant.`,
-  terminals:`Osi výduchov V1 a V2 sú na fasáde vodorovne od seba ${Math.abs(hoodOutlet[1]-sanitaryOutlet[1])} mm. Projektant musí preveriť odstup od komína, prestupy, prístup na čistenie, prívod vzduchu a podtlak pri súbehu oboch odťahov s kotlom a kachľami.`,
+  kitchen:`Samostatný odťah V1 Ø ${exhaust.diameterMm} mm stúpa od digestora v hornej skrinke. Cez nosnú stenu prechádza pod uhlom 45° na povalu a pokračuje k východnej fasáde. Os výduchu je ${hoodOutlet[2].toLocaleString('sk-SK')} mm nad podlahou.`,
+  utility:'Potrubie digestora V1 prechádza po povale nad technickou miestnosťou. Strop nad nádržou, bojlerom aj kotlom ostáva bez viditeľných rozvodov odsávania.',
+  wc:`Na strope je iba biely tanierový ventil Ø ${wcBranch.valveDiameterMm} mm. Pod strop vystupuje ${wcBranch.valveDepthMm} mm. Jeho vetva V2 Ø ${wcBranch.diameterMm} mm sa na povale pripája k odťahu z kúpeľne. Navrhovaný prietok ${wcBranch.flowM3h} m³/h musí potvrdiť projektant.`,
+  bath:`Na strope je iba biely tanierový ventil Ø ${bathBranch.valveDiameterMm} mm. Pod strop vystupuje ${bathBranch.valveDepthMm} mm. Vetva V2 Ø ${bathBranch.diameterMm} mm sa na povale nad pracovňou spája s vetvou z WC. Spoločný ventilátor odvádza vzduch potrubím Ø ${common.diameterMm} mm cez východnú fasádu. Prietoky ${bathBranch.flowM3h} m³/h z kúpeľne a ${wcBranch.flowM3h} m³/h z WC musí potvrdiť projektant.`,
+  terminals:`Výduchy V1 a V2 sú po stranách kúpeľňového okna. Ich osi sú vodorovne od seba ${Math.abs(hoodOutlet[1]-sanitaryOutlet[1]).toLocaleString('sk-SK')} mm. Projektant musí preveriť odstupy, prestupy, izoláciu, kondenzát, prístup na čistenie a prívod vzduchu pri súbehu oboch odťahov s kotlom a kachľami vrátane možného podtlaku.`,
 };
 
 function wallHeatingNotes(h:typeof HEATING_MODELS['B-wall']){
@@ -387,7 +388,7 @@ function wallHeatingNotes(h:typeof HEATING_MODELS['B-wall']){
     flue:`Priamy dymovod Ø159 mm vedie vo výške ${stack.branchElevationMm} mm cez východnú stenu. Od konca zadného hrdla po os komína je ${stack.centerMm.x-h.flue.centerMm.x} mm. Vonkajší komín Ø${stack.diameterMm} mm má čistiace dvierka a hornú hranu vo výške ${stack.topElevationMm} mm.`,
     clearances:`Od čela kotla po priemet bojlera je ${b.frontServiceClearanceMm} mm, od horáka ${b.clearFloorBeyondBurnerMm} mm. Po protiľahlú stenu je od čela ${b.frontToWallMm} mm. Pri sprche je ${b.modeledSideClearanceMm} mm, za telesom ${b.modeledRearClearanceMm} mm a od konca hrdla po stenu len ${h.flue.wallClearanceMm} mm. Odstupy 2 000 mm vpredu a 500 mm po bokoch a vzadu podľa návodu nevychádzajú. Priestorová štúdia vyžaduje pred realizáciou preverenie obsluhy, prívodu vzduchu, napojenia a požiarnej bezpečnosti.`,
     entry:`Vonkajšie dvere sa otvárajú do dvora k obývačke. Pánt je na strane klimatizácie. Po nosnú stenu zostáva 312 mm muriva. Od okraja priameho pásu širokého ${PASSAGE_WIDTH_MM/10} cm po zásobník peliet zostáva ${hopperMarginMm} mm. Od otvoru po vonkajšiu jednotku zostáva 406 mm. Jednotka pracovne stojí na pätkách za stenou s vnútornou jednotkou.`,
-    service:`Na priečke pri kúpeľni oproti kotlu visí bojler ${dhw.model} (${dhw.capacityL} l). Spodná hrana je ${dhw.bottomMm/10} cm nad podlahou, pod prípojkami treba zachovať ${dhw.serviceBelowMm/10} cm na servis. Overiť kotvenie do priečky pri práčovni, prístup k vývodom nádrže a priestor na montáž potrubia nad bojlerom.`,
+    service:`Na priečke pri kúpeľni oproti kotlu visí bojler ${dhw.model} (${dhw.capacityL} l). Spodná hrana je ${dhw.bottomMm/10} cm nad podlahou, pod prípojkami treba zachovať ${dhw.serviceBelowMm/10} cm na servis. Overiť kotvenie do priečky pri práčovni a prístup k vývodom nádrže.`,
   };
 }
 export const WALL_HEATING_NOTES=wallHeatingNotes(HEATING_MODELS['B-wall']);
@@ -402,7 +403,7 @@ export function heatingRoomNotes(layout:HeatingModelId){
       heatingTransportNote(h.layout),
       WALL_HEATING_NOTES.entry,
       WALL_HEATING_NOTES.service,
-      EXHAUST_NOTES.kitchen,
+      EXHAUST_NOTES.utility,
       EXHAUST_NOTES.terminals,
       ...HEATING_OPERATION_NOTES,
     ];

@@ -178,7 +178,7 @@ describe('Documentation of the active 3D model',()=>{
       // Modelled pieces stay inside their specified envelopes (plus the TV, console and handle protrusions).
       const tv=PLAN_ITEM_BY_ID.get(`LIVING-103-TV-WALL${suffix}`)!;
       expect(Math.max(tv.rect.x1-tv.nominal!.x1,tv.nominal!.x0-tv.rect.x0,tv.rect.y1-tv.nominal!.y1,tv.nominal!.y0-tv.rect.y0)).toBeLessThanOrEqual(120);
-      expect(planRoomNotes('ROOM-1-03',layout,'B-wall')).toEqual([...spec.notes]);
+      expect(planRoomNotes('ROOM-1-03',layout,'B-wall')).toEqual([...spec.notes,expect.stringMatching(/V1.*digestora.*povalu/)]);
       // Six numbered chairs per layout, 1–3 on the kitchen/wall side and 4–6 opposite, each on its data footprint.
       const chairs=planItemsFor(layout).filter(item=>item.id.startsWith('DINING-CHAIR-'));
       expect(chairs.map(item=>item.name).sort()).toEqual([1,2,3,4,5,6].map(n=>`Jedálenská stolička ${n}`));

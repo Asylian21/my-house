@@ -221,7 +221,7 @@ describe('freestanding kitchen island in the active C/B/B design',()=>{
     const canopy=bounds(scene.getMeshByName('KITCHEN-RUN · odsávač · integrovaná spodná kazeta')!);
     expectBounds(canopy,r);
     expect(contains(cabinet,canopy)).toBe(true);
-    expect(hood.metadata.ventilation).toBe('extraction-through-utility-wall');
+    expect(hood.metadata.ventilation).toBe('extraction-via-attic');
     expect(scene.getMeshByName('KITCHEN-RUN · odsávač · horná vratná mriežka')).toBeNull();
     expectBounds(bounds(scene.getMeshByName('KITCHEN-EXHAUST · telo odsávača')!),r);
     const extractors=scene.meshes.filter(mesh=>/KITCHEN-RUN.*odsávač/.test(mesh.name));

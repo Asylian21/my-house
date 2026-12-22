@@ -38,33 +38,15 @@ export function clientFoundationSheet(d,draw){
   return sheet(d,'D1.1.ZA-02','Monolitické založenie · rozmery a väzby',out,'Rozmery 350/600/150–200 mm pochádzajú zo zadania stavebníka. Zameranie a statické overenie chýbajú. Nejde o výkres výstuže ani pokyn na pokračovanie betonáže.','1 : 10');
 }
 
-// Project the overhead runs on the 1:50 services plan. The enlarged 1.07
-// detail starts at the kitchen wall and only contains the V1 run.
-function airPlan({exhaust,sanitary:{wc,bath,common}},x,y,scale,{rect,text,line},kitchenWall){
-  const detail=kitchenWall!==undefined;
-  const elbow=({axisMm,bendRadiusMm},startY)=>{
-    const [[a,b],,[,turn],[end]]=axisMm,r=bendRadiusMm/scale;
-    return `M${x(a)} ${y(startY??b)}V${y(turn)-r}a${r} ${r} 0 0 0 ${r} ${r}H${x(end)}`;
-  };
-  const pipe=({diameterMm},path)=>`<path d="${path}" fill="none" stroke="#555" stroke-width="${diameterMm/scale}"/><path d="${path}" fill="none" stroke="white" stroke-width="${diameterMm/scale-.32}"/><path d="${path}" fill="none" class="axis"/>`;
-  const inlet=({axisMm:[[a,b]],diameterMm})=>`<circle cx="${x(a)}" cy="${y(b)}" r="${diameterMm/(2*scale)}" fill="white" class="medium"/>`;
-  const grille=({axisMm,terminalDepthMm,terminalWidthMm,diameterMm},id)=>{
-    const [a,b]=axisMm.at(-1),end=x(a+terminalDepthMm);
-    return rect(x(a),y(b+terminalWidthMm/2),terminalDepthMm/scale,terminalWidthMm/scale,'thin','#eee')
-      +line(end,y(b),end+3,y(b))+line(end+2,y(b)-.8,end+3,y(b))+line(end+2,y(b)+.8,end+3,y(b))
-      +text(end+5,y(b)+1,`${id} · Ø ${diameterMm}`,2.8,'bold');
-  };
-  let out=`<g data-air-plan="V1" data-scale="${scale}">${pipe(exhaust,elbow(exhaust,kitchenWall))}${grille(exhaust,'V1')}`;
-  if(detail)return out+'</g>';
-  out+=inlet(exhaust)+'</g>';
-  const [[bx,by]]=bath.axisMm,[[jx,jy],[endX]]=common.axisMm;
-  const {fanCenterXmm:fanX,fanLengthMm:l,fanDiameterMm:w}=common;
-  out+=`<g data-air-plan="V2" data-scale="${scale}">`;
-  out+=pipe(wc,elbow(wc))+pipe(bath,`M${x(bx)} ${y(by)}V${y(jy)}`)+pipe(common,`M${x(jx)} ${y(jy)}H${x(endX)}`);
-  out+=inlet(wc)+inlet(bath)+grille(common,'V2');
-  out+='<g data-fan="V2">'+rect(x(fanX-l/2),y(jy+w/2),l/scale,w/scale,'medium','white');
-  out+=line(x(fanX-l/2),y(jy+w/2),x(fanX+l/2),y(jy-w/2))+line(x(fanX-l/2),y(jy-w/2),x(fanX+l/2),y(jy+w/2));
-  return out+'</g></g>';
+// Only the two white valve faces are visible from the rooms. PO-02 shows
+// the pipework, connections and fan separately above the ceiling.
+function valvePlan({sanitary:{wc,bath}},u,v,{text,line}){
+  return [wc,bath].map(({axisMm:[[x,y]],valveDiameterMm:diameter},i)=>{
+    const r=diameter/100;
+    return `<g data-ceiling-valve="${i?'1.05':'1.06'}"><circle cx="${u(x)}" cy="${v(y)}" r="${r}" fill="white" class="medium"/>`
+      +`<circle cx="${u(x)}" cy="${v(y)}" r="${r*.75}" fill="white" class="thin"/>`
+      +line(u(x)+r,v(y),u(x)+4,v(y))+text(u(x)+5,v(y)+1,'V2',2.6,'bold halo')+'</g>';
+  }).join('');
 }
 
 // The open corner of the L-shaped floor plan holds a larger, separately
@@ -121,8 +103,6 @@ function technicalRoomDetail(d,{text,line,rect,poly,paragraph,dimH,dimV,mm}){
   out+=line(x(body.x1),y(k.y),x(k.x),y(k.y),'axis');
   out+=`<circle cx="${x(k.x)}" cy="${y(k.y)}" r="${stack.diameterMm/(2*scale)}" fill="white" class="medium"/></g>`;
   out+=text(x(k.x),y(k.y)+1,'K2',3,'bold','middle');
-  out+=airPlan(d.kitchenAir,x,y,scale,{rect,text,line},kitchenWall);
-  out+=text(x((dhw.footprintMm.x1+burner.x0)/2),y(d.kitchenAir.exhaust.axisMm.at(-1)[1])+1,'V1 · pod stropom',2.8,'halo','middle');
   out+=dimH(x(room.x0),x(room.x1),233,y(south),mm(room.x1-room.x0));
   out+=dimV(y(north),y(room.y0),25,x(west),mm(north-room.y0));
   out+=dimH(x(dhw.footprintMm.x1),x(burner.x0),y(k.y)+4,y(k.y),mm(burner.x0-dhw.footprintMm.x1));
@@ -146,7 +126,7 @@ export function clientServicesSheet(d,draw){
   for(const room of d.rooms)for(const r of room.rectsMm)out+=rect(u(r.x0),v(r.y1),(r.x1-r.x0)/50,(r.y1-r.y0)/50,'hair',excluded.includes(room.number)?'url(#no-heat)':'url(#heat-area)');
   const s=d.showerFootprint;
   out+=rect(u(s.x0),v(s.y1),(s.x1-s.x0)/50,(s.y1-s.y0)/50,'unknown','url(#no-heat)');
-  out+=svg+draw.livingStackFootprint(d,u,v)+airPlan(d.kitchenAir,u,v,50,draw)+technicalRoomDetail(d,draw);
+  out+=svg+draw.livingStackFootprint(d,u,v)+valvePlan(d.kitchenAir,u,v,draw)+technicalRoomDetail(d,draw);
   out+=text(535,50,'ROZSAH PODLAHOVÉHO VYKUROVANIA',3.7,'bold');
   out+=table(535,60,290,[['Miestnosť',.2],['Rozsah zadania',.8]],d.rooms.map(r=>[r.number,excluded.includes(r.number)?'Bez podlahového vykurovania':r.number==='1.05'?'Áno; okrem sprchovej plochy':'Podlahové vykurovanie']),10).svg;
   out+=rect(535,226,12,7,'thin','url(#heat-area)')+text(553,231,'Priestor s požadovaným vykurovaním',2.7);
@@ -161,13 +141,11 @@ export function clientServicesSheet(d,draw){
   out+=paragraph(535,338,`Od čela kotla po bojler je v pôdoryse ${mm(boiler.frontServiceClearanceMm)} mm, k priečke sprchy zboku ${mm(boiler.modeledSideClearanceMm)} mm a k fasáde vzadu ${mm(boiler.modeledRearClearanceMm)} mm. DEFRO Firewood Duo Plus, návod II/2024, s. 16, obr. 7 požaduje aspoň 2 000 mm pred kotlom a 500 mm po bokoch aj vzadu. Pred montážou prepracovať osadenie a preveriť prívod vzduchu aj komín.`,290,3).svg;
   out+=paragraph(535,360,'POVALA: potvrdená iba na odkladanie vecí. Drevené stropy a záklop, bez betónovej stropnej dosky a nadbetonávky. Rozsah zahŕňa garáž aj technickú; nad 1.03 zostáva otvorená katedrála. Skladovacie a bodové zaťaženia ešte treba navrhnúť.',290,3.1,'bold').svg;
   const {cooling:ac,exhaust,sanitary:{wc,bath,common}}=d.kitchenAir;
-  const [, [hoodX,,hoodZ], [,turnY,turnZ], [,,endZ]]=exhaust.axisMm;
-  const [[teeX,teeY,teeZ],[,,outZ]]=common.axisMm;
-  out+=text(535,382,'VZDUCHOTECHNIKA · DVA SAMOSTATNÉ VÝDUCHY NA VÝCHODNEJ FASÁDE · PO-02',3.5,'bold');
-  out+=paragraph(535,390,`V1 · ${exhaust.model} Ø ${exhaust.diameterMm} mm. Od kuchyne cez nosnú stenu na X ${mm(hoodX)} mm, pod stropom 1.07 popri priečke pri WC a pri sprche na východ po Y ${mm(turnY)} mm. Výšky osi nad podlahou od prvého kolena po výduch sú ${mm(hoodZ)}, ${mm(turnZ)} a ${mm(endZ)} mm.`,290,3).svg;
-  out+=paragraph(535,403,`V2 · WC Ø ${wc.diameterMm} mm (${wc.flowM3h} m³/h) a kúpeľňa Ø ${bath.diameterMm} mm (${bath.flowM3h} m³/h) sa spájajú na X ${mm(teeX)}, Y ${mm(teeY)} mm. Spoločná vetva Ø ${common.diameterMm} mm klesá z ${mm(teeZ)} na ${mm(outZ)} mm.`,290,3).svg;
-  out+=paragraph(535,408,`Ventilátor Ø ${common.fanDiameterMm} × ${common.fanLengthMm} mm na X ${mm(common.fanCenterXmm)} mm. Návrhový súčet ${wc.flowM3h+bath.flowM3h} m³/h potvrdiť výpočtom.`,290,3).svg;
-  out+=paragraph(535,416,'Overiť prestupy, obmedzenie prenosu pachov, prístup k ventilátoru a prívod náhradného vzduchu pri súbehu V1 a V2 s kotlom a kachľami.',290,3,'bold').svg;
+  out+=text(535,382,'VZDUCHOTECHNIKA · SKRYTÉ ROZVODY NA POVALE · DETAILY PO-02',3.5,'bold');
+  out+=paragraph(535,390,`V1 · ${exhaust.model} Ø ${exhaust.diameterMm} mm. Potrubie stúpa v skrinke šikmo cez nosnú stenu na povalu. V technickej miestnosti zostáva celý podhľad voľný.`,290,3).svg;
+  out+=paragraph(535,398,`V2 · V podhľade sú iba biele ventily. WC 1.06 má Ø ${wc.valveDiameterMm} mm, kúpeľňa 1.05 má Ø ${bath.valveDiameterMm} mm. Oba vystupujú ${wc.valveDepthMm} mm pod strop vo výške ${mm(wc.axisMm[0][2])} mm.`,290,3).svg;
+  out+=paragraph(535,406,`WC Ø ${wc.diameterMm} mm (${wc.flowM3h} m³/h) a kúpeľňa Ø ${bath.diameterMm} mm (${bath.flowM3h} m³/h) majú spoločnú vetvu Ø ${common.diameterMm} mm. Ventilátor na povale nad pracovňou · návrhový súčet ${wc.flowM3h+bath.flowM3h} m³/h overiť výpočtom.`,290,3).svg;
+  out+=paragraph(535,418,'Overiť prenos pachov, hluk ventilátora a prívod náhradného vzduchu pri súbehu V1 a V2 s kotlom a kachľami.',290,3,'bold').svg;
   const office=d.officeComfort.cooling;
   out+=paragraph(535,426,`Klimatizácia 1.03 · ${ac.model} nad dverami, spodná hrana ${mm(ac.bottomMm)} mm. Pracovňa 1.04 · ${office.model} na východnej stene, os Y ${mm(office.centerYmm)} mm, spodná hrana ${mm(office.bottomMm)} mm. Pri pevnom okne O4 navrhnúť prívod aj odvod vzduchu. Overiť výkon, vonkajšie jednotky, trasy chladiva a odtok kondenzátu.`,290,3).svg;
   out+=text(12,445,'VODA A ODPAD NAD NOSNOU DOSKOU · ŽIADNE DODATOČNÉ VRTY DO DOSKY',3.5,'bold');

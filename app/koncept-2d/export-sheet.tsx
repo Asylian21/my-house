@@ -204,7 +204,7 @@ function staggerRows(points:number[],labels:(string|undefined)[],fontSize:number
   }
   return rows;
 }
-function Chain({chain,color,fontSize=T(2.4),showDucts=false}:{chain:ChainSpec;color:string;fontSize?:number;showDucts?:boolean}) {
+function Chain({chain,color,fontSize=T(2.4)}:{chain:ChainSpec;color:string;fontSize?:number}) {
   const {axis,at,points,textSide,ext,sub}=chain;
   const p0=points[0],pn=points[points.length-1],tick=T(.8),gap=fontSize*.35,lw=chain.role==='section'?T(.12):T(.16);
   const line=axis==='x'?`M${p0},${-at}H${pn}`:`M${at},${-p0}V${-pn}`;
@@ -215,13 +215,8 @@ function Chain({chain,color,fontSize=T(2.4),showDucts=false}:{chain:ChainSpec;co
   const label=(i:number,text:string,side:1|-1,row:number,fs:number)=>{
     const mid=(points[i]+points[i+1])/2,off=gap+row*fs*1.15;
     if(axis==='x'){
-      // On furnished sheets the V2 run lies just above this dimension
-      // chain. Keep its values on the opposite side of the measured line.
-      const [[joinX,ductY]]=sanitary.common.axisMm;
-      const belowDuct=showDucts&&points[i+1]>joinX&&at<ductY&&ductY-at<sanitary.common.diameterMm;
-      const x=belowDuct?Math.max(mid,joinX+sanitary.bath.diameterMm/2+gap+textWidth(text,fs)/2):mid;
-      const y=side===-1&&!belowDuct?-at-off:-at+off+fs*.72;
-      return <text key={`${side}-${i}`} x={x} y={y} fontSize={fs} textAnchor="middle" fill={color} {...halo} strokeWidth={fs*.3}>{text}</text>;
+      const y=side===-1?-at-off:-at+off+fs*.72;
+      return <text key={`${side}-${i}`} x={mid} y={y} fontSize={fs} textAnchor="middle" fill={color} {...halo} strokeWidth={fs*.3}>{text}</text>;
     }
     const x=side===-1?at-off:at+off+fs*.72;
     return <text key={`${side}-${i}`} x={x} y={-mid} fontSize={fs} textAnchor="middle" fill={color} transform={`rotate(-90 ${x} ${-mid})`} {...halo} strokeWidth={fs*.3}>{text}</text>;
@@ -614,7 +609,7 @@ export function ExportSheet({level,color,livingLayout=DEFAULT_LIVING_LAYOUT_ID,h
         <ExteriorOpenings pal={pal} envelope={envelope}/>
         <InteriorDoors/>
         {overlays.map(({node})=>node)}
-        {chains.map((c,i)=><Chain key={i} chain={c} color={pal.dim} fontSize={c.role==='facade'?T(2.2):T(2)} showDucts={level>=4&&heatingLayout==='B-wall'}/>)}
+        {chains.map((c,i)=><Chain key={i} chain={c} color={pal.dim} fontSize={c.role==='facade'?T(2.2):T(2)}/>)}
         {level>=3&&<InnerDims pal={pal}/>}
         {level>=2&&<OpeningCodes pal={pal} envelope={envelope}/>}
         {level>=2&&<DoorCodes pal={pal} envelope={envelope}/>}

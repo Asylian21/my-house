@@ -30,36 +30,47 @@ function overhead(index:number,name:string,points:number[][],z0:number,z1:number
 
 function kitchenAirProjections(index:number) {
   const {cooling:ac,exhaust}=air;
-  const [[x,hy,hz],[,,high],,[wall,y,z]]=exhaust.axisMm;
+  const [[x,hy,hz]]=exhaust.axisMm, [wall,y,z]=exhaust.axisMm.at(-1)!;
+  const high=Math.max(...exhaust.axisMm.map(p=>p[2]));
   const end=wall+exhaust.terminalDepthMm, w=exhaust.terminalWidthMm/2;
   const r=exhaust.diameterMm/2, left=ac.centerXmm-ac.widthMm/2, right=left+ac.widthMm;
   const back=ac.wallYmm, front=back+ac.depthMm;
   return [
     overhead(index,`KITCHEN-AIR · ${ac.model}`,[[left,back],[right,back],[right,front],[left,front]],
       ac.bottomMm,ac.bottomMm+ac.heightMm,'#DFE9EE'),
-    overhead(index+1,`KITCHEN-EXHAUST · V1 · Digestor ${exhaust.model} · Ø${exhaust.diameterMm}`,
+    overhead(index+1,`KITCHEN-EXHAUST · V1 · Digestor ${exhaust.model} · trasa na povale Ø${exhaust.diameterMm}`,
       [[x-r,hy+r],[x-r,y-r],[wall,y-r],[wall,y-w],[end,y-w],[end,y+w],[wall,y+w],[wall,y+r],[x+r,y+r],[x+r,hy+r]],
       hz,Math.max(high+r,z+exhaust.terminalHeightMm/2),'#ACCCC7'),
   ];
 }
 
+// Both V2 branches head towards lower Y. Join the projected duct sides to
+// the larger visible valve rim, keeping the cardinal points for dimensioning.
+function ceilingValve(branch:typeof air.sanitary.wc) {
+  const [[x,y]]=branch.axisMm;
+  const radius=branch.valveDiameterMm/2;
+  const throat=Math.acos(branch.diameterMm/branch.valveDiameterMm);
+  const angles=[-throat,-throat/2,...Array.from({length:17},(_,i)=>i*Math.PI/16),Math.PI+throat/2,Math.PI+throat];
+  return angles.map(a=>[x+radius*Math.cos(a),y+radius*Math.sin(a)].map(v=>Math.round(v*100)/100));
+}
+
 function sanitaryProjections(index:number) {
   const {wc,bath,common}=air.sanitary;
-  const [[wx,wy,wz],[,,wcTop]]=wc.axisMm;
-  const [[,by,bz],[,,bathTop]]=bath.axisMm;
-  const [[x,y,z],[wall,,out]]=common.axisMm;
+  const [[wx,,wz],[,,wcTop]]=wc.axisMm;
+  const [[,,bz],[,,bathTop]]=bath.axisMm;
+  const [[x,y,z],[fanRunEnd,,fanRunZ]]=common.axisMm, [wall,,out]=common.axisMm.at(-1)!;
   const a=wc.diameterMm/2, b=bath.diameterMm/2, r=common.diameterMm/2;
   const end=wall+common.terminalDepthMm, w=common.terminalWidthMm/2;
   const l=common.fanCenterXmm-common.fanLengthMm/2, h=l+common.fanLengthMm, f=common.fanDiameterMm/2;
-  const fanTop=z+(out-z)*(l-x)/(wall-x)+f;
+  const fanTop=z+(fanRunZ-z)*(l-x)/(fanRunEnd-x)+f;
   return [
-    overhead(index,`WC-EXHAUST · V2 · Odvetranie WC · Ø${wc.diameterMm}`,
-      [[wx-a,wy+a],[wx-a,y-a],[x,y-a],[x,y+a],[wx+a,y+a],[wx+a,wy+a]],
-      wz,wcTop+a,'#E3E9EF'),
-    overhead(index+1,`BATH-EXHAUST · V2 · Odvetranie kúpeľne Ø${bath.diameterMm} · spoločný ventilátor a výduch Ø${common.diameterMm}`,
-      [[x-b,by-b],[x+b,by-b],[x+b,y-r],[l,y-r],[l,y-f],[h,y-f],[h,y-r],[wall,y-r],[wall,y-w],
-        [end,y-w],[end,y+w],[wall,y+w],[wall,y+r],[h,y+r],[h,y+f],[l,y+f],[l,y+r],[x-b,y+r]],
-      bz,Math.round(Math.max(bathTop+b,fanTop,out+common.terminalHeightMm/2)*100)/100,'#E3E9EF'),
+    overhead(index,`WC-EXHAUST · V2 · Stropný ventil WC Ø${wc.valveDiameterMm} · vetva Ø${wc.diameterMm}`,
+      [[wx-a,y-a],[x,y-a],[x,y+a],[wx+a,y+a],...ceilingValve(wc)],
+      wz-wc.valveDepthMm,wcTop+a,'#E3E9EF'),
+    overhead(index+1,`BATH-EXHAUST · V2 · Stropný ventil kúpeľne Ø${bath.valveDiameterMm} · vetva Ø${bath.diameterMm} · spoločný odťah Ø${common.diameterMm}`,
+      [[x-b,y-r],[l,y-r],[l,y-f],[h,y-f],[h,y-r],[wall,y-r],[wall,y-w],
+        [end,y-w],[end,y+w],[wall,y+w],[wall,y+r],[h,y+r],[h,y+f],[l,y+f],[l,y+r],[x+b,y+r],...ceilingValve(bath)],
+      bz-bath.valveDepthMm,Math.round(Math.max(bathTop+b,fanTop,out+common.terminalHeightMm/2)*100)/100,'#E3E9EF'),
   ];
 }
 

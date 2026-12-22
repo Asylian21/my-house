@@ -13,8 +13,8 @@ import { DEFAULT_LIVING_LAYOUT_ID, normalizeLivingLayout, LIVING_LAYOUTS, LIVING
 import type { RectMm } from '@/lib/twin-interior';
 import { HEATING_SOURCES, normalizeHeatingLayout, HEATING_LAYOUTS, HEATING_LAYOUT_IDS, HEATING_MODELS, SERVICE_CORE_REVISION, heatingModelFor, type HeatingModelId, type HeatingLayoutId } from '@/lib/technical-design';
 import { Box } from './plan-svg';
-import { ItemMiniature, PlanDimensions, PlanGeometry, ROOM_COLORS, StaticPlan, TechnicalClearances, TechnicalLegend } from './documentation-plan';
-import { isKitchenAir } from './kitchen-air';
+import { atticBounds, ItemMiniature, PlanDimensions, PlanGeometry, ROOM_COLORS, StaticPlan, TechnicalClearances, TechnicalLegend } from './documentation-plan';
+import { atticCircuit, isKitchenAir } from './kitchen-air';
 import { applianceDimensions, isKitchenStack, StackElevation } from './kitchen-stack';
 import { isOfficeComfort } from './office-comfort';
 import { ExportSheet, PX_PER_MM, SHEET } from './export-sheet';
@@ -94,6 +94,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
   const [initialRoom]=useState(()=>siteVisible||initialManual?undefined:PLAN_ROOMS.find(room=>room.number===searchParams.get('room')));
   const [roomId,setRoomId]=useState(initialRoom?.id??''),[query,setQuery]=useState(''),[category,setCategory]=useState<PlanCategory|'all'>('all');
   const [layers,setLayers]=useState(INITIAL_LAYERS),[details,setDetails]=useState(false),[overhead,setOverhead]=useState(false),[dimensions,setDimensions]=useState(true),[clearances,setClearances]=useState(true),[unit,setUnit]=useState<Units>('cm');
+  const [attic,setAttic]=useState(false);
   const [tool,setTool]=useState<'select'|'pan'|'measure'>('select'),[measurement,setMeasurement]=useState<Point[]>([]),[hoverPoint,setHoverPoint]=useState<Point|null>(null);
   const [libraryOpen,setLibraryOpen]=useState(false);
   const libraryToggle=useRef<HTMLButtonElement>(null),mobileLibraryToggle=useRef<HTMLButtonElement>(null),librarySearch=useRef<HTMLInputElement>(null);
@@ -158,6 +159,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
   const selected=selectedId?PLAN_ITEM_BY_ID.get(selectedId):undefined;
   const airCamera=heatingModel!=='B-wall'||!selected?null:selected.id==='kitchen-extractor'?'kitchen-exhaust':
     isKitchenAir(selected.id)?selected.id:null;
+  const selectedCircuit=atticCircuit(airCamera);
   const component=componentId?PLAN_MESH_BY_ID.get(componentId)?.mesh:undefined;
   const appliance=selected&&!component?applianceDimensions(selected.id,selected.rect.y1-selected.rect.y0,unit):null;
   const room=PLAN_ROOMS.find(r=>r.id===roomId),selectedRoom=PLAN_ROOMS.find(r=>r.id===selected?.roomId);
@@ -170,7 +172,8 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
     revealSelection();
     setSelectedId(item.id);setComponentId(meshId);setPartsQuery('');setMobilePanel('detail');
     setLayers(l=>({...l,[item.category]:true}));setAnnouncement(`${item.name}, ${PLAN_ROOMS.find(r=>r.id===item.roomId)?.name}. Detail a rozmery sú otvorené.`);
-    if(focus)fit(meshId?PLAN_MESH_BY_ID.get(meshId)!.mesh.rect:item.rect,900);
+    const circuit=heatingModel==='B-wall'?atticCircuit(item.id):undefined;
+    if(focus)fit(circuit?atticBounds(circuit):meshId?PLAN_MESH_BY_ID.get(meshId)!.mesh.rect:item.rect,900);
   };
   const chooseRoom=(id:string)=>{revealSelection();setRoomId(id);setSelectedId(null);setComponentId(null);setQuery('');setMobilePanel('plan');const r=PLAN_ROOMS.find(room=>room.id===id);fit(r?.bounds??PLAN_FULL_BOUNDS,id?1100:0);};
   const chooseLivingLayout=(next:LivingLayoutId)=>{
@@ -305,7 +308,12 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
           <div className="pd-site-switch" role="group" aria-label="Rozsah pôdorysu"><button aria-pressed={!siteVisible} onClick={()=>toggleSite(false)}>Interiér<span> domu</span></button><button aria-pressed={siteVisible} onClick={()=>toggleSite(true)}><span className="pd-scope-desktop">Dom na parcele</span><span className="pd-scope-mobile">Pozemok</span></button>{!archive&&<Link href={designHref('/podorys')+'&view=roof'}>Strecha</Link>}</div></div>
           {roomId&&<div className="pd-room-selection" role="group" aria-label="Vybraná miestnosť"><span title={room?.name??'Terasy pri dome'}>{room?.name??'Terasy pri dome'}</span><button aria-label="Zrušiť výber miestnosti" title="Zrušiť výber · zobraziť celý dom" onClick={()=>{chooseRoom('');svg.current?.focus({preventScroll:true});}}><X size={16}/></button></div>}
           <div className="pd-drawing-options">
-          <details className="pd-menu"><summary aria-label="Vrstvy plánu"><Layers3 size={17}/><span>Vrstvy</span><ChevronDown size={12}/></summary><div className="pd-menu-panel"><b>Zobraziť v pláne</b>{Object.entries(PLAN_CATEGORIES).map(([id,label])=><label key={id}><input type="checkbox" checked={layers[id as PlanCategory]} onChange={event=>setLayers(prev=>({...prev,[id]:event.target.checked}))}/>{label}</label>)}<hr/><label><input type="checkbox" checked={clearances} onChange={e=>setClearances(e.target.checked)}/>Obsluha technickej miestnosti</label><label><input type="checkbox" checked={overhead} onChange={e=>setOverhead(e.target.checked)}/>Horné skrinky a stropné prvky</label><label><input type="checkbox" checked={details} onChange={e=>setDetails(e.target.checked)}/>Všetky drobné súčasti</label><label><input type="checkbox" checked={dimensions} onChange={e=>setDimensions(e.target.checked)}/>Kóty pôdorysu</label></div></details>
+          <details className="pd-menu"><summary aria-label="Vrstvy plánu"><Layers3 size={17}/><span>Vrstvy</span><ChevronDown size={12}/></summary><div className="pd-menu-panel"><b>Zobraziť v pláne</b>{Object.entries(PLAN_CATEGORIES).map(([id,label])=><label key={id}><input type="checkbox" checked={layers[id as PlanCategory]} onChange={event=>setLayers(prev=>({...prev,[id]:event.target.checked}))}/>{label}</label>)}<hr/><label><input type="checkbox" checked={clearances} onChange={e=>setClearances(e.target.checked)}/>Obsluha technickej miestnosti</label><label><input type="checkbox" checked={overhead} onChange={e=>setOverhead(e.target.checked)}/>Horné skrinky a stropné prvky</label>
+          {!archive&&heatingModel==='B-wall'&&<label><input type="checkbox" checked={attic} onChange={event=>{
+            setAttic(event.target.checked);
+            if(!event.target.checked&&atticCircuit(selectedId)){setSelectedId(null);setComponentId(null);}
+          }}/>Odťahy na povale</label>}
+          <label><input type="checkbox" checked={details} onChange={e=>setDetails(e.target.checked)}/>Všetky drobné súčasti</label><label><input type="checkbox" checked={dimensions} onChange={e=>setDimensions(e.target.checked)}/>Kóty pôdorysu</label></div></details>
           <details className="pd-menu pd-export-menu"><summary aria-label="Export pôdorysu do PNG"><ImageDown size={17}/><span>Export PNG</span><ChevronDown size={12}/></summary><div className="pd-menu-panel pd-export-panel">
             <button className="pd-export-view" disabled={exportingView||exportJob!==null} aria-busy={exportingView} onClick={exportViewPng}><ImageDown size={19}/><span><strong>{exportingView?'Pripravujem PNG…':'Aktuálny 2D pohľad PNG'}</strong><small>Rovnaký výrez, farby a zapnuté vrstvy.</small></span></button>
             {viewExportError&&<p className="pd-export-error">{viewExportError}</p>}
@@ -326,7 +334,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
             if(event.key.startsWith('Arrow')){event.preventDefault();setView(v=>({...v,x:v.x+(event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0)*v.width*.08,y:v.y+(event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0)*v.height*.08}));}
           }}>
             {siteVisible&&<ParcelGeometry dimensions={dimensions} showFirewood={!archive}/>}
-            <PlanGeometry siteVisible={siteVisible&&!archive} layers={layers} details={details||zoom>250} overhead={overhead} selectedId={selectedId} componentId={componentId} roomId={roomId} labels={zoom<600&&!(roomId==='ROOM-1-07'&&clearances)} dimensions={dimensions} unit={unit} unitsPerPixel={view.width/canvasWidth} livingLayout={livingLayout} heatingLayout={heatingModel}/>
+            <PlanGeometry siteVisible={siteVisible&&!archive} layers={layers} details={details||zoom>250} overhead={overhead} attic={!archive&&attic} selectedId={selectedId} componentId={componentId} roomId={roomId} labels={zoom<600&&!(roomId==='ROOM-1-07'&&clearances)} dimensions={dimensions} unit={unit} unitsPerPixel={view.width/canvasWidth} livingLayout={livingLayout} heatingLayout={heatingModel}/>
             {roomId==='ROOM-1-07'&&clearances&&<TechnicalClearances heatingLayout={heatingModel} unit={unit} dimensions={dimensions&&!selected}/>}
             {selected&&!isKitchenAir(selected.id)&&<g pointerEvents="none">
               <Box r={component?.rect??selected.nominal??selected.rect} fill="none" stroke="#2763d5" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeDasharray="5 3"/>
@@ -353,10 +361,10 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
         {selected?<><div className="pd-inspector-heading"><span className="pd-overline">{PLAN_CATEGORIES[selected.category]}</span><button aria-label="Zavrieť detail" onClick={()=>{setSelectedId(null);setComponentId(null);setMobilePanel('plan');requestAnimationFrame(()=>svg.current?.focus({preventScroll:true}));}}><X size={18}/></button></div><h2 ref={inspectorTitle} tabIndex={-1}>{selected.name}</h2><p className="pd-item-room">{selectedRoom?`${selectedRoom.number} · ${selectedRoom.name}`:'Terasy pri dome'}{selected.layout&&` · obývačka vo variante ${selected.layout}`}</p>
           {isKitchenStack(selected.id)&&!component
             ?<StackElevation selected={selected.id} unit={unit} onSelect={id=>choose(PLAN_ITEM_BY_ID.get(id)!)}/>
-            :ACOUSTIC_WALL_SPECS.some(w=>w.mark===selected.id)?<AcousticWallDetail mark={selected.id}/>:<div className="pd-item-preview"><ItemMiniature item={selected} componentId={componentId}/><span>POHĽAD ZHORA</span></div>}
-          <button className="pd-focus-item" onClick={()=>{fit(component?.rect??selected.rect,700);setMobilePanel('plan');}}><Focus size={17}/>Zobraziť v pláne<ArrowUpRight size={15}/></button>
+            :ACOUSTIC_WALL_SPECS.some(w=>w.mark===selected.id)?<AcousticWallDetail mark={selected.id}/>:<div className="pd-item-preview"><ItemMiniature item={selected} componentId={componentId} attic={selectedCircuit}/><span>{selectedCircuit?'TRASA NA POVALE':'POHĽAD ZHORA'}</span></div>}
+          <button className="pd-focus-item" onClick={()=>{fit(selectedCircuit?atticBounds(selectedCircuit):component?.rect??selected.rect,700);setMobilePanel('plan');}}><Focus size={17}/>{selectedCircuit?'Zobraziť trasu na povale':'Zobraziť v pláne'}<ArrowUpRight size={15}/></button>
           {airCamera&&<Link className="pd-focus-item" href={`${designHref('/3d')}&view=${airCamera}`}>
-            {airCamera==='kitchen-air'?'Klimatizácia v 3D':'Trasa odťahu v 3D'}<ArrowUpRight size={15} aria-hidden="true"/>
+            {airCamera==='kitchen-air'?'Klimatizácia v 3D':airCamera==='kitchen-exhaust'?'Digestor v 3D':'Stropný ventil v 3D'}<ArrowUpRight size={15} aria-hidden="true"/>
           </Link>}
           {!archive&&Object.values(K1_ITEMS).some(id=>id===selected.id)&&<Link className="pd-focus-item" href={`${designHref('/3d')}&view=kylie`}>
             Kachle pri okne v 3D<Layers3 size={15} aria-hidden="true"/>
@@ -386,6 +394,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
           {room.id==='ROOM-1-07'&&heatingModel==='B-wall'&&<BoilerClearance unit={unit}/>}
           <button className="pd-focus-item" onClick={()=>openLibrary('objects')}>Prvky v tejto miestnosti<ChevronRight size={16}/></button>
           {!archive&&room.id==='ROOM-1-07'&&<Link className="pd-focus-item" href={sideEntryPlan}>Bránka a chodník na parcele<ArrowUpRight size={15} aria-hidden="true"/></Link>}
+          {!archive&&room.id==='ROOM-1-07'&&<Link className="pd-focus-item" href={`${designHref('/3d')}&view=utility-ceiling`}>Strop technickej v 3D<ArrowUpRight size={15} aria-hidden="true"/></Link>}
           <h3>Rozsah miestnosti</h3><Dimensions rect={room.bounds} height={room.clearHeightMm} unit={unit}/><p className="pd-dimension-note">Pri členitej miestnosti ide o celkový obal. Jednotlivé obdĺžnikové časti sú rozpísané v manuáli.</p>
           <RoomGuidance roomId={room.id} livingLayout={livingLayout} heatingLayout={heatingModel}/>
           {room.id==='ROOM-1-07'&&clearances&&<TechnicalLegend heatingLayout={heatingModel}/>}

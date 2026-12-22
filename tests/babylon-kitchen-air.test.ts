@@ -12,7 +12,7 @@ import { cooling, exhaust } from '../lib/archive/kitchen-air-r18.json';
 import { buildHouse } from './babylon-house-fixture';
 import { exhaust as mainExhaust, sanitary } from '../lib/kitchen-air.json';
 import { HEATING_MODELS, SERVICE_CORE_REVISION } from '../lib/technical-design';
-import { INTERIOR_WALLS, KITCHEN_BEARING_WALL, KITCHEN_DESIGN } from '../lib/twin-interior';
+import { INTERIOR_WALL_HEIGHT_MM, KITCHEN_BEARING_WALL, KITCHEN_DESIGN } from '../lib/twin-interior';
 import { SCENE_CENTER_MM, sceneXM, sceneZM } from '../lib/twin-render-frame';
 
 const box=(mesh:AbstractMesh)=>{
@@ -73,6 +73,8 @@ describe('R18 archived kitchen air systems',()=>{
     expect(Math.abs(b.x1-grille[0])).toBeLessThan(1);
     expect(b.top).toBeLessThan(2600);
     expect(matches('KITCHEN-EXHAUST · spojka ')).toHaveLength(6);
+    expect(scene.getMeshByName('KITCHEN-RUN · odsávač · servisná obálka')!.metadata.ventilation)
+      .toBe('extraction-through-utility-wall');
     expect([...matches('WC-EXHAUST'),...matches('BATH-EXHAUST')]).toHaveLength(0);
     expect(bounds(matches('KITCHEN-EXHAUST · telo odsávača')).top).toBeCloseTo(b.bottom,1);
     expect(bounds(matches('KITCHEN-EXHAUST · rozeta · technická')).x0-
@@ -135,39 +137,50 @@ describe('R18 archived kitchen air systems',()=>{
   });
 });
 
-describe('R31 · separate hood and sanitary exhausts on the C/B/B house',()=>{
+describe('R32 · concealed attic exhausts on the C/B/B house',()=>{
   let model:ReturnType<typeof buildHouse>, scene:Scene;
   const matches=(prefix:string)=>scene.meshes.filter(m=>m.name.startsWith(prefix));
-  const [hood,upper,turn,v1]=mainExhaust.axisMm;
+  const [hood,upper]=mainExhaust.axisMm;
+  const v1=mainExhaust.axisMm.at(-1)!;
   const {wc,bath,common}=sanitary;
-  const [tee,v2]=common.axisMm;
+  const [tee]=common.axisMm;
+  const v2=common.axisMm.at(-1)!;
   beforeAll(()=>{
     model=buildHouse('B-wall');
     scene=model.scene;
   });
   afterAll(()=>model.dispose());
 
-  it('cuts the cabinet and two partitions only where the new ducts pass',()=>{
+  it('covers V1 up to the oblique wall bore and closes the old horizontal holes',()=>{
     const [x,y,z]=hood;
     const joinery=(m:AbstractMesh)=>m.name.startsWith('KITCHEN-RUN · horné skrinky');
+    const stone=(m:AbstractMesh)=>m.name.startsWith('Vnútorná stena C-KITCHEN-BEARING-WALL · ');
     const chase=new Ray(new Vector3(sceneXM(x),z/1000,sceneZM(y)),Vector3.Up(),.49);
     expect(scene.pickWithRay(chase,joinery)?.hit).toBe(false);
-    const wcWall=INTERIOR_WALLS.find(w=>w.id==='IW-BATH-105-NORTH')!.rectMm;
-    for(const [id,wall,a,b,d] of [
-      ['C-KITCHEN-BEARING-WALL',KITCHEN_BEARING_WALL,upper,turn,mainExhaust.diameterMm],
-      ['IW-BATH-105-NORTH',wcWall,wc.axisMm[1],wc.axisMm[2],wc.diameterMm],
-    ] as const){
-      const elevation=a[2]+(b[2]-a[2])*((wall.y0+wall.y1)/2-a[1])/(b[1]-a[1]);
-      const stone=(m:AbstractMesh)=>m.name.startsWith('Vnútorná stena '+id+' · ');
-      for(const offset of [0,d/2,-d/2,d/2+12]){
-        const ray=new Ray(new Vector3(sceneXM(a[0]+offset),elevation/1000,sceneZM(wall.y1+50)),Vector3.Forward(),.43);
-        expect(scene.pickWithRay(ray,m=>stone(m)||joinery(m))?.hit,id+' offset '+offset).toBe(offset>d/2);
+    const radius=mainExhaust.diameterMm/2;
+    const direction=new Vector3(0,1,1).normalize();
+    for(let i=0;i<24;i++){
+      const angle=Math.PI*i/12;
+      for(const offset of [radius,radius+12]){
+        const shift=offset*Math.sin(angle)/Math.SQRT2;
+        const origin=new Vector3(sceneXM(x+offset*Math.cos(angle)),(upper[2]+shift)/1000,sceneZM(y+shift));
+        const ray=new Ray(origin,direction,1);
+        expect(scene.pickWithRay(ray,stone)?.hit,'wall '+i+' / '+offset).toBe(offset>radius);
+        if(offset===radius) expect(scene.pickWithRay(ray,joinery)?.hit,'cabinet '+i).toBe(false);
       }
     }
-    const former=new Ray(new Vector3(sceneXM(25550),2.41,sceneZM(11062)),Vector3.Forward(),.43);
-    expect(scene.pickWithRay(former,m=>m.name.startsWith('Vnútorná stena C-KITCHEN-BEARING-WALL'))?.hit).toBe(true);
-    expect(matches('KITCHEN-EXHAUST · spojka ')).toHaveLength(4);
+    for(const [oldX,oldZ] of [[25550,2410],[x,2445]]){
+      const former=new Ray(new Vector3(sceneXM(oldX),oldZ/1000,sceneZM(11062)),Vector3.Forward(),.43);
+      expect(scene.pickWithRay(former,stone)?.hit).toBe(true);
+    }
+    expect(matches('KITCHEN-EXHAUST · spojka ')).toHaveLength(10);
     expect(bounds(matches('KITCHEN-EXHAUST · odťah digestora')).bottom).toBeCloseTo(z,1);
+    // Even the small reveal under the extra row is closed from the island.
+    for(const height of [2100,2254,2450,2630]){
+      const ray=new Ray(new Vector3(sceneXM(x),height/1000,sceneZM(12500)),Vector3.Forward(),1.7);
+      const hit=scene.pickWithRay(ray,m=>joinery(m)||m.name.startsWith('KITCHEN-EXHAUST'));
+      expect(hit?.pickedMesh?.name).toMatch(/^KITCHEN-RUN · horné skrinky/);
+    }
   });
 
   it('keeps three distinct bores through every east wall layer and closes the old one',()=>{
@@ -182,7 +195,7 @@ describe('R31 · separate hood and sanitary exhausts on the C/B/B house',()=>{
       for(const offset of [0,-d/2,d/2]) expect(hitCount(y+offset,z)).toBe(0);
       for(const offset of [-d/2-12,d/2+12]) expect(hitCount(y+offset,z)).toBeGreaterThanOrEqual(2);
     }
-    expect(hitCount(10546,2377)).toBeGreaterThanOrEqual(2);
+    for(const [y,z] of [[10546,2377],[8120,2386],[7650,2426]])expect(hitCount(y,z)).toBeGreaterThanOrEqual(2);
   });
 
   it('terminates in two independent louvred hoods south of the entrance',()=>{
@@ -198,33 +211,80 @@ describe('R31 · separate hood and sanitary exhausts on the C/B/B house',()=>{
       expect(terminal.bottom).toBeCloseTo(end[2]-spec.terminalHeightMm/2,1);
       ends.push(terminal);
     }
-    expect(ends[0].y0-ends[1].y1).toBeCloseTo(230,1);
+    expect(ends[0].y0-ends[1].y1).toBeCloseTo(1180,1);
     expect(matches('WC-EXHAUST').some(m=>m.name.includes('výduchu'))).toBe(false);
   });
 
-  it('suspends two intake valves, the common tee and a single downstream inline fan',()=>{
-    for(const [prefix,branch] of [['WC-EXHAUST',wc],['BATH-EXHAUST',bath]] as const){
+  it('fits a white 8 mm valve and a single recessed shadow seam into each ceiling',()=>{
+    for(const [prefix,branch,room] of [['WC-EXHAUST',wc,'1.06'],['BATH-EXHAUST',bath,'1.05']] as const){
       const [x,y,z]=branch.axisMm[0];
       const face=bounds(matches(prefix+' · nasávací tanier'));
+      const flange=bounds(matches(prefix+' · príruba nasávania'));
       expect((face.x0+face.x1)/2).toBeCloseTo(x,1);
       expect((face.y0+face.y1)/2).toBeCloseTo(y,1);
-      expect(face.bottom).toBeCloseTo(z,1);
-      expect(matches(prefix+' · nasávacia štrbina')).toHaveLength(1);
+      expect(face.bottom).toBeCloseTo(z-branch.valveDepthMm,1);
+      expect(flange.top).toBeCloseTo(z,1);
+      expect(flange.x1-flange.x0).toBeCloseTo(branch.valveDiameterMm,1);
+      const ceiling=(m:AbstractMesh)=>m.name.startsWith(room)&&m.name.includes('SDK podhľad');
+      for(const offset of [0,branch.diameterMm/2,branch.diameterMm/2+9]){
+        const ray=new Ray(new Vector3(sceneXM(x+offset),2.1,sceneZM(y)),Vector3.Up(),.54);
+        expect(scene.pickWithRay(ray,ceiling)?.hit).toBe(offset>branch.diameterMm/2);
+      }
+      const r=branch.valveDiameterMm/2;
+      for(const [offset,label] of [[0,'nasávací tanier'],[r-10,'nasávacia štrbina'],[r-4,'príruba nasávania']] as const){
+        const ray=new Ray(new Vector3(sceneXM(x+offset),2.1,sceneZM(y)),Vector3.Up(),.54);
+        const first=scene.pickWithRay(ray,m=>m.name.startsWith(prefix)||ceiling(m));
+        expect(first?.pickedMesh?.name).toBe(prefix+' · '+label);
+      }
       expect(branch.axisMm.at(-1)).toEqual(tee);
     }
+  });
+
+  it('keeps both risers, tee and downstream fan above the rooms and clears the acoustic partition',()=>{
     const fans=matches('BATH-EXHAUST · potrubný ventilátor');
     expect(fans).toHaveLength(1);
     const fan=bounds(fans);
     expect((fan.x0+fan.x1)/2).toBeCloseTo(common.fanCenterXmm,1);
     expect(fan.y1-fan.y0).toBeCloseTo(common.fanDiameterMm,1);
     expect(fan.x0).toBeGreaterThan(bounds(matches('BATH-EXHAUST · odbočka T')).x1);
-    expect(fan.top).toBeLessThan(2600);
+    expect(fan.bottom).toBeGreaterThan(INTERIOR_WALL_HEIGHT_MM);
+    expect(bounds(matches('BATH-EXHAUST · spoločné potrubie')).bottom).toBeGreaterThan(2630);
     for(const prefix of ['KITCHEN-EXHAUST','WC-EXHAUST','BATH-EXHAUST']){
-      expect(bounds(matches(prefix+' · záves ')).top).toBeCloseTo(2600,1);
+      const system=matches(prefix);
+      expect(system.filter(m=>/ · (záves|rozeta|objímka) /.test(m.name))).toHaveLength(0);
+      if(prefix!=='KITCHEN-EXHAUST'){
+        const visible=system.filter(m=>bounds([m]).bottom<2599.9);
+        expect(visible.map(m=>m.name.split(' · ')[1]).sort()).toEqual(['nasávací tanier','nasávacia štrbina','príruba nasávania'].sort());
+      }
     }
-    const kitchen=bounds(matches('KITCHEN-EXHAUST · odťah digestora'));
-    expect(kitchen.y0).toBeGreaterThan(SERVICE_CORE_REVISION.technicalSouthMm);
-    expect(kitchen.y0).toBeGreaterThan(bounds(matches('BATH-EXHAUST')).y1);
-    expect(kitchen.x0).toBeGreaterThan(bounds(matches('WC-EXHAUST · rozeta')).x1);
+    const office=matches('Vnútorná stena IW-STUDY-NORTH · ');
+    const wcWall=matches('Vnútorná stena IW-BATH-105-NORTH · ');
+    const showerWall=matches('Vnútorná stena IW-BATH-105-SOUTH-E · ');
+    expect(office).toHaveLength(5);
+    for(const [x,zone,duct] of [
+      [wc.axisMm[0][0],office,'WC-EXHAUST · odťah WC'],
+      [bath.axisMm[0][0],office,'BATH-EXHAUST · odťah kúpeľne'],
+      [wc.axisMm[0][0],wcWall,'WC-EXHAUST · odťah WC'],
+      [hood[0],showerWall,'KITCHEN-EXHAUST · odťah digestora'],
+    ] as const){
+      const {y0,y1,top}=bounds(zone);
+      const ray=new Ray(new Vector3(sceneXM(x),2.48,sceneZM(y1+10)),Vector3.Forward(),(y1-y0+20)/1000);
+      expect(zone.every(m=>ray.intersectsMesh(m).hit)).toBe(true);
+      for(const y of [y0,(y0+y1)/2,y1]){
+        const roofRay=new Ray(new Vector3(sceneXM(x),2.6,sceneZM(y)),Vector3.Up(),1);
+        const pipe=scene.pickWithRay(roofRay,m=>m.name===duct);
+        expect(pipe?.hit,duct).toBe(true);
+        expect(pipe!.pickedPoint!.y*1000).toBeGreaterThan(top);
+      }
+    }
+    const active=matches('KITCHEN-EXHAUST · odťah digestora')[0];
+    const pos=active.getVerticesData('position')!;
+    const point=new Vector3();
+    for(let i=0;i<pos.length;i+=3){
+      Vector3.TransformCoordinatesFromFloatsToRef(pos[i],pos[i+1],pos[i+2],active.getWorldMatrix(),point);
+      const y=SCENE_CENTER_MM.y-point.z*1000;
+      if(y<KITCHEN_BEARING_WALL.y0) expect(point.y).toBeGreaterThan(2.63);
+      if(y>KITCHEN_BEARING_WALL.y1) expect(point.y).toBeLessThan(KITCHEN_DESIGN.upperExtension.topMm/1000);
+    }
   });
 });

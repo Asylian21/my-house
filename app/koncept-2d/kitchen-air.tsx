@@ -6,6 +6,13 @@ export function isKitchenAir(id:string):id is KitchenAirId {
   return id==='kitchen-air'||id==='kitchen-exhaust'||id==='wc-exhaust'||id==='bath-exhaust';
 }
 
+export function atticCircuit(id:string|null) {
+  if(id==='kitchen-exhaust'||id==='kitchen-extractor')return 'V1';
+  if(id==='wc-exhaust'||id==='bath-exhaust')return 'V2';
+}
+
+export const atticRoutes={V1:['kitchen-exhaust'],V2:['wc-exhaust','bath-exhaust']} as const;
+
 const { widthMm:width, depthMm:depth, centerXmm:acX, wallYmm:acY }=cooling;
 const { wc, bath, common }=sanitary;
 export const wcBranchX=wc.axisMm[0][0];
@@ -14,10 +21,10 @@ type Duct = Pick<KitchenExhaust,'diameterMm'|'axisMm'>;
 type Outlet = Pick<KitchenExhaust,'axisMm'|'terminalWidthMm'|'terminalDepthMm'>;
 type Pen = { ink:string; fill:string; line:number; dashed?:string };
 
-// A vertical riser projects to a point. Follow the actual centreline after it
-// and keep the tangent points of the single quarter bend in plan.
+// The vertical lift and the diagonal crossing in the kitchen share the
+// same X axis in plan. Turn east at the last corner before the outlet.
 function toEast({axisMm,bendRadiusMm:r}:Duct & {bendRadiusMm:number}) {
-  const [[x,y],,[,turnY],[endX]]=axisMm;
+  const [x,y]=axisMm[0],[endX,turnY]=axisMm.at(-1)!;
   return `M${x} ${-y}V${-turnY-r}a${r} ${r} 0 0 0 ${r} ${r}H${endX}`;
 }
 
@@ -43,11 +50,22 @@ function OutletGrille({duct,pen}:{duct:Outlet;pen:Pen}) {
   </g>;
 }
 
-function Inlet({duct,pen}:{duct:Duct;pen:Pen}) {
-  const [x,y]=duct.axisMm[0];
-  return <g transform={`translate(${x} ${-y})`} stroke={pen.ink} strokeWidth={pen.line} strokeLinecap="round">
-    <circle r={duct.diameterMm/2+26} fill="white"/>
-    <path d="M-25 -22h50M-36 0h72M-25 22h50"/>
+function CeilingValve({id,ink,hitRadius}:{id:'wc-exhaust'|'bath-exhaust';ink:string;hitRadius?:number}) {
+  const duct=id==='wc-exhaust'?wc:bath;
+  const [x,y]=duct.axisMm[0], radius=duct.valveDiameterMm/2;
+  return <g data-ceiling-valve={id} transform={`translate(${x} ${-y})`} fill="#fff">
+    {hitRadius&&hitRadius>radius&&<circle r={hitRadius} fill="transparent"/>}
+    <circle r={radius} stroke={ink} strokeWidth="7"/>
+    <circle r={radius*.68} stroke="#b9c3c6" strokeWidth="10"/>
+  </g>;
+}
+
+/** Leave the hob selectable around the symbol for the built-in hood. */
+function HoodSymbol() {
+  const [x,y]=hood.axisMm[0];
+  return <g data-built-in-hood="true" transform={`translate(${x} ${-y})`} stroke="#b9c3c6" strokeWidth="8">
+    <rect x="-123" y="-62" width="246" height="124" rx="19" fill="#303941"/>
+    <path d="M-80 -22H80M-80 0H80M-80 22H80" strokeLinecap="round"/>
   </g>;
 }
 
@@ -78,9 +96,10 @@ function ArchivedHood({duct,pen,size,compact}:{duct:KitchenExhaust;pen:Pen;size:
   </>;
 }
 
-/** Visible overhead symbols are shared by the live plan, manual and printed sheets. */
-export function KitchenAir({id,exhaust,compact=false,selected=false,overhead=false,mono=false,unitsPerPixel=10}:{
-  id:KitchenAirId;exhaust?:KitchenExhaust;compact?:boolean;selected?:boolean;overhead?:boolean;mono?:boolean;unitsPerPixel?:number;
+/** A normal floor plan stops at the room-side fittings. The attic layer
+ * projects the concealed routes only on request or in the selection detail. */
+export function KitchenAir({id,exhaust,attic=false,compact=false,selected=false,overhead=false,mono=false,unitsPerPixel=10}:{
+  id:KitchenAirId;exhaust?:KitchenExhaust;attic?:boolean;compact?:boolean;selected?:boolean;overhead?:boolean;mono?:boolean;unitsPerPixel?:number;
 }) {
   const ac=id==='kitchen-air',v1=id==='kitchen-exhaust';
   const ink=mono?'#272727':selected?'#164ec0':ac?'#086184':v1?'#914416':'#09614e';
@@ -99,14 +118,16 @@ export function KitchenAir({id,exhaust,compact=false,selected=false,overhead=fal
       {!compact&&<text textAnchor="middle" y={size*.34+16} fontSize={size} fontWeight="650" fill={ink}>Klíma</text>}
     </g>;
   }
-  const title=v1
-    ?`V1 · ${hood.model} · odťah Ø${hood.diameterMm} mm pod stropom cez technickú miestnosť na fasádu`
-    :id==='wc-exhaust'
-      ?`V2 · WC Ø${wc.diameterMm} mm do spoločného odťahu s kúpeľňou`
-      :`V2 · kúpeľňa Ø${bath.diameterMm} mm a WC · spoločný ventilátor a výduch Ø${common.diameterMm} mm`;
-  const [[hx,hy],,[,turnY],[outX]]=hood.axisMm;
+  const title=exhaust?`${exhaust.model} · odťah Ø${exhaust.diameterMm} mm nad dverami v technickej miestnosti`
+    :v1?`V1 · vstavaný digestor ${hood.model} · odťah Ø${hood.diameterMm} mm cez povalu`
+    :`V2 · stropný ventil ${id==='wc-exhaust'?'vo WC':'v kúpeľni'} · spoločný odťah Ø${common.diameterMm} mm cez povalu`;
+  if(!attic&&!exhaust)return <g data-overhead={id} aria-label={title} stroke="none">
+    <title>{title}</title>
+    {v1?<HoodSymbol/>:<CeilingValve id={id} ink={mono?'#272727':'#7f9098'} hitRadius={Math.min(160,unitsPerPixel*8)}/>}
+  </g>;
+  const [hx,hy]=hood.axisMm[0],[outX,turnY]=hood.axisMm.at(-1)!;
   const [[wx,wy]]=wc.axisMm, [[bx,by]]=bath.axisMm;
-  const [[joinX,joinY],[endX]]=common.axisMm;
+  const [joinX,joinY]=common.axisMm[0],[endX]=common.axisMm.at(-1)!;
   const labelX=(common.fanCenterXmm+common.fanLengthMm/2+endX)/2;
   return <g data-overhead={id} aria-label={title} stroke="none" fill={ink}>
     <title>{title}</title>
@@ -117,22 +138,22 @@ export function KitchenAir({id,exhaust,compact=false,selected=false,overhead=fal
       <Flow x={hx} y={hy-(hy-turnY)*.76} angle={90}/>
       <Flow x={hx+3*hood.bendRadiusMm} y={turnY}/>
       <Flow x={outX-310} y={turnY}/>
-      {!compact&&<text x={labelX} y={-turnY+size*.34} fontSize={size} fontWeight="650" textAnchor="middle">V1 · Digestor Ø{hood.diameterMm}</text>}
+      {!compact&&<text x={labelX} y={-turnY+size*.34} fontSize={size} fontWeight="650" textAnchor="middle">V1 · Povala · Digestor Ø{hood.diameterMm}</text>}
       <OutletGrille duct={hood} pen={pen}/>
     </g>:id==='wc-exhaust'?<g data-duct="V2">
       <Pipe path={toEast(wc)} diameter={wc.diameterMm} pen={pen}/>
-      <Inlet duct={wc} pen={pen}/>
+      <CeilingValve id={id} ink={ink}/>
       <Flow x={wx} y={(wy+joinY)/2} angle={90} scale={.7}/>
       <Flow x={(wx+joinX)/2} y={joinY} scale={.7}/>
     </g>:<g data-duct="V2">
       <Pipe path={`M${bx} ${-by}V${-joinY}`} diameter={bath.diameterMm} pen={pen}/>
       <Pipe path={`M${joinX} ${-joinY}H${endX}`} diameter={common.diameterMm} pen={pen}/>
-      <path d={`M${joinX} ${-joinY}v${common.diameterMm/2+line}`} stroke={fill} strokeWidth={bath.diameterMm-2*line}/>
-      <Inlet duct={bath} pen={pen}/>
-      <Flow x={bx} y={(by+joinY)/2} angle={-90} scale={.86}/>
+      <path d={`M${joinX} ${-joinY}v${Math.sign(joinY-by)*(common.diameterMm/2+line)}`} stroke={fill} strokeWidth={bath.diameterMm-2*line}/>
+      <CeilingValve id={id} ink={ink}/>
+      <Flow x={bx} y={(by+joinY)/2} angle={by>joinY?90:-90} scale={.86}/>
       <ExtractFan pen={pen}/>
       <Flow x={endX-310} y={joinY}/>
-      {!compact&&<text x={labelX} y={-joinY+size*.34} fontSize={size} fontWeight="650" textAnchor="middle">V2 · WC + kúpeľňa Ø{common.diameterMm}</text>}
+      {!compact&&<text x={labelX} y={-joinY+size*.34} fontSize={size} fontWeight="650" textAnchor="middle">V2 · Povala · WC + kúpeľňa Ø{common.diameterMm}</text>}
       <OutletGrille duct={common} pen={pen}/>
     </g>}
   </g>;

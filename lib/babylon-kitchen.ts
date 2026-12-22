@@ -76,10 +76,11 @@ export function buildKitchenDesign(context:InteriorBuildContext, materials:Inter
   }
   // Four pieces merged into one real opening. Keep both the sink bowl and the
   // hood plenum clear of solid joinery. An optional top closes a service chase.
-  function recessed(name:string,r:RectMm,hole:RectMm,bottom:number,height:number,openingHeight=height){
+  function recessed(name:string,r:RectMm,hole:RectMm,bottom:number,height:number,openingHeight=height,rearHeight=height){
+    const rear=rect(hole.x0,r.y0,hole.x1,hole.y0);
     const pieces=[rect(r.x0,r.y0,hole.x0,r.y1),rect(hole.x1,r.y0,r.x1,r.y1),
-      rect(hole.x0,r.y0,hole.x1,hole.y0),rect(hole.x0,hole.y1,hole.x1,r.y1)]
-      .filter(p=>p.x1>p.x0&&p.y1>p.y0).map(p=>rawBox(name,p,bottom,height));
+      rear,rect(hole.x0,hole.y1,hole.x1,r.y1)]
+      .filter(p=>p.x1>p.x0&&p.y1>p.y0).map(p=>rawBox(name,p,bottom,p===rear?rearHeight:height));
     if(openingHeight<height)pieces.push(rawBox(name,hole,bottom+openingHeight,height-openingHeight));
     const mesh=Mesh.MergeMeshes(pieces,true,true)!;mesh.name=`KITCHEN-RUN · ${name}`;
     return mesh;
@@ -206,10 +207,14 @@ export function buildKitchenDesign(context:InteriorBuildContext, materials:Inter
   box('nika · minerálna pracovná doska',back,880,20,stone);
   box('nika · súvislý minerálny obklad',rect(back.x0,run.y0,run.x1,run.y0+12),900,700,stone);
   const extraction=context.heatingLayout==='B-wall';
+  const concealed=extraction&&!context.kitchenExhaust;
   const hoodY=(d.hobRectMm.y0+d.hobRectMm.y1)/2,hoodHalfDepth=d.hood.depthMm/2;
   const canopy=rect(k.extractorCenterXmm-440,hoodY-hoodHalfDepth,k.extractorCenterXmm+440,hoodY+hoodHalfDepth);
   const nicheName='horné skrinky · matná nika 2026', niche=rect(back.x0,run.y0,run.x1,run.y0+k.upperCabinets.depthMm);
-  finish(extraction?recessed(nicheName,niche,canopy,1600,650):rawBox(nicheName,niche,1600,650),
+  // The concealed elbow starts inside the niche. Back the hood up to its
+  // outlet, leaving the rear void open above that level for the 45° rise.
+  const hoodBack=concealed?d.hood.bottomMm+d.hood.bodyHeightMm-1600:650;
+  finish(extraction?recessed(nicheName,niche,canopy,1600,650,650,hoodBack):rawBox(nicheName,niche,1600,650),
     oak,{shadow:true,pickable:true,cameraOccluder:true});
   for(const x of d.backModules.slice(1,-1))box('horné skrinky · modulová škára 2026',rect(x-2,run.y0+k.upperCabinets.depthMm-1,x+2,run.y0+k.upperCabinets.depthMm+2),1603,644,shadow);
   // Full-depth overhead units end flush with the cooking niche, keeping the
@@ -217,6 +222,12 @@ export function buildKitchenDesign(context:InteriorBuildContext, materials:Inter
   // Individual 22 mm fronts leave real 4 mm recessed joints, not painted lines.
   const upper=d.upperExtension,ur=upper.rectMm,frontY=ur.y1;
   const chaseMm=exhaustChase(context.kitchenExhaust);
+  if(concealed){
+    // Close the 8 mm reveal from behind, including oblique views from the island.
+    const joint={...niche,y1:niche.y1-16};
+    finish(recessed('horné skrinky · pozadie škáry nad digestorom',joint,chaseMm,
+      k.upperCabinets.topMm,upper.bottomMm-k.upperCabinets.topMm),shadow,{shadow:true});
+  }
   const upperPart=(name:string,r:RectMm,bottom:number,height:number,m:PBRMaterial,chase=false)=>{
     const label=`horné skrinky · ${name}`;
     const mesh=chase&&extraction
@@ -248,7 +259,8 @@ export function buildKitchenDesign(context:InteriorBuildContext, materials:Inter
   // Store the hidden appliance envelope for fit/coordination, not plan clutter.
   const hoodEnvelope=rawBox('odsávač · servisná obálka',canopy,hoodBottom,d.hood.bodyHeightMm);
   hoodEnvelope.isVisible=false;hoodEnvelope.isPickable=false;
-  hoodEnvelope.metadata={coordinationOnly:true,ductDiameterMm:d.hood.ductDiameterMm,ventilation:d.hood.ventilation};
+  hoodEnvelope.metadata={coordinationOnly:true,ductDiameterMm:d.hood.ductDiameterMm,
+    ventilation:context.kitchenExhaust?'extraction-through-utility-wall':d.hood.ventilation};
   if(extraction){
     const body=rawBox('odsávač · telo',canopy,hoodBottom+d.hood.canopyHeightMm,d.hood.bodyHeightMm-d.hood.canopyHeightMm);
     body.name='KITCHEN-EXHAUST · telo odsávača';

@@ -1,3 +1,5 @@
+import { exhaust, sanitary } from "./kitchen-air.json";
+
 export const DRAINAGE_VIEWS = [
   ["roof-rain", "Strecha"],
   ["roof-edge", "Žľab"],
@@ -8,15 +10,20 @@ export const DRAINAGE_VIEWS = [
 export const drainageViewFor = (value?: string) =>
   DRAINAGE_VIEWS.find(([id]) => id === value)?.[0];
 
-// Inspection cameras in plan millimetres. Each eye stays inside its room,
-// below the duct, so switching to 3D leaves the roof and walls in place.
+// Aim at the visible appliances below the ceiling, not the concealed attic runs.
+// Eyes, targets and valve coordinates are in plan millimetres.
+const [[hoodX,hoodY]]=exhaust.axisMm;
+const [[wcX,wcY]]=sanitary.wc.axisMm;
+const [[bathX,bathY]]=sanitary.bath.axisMm;
 const airViews = [
   {id:"kitchen-air", room:"1.03", label:"Klimatizácia", eye:[25250,14300,1530], target:[26481,11100,2570], fov:.82},
-  {id:"kitchen-exhaust", room:"1.07", label:"V1 · Digestor", eye:[27050,10140,1450], target:[25410,8650,2260], fov:1.04},
-  {id:"wc-exhaust", room:"1.06", label:"V2 · WC", eye:[23180,10450,1460], target:[24020,9140,2130], fov:1.02},
-  {id:"bath-exhaust", room:"1.05", label:"V2 · Kúpeľňa", eye:[23100,6900,1350], target:[25150,7560,2200], fov:1.04},
+  {id:"kitchen-exhaust", room:"1.03", label:"V1 · Digestor", eye:[25280,13440,1300], target:[hoodX,hoodY+147,1530], fov:.78},
+  {id:"utility-ceiling", room:"1.07", label:"Strop · Technická", eye:[27050,10140,1450], target:[25410,8650,2370], fov:1.04},
+  {id:"wc-exhaust", room:"1.06", label:"V2 · WC", eye:[23180,10450,1460], target:[wcX,wcY,2380], fov:.81},
+  {id:"bath-exhaust", room:"1.05", label:"V2 · Kúpeľňa", eye:[23100,6900,1350], target:[bathX,bathY,2330], fov:.79},
 ] as const;
 export const airViewFor = (value?: string) => airViews.find(view => view.id === value);
+export const airViewFov = (fov: number, aspect: number) => Math.min(1.48, fov / Math.min(1, aspect));
 export const inspectionLabelFor = (view?: string) => view === "kylie" ? "Krb · Kylie Xtra" : airViewFor(view)?.label;
 const siteViews = ["side-entry", "firewood", "kylie", ...airViews.map(view => view.id), ...DRAINAGE_VIEWS.map(([id]) => id)] as const;
 export type SiteView = typeof siteViews[number];

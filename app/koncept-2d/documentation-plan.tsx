@@ -3,13 +3,13 @@ import { SideDoorSwing } from '@/app/site-drawing';
 import { ACTIVE_WC_FITOUT, OUTDOOR_UNITS, SERVICE_CORE_REVISION, HEATING_MODELS, DEFAULT_HEATING_LAYOUT_ID, type HeatingModelId } from '@/lib/technical-design';
 import { BATHROOM_FITOUT, INTERIOR_DOORS } from '@/lib/twin-interior';
 import { HOUSE } from '@/lib/twin-active-house';
-import { ACTIVE_SHOWER_ID, GUEST_VANITY_ID, K1_ITEMS, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ROOMS, exteriorWallLayer, formatMm, isKylieStove, numberSk, planItemVisible, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
+import { ACTIVE_SHOWER_ID, GUEST_VANITY_ID, K1_ITEMS, PLAN_ITEMS, PLAN_ITEMS_ALL, PLAN_ITEM_BY_ID, PLAN_ROOMS, exteriorWallLayer, formatMm, isKylieStove, numberSk, planItemVisible, unionBounds, type PlanCategory, type PlanItem, type PlanMesh, type PlanViewBox } from '@/lib/plan-documentation';
 import { K1 } from '@/lib/kylie-masonry';
 import { K1_PLAN } from '@/lib/kylie-plan';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import type { RectMm } from '@/lib/twin-interior';
 import { Box, Door, Label } from './plan-svg';
-import { KitchenAir, isKitchenAir, wcBranchX, type KitchenExhaust } from './kitchen-air';
+import { atticCircuit, atticRoutes, KitchenAir, isKitchenAir, wcBranchX, type KitchenExhaust } from './kitchen-air';
 import { StackSymbol } from './kitchen-stack';
 import { OfficeComfort, isOfficeComfort } from './office-comfort';
 import { acousticMeshInfo } from '@/lib/acoustic-walls';
@@ -132,7 +132,7 @@ function ServiceRoomStamp({room,size,upperY}:{room:typeof PLAN_ROOMS[number];siz
   </g>;
 }
 
-export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,selectedId,componentId,roomId,labels=true,dimensions=false,siteVisible=false,unit='mm',clipRect,unitsPerPixel=17,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID,archivedExhaust,drawing}:{layers:Record<PlanCategory,boolean>;details:boolean;overhead:boolean;selectedId:string|null;componentId:string|null;roomId:string;labels?:boolean;dimensions?:boolean;siteVisible?:boolean;unit?:'mm'|'cm'|'m';clipRect?:RectMm;unitsPerPixel?:number;livingLayout?:LivingLayoutId;heatingLayout?:HeatingModelId;archivedExhaust?:KitchenExhaust;drawing?:PlanDrawing}) {
+export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,attic=false,selectedId,componentId,roomId,labels=true,dimensions=false,siteVisible=false,unit='mm',clipRect,unitsPerPixel=17,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID,archivedExhaust,drawing}:{layers:Record<PlanCategory,boolean>;details:boolean;overhead:boolean;attic?:boolean;selectedId:string|null;componentId:string|null;roomId:string;labels?:boolean;dimensions?:boolean;siteVisible?:boolean;unit?:'mm'|'cm'|'m';clipRect?:RectMm;unitsPerPixel?:number;livingLayout?:LivingLayoutId;heatingLayout?:HeatingModelId;archivedExhaust?:KitchenExhaust;drawing?:PlanDrawing}) {
   // Paint the model from floor upwards, while keeping high joinery selectable
   // through the inventory. Door symbols carry the architectural swing, not a
   // misleading closed-leaf silhouette. Living-room pieces of the other layout
@@ -140,7 +140,9 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
   const patternPrefix=`pd-pattern-${useId().replace(/[^a-z0-9_-]/gi,'')}`;
   const rooms=drawing?.rooms??PLAN_ROOMS;
   const archivedEdge=archivedExhaust&&archivedExhaust.axisMm.at(-1)![1]-archivedExhaust.terminalWidthMm/2;
-  const airVisible=heatingLayout==='B-wall'&&(layers.equipment||isKitchenAir(selectedId??''));
+  const selectedCircuit=archivedExhaust?undefined:atticCircuit(selectedId);
+  const airVisible=heatingLayout==='B-wall'&&(attic||layers.equipment||!!selectedCircuit||isKitchenAir(selectedId??''));
+  const showV2=airVisible&&!archivedExhaust&&(attic||selectedCircuit==='V2');
   const visibleParts=SORTED_PARTS.filter(({item})=>planItemVisible(item,livingLayout,heatingLayout));
   const polygons=clipRect?visibleParts.filter(({item,mesh:m})=>{
     const dx=drawing?.meshOffsetsXMm?.get(item.id)??0,dy=drawing?.meshOffsetsYMm?.get(item.id)??0;
@@ -214,12 +216,14 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       if(archivedExhaust&&sanitary)return null;
       const airFocus=sanitary?roomId==='ROOM-1-05'||roomId==='ROOM-1-06':roomId==='ROOM-1-03'||roomId==='ROOM-1-07';
       const selected=item.id===selectedId, component=mesh.id===componentId;
-      if(!layers[item.category]&&!selected&&!component)return null;
+      const circuit=atticCircuit(item.id);
+      const showRoute=!!circuit&&(attic||circuit===selectedCircuit);
+      if(!layers[item.category]&&!selected&&!component&&!showRoute)return null;
       return <g key={mesh.id} data-item={item.id} data-component={mesh.id}
         className={`pd-part${selected?' is-selected':''}${component?' is-component':''}`}
-        opacity={roomId&&!airFocus&&!selected ? .25 : 1}>
-        <KitchenAir id={item.id} exhaust={archivedExhaust} selected={selected||component} overhead={overhead} unitsPerPixel={unitsPerPixel}
-          compact={!selected&&!airFocus&&unitsPerPixel>15}/>
+        opacity={roomId&&!airFocus&&!selected&&!showRoute ? .25 : 1}>
+        <KitchenAir id={item.id} exhaust={archivedExhaust} attic={showRoute} selected={selected||component} overhead={overhead} unitsPerPixel={unitsPerPixel}
+          compact={!showRoute&&!selected&&!airFocus&&unitsPerPixel>15}/>
       </g>;
     })}
     {[...officeItems].map(item=>{
@@ -262,23 +266,30 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
     })}</g>}
     {layers.walls&&<><AcousticWallMarks roomId={roomId} fontSize={Math.min(110,unitsPerPixel*11)}/><BathroomDoorAxis roomId={roomId} minX={clipRect?.x0}/></>}
     {dimensions&&<>{!roomId&&<PlanDimensions rect={{x0:6440,y0:3000,x1:28040,y1:22035}} unit="m" size={150} left={siteVisible} sideOffsetMm={heatingLayout==='B-wall'&&!siteVisible?660:undefined}/>}{rooms.filter(r=>r.id===roomId).map(r=><PlanDimensions key={r.id} rect={r.bounds} unit={unit}
-      labelX={roomId==='ROOM-1-06'&&airVisible&&!archivedExhaust?(r.bounds.x0+wcBranchX)/2:undefined}
+      labelX={roomId==='ROOM-1-06'&&showV2?(r.bounds.x0+wcBranchX)/2:undefined}
       offsetMm={roomId==='ROOM-1-03'&&airVisible&&archivedEdge?r.bounds.y0-archivedEdge+100:600}
       sideOffsetMm={roomId==='ROOM-1-07'&&airVisible&&!archivedExhaust?480:600}
-      left={roomId==='ROOM-1-07'||(roomId==='ROOM-1-04'&&heatingLayout==='B-wall')||(roomId==='ROOM-1-05'&&airVisible&&!archivedExhaust)}/>)}</>}
+      left={roomId==='ROOM-1-07'||(roomId==='ROOM-1-04'&&heatingLayout==='B-wall')||(roomId==='ROOM-1-05'&&showV2)}/>)}</>}
     <g pointerEvents="none" fill="#7c889a" fontSize="130" letterSpacing="20" textAnchor="middle"><text x="15350" y="-11800">ZÁHRADA</text><text x="17300" y="-2100">ULICA · VSTUP</text></g>
   </>;
 });
 
-export function ItemMiniature({item,componentId}:{item:PlanItem;componentId?:string|null}) {
+// A selected sanitary valve also needs the other branch and the shared
+// outlet in view. Keep the individual item measurements in the inspector.
+export function atticBounds(circuit:'V1'|'V2') {
+  return unionBounds(atticRoutes[circuit].map(id=>PLAN_ITEM_BY_ID.get(id)!.rect));
+}
+
+export function ItemMiniature({item,componentId,attic}:{item:PlanItem;componentId?:string|null;attic?:'V1'|'V2'}) {
   const patternPrefix=`pd-mini-${useId().replace(/[^a-z0-9_-]/gi,'')}`;
   const mesh=item.meshes.find(m=>m.id===componentId);
   const swing=item.id===K1_ITEMS.hatch&&!mesh;
-  const r=mesh?.rect??(swing?{...item.rect,y1:K1_PLAN.hinge.y+K1.hatch.width}:item.rect);
+  const r=attic?atticBounds(attic):mesh?.rect??(swing?{...item.rect,y1:K1_PLAN.hinge.y+K1.hatch.width}:item.rect);
   const pad=Math.max(r.x1-r.x0,r.y1-r.y0)*.16+50;
   return <svg viewBox={`${r.x0-pad} ${-r.y1-pad} ${r.x1-r.x0+pad*2} ${r.y1-r.y0+pad*2}`} aria-label={`Pohľad zhora: ${item.name}`} role="img">
     <AcousticHatches prefix={patternPrefix}/>
-    {isOfficeComfort(item.id)&&!mesh?<OfficeComfort id={item.id}/>:isKitchenAir(item.id)?<KitchenAir id={item.id} compact/>:item.meshes.map(m=>projectPlanPart(item,m)).sort((a,b)=>a.elevation-b.elevation)
+    {attic?atticRoutes[attic].map(id=><KitchenAir key={id} id={id} compact attic selected={id===item.id}/>)
+      :isOfficeComfort(item.id)&&!mesh?<OfficeComfort id={item.id}/>:isKitchenAir(item.id)?<KitchenAir id={item.id} compact/>:item.meshes.map(m=>projectPlanPart(item,m)).sort((a,b)=>a.elevation-b.elevation)
       .map(({mesh:m,upperCabinet,fill,stroke,path})=>upperCabinet&&m.id!==componentId?null:
         <MeshSilhouette key={m.id} mesh={m} d={path} fill={m.id===componentId?'#3e78e9':acousticMeshInfo(m.name)?`url(#${patternPrefix}-${acousticMeshInfo(m.name)!.material})`:fill} opacity={componentId&&m.id!==componentId?0.15:1} stroke={stroke??'#677486'} strokeWidth=".5" vectorEffect="non-scaling-stroke"/>)}
     {swing&&<HatchSwing ink="#4b5663"/>}

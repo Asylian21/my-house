@@ -1,4 +1,4 @@
-import { airViewFor, type SiteView } from './site-views';
+import { airViewFor, airViewFov, type SiteView } from './site-views';
 import { siteMetalwork } from './rainwater-geometry';
 import { SERVICE_CORE_REVISION, DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, heatingModelFor, type HeatingModelId } from './technical-design';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, houseFluesForLiving, livingWalkArrival, type LivingLayoutId } from './twin-living-layouts';
@@ -8031,7 +8031,7 @@ export class TwinSceneController {
       this.orbitCamera.alpha = Math.atan2(dy,dx);
       this.orbitCamera.beta = Math.atan2(Math.hypot(dx,dy),dz);
       this.orbitCamera.radius = Math.hypot(dx,dy,dz)*MM_TO_M;
-      this.orbitCamera.fov = Math.min(1.48, fov / Math.min(1,aspect));
+      this.orbitCamera.fov = airViewFov(fov, aspect);
       return;
     }
     // Match the horizontal span even on tall screens. The cameras look from

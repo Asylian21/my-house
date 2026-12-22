@@ -4,7 +4,8 @@ import { ExportSheet } from '../../app/koncept-2d/export-sheet';
 import { HOUSE, SIDE_ENTRY_APPROACH } from '../../lib/twin-active-house';
 import { ACTIVE_DESIGN } from '../../lib/twin-design-selection';
 import { SITE_SURFACES, SITE_AXIS, ACTIVE_HOUSE_PLACEMENT, ACTIVE_LOCAL_ORIGIN_SJTSK_MM, ROAD_CONTEXT, SITE_FENCE, SIDE_GATE_LEAF, FIREWOOD_RACK, RETURN_RACK, CHOPPING_BLOCK, WOODCOURT_FENCE, WOODCOURT_ROOF_MM, WOODCOURT_PAVING } from '../../lib/twin-active-site';
-import { INTERIOR_ROOMS, INTERIOR_DOORS, INTERIOR_WALLS, BATHROOM_FITOUT, ceilingElevationMm, WING_RIDGE_XMM } from '../../lib/twin-interior';
+import { INTERIOR_ROOMS, INTERIOR_DOORS, INTERIOR_WALLS, BATHROOM_FITOUT, KITCHEN_RUN, KITCHEN_DESIGN, ceilingElevationMm, WING_RIDGE_XMM } from '../../lib/twin-interior';
+import { edge as roofEdge } from '../../lib/roof-drainage';
 import { ACOUSTIC_ASSEMBLIES, ACOUSTIC_WALL_SPECS } from '../../lib/acoustic-walls';
 import { CODED_OPENINGS, FACADES, GRID_X, GRID_Y, FOOTPRINT, SITE_BOUNDARY, SHELL_WALL_MESHES, INTERIOR_WALL_MESHES, MATERIAL_LEGEND, PLAN_EXTENT, TERRACES } from '../../lib/plan-export';
 import { ACTIVE_JOINED_ROOF_PARAMETERS, deriveJoinedRoofGeometry, roofHeightMm } from '../../lib/twin-roof';
@@ -86,7 +87,8 @@ export function drawingSource() {
       side:SITE_FENCE.physicalFixedRuns.find(r=>r.id.endsWith('EAST-UPPER')),bracket:chimneyBracket.rect},
     shellMeshes:SHELL_WALL_MESHES,interiorMeshes:INTERIOR_WALL_MESHES,materials:MATERIAL_LEGEND,planExtent:PLAN_EXTENT,
     terraces:TERRACES,acousticAssemblies:ACOUSTIC_ASSEMBLIES,acousticWalls:ACOUSTIC_WALL_SPECS,h200Junction,
-    kitchenAir,officeComfort:{cooling,formerOpening,...readingCorner},roof:deriveJoinedRoofGeometry(),roofParameters:ACTIVE_JOINED_ROOF_PARAMETERS,
+    kitchenAir,airDetail:{apronZ:roofEdge.apronZ,cabinet:KITCHEN_RUN.upperCabinets,extension:KITCHEN_DESIGN.upperExtension,hood:KITCHEN_DESIGN.hood},
+    officeComfort:{cooling,formerOpening,...readingCorner},roof:deriveJoinedRoofGeometry(),roofParameters:ACTIVE_JOINED_ROOF_PARAMETERS,
     heating:HEATING_MODELS[heatingKey],serviceProjection,living:{...LIVING_LAYOUTS[ACTIVE_DESIGN.livingLayout],stove},deck:DECK_BOARD_LAYOUT,renderTerrain:EXTERIOR_RENDER_STABILITY,
     stoveCasingMm:kylieProfile.map(([x,depth])=>masonryPlan(x,depth)),
     livingFlueRoofMm:stackRoof(stove.flue.centerMm.x),

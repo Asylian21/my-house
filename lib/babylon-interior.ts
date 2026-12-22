@@ -5,7 +5,7 @@ import { Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector"
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
 import { buildKylie } from "./babylon-kylie";
 import { buildKitchenDesign } from "./babylon-kitchen";
-import { buildKitchenExhaust, buildSanitaryExhaust, eastWallOpening, exhaustOpening, wcExhaustOpening, type Exhaust } from "./babylon-kitchen-air";
+import { buildKitchenExhaust, buildSanitaryExhaust, ceilingExhaustOpening, eastWallOpening, exhaustOpening, type Exhaust } from "./babylon-kitchen-air";
 import { buildWallSplit } from "./babylon-wall-split";
 import { buildReadingChair, furnitureYaw } from "./babylon-office-comfort";
 import { buildGuestVanity } from "./babylon-guest-wc";
@@ -687,13 +687,18 @@ function buildFloorsAndCeilings(context: InteriorBuildContext, materials: Interi
       // kitchen wall, lies under the wing roof and its cathedral ceiling.
       const vaulted = room.ceiling === "VAULTED_TO_RIDGE";
       if (!vaulted) {
-        const ceiling = texturedBox(
+        const label = `${room.number} ${room.name} · SDK podhľad +${(room.clearHeightMm / 1000).toFixed(3)}`;
+        const depthMm = 30;
+        const opening = context.heatingLayout === 'B-wall' && !context.kitchenExhaust
+          ? ceilingExhaustOpening(context.scene, label, room.id, rect, room.clearHeightMm, depthMm)
+          : null;
+        const ceiling = opening ?? texturedBox(
           context.scene,
-          `${room.number} ${room.name} · SDK podhľad +${(room.clearHeightMm / 1000).toFixed(3)}`,
+          label,
           rectCenter(rect),
           rect.x1 - rect.x0,
           rect.y1 - rect.y0,
-          0.03,
+          depthMm * MM_TO_M,
           room.clearHeightMm * MM_TO_M,
           2,
         );
@@ -806,14 +811,9 @@ function buildWalls(context: InteriorBuildContext, materials: InteriorMaterials)
     }
     const rect = wall.rectMm;
     const label = `Vnútorná stena ${wall.id} · ${wall.role === "LOAD_BEARING" ? "nosná" : "priečka"} ${rect.x1 - rect.x0 < rect.y1 - rect.y0 ? rect.x1 - rect.x0 : rect.y1 - rect.y0} mm`;
-    let opening=null;
-    if(context.heatingLayout === 'B-wall'){
-      if(wall.id === 'C-KITCHEN-BEARING-WALL'){
-        opening=exhaustOpening(context.scene, label, rect, 0, INTERIOR_WALL_HEIGHT_MM, 'kitchen', context.kitchenExhaust);
-      }else if(!context.kitchenExhaust){
-        opening=wcExhaustOpening(context.scene,label,rect,INTERIOR_WALL_HEIGHT_MM,wall.id);
-      }
-    }
+    const opening = context.heatingLayout === 'B-wall' && wall.id === 'C-KITCHEN-BEARING-WALL'
+      ? exhaustOpening(context.scene, label, rect, 0, INTERIOR_WALL_HEIGHT_MM, 'kitchen', context.kitchenExhaust)
+      : null;
     const mesh = opening ?? texturedBox(
       context.scene, label,
       rectCenter(rect),

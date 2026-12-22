@@ -1171,7 +1171,7 @@ test('marks the utility-side shower fittings on the current bathroom plan', asyn
   assert.doesNotMatch(archive,/WALK-IN-1250-wall"/);
 });
 
-test('shows V1, both V2 branches and the indoor split only on the current design', async () => {
+test('marks the active ceiling valves and keeps attic ductwork off the ordinary room plan', async () => {
   const active=await (await render('/podorys?variant=c&heating=b&living=b&room=1.07')).text();
   const archived=await (await render('/archiv/podorys?variant=c&heating=b&living=b&room=1.07')).text();
   for(const id of ['kitchen-exhaust','wc-exhaust','bath-exhaust','kitchen-air']){
@@ -1179,6 +1179,11 @@ test('shows V1, both V2 branches and the indoor split only on the current design
     assert.match(active,symbol);
     assert.doesNotMatch(archived,symbol);
   }
+  for(const id of ['wc-exhaust','bath-exhaust']){
+    assert.match(active,new RegExp(`data-ceiling-valve="${id}"`));
+  }
+  assert.doesNotMatch(archived,/data-ceiling-valve=/);
+  assert.doesNotMatch(active,/data-duct="V[12]"/);
   const path='/archiv/podorys/technicka?view=3d&camera=';
   for(const camera of ['duct','kitchen']){
     const view=await (await render(path+camera)).text();

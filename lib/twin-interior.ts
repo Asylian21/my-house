@@ -326,6 +326,6 @@ export const KITCHEN_DESIGN=Object.freeze({
     moduleEdgesMm:[22791,23391,23991,24501,25491,26001],
   },
   hood:{bottomMm:1520,bodyHeightMm:430,canopyHeightMm:80,depthMm:293,ductDiameterMm:kitchenAir.exhaust.diameterMm,
-    ventilation:'extraction-through-utility-wall' as const},
+    ventilation:'extraction-via-attic' as const},
   materials:{timber:'natural-oak',fronts:'natural-oak',stone:'black-stone-satin'} as const,
 });
