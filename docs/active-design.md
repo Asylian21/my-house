@@ -14,6 +14,10 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
+### Záhrada a zvuk · Unreal R33
+
+V [Dome pre macOS](dom-macos-app.md) sa terén pri drevenej terase na posledných 60 cm plynulo zdvíha o 46,5 mm. Úzky tmavý lem oddeľuje trávnik od dosiek. Rozmery terasy, poloha bazéna, odvodnenie aj osadenie domu v pôdoryse ostávajú rovnaké. Nová hladina reaguje na ovládanie bazéna. Oba varianty komína majú rovnaké polená a plamene. Predvolený je murovaný komín.
+
 ### Skryté odťahy cez povalu · web a Unreal R32
 
 Kuchyňa má vstavaný digestor. V technickej miestnosti zostáva strop voľný. V samostatnom WC a kúpeľni s práčovňou vidno iba dva biele kruhové ventily s presahom 8 mm. Spoločný ventilátor je na povale. V [pôdoryse](http://localhost:5173/podorys?variant=c&heating=b&living=b) zobrazí rozvody voľba **Vrstvy → Odťahy na povale**.

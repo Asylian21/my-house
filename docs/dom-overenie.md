@@ -2,7 +2,24 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R32 z 22. decembra 2026
+## Dom R33 · Záhrada a zvuk · 22. decembra 2026
+
+[Porovnanie pred a po](../output/unreal/dom-zahrada-20261222-r33/Nahlady/Porovnanie.html) obsahuje osem dvojíc nezmenených snímok z Unrealu pri rozlíšení 1 920 × 1 080 a rovnakom profile obrazu. Posuňte zvislú hranicu alebo vyberte jedno vydanie. Ďalších päť záberov ukazuje noc a dážď. Galéria je lokálna a na tomto Macu funguje aj bez servera.
+
+| Pohľad | R32 | R33 |
+| --- | --- | --- |
+| Okraj terasy | [Pred úpravou](../output/unreal/dom-zahrada-20261222-r33/Nahlady/01-terasa-R32.png) | [Pozvoľné napojenie](../output/unreal/dom-zahrada-20261222-r33/Nahlady/01-terasa.png) |
+| Trávnik | [Pred úpravou](../output/unreal/dom-zahrada-20261222-r33/Nahlady/02-trava-R32.png) | [Detail stebiel](../output/unreal/dom-zahrada-20261222-r33/Nahlady/02-trava.png) |
+| Bazén | [Pred úpravou](../output/unreal/dom-zahrada-20261222-r33/Nahlady/04-bazen-R32.png) | [Cez deň](../output/unreal/dom-zahrada-20261222-r33/Nahlady/04-bazen.png) · [V noci](../output/unreal/dom-zahrada-20261222-r33/Nahlady/04-bazen-noc.png) |
+| Kachle | [Pred úpravou](../output/unreal/dom-zahrada-20261222-r33/Nahlady/05-ohen-R32.png) | [Polená a plamene](../output/unreal/dom-zahrada-20261222-r33/Nahlady/05-ohen.png) · [V noci](../output/unreal/dom-zahrada-20261222-r33/Nahlady/05-ohen-noc.png) |
+
+[Skúška kurzora](../scripts/unreal/dom-pointer-qa.mjs) používa skutočné okno na Macu. V [skúšobnej zostave](../output/unreal/dom-zahrada-20261222-r33/native-candidate-review.json) aj [nainštalovanej aplikácii](../output/unreal/dom-zahrada-20261222-r33/native-installed-review.json) sa vykreslili obe fázy načítania. Čistý profil aj profil s uloženým oknom 2 560 × 1 440 sa otvorili na celej obrazovke 3 456 × 2 234. Vlastná citlivosť 1,60× a hlasitosť 40 % v skúšobnom profile ostali zachované. Prechádzka po simulovanej strate znova získala myš, v ponuke aj na paneli sa kurzor uvoľnil. Pri ďalšom spustení dostal iba skúšobný proces [180 pohybov myši](../output/unreal/dom-zahrada-20261222-r33/scoped-motion.log) počas 13 sekúnd. Išlo o simulované vstupy. V [otvorenom paneli](../output/unreal/dom-zahrada-20261222-r33/Nahlady/09-ovladanie.png) sa klávesom Tab dalo prejsť až na posuvník hudby.
+
+[Svetlo v záhrade](../output/unreal/dom-zahrada-20261222-r33/Nahlady/Svetlo-v-zahrade.wav) je pôvodná stereo slučka s dĺžkou 160 sekúnd. Pri 50 % hlasitosti kleslo zosilnenie hudby pri otvorení dverí z 0,150 na 0,033 a po doznení sa vrátilo na 0,150. Ide o zmenu približne o 13 dB v zvukovom mixe. Skúška overila tiež vypnutie a opätovné spustenie hudby.
+
+V oboch zostavách prešla kontrola 215 zariadení vrátane 19 dverí, priechodu na dvor aj prepínača krbu. [Overenie zálohy](../output/unreal/dom-zahrada-20261222-r33/archive-verification.json) porovnalo 6 475 súborov s ich kontrolnými súčtami. Snímky mimo obrazovky slúžia na kontrolu vzhľadu. Merania výkonu starších vydaní sa na R33 nevzťahujú.
+
+## Predchádzajúci Dom R32 z 22. decembra 2026
 
 V [technickej miestnosti](../output/unreal/dom-povala-20261222-r32/Nahlady/01-digestor.png) už pod stropom nevedie potrubie. V [samostatnom WC](../output/unreal/dom-povala-20261222-r32/Nahlady/02-wc.png) aj v [kúpeľni](../output/unreal/dom-povala-20261222-r32/Nahlady/03-kupelna.png) vidno po jednom plochom ventile. Ventilátor oboch miestností je na povale. Vstavaný digestor má samostatný odťah. [Z dvora](../output/unreal/dom-povala-20261222-r32/Nahlady/04-fasada.png) vidno oddelené výduchy pod lemom východnej fasády.
 

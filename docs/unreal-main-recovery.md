@@ -1,8 +1,10 @@
 # Obnova hlavnej scény Unreal
 
-Hlavnú scénu **C/B/B · R32** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu.
+Hlavnú scénu **C/B/B · R33** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu.
 
-R32 presúva [oba odťahy na povalu](../lib/kitchen-air.json). Po obnove skontrolujte v pohľade `hood-path`, že v technickej miestnosti nevidno potrubie digestora. V pohľadoch `sanitary-wc` a `sanitary-bath` majú byť na strope vo výške 2 600 mm biele kruhové ventily s presahom 8 mm do miestnosti. Ventil vo WC má priemer 150 mm, v kúpeľni 175 mm. V pohľade `exhaust-east` overte dve samostatné výustky v jednej výške s rozstupom osí 1 420 mm. Rozmery aj súradnice v tabuľke sú v milimetroch.
+R33 zachováva rozloženie domu z R32. V `living-fire` skontrolujte tlejúce polená, v `pool` pohyb odrazov a v `exterior-lawn-edge` plynulý prechod z trávnika k terase. V nastaveniach má byť samostatná hlasitosť hudby. [Kontrola mapy R33](../scripts/unreal/dom-garden-validation.mjs) porovnáva všetkých 6 935 pôvodných objektov a dve nové časti okraja terasy. Zachováva kolízie, pôvodných 90 pohľadov aj rozmiestnenie vybavenia.
+
+Od R32 vedú [oba odťahy na povalu](../lib/kitchen-air.json). Po obnove skontrolujte v pohľade `hood-path`, že v technickej miestnosti nevidno potrubie digestora. V pohľadoch `sanitary-wc` a `sanitary-bath` majú byť na strope vo výške 2 600 mm biele kruhové ventily s presahom 8 mm do miestnosti. Ventil vo WC má priemer 150 mm, v kúpeľni 175 mm. V pohľade `exhaust-east` overte dve samostatné výustky v jednej výške s rozstupom osí 1 420 mm. Rozmery aj súradnice v tabuľke sú v milimetroch.
 
 | Trasa | Priebeh na povale | Os Y na fasáde | Výška osi nad podlahou |
 | --- | --- | ---: | ---: |
@@ -129,7 +131,29 @@ sha=$(python3 -c 'import json; print(json.load(open("unreal/current-release.json
 echo "$sha  output/unreal/restored-main/Project/BreziTwin/Content/Brezi/Maps/Brezi.umap" | shasum -a 256 -c -
 ```
 
-## Balík R32 na pôvodnom Macu
+## Balík R33 na pôvodnom Macu
+
+[Pracovný projekt R33](../output/unreal/dom-zahrada-20261222-r33/Project/BreziTwin/BreziTwin.uproject) aj lokálna záloha `output/unreal/source-backups/dom-cbb-20261222-zahrada-r33-editable.zip` obsahujú mapu, materiály, modely aj zvuk. [Generátor hudby](../scripts/unreal/dom-ambient.mjs) a [import do Editora](../scripts/unreal/dom-garden-import.py) slúžia na vytvorenie tejto verzie z kópie R32. Po obnove ich nespúšťajte znova.
+
+Na kontrolu nainštalovanej aplikácie najprv ukončite Dom. Nasledujúce skúšky otvoria samostatné okná na celej obrazovke, overia aktívny pohľad a zvuk a samy sa ukončia. Prvá používa čistý profil. Druhá začína s uloženým režimom okna, vlastnou citlivosťou a hlasitosťou. Obe zapisujú len do skúšobných profilov a záznamov kontroly.
+
+```sh
+export DOM_VISUAL_OUTPUT=output/unreal/dom-zahrada-20261222-r33
+node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
+node scripts/unreal/dom-pointer-qa.mjs --installed
+node scripts/unreal/dom-pointer-qa.mjs --installed --saved-controls
+```
+
+Na návrat z **R33 na R32** ukončite Dom a skontrolujte zálohu `output/unreal/dom-zahrada-20261222-r33/installation-rollback/Dom.app`. Tento príkaz vráti nainštalovanú aplikáciu a lokálny výber. Výber editovateľnej scény v Gite zostane zachovaný.
+
+```sh
+DOM_VISUAL_OUTPUT=output/unreal/dom-zahrada-20261222-r33 \
+  node scripts/unreal/visual-upgrade-promotion.mjs rollback
+```
+
+<a id="balík-r32-na-pôvodnom-macu"></a>
+
+## Archív R32 · balík na pôvodnom Macu
 
 [Import rozvodov na povale](../scripts/unreal/dom-attic-import.py) pracuje s oddelenou kópiou R31. [Pracovný projekt R32](../output/unreal/dom-povala-20261222-r32/Project/BreziTwin/BreziTwin.uproject) aj editovateľný archív R32 už obsahujú nové rozvody, ventily a upravené pohľady. Po obnove z archívu import neopakujte.
 

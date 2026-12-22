@@ -2,7 +2,9 @@
 
 **HLAVNÝ NÁVRH C / B / B** zachováva schválenú dispozíciu, technickú miestnosť aj obývaciu zónu. Uličný a pravý kolmý odstup v modeli sú 3 000 mm. Ide o odvodené osadenie podľa projektových podkladov.
 
-V R32 vedú oba odťahy cez povalu. Pozrite si [technickú miestnosť s voľným stropom](../output/unreal/dom-povala-20261222-r32/Otvorit-digestor.command) alebo [obe výustky z dvora](../output/unreal/dom-povala-20261222-r32/Otvorit-vyduchy.command). Pred otvorením priameho pohľadu najprv ukončite bežiaci Dom.
+Od R33 sa prechádzka spustí na celej obrazovke. Kým sa dom načítava, môžete hýbať myšou. Ak počas štartu prepnete do inej aplikácie, po návrate pokračujte z pauzy.
+
+Od R32 vedú oba odťahy cez povalu. Pozrite si [technickú miestnosť s voľným stropom](../output/unreal/dom-povala-20261222-r32/Otvorit-digestor.command) alebo [obe výustky z dvora](../output/unreal/dom-povala-20261222-r32/Otvorit-vyduchy.command). Pred otvorením priameho pohľadu najprv ukončite bežiaci Dom.
 
 Od R30 môžete v [kuchyni](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-kuchynu.command) otvoriť mikrovlnku nad rúrou a vo [WC za kuchyňou](../output/unreal/dom-kuchyna-wc-20261222-r30/Otvorit-wc.command) vysunúť zásuvky pod umývadlom.
 
@@ -36,7 +38,9 @@ Ak chcete ukázať priamo na predmet bez otáčania kamery, stlačte **Tab**. Zo
 | Shift / Option pri prelete | Letieť rýchlejšie / pomalšie |
 | 1 až 4 | Vybrať pohľad na kuchyňu, záhradnú terasu, bazén alebo priestor pred domom |
 
-V ponuke **Miestnosti** si vyberte miesto, kde chcete pokračovať. V časti **Ovládanie** môžete upraviť výšku postavy, citlivosť myši a pohyb kamery.
+V ponuke **Miestnosti** si vyberte miesto, kde chcete pokračovať. V časti **Ovládanie** môžete upraviť výšku postavy, citlivosť myši, pohyb kamery a hlasitosť hudby. Nový profil začína s citlivosťou **1,32×**. Ak ste si ju už nastavili, Dom si pamätá vašu voľbu.
+
+Posuvník **Hudba na pozadí** začína na **50 %**. Počas prechádzky aj v pauze hrá skladba *Svetlo v záhrade*. Keď otvoríte dvere alebo zásuvku, hudba na chvíľu stíchne. Na nule ostanú zvuky domu aj záhrady zapnuté.
 
 ## Môj dom
 

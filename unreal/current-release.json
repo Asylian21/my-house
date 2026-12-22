@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "release": "dom-povala-20261222-r32",
+  "release": "dom-zahrada-20261222-r33",
   "activeDesign": "C/B/B",
   "streetAndRightSetbackMm": 3000,
   "unrealEngine": "5.8.2",
   "engineChangelist": 56702186,
   "defaultMap": "/Game/Brezi/Maps/Brezi",
-  "packageReceiptSha256": "93954498ba1d5fa4d87d20e7171b4491130fda4fb2f319fc7692f397f1513049",
-  "sourceMapSha256": "f553a51b9cee39160ca6e9c53a880c3bdf8ee990309f3e161a3895e3d5146c38",
+  "packageReceiptSha256": "f5086af87fbb2dc399f298bcdde3acf34268b00aa814c5100d17f01635612b61",
+  "sourceMapSha256": "ae9a31889e4fb0e041c89f05c65a3dd232debaf64c171c74fac8dcb9776216c7",
   "editableSource": {
-    "filename": "dom-cbb-20261222-povala-r32-editable.zip",
-    "bytes": 2199018093,
-    "sha256": "dd74886563f097216a55990b4a21e4ed42129bb53069ad9ccb9a73b79d973ace",
-    "inventorySha256": "ae13c9d1d78d45b593357c79f8ba4dde36daef2f0de93fef4d32dfcdf1cbb654",
-    "fileCount": 6459
+    "filename": "dom-cbb-20261222-zahrada-r33-editable.zip",
+    "bytes": 2210040990,
+    "sha256": "26868dbd457a19edde7cd1ea2580376c147bcbd336b2d14899645d379b9c857b",
+    "inventorySha256": "5bf945a8308ce180a59b86714c309d66fe97c4e6e39c63c1b60cf235f4a78246",
+    "fileCount": 6475
   }
 }
