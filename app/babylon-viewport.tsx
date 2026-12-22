@@ -1,6 +1,6 @@
 "use client";
 
-import { DRAINAGE_VIEWS, drainageViewFor, type SiteView } from "@/lib/site-views";
+import { DRAINAGE_VIEWS, drainageViewFor, inspectionLabelFor, type SiteView } from "@/lib/site-views";
 import type { ChimneyView } from "@/lib/babylon-chimney";
 import { ChimneyPanel } from "./chimney-panel";
 import { designFromSearch, type TwinDesignSelection } from '@/lib/twin-design-selection';
@@ -166,7 +166,7 @@ export const BabylonViewport = forwardRef<
   const [archvizUnavailable, setArchvizUnavailable] = useState(false);
   const [quality, setQuality] = useState<RenderQualityProfile | null>(null);
   const [drainView, setDrainView] = useState(() => drainageViewFor(initialSiteView));
-  const [showingKylie, setShowingKylie] = useState(initialSiteView === "kylie");
+  const [inspectionLabel, setInspectionLabel] = useState(() => inspectionLabelFor(initialSiteView));
   const [walkRoom, setWalkRoom] = useState("");
   const [walkRoomId, setWalkRoomId] = useState<string | null>(null);
   const [garageParkingState, setGarageParkingState] =
@@ -194,7 +194,7 @@ export const BabylonViewport = forwardRef<
     const controller=controllerRef.current;
     if (!controller || controller.isGarageCinematicActive()) return;
     setDrainView(undefined);
-    setShowingKylie(false);
+    setInspectionLabel(undefined);
     controller.enterWalkthrough(roomId);
     const room=controller.getWalkRoom();
     setWalkRoom(room ? `${room.number} · ${room.name}` : 'Exteriér · terasa a záhrada');
@@ -232,7 +232,7 @@ export const BabylonViewport = forwardRef<
   useImperativeHandle(ref, () => ({
     setCameraPreset(preset) {
       setDrainView(undefined);
-      setShowingKylie(false);
+      setInspectionLabel(undefined);
       controllerRef.current?.setCameraPreset(preset);
     },
     setNavigationMode(mode) {
@@ -411,7 +411,10 @@ export const BabylonViewport = forwardRef<
   const setMode = (mode: NavigationMode) => {
     const controller = controllerRef.current;
     if (controller?.isGarageCinematicActive()) return false;
-    if (mode !== "orbit") setDrainView(undefined);
+    if (mode !== "orbit") {
+      setDrainView(undefined);
+      setInspectionLabel(undefined);
+    }
     controller?.setNavigationMode(mode);
     onNavigationModeChangeRef.current(mode);
     return true;
@@ -422,7 +425,7 @@ export const BabylonViewport = forwardRef<
     if (preset === "parcels") onParcelOverviewRequest();
     if (!setMode("orbit")) return;
     setDrainView(drainageViewFor(preset));
-    setShowingKylie(preset === "kylie");
+    setInspectionLabel(inspectionLabelFor(preset));
     controllerRef.current?.setCameraPreset(preset);
   };
 
@@ -431,7 +434,7 @@ export const BabylonViewport = forwardRef<
     controllerRef.current?.inspectChimney(view);
     setStudyView(view);
     setStudyBlocked(false);
-    setShowingKylie(view==="stove");
+    setInspectionLabel(inspectionLabelFor(view==="stove" ? "kylie" : undefined));
   };
   const changeChimney=(next:boolean,open=false)=>{
     if(!controllerRef.current?.compareChimney(next,open)){
@@ -596,7 +599,7 @@ export const BabylonViewport = forwardRef<
       {exitHref && <PreviewToolbar
         exitHref={exitHref}
         roomId={navigationMode === "walk" ? walkRoomId : null}
-        showingKylie={showingKylie && navigationMode === "orbit"}
+        inspectionLabel={navigationMode === "orbit" ? inspectionLabel : undefined}
         ready={status === "ready"}
         busy={sceneBusy}
         onRoomChange={enterRoom}

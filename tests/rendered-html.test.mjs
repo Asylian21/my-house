@@ -1171,10 +1171,10 @@ test('marks the utility-side shower fittings on the current bathroom plan', asyn
   assert.doesNotMatch(archive,/WALK-IN-1250-wall"/);
 });
 
-test('shows the independent wall exhaust and indoor split only on the current design', async () => {
+test('shows V1, both V2 branches and the indoor split only on the current design', async () => {
   const active=await (await render('/podorys?variant=c&heating=b&living=b&room=1.07')).text();
   const archived=await (await render('/archiv/podorys?variant=c&heating=b&living=b&room=1.07')).text();
-  for(const id of ['kitchen-exhaust','kitchen-air']){
+  for(const id of ['kitchen-exhaust','wc-exhaust','bath-exhaust','kitchen-air']){
     const symbol=new RegExp(`data-overhead="${id}"`);
     assert.match(active,symbol);
     assert.doesNotMatch(archived,symbol);

@@ -98,7 +98,23 @@ assert(!d.interiorMeshes.some(({mesh})=>/ · (HRV|SERVICE-RACK) · /.test(mesh.n
 assert.deepEqual([boiler.frontServiceClearanceMm,boiler.modeledSideClearanceMm,boiler.modeledRearClearanceMm],[1253,216,150]);
 assert.deepEqual(flue.centerMm,{x:27489,y:8471});
 assert.equal(flue.wallClearanceMm,11);
-assert.equal(d.kitchenAir.exhaust.axisMm.at(-1)[1]-d.kitchenAir.exhaust.terminalWidthMm/2-outerDoor.startYmm-outerDoor.widthMm,26);
+assert.deepEqual(d.kitchenAir,JSON.parse(await readFile(resolve(import.meta.dirname,'../../lib/kitchen-air.json'),'utf8')));
+const {exhaust,sanitary:{wc,bath,common}}=d.kitchenAir;
+assert.deepEqual([exhaust.diameterMm,wc.diameterMm,bath.diameterMm,common.diameterMm],[150,100,125,160]);
+assert.deepEqual(exhaust.axisMm,[[24996,11332,1950],[24996,11332,2450],[24996,8120,2417],[28040,8120,2386]]);
+assert.deepEqual(wc.axisMm.at(-1),common.axisMm[0]);
+assert.deepEqual(bath.axisMm.at(-1),common.axisMm[0]);
+assert.deepEqual(common.axisMm,[[25020,7650,2459],[28040,7650,2426]]);
+assert.deepEqual([wc.flowM3h,bath.flowM3h],[50,100]);
+assert(common.fanCenterXmm-common.fanLengthMm/2>common.axisMm[0][0]);
+assert(common.fanCenterXmm+common.fanLengthMm/2<d.showerFootprint.x0);
+const showerWindow=d.house.facades.east.openings.find(o=>o.id==='EAST-02');
+const openingEnd=showerWindow.startYmm+showerWindow.widthMm;
+const [v1Start,v1End]=[-1,1].map(s=>exhaust.axisMm.at(-1)[1]+s*exhaust.terminalWidthMm/2);
+const [v2Start,v2End]=[-1,1].map(s=>common.axisMm.at(-1)[1]+s*common.terminalWidthMm/2);
+assert.deepEqual([v2Start-openingEnd,v1Start-openingEnd,v1Start-v2End],[128.5,598.5,230]);
+assert.equal(outerDoor.startYmm-v1End,1260);
+assert.equal(flue.stack.centerMm.y-flue.stack.diameterMm/2-v1End,116);
 assert.equal(d.rooms.find(r=>r.number==='1.05').activeDesignAreaM2,8.021981);
 assert.equal(d.rooms.find(r=>r.number==='1.06').activeDesignAreaM2,3.5442);
 assert.deepEqual(d.showerFootprint,{x0:26291,y0:6652,x1:27541,y1:7812});
@@ -284,7 +300,8 @@ assert.equal(sectionPorchEnvelope(d,CUTS[0]).filter(p=>p.kind==='LARCH_GABLE').a
 for(const c of CUTS){const points=sectionDimensionPoints(d,c);assert(points.every(Number.isFinite));assert(points.every((v,i)=>!i||v>points[i-1]));}
 const report={sheetCount:register.length,checks:['codes and opening chains','three shared cuts','active B/B','R21 equipment, straight K2 and 1:20 detail','no historical foundation input','O4 fixed','O11 profile','real cut roof height','full cast L and unreflected view','R7 own-weight intervals and unchanged partition role','SM30 single masonry layer and explicitly unknown mass pending product selection'],partitionSelfWeight:{status:d.partitionLoads.status,unplasteredKg:d.partitionLoads.totals.unplasteredKg,bricksOnlyKg:d.partitionLoads.totals.bricksOnlyKg,finalDesignApproved:false},color:{},mono:{}};
 report.checks.push('R25 K1 masonry, 1:10 finish, 1:20 K1/O8/TV alignment, B-B through stove outlet, roof penetration and terrace cleanout',
-  'R26 O11 frame and pane parallel to the vault, 1:10 interior elevation and opening schedule');
+  'R26 O11 frame and pane parallel to the vault, 1:10 interior elevation and opening schedule',
+  'V1 kitchen and shared V2 sanitary exhaust, A-A through WC branch, facade projections and horizontal gaps');
 const browser=await chromium.launch({headless:true});
 try{for(const variant of ['color','mono']){
   const page=await browser.newPage();await page.goto(new URL(`file://${resolve(out,`drawing-set-${variant}.html`)}`).href);await page.evaluate(()=>document.fonts.ready);
@@ -346,7 +363,23 @@ try{for(const variant of ['color','mono']){
     const projection=page.locator(`[data-stack="${view}"]`);
     assert.equal(Number(await projection.getAttribute('data-center-y-mm')),stack.centerMm.y);
     assert.equal(Number(await projection.getAttribute('data-branch-z-mm')),stack.branchElevationMm);
+    for(const [id,duct] of [['V1',exhaust],['V2',common]]){
+      const outlet=page.locator(`[data-air-outlet="${id}"][data-view="${view}"]`);
+      const [x,y,z]=duct.axisMm.at(-1);
+      assert.equal(x,stack.facadeXmm);
+      assert.equal(Number(await outlet.getAttribute('data-y-mm')),y);
+      assert.equal(Number(await outlet.getAttribute('data-z-mm')),z);
+      assert.equal(Number(await outlet.locator('rect').getAttribute('width')),(view==='E'?duct.terminalWidthMm:duct.terminalDepthMm)/50);
+      assert.equal(Number(await outlet.locator('rect').getAttribute('height')),duct.terminalHeightMm/50);
+    }
   }
+  const eastText=await page.locator('[data-sheet="D1.1.PO-02"]').innerText();
+  for(const term of ['128,5','598,5','230 mm','116 mm','EAST-02','EAST-03','PBŘ','M+2,386','M+2,426'])assert(eastText.includes(term),term);
+  assert.match(eastText,/1\s*260/);
+  const wcCut=page.locator('[data-sheet="D1.1.RE-01"] [data-air-section="V2"]');
+  assert.equal(Number(await wcCut.getAttribute('data-y-mm')),7650);
+  assert.equal(Number(await wcCut.getAttribute('data-z-mm')),2464.28);
+  assert.equal(Number(await wcCut.locator('circle').getAttribute('r')),wc.diameterMm/100);
   for(const sheetId of ['D1.1.ST-01','D1.1.PO-02']){
     const caption=await page.locator(`[data-sheet="${sheetId}"]`).innerText();
     assert.match(caption,/8\s*471/);
@@ -360,6 +393,17 @@ try{for(const variant of ['color','mono']){
   for(const name of ['1.07','NEDOSTATOČNÉ ODSTUPY KOTLA','Vývody vody na strane technickej miestnosti',d.officeComfort.cooling.model,d.kitchenAir.cooling.model,'PRIAMY DYMOVOD','Akumulačná nádrž','Bojler','Pelety','Kotol'])assert(hvac.includes(name));
   const detail=serviceSheet.locator('[data-detail="technical-room"][data-scale="20"]');
   assert.equal(await detail.count(),1);
+  for(const term of ['V1','V2',exhaust.model,'náhradného vzduchu','150 m³/h'])assert(hvac.includes(term),term);
+  assert(!hvac.includes('ponad dvere'));
+  for(const [id,scale] of [['V1',50],['V2',50],['V1',20]]){
+    const duct=id==='V1'?exhaust:common;
+    const grille=serviceSheet.locator(`[data-air-plan="${id}"][data-scale="${scale}"] > rect`);
+    assert.equal(Number(await grille.getAttribute('width')),duct.terminalDepthMm/scale);
+    assert.equal(Number(await grille.getAttribute('height')),duct.terminalWidthMm/scale);
+  }
+  const fan=serviceSheet.locator('[data-fan="V2"] rect');
+  assert.equal(Number(await fan.getAttribute('width')),common.fanLengthMm/50);
+  assert.equal(Number(await fan.getAttribute('height')),common.fanDiameterMm/50);
   const pipe=detail.locator('[data-flue="K2"] rect');
   assert.equal(Number(await pipe.getAttribute('width')),(stack.centerMm.x-body.x1)/20);
   assert.equal(Number(await pipe.getAttribute('height')),flue.diameterMm/20);

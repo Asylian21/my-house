@@ -4,7 +4,7 @@ import { INTERIOR_DOORS, INTERIOR_ROOMS } from '../twin-interior';
 import { HEATING_MODELS, HEATING_SOURCES, R20_HEATING, SERVICE_CORE_REVISION,
   pelletFeedPath, sidePassage } from '../technical-design';
 import { CODED_OPENINGS } from '../plan-export';
-import air from '../kitchen-air.json';
+import air from './kitchen-air-r30.json';
 
 const source = HEATING_MODELS['B-wall'];
 const { boiler, flue } = R20_HEATING;

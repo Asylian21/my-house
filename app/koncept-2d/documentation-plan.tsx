@@ -9,7 +9,7 @@ import { K1_PLAN } from '@/lib/kylie-plan';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, type LivingLayoutId } from '@/lib/twin-living-layouts';
 import type { RectMm } from '@/lib/twin-interior';
 import { Box, Door, Label } from './plan-svg';
-import { KitchenAir, exhaustEdgeY, isKitchenAir } from './kitchen-air';
+import { KitchenAir, isKitchenAir, wcBranchX, type KitchenExhaust } from './kitchen-air';
 import { StackSymbol } from './kitchen-stack';
 import { OfficeComfort, isOfficeComfort } from './office-comfort';
 import { acousticMeshInfo } from '@/lib/acoustic-walls';
@@ -82,8 +82,8 @@ const SORTED_PARTS=PLAN_ITEMS_ALL.flatMap(item=>item.meshes.map(mesh=>projectPla
 export function MeshSilhouette({mesh,d,...props}:{mesh:PlanMesh}&SVGProps<SVGPathElement>){
   return <path {...props} d={d??mesh.silhouettePath??`M${mesh.polygon.replaceAll(' ','L')}Z`} style={mesh.silhouettePath?{...props.style,stroke:'none'}:props.style} fillRule="nonzero"/>;
 }
-export function PlanDimensions({rect,unit='mm',size=130,offsetMm,left=false,sideOffsetMm}:{rect:RectMm;unit?:'mm'|'cm'|'m';size?:number;offsetMm?:number;left?:boolean;sideOffsetMm?:number}) {
-  const offset=offsetMm??size*2.4, x=(rect.x0+rect.x1)/2,y=-(rect.y0+rect.y1)/2;
+export function PlanDimensions({rect,unit='mm',size=130,offsetMm,left=false,sideOffsetMm,labelX}:{rect:RectMm;unit?:'mm'|'cm'|'m';size?:number;offsetMm?:number;left?:boolean;sideOffsetMm?:number;labelX?:number}) {
+  const offset=offsetMm??size*2.4, x=labelX??(rect.x0+rect.x1)/2,y=-(rect.y0+rect.y1)/2;
   const side=left?rect.x0-(sideOffsetMm??offset):rect.x1+(sideOffsetMm??offset),sideLabel=side+(left?-1:1)*size*1.25;
   return <g className="pd-dimensions" fontSize={size} pointerEvents="none" fill="#245ccd" stroke="#245ccd" strokeWidth={1}>
     <path vectorEffect="non-scaling-stroke" fill="none" d={`M${rect.x0},${-rect.y0+offset}H${rect.x1} M${rect.x0},${-rect.y0+offset-size/2}v${size} M${rect.x1},${-rect.y0+offset-size/2}v${size} M${side},${-rect.y0}V${-rect.y1} M${side-size/2},${-rect.y0}h${size} M${side-size/2},${-rect.y1}h${size}`}/>
@@ -103,19 +103,25 @@ interface PlanDrawing {
   overlay?: ReactNode;
 }
 
-// The same free space between the tank, hopper and hood duct serves the
+// The same free space between the tank, hopper and door serves the
 // interactive view, the manual and the furnished paper plans.
-export function utilityStampCenter(room:typeof PLAN_ROOMS[number]) {
+export function utilityStampCenter(room:typeof PLAN_ROOMS[number],upperY=room.bounds.y1) {
   const {accumulator:t,boiler:b}=HEATING_MODELS['B-wall'];
   const x=(t.centerMm.x+t.outerDiameterMm/2+room.bounds.x1)/2;
-  const y=(b.hopper.footprintMm.y1+exhaustEdgeY)/2;
+  const y=(b.hopper.footprintMm.y1+upperY)/2;
   return {x,y};
 }
 
-function UtilityRoomStamp({room,size}:{room:typeof PLAN_ROOMS[number];size:number}) {
-  const {x,y}=utilityStampCenter(room);
-  const words=size>225?[]:size>115?room.name.split(' '):[room.name];
-  const fs=Math.min(size,words.length?190:300);
+// Keep the bathroom stamp west of the WC branch, below the washbasin.
+export function bathroomStampCenter(room:typeof PLAN_ROOMS[number]) {
+  return {x:(room.bounds.x0+wcBranchX)/2, y:BATHROOM_FITOUT.builtIn.footprintMm.y0-510};
+}
+
+function ServiceRoomStamp({room,size,upperY}:{room:typeof PLAN_ROOMS[number];size:number;upperY?:number}) {
+  const bath=room.number==='1.05';
+  const {x,y}=bath?bathroomStampCenter(room):utilityStampCenter(room,upperY);
+  const words=size>225?[]:size<=(bath?98:115)?[room.name]:bath?room.name.split(/ (?=a )/):room.name.split(' ');
+  const fs=Math.min(size,words.length?(bath?160:190):300);
   const lines=[room.number,...words,`${numberSk(room.area,2)} m²`];
   return <g data-stamp={room.number} fill="#506376" stroke="#fafbfc" paintOrder="stroke" strokeWidth={fs*.23}>
     {lines.map((text,i)=>{
@@ -126,14 +132,14 @@ function UtilityRoomStamp({room,size}:{room:typeof PLAN_ROOMS[number];size:numbe
   </g>;
 }
 
-export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,selectedId,componentId,roomId,labels=true,dimensions=false,siteVisible=false,unit='mm',clipRect,unitsPerPixel=17,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID,drawing}:{layers:Record<PlanCategory,boolean>;details:boolean;overhead:boolean;selectedId:string|null;componentId:string|null;roomId:string;labels?:boolean;dimensions?:boolean;siteVisible?:boolean;unit?:'mm'|'cm'|'m';clipRect?:RectMm;unitsPerPixel?:number;livingLayout?:LivingLayoutId;heatingLayout?:HeatingModelId;drawing?:PlanDrawing}) {
+export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,selectedId,componentId,roomId,labels=true,dimensions=false,siteVisible=false,unit='mm',clipRect,unitsPerPixel=17,livingLayout=DEFAULT_LIVING_LAYOUT_ID,heatingLayout=DEFAULT_HEATING_LAYOUT_ID,archivedExhaust,drawing}:{layers:Record<PlanCategory,boolean>;details:boolean;overhead:boolean;selectedId:string|null;componentId:string|null;roomId:string;labels?:boolean;dimensions?:boolean;siteVisible?:boolean;unit?:'mm'|'cm'|'m';clipRect?:RectMm;unitsPerPixel?:number;livingLayout?:LivingLayoutId;heatingLayout?:HeatingModelId;archivedExhaust?:KitchenExhaust;drawing?:PlanDrawing}) {
   // Paint the model from floor upwards, while keeping high joinery selectable
   // through the inventory. Door symbols carry the architectural swing, not a
   // misleading closed-leaf silhouette. Living-room pieces of the other layout
   // stay out of the drawing entirely.
   const patternPrefix=`pd-pattern-${useId().replace(/[^a-z0-9_-]/gi,'')}`;
   const rooms=drawing?.rooms??PLAN_ROOMS;
-  const airFocus=roomId==='ROOM-1-03'||roomId==='ROOM-1-07';
+  const archivedEdge=archivedExhaust&&archivedExhaust.axisMm.at(-1)![1]-archivedExhaust.terminalWidthMm/2;
   const airVisible=heatingLayout==='B-wall'&&(layers.equipment||isKitchenAir(selectedId??''));
   const visibleParts=SORTED_PARTS.filter(({item})=>planItemVisible(item,livingLayout,heatingLayout));
   const polygons=clipRect?visibleParts.filter(({item,mesh:m})=>{
@@ -204,12 +210,15 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
     })}</g>}
     {airVisible&&polygons.filter(({item})=>isKitchenAir(item.id)).map(({item,mesh})=>{
       if(!isKitchenAir(item.id)||drawing?.hideMesh?.(item,mesh))return null;
+      const sanitary=item.id==='wc-exhaust'||item.id==='bath-exhaust';
+      if(archivedExhaust&&sanitary)return null;
+      const airFocus=sanitary?roomId==='ROOM-1-05'||roomId==='ROOM-1-06':roomId==='ROOM-1-03'||roomId==='ROOM-1-07';
       const selected=item.id===selectedId, component=mesh.id===componentId;
       if(!layers[item.category]&&!selected&&!component)return null;
       return <g key={mesh.id} data-item={item.id} data-component={mesh.id}
         className={`pd-part${selected?' is-selected':''}${component?' is-component':''}`}
         opacity={roomId&&!airFocus&&!selected ? .25 : 1}>
-        <KitchenAir id={item.id} selected={selected||component} overhead={overhead} unitsPerPixel={unitsPerPixel}
+        <KitchenAir id={item.id} exhaust={archivedExhaust} selected={selected||component} overhead={overhead} unitsPerPixel={unitsPerPixel}
           compact={!selected&&!airFocus&&unitsPerPixel>15}/>
       </g>;
     })}
@@ -234,13 +243,14 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
       // needs its label away from the dining/sofa cluster.
       const r=[...room.rectsMm].sort((a,b)=>(b.x1-b.x0)*(b.y1-b.y0)-(a.x1-a.x0)*(a.y1-a.y0))[0];
       const fs=Math.min(300,unitsPerPixel*12),showName=(r.x1-r.x0)/unitsPerPixel>90;
-      if(room.number==='1.07'&&airVisible&&!drawing)return <UtilityRoomStamp key={room.id} room={room} size={fs}/>;
+      if(airVisible&&!drawing&&(room.number==='1.07'||(room.number==='1.05'&&!archivedExhaust)))
+        return <ServiceRoomStamp key={room.id} room={room} size={fs} upperY={archivedEdge}/>;
       // At house scale, keep the office label clear of the separate footstool.
       const officeShift=room.number==='1.04'&&heatingLayout==='B-wall'&&layers.furniture?Math.max(0,fs-170)*2.6:0;
       const x=room.standingPointMm.x-officeShift;
       // At house scale the room number needs two lines of clearance below the vanity.
-      const y=room.number==='1.03'?-12500:room.number==='1.07'&&airVisible
-        ?Math.max(-room.standingPointMm.y,-exhaustEdgeY+2*fs)
+      const y=room.number==='1.03'?-12500:room.number==='1.07'&&airVisible&&archivedEdge
+        ?Math.max(-room.standingPointMm.y,-archivedEdge+2*fs)
         :room.number==='1.05'&&!drawing
         ?Math.max(-room.standingPointMm.y,-BATHROOM_FITOUT.builtIn.footprintMm.y0+2.25*fs)
         :-room.standingPointMm.y;
@@ -252,7 +262,10 @@ export const PlanGeometry=memo(function PlanGeometry({layers,details,overhead,se
     })}</g>}
     {layers.walls&&<><AcousticWallMarks roomId={roomId} fontSize={Math.min(110,unitsPerPixel*11)}/><BathroomDoorAxis roomId={roomId} minX={clipRect?.x0}/></>}
     {dimensions&&<>{!roomId&&<PlanDimensions rect={{x0:6440,y0:3000,x1:28040,y1:22035}} unit="m" size={150} left={siteVisible} sideOffsetMm={heatingLayout==='B-wall'&&!siteVisible?660:undefined}/>}{rooms.filter(r=>r.id===roomId).map(r=><PlanDimensions key={r.id} rect={r.bounds} unit={unit}
-      offsetMm={roomId==='ROOM-1-03'&&airVisible?r.bounds.y0-exhaustEdgeY+100:600} sideOffsetMm={600} left={roomId==='ROOM-1-07'||(roomId==='ROOM-1-04'&&heatingLayout==='B-wall')}/>)}</>}
+      labelX={roomId==='ROOM-1-06'&&airVisible&&!archivedExhaust?(r.bounds.x0+wcBranchX)/2:undefined}
+      offsetMm={roomId==='ROOM-1-03'&&airVisible&&archivedEdge?r.bounds.y0-archivedEdge+100:600}
+      sideOffsetMm={roomId==='ROOM-1-07'&&airVisible&&!archivedExhaust?480:600}
+      left={roomId==='ROOM-1-07'||(roomId==='ROOM-1-04'&&heatingLayout==='B-wall')||(roomId==='ROOM-1-05'&&airVisible&&!archivedExhaust)}/>)}</>}
     <g pointerEvents="none" fill="#7c889a" fontSize="130" letterSpacing="20" textAnchor="middle"><text x="15350" y="-11800">ZÁHRADA</text><text x="17300" y="-2100">ULICA · VSTUP</text></g>
   </>;
 });

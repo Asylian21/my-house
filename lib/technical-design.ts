@@ -1,5 +1,6 @@
 import equipment from './technical-equipment.json';
 import guestWc from './guest-wc.json';
+import { exhaust, sanitary } from './kitchen-air.json';
 import r20 from './archive/technical-equipment-r20.json';
 import { cooling as officeCooling } from './office-comfort.json';
 import r18 from './archive/technical-equipment-r18.json';
@@ -366,6 +367,16 @@ export function straightPassage(heating:Pick<ReturnType<typeof wallHeatingFitout
   };
 }
 
+const {wc:wcBranch,bath:bathBranch,common}=sanitary;
+const hoodOutlet=exhaust.axisMm.at(-1)!;
+const sanitaryOutlet=common.axisMm.at(-1)!;
+export const EXHAUST_NOTES={
+  kitchen:`Odťah V1 Ø ${exhaust.diameterMm} mm vedie od digestora priamo cez stenu do technickej miestnosti. Popri priečke s WC pokračuje ponad bojler a pri stene kúpeľne sa stáča na východ. Os výduchu je ${hoodOutlet[2].toLocaleString('sk-SK')} mm nad podlahou. Odvetranie WC a kúpeľne V2 má samostatný výduch.`,
+  wc:`V2 odsáva vzduch zo samostatného WC cez matné biele potrubie Ø ${wcBranch.diameterMm} mm pod stropom. Za priečkou pokračuje v kúpeľni 1.05 k spoločnému ventilátoru. Navrhovaný prietok ${wcBranch.flowM3h} m³/h musí potvrdiť projektant.`,
+  bath:`V2 spája v kúpeľni matné biele potrubie Ø ${bathBranch.diameterMm} mm s vetvou zo samostatného WC. Spoločný ventilátor odvádza vzduch potrubím Ø ${common.diameterMm} mm cez východnú fasádu. Navrhované prietoky ${bathBranch.flowM3h} m³/h z kúpeľne a ${wcBranch.flowM3h} m³/h z WC, spolu ${bathBranch.flowM3h+wcBranch.flowM3h} m³/h, musí potvrdiť projektant.`,
+  terminals:`Osi výduchov V1 a V2 sú na fasáde vodorovne od seba ${Math.abs(hoodOutlet[1]-sanitaryOutlet[1])} mm. Projektant musí preveriť odstup od komína, prestupy, prístup na čistenie, prívod vzduchu a podtlak pri súbehu oboch odťahov s kotlom a kachľami.`,
+};
+
 function wallHeatingNotes(h:typeof HEATING_MODELS['B-wall']){
   const b=h.boiler,{stack}=h.flue;
   const {dhw}=h.equipment;
@@ -376,7 +387,7 @@ function wallHeatingNotes(h:typeof HEATING_MODELS['B-wall']){
     flue:`Priamy dymovod Ø159 mm vedie vo výške ${stack.branchElevationMm} mm cez východnú stenu. Od konca zadného hrdla po os komína je ${stack.centerMm.x-h.flue.centerMm.x} mm. Vonkajší komín Ø${stack.diameterMm} mm má čistiace dvierka a hornú hranu vo výške ${stack.topElevationMm} mm.`,
     clearances:`Od čela kotla po priemet bojlera je ${b.frontServiceClearanceMm} mm, od horáka ${b.clearFloorBeyondBurnerMm} mm. Po protiľahlú stenu je od čela ${b.frontToWallMm} mm. Pri sprche je ${b.modeledSideClearanceMm} mm, za telesom ${b.modeledRearClearanceMm} mm a od konca hrdla po stenu len ${h.flue.wallClearanceMm} mm. Odstupy 2 000 mm vpredu a 500 mm po bokoch a vzadu podľa návodu nevychádzajú. Priestorová štúdia vyžaduje pred realizáciou preverenie obsluhy, prívodu vzduchu, napojenia a požiarnej bezpečnosti.`,
     entry:`Vonkajšie dvere sa otvárajú do dvora k obývačke. Pánt je na strane klimatizácie. Po nosnú stenu zostáva 312 mm muriva. Od okraja priameho pásu širokého ${PASSAGE_WIDTH_MM/10} cm po zásobník peliet zostáva ${hopperMarginMm} mm. Od otvoru po vonkajšiu jednotku zostáva 406 mm. Jednotka pracovne stojí na pätkách za stenou s vnútornou jednotkou.`,
-    service:`Na priečke pri kúpeľni oproti kotlu visí bojler ${dhw.model} (${dhw.capacityL} l). Spodná hrana je ${dhw.bottomMm/10} cm nad podlahou, pod prípojkami treba zachovať ${dhw.serviceBelowMm/10} cm na servis. Overiť kotvenie do priečky pri práčovni, rozvody aj prístup k vývodom nádrže. Pod stropom nad nádržou zostáva samostatný odťah digestora.`,
+    service:`Na priečke pri kúpeľni oproti kotlu visí bojler ${dhw.model} (${dhw.capacityL} l). Spodná hrana je ${dhw.bottomMm/10} cm nad podlahou, pod prípojkami treba zachovať ${dhw.serviceBelowMm/10} cm na servis. Overiť kotvenie do priečky pri práčovni, prístup k vývodom nádrže a priestor na montáž potrubia nad bojlerom.`,
   };
 }
 export const WALL_HEATING_NOTES=wallHeatingNotes(HEATING_MODELS['B-wall']);
@@ -391,6 +402,8 @@ export function heatingRoomNotes(layout:HeatingModelId){
       heatingTransportNote(h.layout),
       WALL_HEATING_NOTES.entry,
       WALL_HEATING_NOTES.service,
+      EXHAUST_NOTES.kitchen,
+      EXHAUST_NOTES.terminals,
       ...HEATING_OPERATION_NOTES,
     ];
   }

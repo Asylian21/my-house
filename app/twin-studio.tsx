@@ -1,6 +1,6 @@
 "use client";
 import { buffer as rainBuffer, gardenTank } from '@/lib/rainwater-site';
-import type { SiteView } from '@/lib/site-views';
+import { planFocusFor, type SiteView } from '@/lib/site-views';
 
 import { ARCHIVED_HOUSE_SOURCE_IDS, HOUSE } from "../lib/twin-active-house";
 import { ACTIVE_DESIGN, designHref, type TwinDesignSelection } from '@/lib/twin-design-selection';
@@ -1157,7 +1157,7 @@ export function TwinStudio({design,archive=false,initialWorkspace=DEFAULT_WORKSP
           ref={viewportRef}
           design={design}
           archive={archive}
-          exitHref={immersivePreview && design ? designHref('/podorys', design, archive)+(initialSiteView==='kylie'?'&room=1.03':initialSiteView?.startsWith('roof-')?'&view=roof':initialSiteView?.startsWith('rain-')?'&view=rain':initialSiteView?'&site=1&view=side-entry':'') : undefined}
+          exitHref={immersivePreview && design ? designHref('/podorys', design, archive)+planFocusFor(initialSiteView) : undefined}
           initialRoomId={design&&initialWorkspace==='experience'&&!initialSiteView ? initialRoomId ?? 'ROOM-1-03' : undefined}
           initialSiteView={initialSiteView}
           onReady={()=>setPreviewReady(true)}

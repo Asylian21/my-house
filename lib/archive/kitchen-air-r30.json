@@ -1,0 +1,29 @@
+{
+  "exhaust": {
+    "model": "Miele DA 2698",
+    "diameterMm": 150,
+    "bendRadiusMm": 135,
+    "axisMm": [
+      [24996, 11332, 1950],
+      [24996, 11332, 2420],
+      [25550, 11332, 2414],
+      [25550, 10546, 2404],
+      [28040, 10546, 2377]
+    ],
+    "terminalWidthMm": 240,
+    "terminalHeightMm": 240,
+    "terminalDepthMm": 140,
+    "source": "https://www.miele.co.uk/forms2/uk/sa/manuals-125.aspx?asDownload=1&mNo=11742670"
+  },
+  "cooling": {
+    "model": "Daikin Stylish FTXA50CW",
+    "widthMm": 798,
+    "heightMm": 295,
+    "depthMm": 189,
+    "centerXmm": 26481,
+    "wallYmm": 11012,
+    "bottomMm": 2620,
+    "source": "https://www.daikin.cz/cs_cz/produkty/product.table.html/FTXA-CW.html",
+    "manual": "https://www.daikin.eu/content/dam/document-library/Installer-reference-guide/ac/split/ctxa-c/CTXA-C%28B.S.W%29.FTXA-C%28B.S.W%29_Installer%20reference%20guide_4PEN518023-15W_English.pdf#page=22"
+  }
+}

@@ -1,4 +1,4 @@
-import type { SiteView } from './site-views';
+import { airViewFor, type SiteView } from './site-views';
 import { siteMetalwork } from './rainwater-geometry';
 import { SERVICE_CORE_REVISION, DEFAULT_HEATING_LAYOUT_ID, HEATING_MODELS, heatingModelFor, type HeatingModelId } from './technical-design';
 import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, houseFluesForLiving, livingWalkArrival, type LivingLayoutId } from './twin-living-layouts';
@@ -140,7 +140,7 @@ import {
   type RoofVertexMm,
 } from "./twin-roof";
 import { slatCenterDistancesMm } from "./twin-fence";
-import { boilerWallOpening, buildInterior, createUpholsteredBox } from "./babylon-interior";
+import { serviceWallOpening, buildInterior, createUpholsteredBox } from "./babylon-interior";
 import { AvatarController } from "./babylon-avatar";
 import { READING_CHAIR } from "./babylon-reading-pose";
 import { WalkDestination, easeWalkHeading, turnWalkHeading, type WalkTurn } from "./twin-walk-navigation";
@@ -163,7 +163,6 @@ import {
 import { captureNativeDoorMotion } from "./babylon-door-export";
 import { cleanCoplanarSceneSurfaces, retainOriginalSurfaceCollider } from "./babylon-surface-cleanup";
 import { buildGarageSuperbVehicle } from "./babylon-garage-vehicle";
-import { carriesKitchenExhaust, exhaustOpening } from "./babylon-kitchen-air";
 import { createChoppingBlock } from "./babylon-chopping-block";
 import { createWoodcourtPaving } from "./babylon-woodcourt-paving";
 import { createWoodcourtRack } from "./babylon-firewood-rack";
@@ -6175,9 +6174,7 @@ export class TwinSceneController {
         if (this.heatingLayout === 'B-wall' && faceXmm === HEATING_MODELS['B-wall'].flue.stack.facadeXmm) {
           const x1 = faceXmm - layer.offsetMm;
           const r = { x0:x1-layer.depthMm, x1, y0:layer.startMm, y1:layer.endMm };
-          opening = carriesKitchenExhaust(faceXmm, r.y0, r.y1, layer.bottomMm, layer.topMm)
-            ? exhaustOpening(this.scene, label, r, layer.bottomMm, layer.topMm, 'east')
-            : boilerWallOpening(this.scene, label, r, layer.bottomMm, layer.topMm);
+          opening = serviceWallOpening(this.scene, label, r, layer.bottomMm, layer.topMm);
         }
         const mesh = opening ?? boxAtPlan(
           this.scene, label,
@@ -8022,11 +8019,23 @@ export class TwinSceneController {
 
   private applyCameraPreset(preset: CameraPreset | SiteView) {
     // Interior inspection uses a shorter lens distance than a site overview.
-    this.orbitCamera.lowerRadiusLimit = preset === "kylie" || preset === "roof-edge" ? 0.85 : ORBIT_ZOOM.lowerRadiusLimitM;
+    const inspection = airViewFor(preset);
+    this.orbitCamera.lowerRadiusLimit = inspection || preset === "kylie" || preset === "roof-edge" ? 0.85 : ORBIT_ZOOM.lowerRadiusLimitM;
+    this.orbitCamera.upperBetaLimit = inspection ? 2.7 : Math.PI / 2.02;
     if (!this.archiveRoof) this.renderDrainage(preset === "rain-tank");
+    const aspect = Math.max(.25, this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight));
+    if (inspection) {
+      const {eye, target, fov} = inspection;
+      const dx = eye[0]-target[0], dy = target[1]-eye[1], dz = eye[2]-target[2];
+      this.orbitCamera.target.set(xM(target[0]), target[2]*MM_TO_M, zM(target[1]));
+      this.orbitCamera.alpha = Math.atan2(dy,dx);
+      this.orbitCamera.beta = Math.atan2(Math.hypot(dx,dy),dz);
+      this.orbitCamera.radius = Math.hypot(dx,dy,dz)*MM_TO_M;
+      this.orbitCamera.fov = Math.min(1.48, fov / Math.min(1,aspect));
+      return;
+    }
     // Match the horizontal span even on tall screens. The cameras look from
     // the garden towards the street, leaving the tank clear of the legend.
-    const aspect = Math.max(.25, this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight));
     if (preset === "rain-tank" || preset === "rain-garden") {
       const wide = preset === "rain-tank";
       this.orbitCamera.alpha = wide ? -Math.PI / 2 : -2.15;

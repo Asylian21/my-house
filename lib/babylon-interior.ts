@@ -5,7 +5,7 @@ import { Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector"
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
 import { buildKylie } from "./babylon-kylie";
 import { buildKitchenDesign } from "./babylon-kitchen";
-import { buildKitchenExhaust, exhaustOpening, wallWithCircularOpening, type Exhaust } from "./babylon-kitchen-air";
+import { buildKitchenExhaust, buildSanitaryExhaust, eastWallOpening, exhaustOpening, wcExhaustOpening, type Exhaust } from "./babylon-kitchen-air";
 import { buildWallSplit } from "./babylon-wall-split";
 import { buildReadingChair, furnitureYaw } from "./babylon-office-comfort";
 import { buildGuestVanity } from "./babylon-guest-wc";
@@ -806,9 +806,15 @@ function buildWalls(context: InteriorBuildContext, materials: InteriorMaterials)
     }
     const rect = wall.rectMm;
     const label = `Vnútorná stena ${wall.id} · ${wall.role === "LOAD_BEARING" ? "nosná" : "priečka"} ${rect.x1 - rect.x0 < rect.y1 - rect.y0 ? rect.x1 - rect.x0 : rect.y1 - rect.y0} mm`;
-    const mesh = context.heatingLayout === 'B-wall' && wall.id === 'C-KITCHEN-BEARING-WALL'
-      ? exhaustOpening(context.scene, label, rect, 0, INTERIOR_WALL_HEIGHT_MM, 'kitchen', context.kitchenExhaust)
-      : texturedBox(
+    let opening=null;
+    if(context.heatingLayout === 'B-wall'){
+      if(wall.id === 'C-KITCHEN-BEARING-WALL'){
+        opening=exhaustOpening(context.scene, label, rect, 0, INTERIOR_WALL_HEIGHT_MM, 'kitchen', context.kitchenExhaust);
+      }else if(!context.kitchenExhaust){
+        opening=wcExhaustOpening(context.scene,label,rect,INTERIOR_WALL_HEIGHT_MM,wall.id);
+      }
+    }
+    const mesh = opening ?? texturedBox(
       context.scene, label,
       rectCenter(rect),
       rect.x1 - rect.x0,
@@ -1437,6 +1443,7 @@ export function buildKitchen(context: InteriorBuildContext, materials: InteriorM
   if (context.heatingLayout === 'B-wall') {
     const airFinish = (mesh: Mesh, material: PBRMaterial) => finish(context, mesh, material, { shadow: true, pickable: true });
     buildKitchenExhaust(context.scene, airFinish, context.kitchenExhaust);
+    if (!context.kitchenExhaust) buildSanitaryExhaust(context.scene, airFinish);
     buildWallSplit(context.scene, kitchenCooling, "KITCHEN-AIR", airFinish, createUpholsteredBox);
   }
 }
@@ -2064,13 +2071,12 @@ function buildServiceEquipment(context:InteriorBuildContext, materials:InteriorM
 }
 
 
-/** Align the cut-outs in tile, masonry and insulation with the active east-wall flue. */
-export function boilerWallOpening(scene: Scene, name: string, r: RectMm, bottom: number, top: number, tileM?: number) {
+/** Align the cut-outs in tile, masonry and insulation with the three independent outlets. */
+export function serviceWallOpening(scene: Scene, name: string, r: RectMm, bottom: number, top: number, tileM?: number) {
   const { stack, diameterMm } = HEATING_MODELS['B-wall'].flue;
   const { y } = stack.centerMm;
   const elevation = stack.branchElevationMm;
-  if (y <= r.y0 || y >= r.y1 || elevation <= bottom || elevation >= top) return null;
-  return wallWithCircularOpening(scene, name, r, bottom, top, 'east',
+  return eastWallOpening(scene, name, r, bottom, top,
     { along: y, elevation, radius: diameterMm / 2 + 8 }, tileM);
 }
 
@@ -5972,7 +5978,7 @@ function buildWallBands(context: InteriorBuildContext, spec: WallBandSpec) {
               : { x: face + edge.inward * inset, y: (piece.start + piece.end) / 2 };
           const label = `${room.number} · ${spec.label} ${edge.label} ${index + 1}`;
           const opening = context.heatingLayout === 'B-wall' && room.id === 'ROOM-1-07' && edge.label === 'východ'
-            ? boilerWallOpening(context.scene, label,
+            ? serviceWallOpening(context.scene, label,
               { x0: face - spec.thicknessMm, x1: face, y0: piece.start, y1: piece.end },
               FLOOR_TOP_M / MM_TO_M, (FLOOR_TOP_M + spec.heightM) / MM_TO_M, spec.tileM)
             : null;

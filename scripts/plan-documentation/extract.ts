@@ -19,27 +19,47 @@ import { HOUSE } from '../../lib/twin-active-house';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import air from '../../lib/kitchen-air.json';
 
-// Project the two overhead systems once. The duct turns in plan, so its
-// footprint must leave the corners free and include the facade terminal.
-function kitchenAirProjections(firstIndex:number) {
+// One selectable plan footprint per branch. Using a convex hull here would
+// fill the free space under each turn and falsely cover the doors.
+function overhead(index:number,name:string,points:number[][],z0:number,z1:number,color:string) {
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+  return {id:`mesh-${index}`,name,source:'interior',heatingLayout:'B-wall' as const,
+    rect:{x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)},
+    z0,z1,polygon:points.map(([u,v])=>`${u},${-v}`).join(' '),color};
+}
+
+function kitchenAirProjections(index:number) {
   const {cooling:ac,exhaust}=air;
-  const [[hx,hy,hz],,[x],,[wall,y,z]]=exhaust.axisMm;
+  const [[x,hy,hz],[,,high],,[wall,y,z]]=exhaust.axisMm;
   const end=wall+exhaust.terminalDepthMm, w=exhaust.terminalWidthMm/2;
   const r=exhaust.diameterMm/2, left=ac.centerXmm-ac.widthMm/2, right=left+ac.widthMm;
   const back=ac.wallYmm, front=back+ac.depthMm;
-  function project(index:number,name:string,points:number[][],z0:number,z1:number,color:string) {
-    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
-    return {id:`mesh-${firstIndex+index}`,name,source:'interior',heatingLayout:'B-wall' as const,
-      rect:{x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)},
-      z0,z1,polygon:points.map(([u,v])=>`${u},${-v}`).join(' '),color};
-  }
   return [
-    project(0,`KITCHEN-AIR · ${ac.model}`,[[left,back],[right,back],[right,front],[left,front]],
+    overhead(index,`KITCHEN-AIR · ${ac.model}`,[[left,back],[right,back],[right,front],[left,front]],
       ac.bottomMm,ac.bottomMm+ac.heightMm,'#DFE9EE'),
-    project(1,`KITCHEN-EXHAUST · Digestor ${exhaust.model} · Ø${exhaust.diameterMm}`,
-      [[hx-r,hy+r],[hx-r,hy-r],[x-r,hy-r],[x-r,y-r],[wall,y-r],[wall,y-w],[end,y-w],
-        [end,y+w],[wall,y+w],[wall,y+r],[x+r,y+r],[x+r,hy+r]],
-      hz,Math.max(exhaust.axisMm[1][2]+r,z+exhaust.terminalHeightMm/2),'#ACCCC7'),
+    overhead(index+1,`KITCHEN-EXHAUST · V1 · Digestor ${exhaust.model} · Ø${exhaust.diameterMm}`,
+      [[x-r,hy+r],[x-r,y-r],[wall,y-r],[wall,y-w],[end,y-w],[end,y+w],[wall,y+w],[wall,y+r],[x+r,y+r],[x+r,hy+r]],
+      hz,Math.max(high+r,z+exhaust.terminalHeightMm/2),'#ACCCC7'),
+  ];
+}
+
+function sanitaryProjections(index:number) {
+  const {wc,bath,common}=air.sanitary;
+  const [[wx,wy,wz],[,,wcTop]]=wc.axisMm;
+  const [[,by,bz],[,,bathTop]]=bath.axisMm;
+  const [[x,y,z],[wall,,out]]=common.axisMm;
+  const a=wc.diameterMm/2, b=bath.diameterMm/2, r=common.diameterMm/2;
+  const end=wall+common.terminalDepthMm, w=common.terminalWidthMm/2;
+  const l=common.fanCenterXmm-common.fanLengthMm/2, h=l+common.fanLengthMm, f=common.fanDiameterMm/2;
+  const fanTop=z+(out-z)*(l-x)/(wall-x)+f;
+  return [
+    overhead(index,`WC-EXHAUST · V2 · Odvetranie WC · Ø${wc.diameterMm}`,
+      [[wx-a,wy+a],[wx-a,y-a],[x,y-a],[x,y+a],[wx+a,y+a],[wx+a,wy+a]],
+      wz,wcTop+a,'#E3E9EF'),
+    overhead(index+1,`BATH-EXHAUST · V2 · Odvetranie kúpeľne Ø${bath.diameterMm} · spoločný ventilátor a výduch Ø${common.diameterMm}`,
+      [[x-b,by-b],[x+b,by-b],[x+b,y-r],[l,y-r],[l,y-f],[h,y-f],[h,y-r],[wall,y-r],[wall,y-w],
+        [end,y-w],[end,y+w],[wall,y+w],[wall,y+r],[h,y+r],[h,y+f],[l,y+f],[l,y+r],[x-b,y+r]],
+      bz,Math.round(Math.max(bathTop+b,fanTop,out+common.terminalHeightMm/2)*100)/100,'#E3E9EF'),
   ];
 }
 
@@ -230,6 +250,8 @@ export function extractPlanGeometry(terraceGlb?:Uint8Array) {
       heatingOf.set(mesh,'B-wall');
       meshes.push(project(mesh,meshes.length));
     }
+    // Append V2 so previously issued mesh numbers remain stable.
+    meshes.push(...sanitaryProjections(meshes.length));
     return {revision:4,projection:'World-space orthographic silhouettes in mm at rest, including schematic overhead services. Living-room pieces carry `layout` A or B. Model-specific pieces carry `heatingLayout` A, B (archive) or B-wall (active). Use planItemsFor to exclude superseded openings, walls and fittings.',meshes};
   } finally { scene.dispose(); engine.dispose(); }
 }

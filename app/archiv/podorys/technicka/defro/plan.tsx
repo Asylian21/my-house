@@ -4,7 +4,7 @@ import { ParcelGeometry } from '@/app/site-drawing';
 import { ACTIVE_DESIGN } from '@/lib/twin-design-selection';
 import { PLAN_ROOMS } from '@/lib/plan-documentation';
 import { heatingModelFor, OUTDOOR_UNITS } from '@/lib/technical-design';
-import { hidesPlant } from '@/lib/archive/defro-review';
+import { defroStudy, hidesPlant } from '@/lib/archive/defro-review';
 import { CheckEnvelope, PlantMeasures, ProposedPlant, type ComponentKey } from './plant';
 
 const layers = {furniture:true,equipment:true,lighting:false,walls:true,openings:true,finishes:true};
@@ -18,7 +18,7 @@ const House = memo(function House({alternative,whole,names}:{alternative:boolean
     <ParcelGeometry dimensions={false}/>
     <PlanGeometry layers={layers} details={!whole} overhead={false} selectedId={null} componentId={null}
       roomId="" labels={names&&whole} siteVisible unitsPerPixel={whole?31:7}
-      livingLayout={ACTIVE_DESIGN.livingLayout} heatingLayout={heating} drawing={alternative?copy:undefined}/>
+      livingLayout={ACTIVE_DESIGN.livingLayout} heatingLayout={heating} archivedExhaust={defroStudy.hood} drawing={alternative?copy:undefined}/>
     {alternative&&OUTDOOR_UNITS.map(u=><g key={u.mount} transform={`translate(${u.wallXmm+333} ${-u.centerYmm}) rotate(-90)`}>
       <rect x="-424" y="-167" width="848" height="334" rx="26" fill="#e1edf2" stroke="#526c7c" strokeWidth="10"/>
       <path d="M-359 101H358 M-359 130H358" stroke="#557588" strokeWidth="10"/>

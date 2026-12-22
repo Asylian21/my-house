@@ -34,6 +34,28 @@ function discHits(p:Point,r:number,poly:Point[]){
   return inside;
 }
 const polygon=(mesh:PlanMesh):Point[]=>mesh.polygon.split(' ').map(pair=>{const [x,y]=pair.split(',').map(Number);return [x,-y];});
+
+// V1 is a single L-shaped symbol. Its lowest part is in the hood, and the empty
+// space between its two high runs must remain available to the hopper and doors.
+function intersectsVolume(mesh:PlanMesh, rect:PlanMesh['rect'], z0:number, z1:number) {
+  if(mesh.z1<=z0 || mesh.z0>=z1 || !intersects(mesh.rect,rect))return false;
+  if(!mesh.name.startsWith('KITCHEN-EXHAUST · '))return true;
+  const radius=exhaust.diameterMm/2;
+  const runs=exhaust.axisMm;
+  // Enclose the straight sections plus the full footprint of both tangent bends.
+  for(let i=1;i<runs.length;i++){
+    const [x,y,z]=runs[i-1],[u,v,w]=runs[i];
+    if(Math.max(z,w)+radius<=z0 || Math.min(z,w)-radius>=z1)continue;
+    if(intersects(rect,{x0:Math.min(x,u)-radius,x1:Math.max(x,u)+radius,y0:Math.min(y,v)-radius,y1:Math.max(y,v)+radius}))return true;
+    if(i<runs.length-1){
+      const d=radius+exhaust.bendRadiusMm;
+      if(intersects(rect,{x0:u-d,x1:u+d,y0:v-d,y1:v+d}))return true;
+    }
+  }
+  const [x,y,z]=runs.at(-1)!,w=exhaust.terminalWidthMm/2,h=exhaust.terminalHeightMm/2;
+  return z+h>z0 && z-h<z1 && intersects(rect,{x0:x,x1:x+exhaust.terminalDepthMm,y0:y-w,y1:y+w});
+}
+
 function polygonDistance(p:Point,poly:Point[]){
   if(discHits(p,0,poly))return 0;
   return Math.min(...poly.map((v,i)=>distance(p,v,poly[(i+1)%poly.length])));
@@ -216,8 +238,7 @@ describe('Service core dimensional and access contracts',()=>{
     };
     expect(gapTo('akumulačná nádrž 800 l')).toBeGreaterThanOrEqual(925);
     // Include the free floor below the wall-mounted heater.
-    const intrusions=parts.filter(m=>!m.name.includes(' · DHW · ') && m.z1>0
-      && m.z0<dhw.topMm && intersects(m.rect,dhw.footprintMm));
+    const intrusions=parts.filter(m=>!m.name.includes(' · DHW · ') && intersectsVolume(m,dhw.footprintMm,0,dhw.topMm));
     expect(intrusions.map(m=>m.name)).toEqual([]);
   });
   it('reaches the north hopper from the straight passage and keeps its filling lid clear overhead',()=>{
@@ -235,8 +256,7 @@ describe('Service core dimensional and access contracts',()=>{
     // Conservative free space above the whole hopper up to the ceiling.
     // The room model does not resolve the exact hinge geometry.
     expect(contains(hopper.footprintMm,lid.rect)).toBe(true);
-    expect(parts.filter(m=>!m.name.includes('PELLET-HOPPER') && m.z1>lid.z0 && m.z0<2600
-      && intersects(m.rect,hopper.footprintMm)).map(m=>m.name)).toEqual([]);
+    expect(parts.filter(m=>!m.name.includes('PELLET-HOPPER') && intersectsVolume(m,hopper.footprintMm,lid.z0,2600)).map(m=>m.name)).toEqual([]);
     // The inclined auger's bounding box covers part of the approach.
     // Use its real projected outline, with 1 mm samples and a 0.5 mm margin.
     const radius=PASSAGE_WIDTH_MM/2;
@@ -251,7 +271,7 @@ describe('Service core dimensional and access contracts',()=>{
       if (mesh.name.includes('šikmý šnekový podávač')) expect(minimum-radius).toBeGreaterThan(70);
     }
   });
-  it('leaves the former cabinet corner free below the overhead kitchen duct',()=>{
+  it('leaves the former cabinet corner clear up to the ceiling',()=>{
     const kitchen=INTERIOR_DOORS.find(d=>d.id==='DOOR-103-107')!;
     const side=SERVICE_CORE_REVISION.exteriorDoor;
     const corner={x0:kitchen.startMm+kitchen.widthMm, x1:27500, y0:side.startYmm+side.widthMm, y1:10702};
@@ -261,15 +281,9 @@ describe('Service core dimensional and access contracts',()=>{
     // into the approach, and its upper reserve was above the heater.
     const active=heatingModelFor(ACTIVE_DESIGN.heatingLayout);
     const intrusions=generated.meshes.filter(m=>(!m.heatingLayout||m.heatingLayout===active)
-      && (!m.layout||m.layout===ACTIVE_DESIGN.livingLayout) && m.z1>0 && m.z0<2600
-      && (intersects(m.rect,corner)||intersects(m.rect,formerCabinet)));
-    // The full projection starts in the kitchen cabinet. Only the last
-    // high horizontal run crosses this corner, followed by the exterior grille.
-    expect(intrusions.map(m=>m.name)).toEqual([expect.stringMatching(/^KITCHEN-EXHAUST · /)]);
-    const [turn,end]=exhaust.axisMm.slice(-2);
-    expect(turn[0]+exhaust.bendRadiusMm).toBeLessThan(corner.x0);
-    expect(end[0]).toBeGreaterThan(corner.x1);
-    expect(Math.min(turn[2],end[2])-exhaust.diameterMm/2).toBeGreaterThan(side.heightMm);
+      && (!m.layout||m.layout===ACTIVE_DESIGN.livingLayout)
+      && (intersectsVolume(m,corner,0,2600)||intersectsVolume(m,formerCabinet,0,2600)));
+    expect(intrusions.map(m=>m.name)).toEqual([]);
   });
   it('keeps the room inventory, search and print exports on the selected model',()=>{
     const active='B-wall', living=ACTIVE_DESIGN.livingLayout,room='ROOM-1-07';

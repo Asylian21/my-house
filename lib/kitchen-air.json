@@ -5,15 +5,38 @@
     "bendRadiusMm": 135,
     "axisMm": [
       [24996, 11332, 1950],
-      [24996, 11332, 2420],
-      [25550, 11332, 2414],
-      [25550, 10546, 2404],
-      [28040, 10546, 2377]
+      [24996, 11332, 2450],
+      [24996, 8120, 2417],
+      [28040, 8120, 2386]
     ],
     "terminalWidthMm": 240,
     "terminalHeightMm": 240,
     "terminalDepthMm": 140,
     "source": "https://www.miele.co.uk/forms2/uk/sa/manuals-125.aspx?asDownload=1&mNo=11742670"
+  },
+  "sanitary": {
+    "wc": {
+      "diameterMm": 100,
+      "bendRadiusMm": 105,
+      "flowM3h": 50,
+      "axisMm": [[24020, 9250, 2280], [24020, 9250, 2488], [24020, 7650, 2470], [25020, 7650, 2459]]
+    },
+    "bath": {
+      "diameterMm": 125,
+      "bendRadiusMm": 110,
+      "flowM3h": 100,
+      "axisMm": [[25020, 7000, 2260], [25020, 7000, 2466], [25020, 7650, 2459]]
+    },
+    "common": {
+      "diameterMm": 160,
+      "axisMm": [[25020, 7650, 2459], [28040, 7650, 2426]],
+      "terminalWidthMm": 240,
+      "terminalHeightMm": 240,
+      "terminalDepthMm": 140,
+      "fanCenterXmm": 25550,
+      "fanLengthMm": 350,
+      "fanDiameterMm": 220
+    }
   },
   "cooling": {
     "model": "Daikin Stylish FTXA50CW",

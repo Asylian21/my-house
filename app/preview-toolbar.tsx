@@ -11,7 +11,7 @@ interface PreviewToolbarProps {
   readonly busy: boolean;
   readonly onRoomChange: (roomId: string) => void;
   readonly onDocumentation: () => void;
-  readonly showingKylie?: boolean;
+  readonly inspectionLabel?: string;
   readonly onKylie?: () => void;
   readonly onFirewood?: () => void;
   readonly onDrainage?: () => void;
@@ -19,7 +19,7 @@ interface PreviewToolbarProps {
   readonly onHelp: () => void;
 }
 
-export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, onDocumentation, onDrainage, onSideEntry, onFirewood, onKylie, showingKylie, onHelp }: PreviewToolbarProps) {
+export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, onDocumentation, onDrainage, onSideEntry, onFirewood, onKylie, inspectionLabel, onHelp }: PreviewToolbarProps) {
   const optionsRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -57,7 +57,7 @@ export function PreviewToolbar({ exitHref, roomId, ready, busy, onRoomChange, on
         <MapPin size={17} aria-hidden="true" />
         <span className="sr-only">Prejsť do miestnosti</span>
         <select value={roomId ?? ""} disabled={!ready || busy} onChange={event => onRoomChange(event.target.value)}>
-          <option value="" disabled>{!ready ? "Načítavam 3D…" : showingKylie ? "Krb · Kylie Xtra" : "Dom a záhrada"}</option>
+          <option value="" disabled>{!ready ? "Načítavam 3D…" : inspectionLabel ?? "Dom a záhrada"}</option>
           {INTERIOR_ROOMS.map(room => <option key={room.id} value={room.id}>{room.number} · {room.name}</option>)}
         </select>
         <ChevronDown size={15} aria-hidden="true" />

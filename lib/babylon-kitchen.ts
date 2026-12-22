@@ -216,10 +216,11 @@ export function buildKitchenDesign(context:InteriorBuildContext, materials:Inter
   // utility doorway and the wall over the east sideboard visually open.
   // Individual 22 mm fronts leave real 4 mm recessed joints, not painted lines.
   const upper=d.upperExtension,ur=upper.rectMm,frontY=ur.y1;
+  const chaseMm=exhaustChase(context.kitchenExhaust);
   const upperPart=(name:string,r:RectMm,bottom:number,height:number,m:PBRMaterial,chase=false)=>{
     const label=`horné skrinky · ${name}`;
     const mesh=chase&&extraction
-      ? finish(recessed(label,r,exhaustChase,bottom,height,exhaustChase.top-bottom),m,{shadow:true,pickable:true})
+      ? finish(recessed(label,r,chaseMm,bottom,height,chaseMm.top-bottom),m,{shadow:true,pickable:true})
       : box(label,r,bottom,height,m);
     mesh.metadata={...mesh.metadata,revisionSourceId:upper.revisionSourceId,
       kitchenPart:'upper-extension'};

@@ -15,7 +15,7 @@ export const GAPS=[
   {id:'R05',title:'Spoločná nula a vstup',need:'R0 = 184,200 m pri ulici. Podlahu navrhne projekt podľa nivelácie hotového pásu a terénu; aspoň jeden vstupný stupeň. Návrh podesty pri D2 na SI-01. Potvrdiť Bpv a bod XY.',sheets:'SI, PO, RE'},
   {id:'R06',title:'Sokel, ETICS, otvory',need:'Nové detaily hydroizolácie a sokla, založenia ETICS, parapetov, prahov, nadpraží a napojenia tesniacich vrstiev. Výpis otvorov nie je výrobný rozmer rámu.',sheets:'PO, OT, DT'},
   {id:'R07',title:'Akustické priečky',need:'Vlastná hmotnosť AK-01/02/03 a jej prenos do základov, stabilita muriva a predsteny, kotvy a obvodové spoje. SM30 zaťažuje dosku aj ako nenosná priečka. Strecha a strop potrebujú samostatné nosné riešenie.',sheets:'ZA, RE, SK, DT'},
-  {id:'R08',title:'Komíny a odvodnenie',need:'K1 vyžaduje overenie založenia, odstupov pri okne, spalinovej cesty a čistenia z terasy. Odstupy kotla v 1.07 sú nedostatočné. Prepracovať osadenie, overiť prestupy a kotvenie K2. Navrhnúť žľaby, zvody a dažďovú kanalizáciu.',sheets:'ST, PO, RE, TZ'},
+  {id:'R08',title:'Komíny, vetranie a odvodnenie',need:'Pri K1 overiť založenie, odstupy, spalinovú cestu a čistenie z terasy. Odstupy kotla v 1.07 sú nedostatočné. Prepracovať osadenie, overiť prestupy a kotvenie K2. Posúdiť výduchy V1 a V2, náhradu vzduchu a podtlak pri kúrení. Navrhnúť žľaby, zvody a dažďovú kanalizáciu.',sheets:'ST, PO, RE, TZ'},
   {id:'R09',title:'Dodávateľský výpis otvorov',need:'Profily, zasklenie, bezpečnostné/tepelné/akustické vlastnosti, montážne škáry, kovanie a prahy. Trojuholníkový svetlík doplnený O11 bez prečíslovania O1-O10/D1-D16.',sheets:'OT'},
 ];
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -168,6 +168,46 @@ function technicalStackElevation(d,def,u,v){
   if(!profile)out+=rect(x-cleanout.widthMm/100,v(cleanout.z1),cleanout.widthMm/50,(cleanout.z1-cleanout.z0)/50,'thin','white');
   return out+spot(x+r,top,stack.topElevationMm,'K2 · technická 1.07')+'</g>';
 }
+// Both outlets project over one another in the end elevations. The nearest
+// grille is drawn last, with the projected heights and depths from the model.
+function airElevation(d,view,u,v){
+  if(!['E','S','NN'].includes(view))return '';
+  const {exhaust,sanitary:{common}}=d.kitchenAir;
+  const outlets=[['V1',exhaust],['V2',common]];
+  if(view==='NN')outlets.reverse();
+  return outlets.map(([id,duct])=>{
+    const [x,y,z]=duct.axisMm.at(-1),{terminalWidthMm:w,terminalHeightMm:h,terminalDepthMm:depth}=duct;
+    const front=view==='E',top=v(z+h/2),a=front?u(y-w/2):Math.min(u(x),u(x+depth));
+    let panel=rect(a,top,(front?w:depth)/50,h/50,'medium','white');
+    if(front){
+      for(let i=-3;i<=3;i++)panel+=line(a,v(z+i*(h-60)/6),a+w/50,v(z+i*(h-60)/6));
+      panel+=line(u(y),top,u(y),top-3)+text(u(y),top-4,id,2.7,'bold halo','middle');
+    }
+    return `<g data-air-outlet="${id}" data-view="${view}" data-y-mm="${y}" data-z-mm="${z}">${panel}</g>`;
+  }).join('');
+}
+
+function airSchedule(d){
+  const {exhaust,sanitary:{common}}=d.kitchenAir;
+  const {openings}=d.house.facades.east,stack=d.heating.flue.stack;
+  const window=openings.find(o=>o.id==='EAST-02'),door=openings.find(o=>o.id==='EAST-03');
+  const near=duct=>duct.axisMm.at(-1)[1]-duct.terminalWidthMm/2;
+  const far=duct=>near(duct)+duct.terminalWidthMm;
+  const windowGap=duct=>near(duct)-window.startYmm-window.widthMm;
+  const stackGap=stack.centerMm.y-stack.diameterMm/2-far(exhaust);
+  const doorGap=door.startYmm-far(exhaust);
+  let out=text(12,441,'VÝDUCHY · OSI A ROZMERY KRYTOV V mm',3.3,'bold');
+  out+=table(12,448,254,[['Vetva',.28],['Ø',.10],['Os Y',.16],['Výška osi',.18],['Š × V × hĺbka',.28]],
+    [exhaust,common].map((duct,i)=>{
+      const [,y,z]=duct.axisMm.at(-1);
+      return [i?'V2 · WC a kúpeľňa':'V1 · Digestor',duct.diameterMm,mm(y),level(z),`${duct.terminalWidthMm} × ${duct.terminalHeightMm} × ${duct.terminalDepthMm}`];
+    })).svg;
+  out+=text(280,441,'VODOROVNÉ MEDZERY V POHĽADE · OD HRÁN KRYTOV',3.3,'bold');
+  out+=paragraph(280,449,`Od otváravého okna EAST-02 po V2 zostáva ${mm(windowGap(common))} mm a po V1 ${mm(windowGap(exhaust))} mm. Medzi krytmi je ${mm(near(exhaust)-far(common))} mm. Od V1 po plášť K2 je ${mm(stackGap)} mm. Overiť odstupy, prúdenie pri okne a uchytenie komína.`,275,3).svg;
+  out+=paragraph(280,465,`Ak sú dvere EAST-03 východom z únikovej cesty, preveriť v PBŘ odstup ${mm(doorGap)} mm od V1 po ostenie. Trasy V1 a V2 sú na TZ-01.`,275,3,'bold').svg;
+  return out;
+}
+
 // The office plinths and the living room brackets project onto the same
 // line in the end elevations. Paint the unit nearest the viewer last.
 function condenserElevation(d,def,u,v){
@@ -285,7 +325,8 @@ function facadeSheet(d,f,index){
     out+=spot(right,v(3125),3125,'hrana strechy')+spot(right,v(5560),5560,'hrebeň rovín');
   }
   const chimney=technicalStackElevation(d,def,u,v), ac=condenserElevation(d,def,u,v);
-  out+=chimney+ac;
+  const air=airElevation(d,def.id,u,v);
+  out+=(def.id==='NN'?air+chimney:chimney+air)+ac;
   out+=livingStackElevation(d,def.id,u,v);
   if(def.id==='NN2')out+=livingHatchElevation(d,u,v);
   let terrace=terraceIntervals(d,def.axis,def.outer).map(([a,b])=>[Math.max(a,def.from),Math.min(b,def.to)]).filter(([a,b])=>b>a);
@@ -308,16 +349,11 @@ function facadeSheet(d,f,index){
   out+=legend(592,338);
   out+=paragraph(592,407,'Obvodový plášť SO30 + TI20: nosné murivo 300 mm a ETICS 200 mm. Voľné piliere SO50: 500 mm plné murivo. Skladby a detaily DT/SK.',222,3).svg;
   if(def.id==='E'){
-    const {axisMm,terminalWidthMm:w,terminalHeightMm:h}=d.kitchenAir.exhaust;
-    const [,y,z]=axisMm[4],cx=u(y);
-    out+=rect(cx-w/100,v(z+h/2),w/50,h/50,'medium','white');
-    for(const delta of [-60,0,60])out+=line(cx-w/100,v(z+delta),cx+w/100,v(z+delta),'thin');
-    out+=text(cx+4,v(z)+1,'V1',2.7,'halo');
-    out+=text(592,504,`V1 · odťah Ø ${d.kitchenAir.exhaust.diameterMm} mm · Y ${mm(y)} mm · os ${level(z)}`,3,'bold');
+    out+=airSchedule(d);
     const stack=d.heating.flue.stack;
     out+=text(592,440,'K2 · KOMÍN TECHNICKEJ MIESTNOSTI',3.3,'bold');
     out+=text(592,476,'KLIMATIZÁCIA · VONKAJŠIE JEDNOTKY',3.3,'bold');
-    out+=paragraph(592,484,'K3 pri obývačke je na konzolách, K4 pri pracovni na pätkách. Preveriť párovanie, kotvenie, servis, kondenzát a prúdenie pri výduchu digestora V1.',222,3).svg;
+    out+=paragraph(592,484,'K3 pri obývačke je na konzolách, K4 pri pracovni na pätkách. Preveriť párovanie, kotvenie, servis, kondenzát a prúdenie pri výduchoch V1 a V2.',222,3).svg;
     out+=text(12,412,'PRACOVŇA 1.04 · PLNÁ BOČNÁ STENA',3.3,'bold');
     out+=paragraph(12,420,'Otvor O5 sa ruší vrátane parapetu a tienenia. Na východnej fasáde pokračuje murivo aj izolácia. Jediné okno pracovne O4 je na uličnej fasáde.',325,3).svg;
     out+=paragraph(592,448,`Os K2 je na Y ${mm(stack.centerMm.y)} mm, ${mm(stack.centerMm.x-stack.facadeXmm)} mm od fasády. Priamy dymovod Ø ${d.heating.flue.diameterMm} mm vedie od kotla vo výške ${level(stack.branchElevationMm)}. Komín končí na ${level(stack.topElevationMm)}. Prestup, kotvenie a odstupy treba doriešiť v R08. Pôdorys je na TZ-01.`,222,3).svg;
@@ -591,6 +627,16 @@ function sectionSheet(d,cut,index){
   for(const a of (cut.axis==='x'?d.gridX:d.gridY).filter(a=>a.at>=start&&a.at<=end))out+=line(u(a.at),v(0)+40,u(a.at),v(0)+53,'axis')+circle(u(a.at),v(0)+58,3.4,a.label);
   if(refs.length>1)out+=dimH(u(refs[0]),u(refs.at(-1)),v(0)+68,v(0)+62,mm(refs.at(-1)-refs[0]));
   if(cut.id==='A-A'){
+    // At X = 24 540 the cut crosses only the sloping WC branch, before the tee.
+    const {wc,common}=d.kitchenAir.sanitary;
+    const [[x0,y,z0],[x1,,z1]]=wc.axisMm.slice(-2);
+    if(cut.at<=x0+wc.bendRadiusMm||cut.at>=x1)throw new Error('Review the WC branch at section A-A');
+    const z=z0+(z1-z0)*(cut.at-x0)/(x1-x0),r=wc.diameterMm/100;
+    const ceiling=d.rooms.find(room=>room.number==='1.05').clearHeightMm;
+    out+=`<g data-air-section="V2" data-y-mm="${y}" data-z-mm="${z}"><circle cx="${u(y)}" cy="${v(z)}" r="${r}" fill="white" class="medium"/>`;
+    out+=line(u(y),v(z)+r,u(y)+4,v(z)+6)+text(u(y)+5,v(z)+7,`V2 · Ø ${wc.diameterMm}`,2.6,'bold halo')+'</g>';
+    out+=text(592,165,'V2 · ODSÁVANIE Z WC NAD KÚPEĽŇOU 1.05',3.2,'bold');
+    out+=paragraph(592,173,`Rez pretína vetvu Ø ${wc.diameterMm} mm na Y ${mm(y)} mm vo výške ${level(z)}. Po podhľad ostáva približne ${mm(Math.round(ceiling-z-wc.diameterMm/2))} mm. Obe vetvy sa spoja na X ${mm(common.axisMm[0][0])} mm. Overiť závesy a prístup k ventilátoru. Pôdorys je na TZ-01.`,232,2.9).svg;
     out+=stepsDetail(d,592,230);
     const band=d.upperMeshes.find(m=>/pás venca/.test(m.name)&&!/obklad/.test(m.name));
     out+=dimV(v(band.z1),v(band.z0),u(band.rect.y1)+12,u(band.rect.y1),mm(band.z1-band.z0));

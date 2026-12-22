@@ -9,7 +9,7 @@ import { ARCHIVED_LIVING_DINING_FITOUT_B, ARCHIVED_LIVING_NOTES_B, DEFAULT_LIVIN
 import { K1 } from './kylie-masonry';
 import { ARCHIVED_EAST_OPENINGS, ARCHIVED_WING_END, HOUSE } from './twin-active-house';
 import { CHILDREN_WINDOW_DESIGN } from './twin-children-design';
-import { ACTIVE_WC_FITOUT, WC_FITOUT, HEATING_SOURCES, HEATING_MODELS, WALL_HEATING_NOTES, DEFAULT_HEATING_LAYOUT_ID, heatingRoomNotes, heatingTransportNote, type HeatingModelId } from './technical-design';
+import { ACTIVE_WC_FITOUT, WC_FITOUT, EXHAUST_NOTES, HEATING_SOURCES, HEATING_MODELS, WALL_HEATING_NOTES, DEFAULT_HEATING_LAYOUT_ID, heatingRoomNotes, heatingTransportNote, type HeatingModelId } from './technical-design';
 
 export type PlanCategory = 'furniture'|'equipment'|'lighting'|'walls'|'openings'|'finishes';
 export const PLAN_CATEGORIES:Record<PlanCategory,string>={furniture:'Nábytok',equipment:'Vybavenie',lighting:'Svetlá',walls:'Steny',openings:'Okná a dvere',finishes:'Povrchy a detaily'};
@@ -78,7 +78,9 @@ function semantic(mesh:PlanMesh):[string,string,PlanCategory] {
   if(prefix==='OFFICE-AIR')return ['office-air','Klimatizácia v pracovni · '+officeCooling.model,'equipment'];
   if(mesh.heatingLayout==='B-wall'&&prefix==='Východná fasáda')return ['office-east-wall','Východná stena pracovne','walls'];
   if(prefix==='KITCHEN-AIR')return ['kitchen-air','Klimatizácia nad dverami · '+air.cooling.model,'equipment'];
-  if(prefix==='KITCHEN-EXHAUST')return ['kitchen-exhaust','Odťah digestora cez fasádu','equipment'];
+  if(prefix==='KITCHEN-EXHAUST')return ['kitchen-exhaust','V1 · Odťah digestora cez technickú miestnosť','equipment'];
+  if(prefix==='WC-EXHAUST')return ['wc-exhaust','V2 · Odťah zo samostatného WC','equipment'];
+  if(prefix==='BATH-EXHAUST')return ['bath-exhaust','V2 · Odťah z kúpeľne a spoločný ventilátor','equipment'];
   if(prefix==='KITCHEN-RUN' && /vratn(á mriežka|ej mriežky)/.test(n))return ['kitchen-hood-return','Vratná mriežka odsávača','equipment'];
   const acoustic=acousticMeshInfo(n);
   if(acoustic)return [acoustic.mark,`${acoustic.mark} · ${acoustic.assembly.name} (${acoustic.assembly.code})`,'walls'];
@@ -312,8 +314,17 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     const duct=air.exhaust;
     item.roomId='ROOM-1-07';
     item.product={label:duct.model+' · samostatný odťah',dimensions:`Ø ${duct.diameterMm} mm`,source:duct.source};
-    item.note='Potrubie prechádza z horných skriniek cez stenu, pod stropom nad akumulačnou nádržou sa stáča a pokračuje k fasáde. Výduch medzi bočnými dverami a jednotkou obývačky smeruje von. Rozmery v pôdoryse označujú obálku trasy. Treba preveriť prístup k nádrži, prestupy, čistenie, prúdenie pri vonkajších jednotkách a prívod vzduchu pri kúrení.';
+    item.note=EXHAUST_NOTES.kitchen+' '+EXHAUST_NOTES.terminals;
   }
+  if(item.id==='wc-exhaust'){
+    item.roomId=ACTIVE_WC_FITOUT.roomId;
+    item.note=EXHAUST_NOTES.wc;
+  }
+  if(item.id==='bath-exhaust'){
+    item.roomId=BATHROOM_FITOUT.roomId;
+    item.note=EXHAUST_NOTES.bath+' '+EXHAUST_NOTES.terminals;
+  }
+  if(item.id.endsWith('-exhaust'))item.note+=' Kóty ohraničujú priemet trasy v pôdoryse. Dĺžku potrubia treba merať po osi.';
   if(item.id==='kitchen-island'){
     item.nominal=KITCHEN_ISLAND.worktopRectMm;
     const top=item.nominal;
@@ -344,7 +355,7 @@ export const PLAN_ITEMS_ALL:PlanItem[]=[...grouped.values()].map(item=>{
     if(item.id===`${h.id}-BUFFER-TANK-${t.nominalVolumeL}L`){
       item.name=`DEFRO DBO-S ${numberSk(t.nominalVolumeL)} l`;
       item.product={label:'Nádrž s izoláciou · priemer × výška',dimensions:`Ø${numberSk(t.outerDiameterMm)} × ${numberSk(t.heightMm)} mm`,source:HEATING_SOURCES.accumulator};
-      item.note=(wall?`Nádrž stojí vľavo pri kuchyni pod odťahom digestora. Štyri vývody smerujú šikmo k závesnému bojleru. Od plášťa po stenu kuchyne zostáva ${t.wallClearanceMm} mm. Pred montážou treba preveriť prístup k prípojkám, izolácii a odvzdušneniu. `:'Vľavo hore nad kotlom, 30 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
+      item.note=(wall?`Nádrž stojí vľavo pri kuchyni. Popri priečke s WC vedie pod stropom odťah digestora V1. Štyri vývody smerujú šikmo k závesnému bojleru. Od plášťa po stenu kuchyne zostáva ${t.wallClearanceMm} mm. Pred montážou treba preveriť prístup k prípojkám, izolácii a odvzdušneniu. `:'Vľavo hore nad kotlom, 30 mm od priečky s WC a 100 mm od kuchyne. Prípojky smerujú šikmo doprava dolu, mimo vstupu z kuchyne. ')+heatingTransportNote(h.layout);
     }
     if(item.id.endsWith('-PELLET-HOPPER'))item.note='openingGapMm' in b.hopper?`Zásobník peliet na ${b.hopper.nominalPelletCapacityKg} kg stojí medzi kotlom a dverami na dvor. Po okraj dverného otvoru zostáva ${b.hopper.openingGapMm} mm. Šikmý podávač vedie k horáku. Prístup na plnenie a polohu podávača musí potvrdiť dodávateľ.`:'Násypka 180 kg pod kotlom v pôdoryse, 100 mm od spodnej steny; výrobca umožňuje montáž na oboch stranách. Šírka 614 mm; štvorcová hĺbka je odvodená z výrobného pôdorysu. Poloha, dĺžka a sklon podávača aj hadica sú montážny návrh na potvrdenie dodávateľom.';
     if(item.id.endsWith('-PELLET-BURNER'))item.note='Úzky horák na zatvorených dvierkach. Celkový predný presah J = 429 mm je z výrobného výkresu. Šírka 220 mm, výška 260 mm a delenie na teleso 350 mm + krčok 79 mm sú zaokrúhlené proporcie odvodené z výkresu; detailné montážne rozmery treba potvrdiť.';
@@ -418,7 +429,7 @@ export const PLAN_MESH_BY_ID=new Map(PLAN_ITEMS_ALL.flatMap(item=>item.meshes.ma
 export function planRoomNotes(roomId:string,layout:LivingLayoutId=DEFAULT_LIVING_LAYOUT_ID,heatingLayout:HeatingModelId=DEFAULT_HEATING_LAYOUT_ID):string[]|undefined {
   if(roomId==='ROOM-1-07')return heatingRoomNotes(heatingLayout);
   if(roomId===ACTIVE_WC_FITOUT.roomId&&heatingLayout==='B-wall')return [
-    PLAN_ROOM_NOTES[roomId][0],guestToiletNote,guestVanityNote,
+    PLAN_ROOM_NOTES[roomId][0],guestToiletNote,guestVanityNote,EXHAUST_NOTES.wc,
   ];
   if(roomId==='ROOM-1-03')return layout==='B'&&heatingLayout!=='B-wall'?[...ARCHIVED_LIVING_NOTES_B]:[...LIVING_LAYOUTS[layout].notes];
   if(roomId==='ROOM-1-04'&&heatingLayout==='B-wall')return [
@@ -427,7 +438,7 @@ export function planRoomNotes(roomId:string,layout:LivingLayoutId=DEFAULT_LIVING
   ];
   if(roomId===BATHROOM_FITOUT.roomId&&heatingLayout==='B-wall')return [
     'Sprchový priestor sa zväčšil na 1 250 × 1 160 mm. Hlavica aj termostatická batéria sú na priečke pri technickej miestnosti 1.07. Stena pri pracovni je voľná.',
-    bathroomLayoutNote,
+    bathroomLayoutNote,EXHAUST_NOTES.bath,
   ];
   return PLAN_ROOM_NOTES[roomId];
 }

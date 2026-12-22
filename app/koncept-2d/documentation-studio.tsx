@@ -156,8 +156,8 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
     if(mobilePanel==='detail'&&window.matchMedia('(max-width: 800px)').matches)inspectorTitle.current?.focus({preventScroll:true});
   },[selectedId,roomId,mobilePanel]);
   const selected=selectedId?PLAN_ITEM_BY_ID.get(selectedId):undefined;
-  const kitchenCamera=heatingModel!=='B-wall'?null:selected?.id==='kitchen-air'?'kitchen':
-    selected?.id==='kitchen-exhaust'||selected?.id==='kitchen-extractor'?'duct':null;
+  const airCamera=heatingModel!=='B-wall'||!selected?null:selected.id==='kitchen-extractor'?'kitchen-exhaust':
+    isKitchenAir(selected.id)?selected.id:null;
   const component=componentId?PLAN_MESH_BY_ID.get(componentId)?.mesh:undefined;
   const appliance=selected&&!component?applianceDimensions(selected.id,selected.rect.y1-selected.rect.y0,unit):null;
   const room=PLAN_ROOMS.find(r=>r.id===roomId),selectedRoom=PLAN_ROOMS.find(r=>r.id===selected?.roomId);
@@ -330,7 +330,7 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
             {roomId==='ROOM-1-07'&&clearances&&<TechnicalClearances heatingLayout={heatingModel} unit={unit} dimensions={dimensions&&!selected}/>}
             {selected&&!isKitchenAir(selected.id)&&<g pointerEvents="none">
               <Box r={component?.rect??selected.nominal??selected.rect} fill="none" stroke="#2763d5" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeDasharray="5 3"/>
-              <PlanDimensions rect={component?.rect??selected.nominal??selected.rect} unit={unit} size={view.width/canvasWidth*12} left={kitchenCamera==='duct'}/>
+              <PlanDimensions rect={component?.rect??selected.nominal??selected.rect} unit={unit} size={view.width/canvasWidth*12} left={airCamera==='kitchen-exhaust'}/>
             </g>}
             {measurement[0]&&<g pointerEvents="none" className="pd-measure-line"><circle cx={measurement[0].x} cy={measurement[0].y} r={view.width/canvasWidth*4}/>{measureEnd&&<><path d={`M${measurement[0].x},${measurement[0].y}L${measureEnd.x},${measureEnd.y}`} vectorEffect="non-scaling-stroke"/><circle cx={measureEnd.x} cy={measureEnd.y} r={view.width/canvasWidth*4}/></>}</g>}
           </svg>
@@ -355,8 +355,8 @@ export function DocumentationStudio({archive=false,initialManual=false,initialLi
             ?<StackElevation selected={selected.id} unit={unit} onSelect={id=>choose(PLAN_ITEM_BY_ID.get(id)!)}/>
             :ACOUSTIC_WALL_SPECS.some(w=>w.mark===selected.id)?<AcousticWallDetail mark={selected.id}/>:<div className="pd-item-preview"><ItemMiniature item={selected} componentId={componentId}/><span>POHĽAD ZHORA</span></div>}
           <button className="pd-focus-item" onClick={()=>{fit(component?.rect??selected.rect,700);setMobilePanel('plan');}}><Focus size={17}/>Zobraziť v pláne<ArrowUpRight size={15}/></button>
-          {kitchenCamera&&<Link className="pd-focus-item" href={`/archiv/podorys/technicka?view=3d&camera=${kitchenCamera}`}>
-            {kitchenCamera==='kitchen'?'Klimatizácia v 3D':'Trasa odťahu v 3D'}<ArrowUpRight size={15} aria-hidden="true"/>
+          {airCamera&&<Link className="pd-focus-item" href={`${designHref('/3d')}&view=${airCamera}`}>
+            {airCamera==='kitchen-air'?'Klimatizácia v 3D':'Trasa odťahu v 3D'}<ArrowUpRight size={15} aria-hidden="true"/>
           </Link>}
           {!archive&&Object.values(K1_ITEMS).some(id=>id===selected.id)&&<Link className="pd-focus-item" href={`${designHref('/3d')}&view=kylie`}>
             Kachle pri okne v 3D<Layers3 size={15} aria-hidden="true"/>

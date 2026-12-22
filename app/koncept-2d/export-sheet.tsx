@@ -6,6 +6,7 @@ import { DEFAULT_LIVING_LAYOUT_ID, LIVING_LAYOUTS, type LivingLayoutId } from '@
 import { AXIS_OFFSET, AXIS_RADIUS, CUT_PLANE_MM, DOOR_CHAINS, DOOR_TEXTS, EXPORT_LEVELS, EXPORT_REVISION, FOOTPRINT as F, GRID_X, GRID_Y, INTERIOR_WALL_MESHES, ITEM_CODE_LABEL, MATERIAL_LEGEND, PLAN_EXTENT, POOL, ROOM_KIND_LABEL, SECTION_CHAINS, SITE_BOUNDARY, SITE_LABELS, STRUCTURAL_EXTRAS, TERRACES, TERRACE_AREA_M2, clearHeightLabel, codedItems, drawnItems, exportEnvelope, facadeChains, finishCeiling, finishFloor, finishWalls, fixedSk, innerDims, roomAxes, roomKind, roomLabelPos, roomRectsByArea, shellWallClass, type ChainSpec, type CodedItem, type ExportLevel, type ItemCode, type PlanRoom, type RoomKind, type WallClass } from '@/lib/plan-export';
 import { Door } from './plan-svg';
 import { HatchSwing, MeshSilhouette, projectPlanPart, utilityStampCenter } from './documentation-plan';
+import { exhaust, sanitary } from '@/lib/kitchen-air.json';
 import { KitchenAir, isKitchenAir } from './kitchen-air';
 import { OfficeComfort, isOfficeComfort } from './office-comfort';
 import { interiorWallClass, itemLabelPos } from '@/lib/plan-export';
@@ -203,7 +204,7 @@ function staggerRows(points:number[],labels:(string|undefined)[],fontSize:number
   }
   return rows;
 }
-function Chain({chain,color,fontSize=T(2.4)}:{chain:ChainSpec;color:string;fontSize?:number}) {
+function Chain({chain,color,fontSize=T(2.4),showDucts=false}:{chain:ChainSpec;color:string;fontSize?:number;showDucts?:boolean}) {
   const {axis,at,points,textSide,ext,sub}=chain;
   const p0=points[0],pn=points[points.length-1],tick=T(.8),gap=fontSize*.35,lw=chain.role==='section'?T(.12):T(.16);
   const line=axis==='x'?`M${p0},${-at}H${pn}`:`M${at},${-p0}V${-pn}`;
@@ -214,8 +215,13 @@ function Chain({chain,color,fontSize=T(2.4)}:{chain:ChainSpec;color:string;fontS
   const label=(i:number,text:string,side:1|-1,row:number,fs:number)=>{
     const mid=(points[i]+points[i+1])/2,off=gap+row*fs*1.15;
     if(axis==='x'){
-      const y=side===-1?-at-off:-at+off+fs*.72;
-      return <text key={`${side}-${i}`} x={mid} y={y} fontSize={fs} textAnchor="middle" fill={color} {...halo} strokeWidth={fs*.3}>{text}</text>;
+      // On furnished sheets the V2 run lies just above this dimension
+      // chain. Keep its values on the opposite side of the measured line.
+      const [[joinX,ductY]]=sanitary.common.axisMm;
+      const belowDuct=showDucts&&points[i+1]>joinX&&at<ductY&&ductY-at<sanitary.common.diameterMm;
+      const x=belowDuct?Math.max(mid,joinX+sanitary.bath.diameterMm/2+gap+textWidth(text,fs)/2):mid;
+      const y=side===-1&&!belowDuct?-at-off:-at+off+fs*.72;
+      return <text key={`${side}-${i}`} x={x} y={y} fontSize={fs} textAnchor="middle" fill={color} {...halo} strokeWidth={fs*.3}>{text}</text>;
     }
     const x=side===-1?at-off:at+off+fs*.72;
     return <text key={`${side}-${i}`} x={x} y={-mid} fontSize={fs} textAnchor="middle" fill={color} transform={`rotate(-90 ${x} ${-mid})`} {...halo} strokeWidth={fs*.3}>{text}</text>;
@@ -254,8 +260,12 @@ interface Box { x0:number; y0:number; x1:number; y1:number }
 interface LabelLine { text:string; size:number; weight:number; fill:string }
 /** Room stamp: red number, purpose, floor area, at L3+ the clear height (SVG coordinates, shared with the pill collision avoidance). */
 function roomLabel(room:PlanRoom,level:ExportLevel,pal:Palette,heatingLayout:HeatingModelId):{x:number;lines:LabelLine[];tops:number[];box:Box} {
-  const {x,y,narrow}=room.number==='1.07'&&level>=4&&heatingLayout==='B-wall'
-    ?{...utilityStampCenter(room),narrow:true}:roomLabelPos(room,level);
+  const furnished=level>=4&&heatingLayout==='B-wall';
+  // The door and the long section dimensions cross the clear space used
+  // by the web label. On paper use the bay beside the bathroom air inlet.
+  const [bathX,bathY]=sanitary.bath.axisMm[0];
+  const {x,y,narrow}=furnished&&room.number==='1.07'?{...utilityStampCenter(room),narrow:true}
+    :furnished&&room.number==='1.05'?{x:bathX-800,y:bathY+75,narrow:true}:roomLabelPos(room,level);
   const number=T(narrow?2.7:3.4),name=T(narrow?1.7:2),small=T(1.8);
   const lines:LabelLine[]=[{text:room.number,size:number,weight:700,fill:pal.roomNo},{text:roomTitle(room),size:name,weight:500,fill:pal.ink},{text:`${fixedSk(room.area,2)} m²`,size:name,weight:400,fill:pal.ink}];
   if(level>=3)lines.push({text:`S.V. ${clearHeightLabel(room)}`,size:small,weight:400,fill:pal.ink});
@@ -308,6 +318,10 @@ function Items({pal,items}:{pal:Palette;items:PlanItem[]}) {
 function ItemLabels({pal,level,livingLayout,heatingLayout}:{pal:Palette;level:ExportLevel;livingLayout:LivingLayoutId;heatingLayout:HeatingModelId}) {
   const fs=T(1.55),h=fs*1.45;
   const placed:Box[]=PLAN_ROOMS.map(room=>roomLabel(room,level,pal,heatingLayout).box);
+  if(heatingLayout==='B-wall'){
+    const [x,y]=exhaust.axisMm[0],r=exhaust.diameterMm/2;
+    placed.push({x0:x-r,x1:x+r,y0:-y-r,y1:-y+r+h});
+  }
   const collides=(b:Box)=>placed.some(p=>b.x0<p.x1&&b.x1>p.x0&&b.y0<p.y1&&b.y1>p.y0);
   const labels=codedItems(level,livingLayout,heatingLayout).filter(c=>c.labeled).sort((a,b)=>(b.width*b.depth)-(a.width*a.depth)).map((c:CodedItem)=>{
     const w=textWidth(c.code,fs)+fs*.9;
@@ -569,7 +583,7 @@ export function ExportSheet({level,color,livingLayout=DEFAULT_LIVING_LAYOUT_ID,h
   const items:PlanItem[]=[],overlays:{z:number;node:ReactNode}[]=[];
   for(const item of drawnItems(level,livingLayout,heatingLayout)){
     if(isOfficeComfort(item.id))overlays.push({z:item.z0,node:<OfficeComfort key={item.id} id={item.id} compact mono={!color}/>});
-    else if(isKitchenAir(item.id))overlays.push({z:item.z0,node:<KitchenAir key={item.id} id={item.id} compact mono={!color}/>});
+    else if(isKitchenAir(item.id))overlays.push({z:item.z0,node:<KitchenAir key={item.id} id={item.id} compact={item.id==='kitchen-air'} mono={!color} unitsPerPixel={8}/>});
     // The straight branch crosses the facade below the cut plane. Preserve
     // the penetration when masonry and insulation are painted over the room.
     else if(item.heatingLayout==='B-wall'&&item.id.endsWith('-BOILER-FLUE'))overlays.push({
@@ -600,7 +614,7 @@ export function ExportSheet({level,color,livingLayout=DEFAULT_LIVING_LAYOUT_ID,h
         <ExteriorOpenings pal={pal} envelope={envelope}/>
         <InteriorDoors/>
         {overlays.map(({node})=>node)}
-        {chains.map((c,i)=><Chain key={i} chain={c} color={pal.dim} fontSize={c.role==='facade'?T(2.2):T(2)}/>)}
+        {chains.map((c,i)=><Chain key={i} chain={c} color={pal.dim} fontSize={c.role==='facade'?T(2.2):T(2)} showDucts={level>=4&&heatingLayout==='B-wall'}/>)}
         {level>=3&&<InnerDims pal={pal}/>}
         {level>=2&&<OpeningCodes pal={pal} envelope={envelope}/>}
         {level>=2&&<DoorCodes pal={pal} envelope={envelope}/>}
