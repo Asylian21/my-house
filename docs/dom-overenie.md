@@ -2,7 +2,32 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
-## Nainštalovaný Dom R28 z 21. decembra 2026
+## Nainštalovaný Dom R29 z 22. decembra 2026
+
+R29 zrýchľuje vykresľovanie. Mapa a obsah sú bajt po bajte zhodné s R28.
+
+| Vyvážený profil, vnútorne 1 716 × 965 | FPS R28 → R29 | p95 ms | p99 ms |
+| --- | --- | --- | --- |
+| Chôdza, deň | 43,0 → 60,6 | 29,9 → 21,2 | 37,6 → 25,8 |
+| Chôdza, noc | 43,2 → 58,3 | 30,9 → 22,3 | 36,0 → 25,8 |
+| Kuchyňa, deň | 41,6 → 56,8 | 26,3 → 19,6 | 29,4 → 22,5 |
+| Kuchyňa, noc | 43,5 → 55,7 | 25,0 → 19,8 | 25,4 → 20,4 |
+| Terasa, deň | 51,7 → 69,6 | 21,2 → 16,0 | 23,7 → 19,2 |
+| Terasa, noc | 51,8 → 59,1 | 21,1 → 17,9 | 22,1 → 18,5 |
+| Ulica, deň | 47,4 → 68,3 | 23,0 → 16,4 | 24,0 → 17,7 |
+| Ulica, noc | 47,0 → 61,0 | 22,4 → 17,3 | 23,7 → 18,6 |
+| Bazén, deň | 61,6 → 81,3 | 17,5 → 12,8 | 19,8 → 15,3 |
+| Bazén, noc | 62,2 → 66,8 | 17,3 → 16,3 | 18,1 → 16,9 |
+| Terasa, dážď | 54,6 → 60,8 | 19,0 → 16,9 | 19,8 → 17,1 |
+| Terasa, búrka | 54,5 → 60,9 | 19,2 → 16,8 | 19,9 → 17,0 |
+| Terasa, sneženie | 54,6 → 60,9 | 19,0 → 17,0 | 19,7 → 17,2 |
+
+- Merané 22. 12. 2026 na M5 Pro so 48 GB, okno 2 560 × 1 440, napájanie zo siete, bez limitu FPS, dve striedavé kolá na verziu.
+- Pri limite 40 FPS klesol priemerný príkon celého Macu na terase zo 65 na 54 W, v kuchyni zo 68 na 61 W a na ulici z 58 na 43 W (tri páry na pohľad).
+- [Kandidát](../output/unreal/dom-vykon-20261222-r29d/native-candidate-review.json) aj [nainštalovaná aplikácia](../output/unreal/dom-vykon-20261222-r29d/native-installed-review.json) prešli skúškou 209 prvkov vrátane 19 dverí a prechodom domom. [Záloha projektu](../output/unreal/dom-vykon-20261222-r29d/archive-verification.json) má overených všetkých 6 408 súborov.
+- Otvorené: vo Vyváženom ostávajú štyri z trinástich trás pod 60 FPS (kuchyňa vo dne aj v noci, chôdza a terasa v noci). Fotoreal v kuchyni nezrýchlil. Pamäť ostáva okolo 10 GB. Keď je aktívna iná aplikácia, Dom beží na 10 FPS.
+
+## Predchádzajúci Dom R28 z 21. decembra 2026
 
 [Čítanie+ v hlavnej scéne](../output/unreal/dom-citanie-20261221-r28/Nahlady/01-citanie.png) zachováva svetlík O11. [Detail lavice](../output/unreal/dom-citanie-20261221-r28/Nahlady/02-kniznica.png) ukazuje voľnú dosku pri kachliach a sedák pri knižnici. Z [pohovky](../output/unreal/dom-citanie-20261221-r28/Nahlady/03-pohovka.png) vidno napojenie lamiel na hornú hranu TV zostavy. Z [terasy](../output/unreal/dom-citanie-20261221-r28/Nahlady/04-terasa.png) je viditeľný nový parapet.
 

@@ -14,6 +14,10 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
+### Výkon · Unreal R29
+
+R29 mení len vykresľovanie. Mapa, geometria, dispozícia, materiály aj osadenie C/B/B s odstupmi 3 000 mm sú zhodné s R28. [Merania a otvorené body](dom-overenie.md#nainštalovaný-dom-r29-z-22-decembra-2026).
+
 ### Čítanie+ v obývačke 1.03 · Unreal R28
 
 V [Dome pre macOS](dom-macos-app.md) je predvolenou súčasťou C/B/B [návrh č. 12 **Čítanie + lamely**](http://localhost:5173/archiv/3d/obyvacka?variant=c&heating=b&living=b&navrh=citanie-lamely). Zmena platí len pre Unreal. Verejný pôdorys a webová galéria zostávajú bez zmeny.

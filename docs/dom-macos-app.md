@@ -1,6 +1,6 @@
 # Dom pre macOS
 
-**Dom R28** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+**Dom R29** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Kláves **T** rozbalí čas a počasie priamo v scéne. Pre pohľad na Mliečnu cestu vyberte **Jasno** a **23:00**.
 
@@ -200,10 +200,10 @@ Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unr
 
 [Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **Čelom k bojleru**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
 
-[Obnova editovateľnej mapy a zdrojov](unreal-main-recovery.md) používa lokálny ZIP overený oproti [výberu vydania](../unreal/current-release.json). Na kontrolu nainštalovaného Domu R28 použite z koreňa projektu tieto príkazy.
+[Obnova editovateľnej mapy a zdrojov](unreal-main-recovery.md) používa lokálny ZIP overený oproti [výberu vydania](../unreal/current-release.json). Na kontrolu nainštalovaného Domu R29 použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-citanie-20261221-r28
+export DOM_VISUAL_OUTPUT=output/unreal/dom-vykon-20261222-r29d
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
 node scripts/unreal/dom-boiler-qa.mjs --installed controls nook nookBooks nookSofa nookTerrace
 ```

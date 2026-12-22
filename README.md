@@ -4,9 +4,9 @@ Interaktívny technický model parcely a navrhovaného rodinného domu v Březí
 
 ## Hlavný návrh C / B / B
 
-**Aktuálne vydanie pre Mac je Dom R28 · Čítanie+.** Spustite `/Applications/Dom.app` alebo `npm run unreal:open`. Hlavná vetva je `main`. Presnú mapu a zálohu pre ďalšie úpravy určuje [unreal/current-release.json](unreal/current-release.json).
+**Aktuálne vydanie pre Mac je Dom R29 · Čítanie+ s rýchlejším vykresľovaním.** Spustite `/Applications/Dom.app` alebo `npm run unreal:open`. Hlavná vetva je `main`. Presnú mapu a zálohu pre ďalšie úpravy určuje [unreal/current-release.json](unreal/current-release.json).
 
-Na tomto Macu otvorte v Unreal Editore `output/unreal/dom-citanie-20261221-r28/Project/BreziTwin/BreziTwin.uproject`. Pri prenose na iný počítač vezmite aj [editovateľnú zálohu uvedenú v návode na obnovu](docs/unreal-main-recovery.md). R27 slúži na prípadný návrat. Staršie čísla pri jednotlivých častiach domu označujú vydanie, v ktorom pribudli.
+Na tomto Macu otvorte v Unreal Editore `output/unreal/dom-vykon-20261222-r29d/Project/BreziTwin/BreziTwin.uproject`. Pri prenose na iný počítač vezmite aj [editovateľnú zálohu uvedenú v návode na obnovu](docs/unreal-main-recovery.md). R28 slúži na prípadný návrat. Staršie čísla pri jednotlivých častiach domu označujú vydanie, v ktorom pribudli.
 
 Záväzné rozhodnutie používateľa z 13. 9. 2026: **C / B / B = dispozícia C / technická miestnosť B / obývacia zóna B**.
 Všetky hlavné vstupy, pôdorys, 3D a manuál používajú tento návrh. Ostatné varianty

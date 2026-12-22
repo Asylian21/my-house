@@ -112,13 +112,24 @@ sha=$(python3 -c 'import json; print(json.load(open("unreal/current-release.json
 echo "$sha  output/unreal/restored-main/Project/BreziTwin/Content/Brezi/Maps/Brezi.umap" | shasum -a 256 -c -
 ```
 
-## Balík R28 na pôvodnom Macu
+## Balík R29 na pôvodnom Macu
+
+R29 používa mapu aj obsah R28 bez zmeny. Líši sa desiatimi súbormi C++ v `unreal/BreziTwin/Source/BreziTwin`. Balík je v `output/unreal/dom-vykon-20261222-r29d/package/Mac/BreziTwin.app`, predchádzajúci Dom R28 v `output/unreal/dom-vykon-20261222-r29d/installation-rollback/Dom.app`.
+
+Ak sa potrebujete vrátiť z R29 na R28, ukončite Dom a spustite nasledujúci príkaz. Výber editovateľnej scény v Gite zostane nezmenený.
+
+```sh
+DOM_VISUAL_OUTPUT=output/unreal/dom-vykon-20261222-r29d \
+  node scripts/unreal/visual-upgrade-promotion.mjs rollback
+```
+
+## Archív R28 · balík na pôvodnom Macu
 
 [Import Čítania+](../scripts/unreal/dom-nook-import.py) vychádza z kópie R27 a [geometrie návrhu č. 12](../scripts/unreal/dom-nook-export.py). Pri obnove z editovateľného archívu R28 už import neopakujte.
 
 Balík R28 nájdete v `output/unreal/dom-citanie-20261221-r28/package/Mac/BreziTwin.app`. [Overenie inštalácie](dom-macos-app.md#obnova-aktuálnej-zostavy-s-oboma-rozloženiami) skontroluje Dom v Aplikáciách. Inštalátor uloží predchádzajúci Dom do `output/unreal/dom-citanie-20261221-r28/installation-rollback/Dom.app`.
 
-Ak sa potrebujete vrátiť z R28 na R27, ukončite Dom a spustite nasledujúci príkaz. Obnoví lokálnu aplikáciu a výber inštalácie. Výber editovateľnej scény v Gite zostane nezmenený.
+Návrat z R28 na R27 platí, len ak je nainštalovaný R28. Ukončite Dom a spustite nasledujúci príkaz. Obnoví lokálnu aplikáciu a výber inštalácie. Výber editovateľnej scény v Gite zostane nezmenený.
 
 ```sh
 DOM_VISUAL_OUTPUT=output/unreal/dom-citanie-20261221-r28 \
