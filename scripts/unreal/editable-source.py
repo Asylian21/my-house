@@ -59,16 +59,20 @@ def expected_files(release, project, receipt):
     inventories = {**source['sourceHashes'], 'Content': read_json(authoring)['contentHashes']}
     if not receipt['unchangedRuntimeSources']:
         change = receipt['runtimeSourceDelta']
-        staged = release / 'dom2-runtime.json'
-        proof = release / 'dom2-build.json'
+        # A scoped renderer repair has its own receipts beside the DOM2 runtime ones.
+        repair = Path(change['path']).name == 'performance-runtime-source-delta.json'
+        staged = release / ('performance-runtime-source-delta.json' if repair else 'dom2-runtime.json')
+        proof = release / ('performance-runtime-native-build.json' if repair else 'dom2-build.json')
         require(digest(staged) == change['sha256'] and digest(proof) == change['nativeBuildReceiptSha256'],
                 'Runtime source or build evidence differs from the packaged release')
         delta, build = read_json(staged), read_json(proof)
-        require(delta['status'] == 'dom2-runtime-staged' and build['status'] == 'dom2-shipping-built'
+        expected = (('performance-runtime-scoped-source-delta-validated', 'performance-runtime-shipping-native-build-validated')
+                    if repair else ('dom2-runtime-staged', 'dom2-shipping-built'))
+        require((delta['status'], build['status']) == expected
                 and delta['cloneReceiptSha256'] == digest(clone)
-                and build['sourceSha256'] == digest(staged)
+                and build['sourceDeltaSha256' if repair else 'sourceSha256'] == digest(staged)
                 and build['compiledGame'] == receipt['nativeGame'], 'Unverified Shipping runtime')
-        inventories.update(Source=delta['sourceHashes'], Config=delta['expectedConfigHashes'])
+        inventories.update(Source=delta['expectedSourceHashes' if repair else 'sourceHashes'], Config=delta['expectedConfigHashes'])
     for folder, hashes in inventories.items():
         for name, value in hashes.items():
             rel = folder + '/' + name
