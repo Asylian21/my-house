@@ -35,10 +35,17 @@ public:
     void Initialize(UWorld* InWorld);
     void Tick(float DeltaSeconds, APlayerController* Controller);
     void Shutdown();
+    void SetMusicVolume(float Volume);
     void Apply(const FString& Id, const FString& Kind, const FVector& Position, float Level, bool bSilent = false);
     TSharedRef<FJsonObject> Readback() const;
 private:
     void SetFire(float Level);
+    void UpdateMusic(float DeltaSeconds);
+    UPROPERTY() TObjectPtr<UAudioComponent> Music;
+    float MusicVolume = 0.f;
+    float MusicGain = 0.f;
+    float DuckSeconds = 0.f;
+    float StepSeconds = 0.f;
     void Remove(const FString& Id);
     UStaticMeshComponent* Shape(FBreziEffectItem& Item, UStaticMesh* Mesh, UMaterialInterface* Material,
         const FVector& Center, const FVector& Size, float Strength = -1.f, FLinearColor Tint = FLinearColor::White);

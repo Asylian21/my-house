@@ -191,6 +191,11 @@ bool UBreziHome::AimAt(FVector Origin, FVector Direction)
     return Selected != INDEX_NONE;
 }
 
+void UBreziHome::SetMusicVolume(float Volume)
+{
+    if (Effects) Effects->SetMusicVolume(Volume);
+}
+
 void UBreziHome::Tick(float DeltaSeconds, APlayerController* Controller, bool bAllowTarget)
 {
     if (!Controller || !Scene.IsValid()) return;

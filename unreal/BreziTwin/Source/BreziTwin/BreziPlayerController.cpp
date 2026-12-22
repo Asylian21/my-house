@@ -352,6 +352,20 @@ void ABreziPlayerController::BeginPlay()
             && FParse::Param(FCommandLine::Get(), TEXT("BreziDashboardTest"))) DashboardPhase = 0;
         bWeatherCapture = bStartTour && !bStartPaused && !bWalkthroughAutomation
             && FParse::Param(FCommandLine::Get(), TEXT("BreziWeatherPanel"));
+        if (bStartTour && !bStartPaused && !bDiagnostic && !bWalkthroughAutomation
+            && !FApp::IsUnattended() && FParse::Param(FCommandLine::Get(), TEXT("BreziPointerProbe")))
+        {
+            FString Sandbox;
+            const auto Saved = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir());
+            if (FParse::Value(FCommandLine::Get(), TEXT("UserDir="), Sandbox)
+                && !FPaths::IsRelative(Sandbox) && Sandbox.Contains(TEXT("/QA/PointerProbe-"))
+                && FPaths::IsUnderDirectory(Saved, Sandbox))
+            {
+                PointerReport = MakeShared<FJsonObject>();
+                PointerProbePhase = 0;
+            }
+            else FPlatformMisc::RequestExit(false);
+        }
         InitialTour.Begin(bStartTour, bStartPaused);
         bControlsOpen = InitialTour.IsPending();
     }
@@ -371,6 +385,7 @@ void ABreziPlayerController::BeginPlay()
         Atmosphere->Initialize(GetWorld(), ExteriorLighting);
         Home = NewObject<UBreziHome>(this);
         bHomeReady = Home->Initialize(GetWorld());
+        if (bHomeReady && !FApp::IsUnattended()) Home->SetMusicVolume(MusicVolume);
         if (bHomeReady && Home->HasChimneyVariants())
         {
             // A camera change never changes the chimney. The optional shortcut
@@ -505,6 +520,7 @@ void ABreziPlayerController::Tick(float DeltaSeconds)
         Doors->Tick(DeltaSeconds, this);
     if (Atmosphere) Atmosphere->Tick(DeltaSeconds);
     if (bHomeReady) Home->Tick(DeltaSeconds, this, bWalking && !bWalkthroughAutomation && !bHudCursor);
+    if (PointerProbePhase != INDEX_NONE) TickPointerProbe(DeltaSeconds);
     // Home binds the walker in Tick. Both the placement check and a first-frame
     // interaction need that binding before changing the chimney or the hatch.
     UpdateChimneyPanel();
@@ -1559,6 +1575,8 @@ void ABreziPlayerController::RestoreInputPreferences()
     float Value = MouseSensitivity;
     if (GConfig->GetFloat(Section, TEXT("SensitivityV1"), Value, GGameUserSettingsIni) && FMath::IsFinite(Value))
         MouseSensitivity = BreziNavigation::Sensitivity(Value);
+    if (GConfig->GetFloat(Section, TEXT("MusicVolume"), Value, GGameUserSettingsIni) && FMath::IsFinite(Value))
+        MusicVolume = FMath::Clamp(Value, 0.f, 1.f);
     GConfig->GetBool(Section, TEXT("SystemMotionV1"), bUseSystemMotion, GGameUserSettingsIni);
     if (!bUseSystemMotion) GConfig->GetBool(Section, TEXT("ReducedMotionV1"), bReducedMotion, GGameUserSettingsIni);
     if (TwinPawn()) TwinPawn()->SetLookSensitivity(MouseSensitivity);
@@ -1570,6 +1588,7 @@ void ABreziPlayerController::SaveInputPreferences()
     if (!IsLocalController() || bWalkthroughAutomation || !GConfig || GGameUserSettingsIni.IsEmpty()) return;
     constexpr auto Section = TEXT("Brezi.Controls");
     GConfig->SetFloat(Section, TEXT("SensitivityV1"), MouseSensitivity, GGameUserSettingsIni);
+    GConfig->SetFloat(Section, TEXT("MusicVolume"), MusicVolume, GGameUserSettingsIni);
     GConfig->SetBool(Section, TEXT("SystemMotionV1"), bUseSystemMotion, GGameUserSettingsIni);
     GConfig->SetBool(Section, TEXT("ReducedMotionV1"), bReducedMotion, GGameUserSettingsIni);
     if (!GConfig->Flush(false, GGameUserSettingsIni)) UE_LOG(LogTemp, Warning, TEXT("BreziControls: cannot persist preferences."));
@@ -2101,7 +2120,7 @@ TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
         MenuSection = RequestedSection == TEXT("atmosphere") ? 1 : RequestedSection == TEXT("controls") ? 2 : RequestedSection == TEXT("home") ? 3 : 0;
     TSharedPtr<BreziUI::SGameButton> LivingButton, SystemButton;
     TSharedPtr<SCheckBox> MotionToggle;
-    TSharedPtr<SSlider> SensitivitySlider;
+    TSharedPtr<SSlider> SensitivitySlider, MusicSlider;
     TSharedRef<SVerticalBox> Settings = SNew(SVerticalBox);
     AtmosphereControls.Reset();
     Settings->AddSlot().AutoHeight().Padding(0, 0, 0, 22)[BuildDayPicker()];
@@ -2144,6 +2163,25 @@ TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
             { MouseSensitivity = BreziNavigation::Sensitivity(Value);
                 if (TwinPawn()) TwinPawn()->SetLookSensitivity(MouseSensitivity);
                 SaveInputAfter = FPlatformTime::Seconds() + .5; })]];
+    Preferences->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
+        [SNew(SHorizontalBox)
+            + SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Text(LOCTEXT("GardenMusic", "Hudba na pozadí")).Font(Font("Medium", 13)).ColorAndOpacity(Ink)]
+            + SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Text_Lambda([this] { return MusicVolume <= 0.f
+                ? LOCTEXT("GardenMusicOff", "Vypnutá") : FText::AsPercent(MusicVolume); })
+                .Font(Font("Bold", 12)).ColorAndOpacity(Accent)]];
+    Preferences->AddSlot().AutoHeight().Padding(6, 0, 6, 12)
+        [SNew(SBox).HeightOverride(32)
+        [SAssignNew(MusicSlider, BreziUI::SGameSlider).Style(&BreziUI::SliderStyle())
+            .RequiresControllerLock(false).MinValue(0.f).MaxValue(1.f).StepSize(.05f)
+            .SliderBarColor_Lambda([this] { return BreziUI::SliderRailColor(bIncreaseContrast); }).SliderHandleColor(Accent)
+            .Value_Lambda([this] { return MusicVolume; })
+            .AccessibleParams(AccessibleControl(LOCTEXT("MusicVolume", "Hlasitosť hudby. Nula vypne iba hudbu.")))
+            .OnValueChanged_Lambda([this](float Value)
+            {
+                MusicVolume = FMath::Clamp(Value, 0.f, 1.f);
+                if (bHomeReady) Home->SetMusicVolume(MusicVolume);
+                SaveInputAfter = FPlatformTime::Seconds() + .5;
+            })]];
     Preferences->AddSlot().AutoHeight().Padding(0, 0, 0, 8)
         [SAssignNew(MotionToggle, BreziUI::SGameCheckBox).Style(&QuietToggleStyle()).Padding(FMargin(14, 14))
             .AccessibleParams(AccessibleControl(LOCTEXT("MotionLabel", "Obmedziť pohyb kamery")))
@@ -2160,7 +2198,7 @@ TSharedRef<SWidget> ABreziPlayerController::BuildControlsMenu()
             [SNew(STextBlock).Text_Lambda([this] { return bUseSystemMotion ? LOCTEXT("SystemFollowed", "Používa sa nastavenie pohybu macOS") : LOCTEXT("SystemResume", "Prevziať nastavenie z macOS"); })
                 .Font(Font("Regular", 11)).ColorAndOpacity(Quiet).AutoWrapText(true)]];
     InputControls = AvatarHeightControls;
-    InputControls.Append({SensitivitySlider, MotionToggle, SystemButton});
+    InputControls.Append({SensitivitySlider, MusicSlider, MotionToggle, SystemButton});
 
     TSharedRef<SHorizontalBox> Tabs = SNew(SHorizontalBox);
     const TArray<FText> Names = {LOCTEXT("MenuRooms", "Miestnosti"), LOCTEXT("MenuAtmosphere", "Atmosféra"), LOCTEXT("MenuInputs", "Ovládanie"), LOCTEXT("HomeMenu", "Môj dom")};

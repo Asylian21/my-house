@@ -69,6 +69,7 @@ public:
     bool GetTechnicalBounds(const UPrimitiveComponent* Component, FBox& Expected) const;
     void Tick(float DeltaSeconds, APlayerController* Controller, bool bAllowTarget = true);
     void Shutdown();
+    void SetMusicVolume(float Volume);
     bool HasLineOfSight(FVector Eye, FVector Aim) const;
     bool AimAt(FVector Origin, FVector Direction);
     bool Interact(bool bAlternate = false);

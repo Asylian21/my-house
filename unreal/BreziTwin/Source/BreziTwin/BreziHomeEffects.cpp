@@ -157,8 +157,53 @@ UAudioComponent* UBreziHomeEffects::Play(FName Name, const FVector& At, float Ga
 {
     auto* Sound = Sounds.Find(Name);
     if (!Sound || !IsValid(Carrier)) return nullptr;
-    return UGameplayStatics::SpawnSoundAtLocation(Carrier.Get(), Sound->Get(), At, FRotator::ZeroRotator,
+    UAudioComponent* Voice = UGameplayStatics::SpawnSoundAtLocation(Carrier.Get(), Sound->Get(), At, FRotator::ZeroRotator,
         Gain, Pitch, 0.f, Attenuation.Get());
+    if (Voice && Music && !Sound->Get()->IsLooping())
+    {
+        if (Name == TEXT("Step") || Name == TEXT("Swim")) StepSeconds = .44f;
+        else DuckSeconds = FMath::Max(DuckSeconds, Sound->Get()->GetDuration() / FMath::Max(Pitch,.5f) + .18f);
+    }
+    return Voice;
+}
+
+void UBreziHomeEffects::SetMusicVolume(float Volume)
+{
+    if (!IsValid(Carrier) || !FMath::IsFinite(Volume)) return;
+    MusicVolume = FMath::Clamp(Volume, 0.f, 1.f);
+    if (!Music && MusicVolume > 0.f)
+    {
+        if (auto* Score = BreziEffects::Asset<USoundWave>(TEXT("S_DomGarden")))
+        {
+            Music = UGameplayStatics::CreateSound2D(Carrier.Get(), Score, .0001f, 1.f, 0.f, nullptr, false, false);
+            if (Music)
+            {
+                Music->bIsUISound = true;
+                Music->Play();
+            }
+        }
+        else UE_LOG(LogTemp, Warning, TEXT("Dom: missing ambient score"));
+    }
+    else if (Music && !Music->IsPlaying() && MusicVolume > 0.f) Music->Play();
+}
+
+void UBreziHomeEffects::UpdateMusic(float DeltaSeconds)
+{
+    if (!Music) return;
+    // Keep the music out of the way of short mechanisms and impacts. Sustained
+    // loops (e.g. the fire) and remote room sounds must not cause pumping.
+    const float Target = .30f * MusicVolume * (DuckSeconds > 0 ? .22f : StepSeconds > 0 ? .64f : 1.f);
+    const float Speed = Target < MusicGain ? 62.f : 1.65f;
+    const float Next = FMath::IsNearlyEqual(MusicGain, Target, .0001f) ? Target
+        : FMath::Lerp(MusicGain, Target, 1.f - FMath::Exp(-Speed * DeltaSeconds));
+    if (Next != MusicGain)
+    {
+        MusicGain = Next;
+        Music->SetVolumeMultiplier(Next);
+        if (Next == 0.f) Music->Stop();
+    }
+    DuckSeconds = FMath::Max(0.f, DuckSeconds - DeltaSeconds);
+    StepSeconds = FMath::Max(0.f, StepSeconds - DeltaSeconds);
 }
 
 void UBreziHomeEffects::SetFire(float Level)
@@ -441,6 +486,7 @@ void UBreziHomeEffects::Tick(float DeltaSeconds, APlayerController* Controller)
 {
     if (!IsValid(Carrier) || !Controller || !FMath::IsFinite(DeltaSeconds) || DeltaSeconds <= 0.f) return;
     Move(DeltaSeconds, Cast<ABreziPawn>(Controller->GetPawn()));
+    UpdateMusic(DeltaSeconds);
     for (auto& Pair : Active)
     {
         auto& Item = Pair.Value;
@@ -463,6 +509,10 @@ TSharedRef<FJsonObject> UBreziHomeEffects::Readback() const
     Result->SetNumberField(TEXT("ripple"), RipplePower);
     Result->SetNumberField(TEXT("fireBindings"), Flames.Num());
     Result->SetNumberField(TEXT("soundCount"), Sounds.Num());
+    Result->SetBoolField(TEXT("musicPlaying"), Music && Music->IsPlaying());
+    Result->SetNumberField(TEXT("musicVolume"), MusicVolume);
+    Result->SetNumberField(TEXT("musicGain"), MusicGain);
+    Result->SetNumberField(TEXT("duckSeconds"), DuckSeconds);
     Result->SetBoolField(TEXT("assetsLoaded"), Led && Water && Wet && Cube && Cylinder && Sphere);
     auto States = MakeShared<FJsonObject>();
     for (const auto& Pair : Active)
@@ -483,6 +533,12 @@ void UBreziHomeEffects::Shutdown()
     TArray<FString> Keys;
     Active.GetKeys(Keys);
     for (const auto& Id : Keys) Remove(Id);
+    if (Music)
+    {
+        Music->Stop();
+        Music->DestroyComponent();
+        Music = nullptr;
+    }
     if (IsValid(Carrier)) Carrier->Destroy();
     Carrier = nullptr;
     Sounds.Reset();

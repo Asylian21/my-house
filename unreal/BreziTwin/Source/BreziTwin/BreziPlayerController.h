@@ -155,6 +155,11 @@ private:
     void ClearMouseLookTransition();
     void ApplyPointerMode(bool bLook);
     void CheckPointerMode();
+    void TickPointerProbe(float DeltaSeconds);
+    int32 PointerProbePhase = INDEX_NONE;
+    int32 PointerProbeFrames = 0;
+    float PointerProbeTime = 0.f;
+    TSharedPtr<FJsonObject> PointerReport;
     BreziNavigation::PointerGuard PointerGuard;
     int32 ReadyTicks = 0;
     int32 PendingTicks = 0;
@@ -276,6 +281,7 @@ private:
     TMap<FKey, double> HudPressTimes;
     TMap<FKey, double> HudReleaseTimes;
     float MouseSensitivity = BreziNavigation::DefaultSensitivity;
+    float MusicVolume = .5f;
     FDelegateHandle ApplicationDeactivatedHandle;
     FDelegateHandle ApplicationBackgroundHandle;
     BreziRenderQuality::Origin RenderQualityOrigin = BreziRenderQuality::Origin::FreshDefault;
