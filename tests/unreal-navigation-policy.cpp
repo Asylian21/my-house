@@ -16,6 +16,24 @@ int main()
     Capture Input;
     Check(!Input.Begin(CaptureSource::Latched, false), "blocked entry cannot capture navigation");
     Check(!Input.ReleasePointer(), "release without a gesture cannot change capture");
+    Check(std::abs(MouseDegrees(100, DefaultSensitivity) / MouseDegrees(100, 1.2) - 1.1) < 1e-6,
+        "fresh sensitivity increases by ten percent");
+    PointerGuard Guard;
+    for (int i = 0; i < 12; ++i)
+        Check(Guard.Observe(false, true, false, false, false) == Repair::None, "no recovery during drag or deactivation");
+    auto ObserveLoss = [&](bool Walking, bool Owns, bool Focused, bool Raw) {
+        for (int i = 0; i < 2; ++i)
+            Check(Guard.Observe(true, Walking, Owns, Focused, Raw) == Repair::None, "let the queued reply settle");
+        return Guard.Observe(true, Walking, Owns, Focused, Raw);
+    };
+    Check(ObserveLoss(true, true, true, false) == Repair::Capture, "AppKit raw input lost");
+    Check(ObserveLoss(true, false, true, true) == Repair::Capture, "viewport capture lost");
+    Check(ObserveLoss(true, true, false, true) == Repair::Capture, "focus went to the outer window host");
+    Check(ObserveLoss(true, false, false, false) == Repair::Pause, "a stuck viewport falls back to the menu");
+    Guard.Reset();
+    Check(ObserveLoss(false, false, true, true) == Repair::Release, "high precision cannot outlive gameplay");
+    Check(Guard.Observe(true, false, false, false, false) == Repair::None, "released HUD does not request keyboard focus");
+    Check(ObserveLoss(false, true, false, false) == Repair::Release, "HUD must not retain viewport capture");
     Check(Input.Begin(CaptureSource::Latched, true), "successful walking entry can immediately capture");
     Check(!Input.Begin(CaptureSource::PointerHold, true), "right press preserves latched ownership");
     Check(!Input.ReleasePointer(), "right release cannot stop keyboard-started walking");

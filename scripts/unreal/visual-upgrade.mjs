@@ -1010,6 +1010,20 @@ export async function packageVisuals(config = configuration(), { resumeCookLog =
   }
   return finishVisuals(config, { recover });
 }
+// Read the release's own startup policy. A change to window mode must not
+// change input preferences in the receipt. Older projects have no named speed.
+export async function domStartupPolicy(project) {
+  const source = name => readFile(resolve(project,'Source/BreziTwin',name),'utf8').catch(error => {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  });
+  const [entry,navigation] = await Promise.all([source('BreziStartupEntry.cpp'), source('BreziNavigationPolicy.h')]);
+  const fullscreen = /DomDefaults\[\]\s*=\s*\{\s*"-fullscreen"/.test(entry);
+  const speed = navigation.match(/\bconstexpr\s+float\s+DefaultSensitivity\s*=\s*(\d+(?:\.\d+)?)f?\s*;/);
+  if (navigation.includes('DefaultSensitivity')) assert(speed, 'Cannot read the default look sensitivity');
+  return { fullscreen, defaultMouseSensitivity: speed ? Number(speed[1]) : null };
+}
+
 export async function finishVisuals(config = configuration(), { recover = false } = {}) {
   const validation = await validateContent(config), clone = await read(resolve(config.output, 'source-clone.json'));
   const archivedProcess = await read(resolve(config.output, 'visual-package.log.json'));
@@ -1112,13 +1126,15 @@ export async function finishVisuals(config = configuration(), { recover = false 
   const receiptPath = resolve(config.output, 'visual-package.json');
   const defaultRenderProfile = runtime.quality?.delta.configPatch?.value === 'automatic'
     ? 'automatic' : donorReceipt.defaultRenderProfile ?? 'full';
+  const {fullscreen,defaultMouseSensitivity} = await domStartupPolicy(config.project);
   const receipt = { schemaVersion: 1, status: 'visual-upgrade-standalone-package-validated', createdAt: new Date().toISOString(),
     appPath, project: config.project, engine: config.engine, activeDesign: 'C/B/B', streetAndRightSetbackMm: 3000,
     gameConfiguration: 'Shipping', nativeGameReusedWithoutCompilation: runtime.nativeGameReusedWithoutCompilation,
     unchangedRuntimeSources: runtime.unchangedRuntimeSources, runtimeSourceDelta: validation.runtimeSourceDelta,
     nativeGame: runtime.nativeGame, recipeRevision: runtime.quality?.delta.recipeRevision ?? clone.nativeQualityRecipeRevision ?? null,
     defaultRenderProfile,
-    launchArgs: ['-windowed', '-ResX=1920', '-ResY=1080', '-BreziOutput=retina',
+    ...(defaultMouseSensitivity !== null ? {defaultMouseSensitivity} : {}),
+    launchArgs: [...(fullscreen ? ['-fullscreen'] : ['-windowed', '-ResX=1920', '-ResY=1080']), '-BreziOutput=retina',
       ...(defaultRenderProfile === 'automatic' ? [] : ['-BreziRenderProfile=' + defaultRenderProfile]),
       '-BreziView=interior', '-BreziGameplay'],
     baselinePackageReceiptPath: clone.packageReceiptPath,

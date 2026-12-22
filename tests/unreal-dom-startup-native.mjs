@@ -16,13 +16,14 @@ await exec('xcrun', ['clang++', '-arch', 'arm64', '-mmacosx-version-min=14.0', '
   '-DBREZI_STARTUP_ENTRY_FIXTURE=1', '-Wl,-e,_BreziMain', resolve(root, 'scripts/unreal/dom-startup-entry.cpp'),
   stub, '-framework', 'Foundation', '-o', executable]);
 const flags = ['-LLM', '-DetectHitchesWithLLM'];
-const defaults = ['-windowed', '-ResX=1920', '-ResY=1080', '-BreziOutput=retina',
+const defaults = ['-fullscreen', '-BreziOutput=retina',
   '-BreziView=interior', '-BreziGameplay'];
 const cases = [];
 for (const { args, viewer, canonical } of [
   { args: [], viewer: true }, { args: flags, viewer: true, canonical: true },
   { args: ['-LLM'], viewer: true }, { args: ['-psn_0_12345'], viewer: true },
   { args: ['-BreziCapture4K'], viewer: false },
+  { args: ['-windowed', '-ResX=1440', '-ResY=900'], viewer: false },
   { args: ['-BreziGameplay'], viewer: false },
   { args: ['-BreziView=interior', '-BreziRenderProfile=performance', '-BreziOutput=4k', '-ResX=3840'], viewer: false },
   { args: [...flags, '-BreziProfileGPU'], viewer: false, canonical: true },

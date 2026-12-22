@@ -18,7 +18,7 @@ const write = async (file, value) => {
 };
 const authored = path => inventory(path, {authoring:true});
 const sourceRoot = resolve(ROOT, 'unreal/BreziTwin/Source');
-const sourcePolicy = /^BreziTwin\/Brezi(?:AdaptiveQualityPolicy|Atmosphere\w*|Avatar\w*|CharacterMovementComponent|Dashboard\w*|Door\w*|DoubleGlass\w*|ExteriorLighting|Firewood|GameMode|GameUI|Home\w*|Interface\w*|NativeAccessibility|AXInitializer|Pawn\w*|PlayerController|Pose\w*|RenderQuality\w*|RuntimeDiagnostics|Twin\.Build|VegetationPatch|WalkingContract|WalkingTraversal|ViewportAutomation|GameViewportClient)\.(?:cpp|h|cs|mm)$/;
+const sourcePolicy = /^BreziTwin\/Brezi(?:AdaptiveQualityPolicy|Atmosphere\w*|Avatar\w*|CharacterMovementComponent|Dashboard\w*|Door\w*|DoubleGlass\w*|ExteriorLighting|Firewood|GameMode|GameUI|GameEngine|LoadingScreen|NavigationPolicy|PointerProbe|StartupEntry|Home\w*|Interface\w*|NativeAccessibility|AXInitializer|Pawn\w*|PlayerController|Pose\w*|RenderQuality\w*|RuntimeDiagnostics|Twin\.Build|VegetationPatch|WalkingContract|WalkingTraversal|ViewportAutomation|GameViewportClient)\.(?:cpp|h|cs|mm)$/;
 const metadata = 'dom2-runtime.json';
 const proof = 'dom2-build.json';
 const scriptDir = 'Engine/Build/BatchFiles/Mac';

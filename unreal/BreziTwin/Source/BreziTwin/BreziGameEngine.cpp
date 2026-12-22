@@ -1,10 +1,12 @@
 #include "BreziGameEngine.h"
 #include "BreziGameViewportClient.h"
 #include "Slate/SceneViewport.h"
+#include "BreziLoadingScreen.h"
 
 void UBreziGameEngine::Init(IEngineLoop* InEngineLoop)
 {
     Super::Init(InEngineLoop);
+    BreziLoading::Prepare();
     // UE 5.8 CreateGameViewport registers this engine object's OnViewportResized.
     // That handler copies scene texture dimensions into GSystemResolution and
     // requests a matching OS window. Our nested scene follows the native window

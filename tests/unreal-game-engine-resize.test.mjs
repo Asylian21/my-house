@@ -17,6 +17,7 @@ test('nested adaptive scene resize cannot request a native window resize', () =>
       put(name, readFileSync(new URL('../unreal/BreziTwin/Source/BreziTwin/' + name, import.meta.url)));
     }
     put('BreziGameEngine.generated.h', '');
+    put('BreziLoadingScreen.h', '#pragma once\nnamespace BreziLoading { inline void Prepare() {} }');
     put('CoreMinimal.h', `#pragma once
 #include <algorithm>
 #include <cstdint>

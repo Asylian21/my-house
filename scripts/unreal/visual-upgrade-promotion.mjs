@@ -263,7 +263,7 @@ export async function promoteInstalledVisual(installedReviewPath, config = confi
     assert(Date.parse(review.observedAt) >= Date.parse(installation.installedAt), 'Installed observation predates this actual installation');
     const final = { ...installation, status: VISUAL_INSTALLED_STATUS, verifiedAt: new Date().toISOString(), globalSelectorsWritten: true,
       renderProfile: receipt.defaultRenderProfile ?? 'full', renderProfileLabel: receipt.defaultRenderProfile === 'automatic' ? 'Automaticky' : 'Plný model',
-      defaultView: 'interior', defaultNavigation: 'walking', defaultMouseSensitivity: 1.2,
+      defaultView: 'interior', defaultNavigation: 'walking', defaultMouseSensitivity: receipt.defaultMouseSensitivity ?? 1.2,
       installedNativeReviewPath: reviewPath, installedNativeReviewSha256: await hashFile(reviewPath),
       historicalUserAcceptanceReused: false, fileCount: receipt.bundle.fileCount,
       scope: 'Actual agent native visual and installed startup/control review within the authorized visual-upgrade goal. Historical user acceptance remains on its unchanged selector.' };

@@ -10,6 +10,7 @@
 #include "BreziFlameStudy.h"
 #include "BreziExteriorLighting.h"
 #include "BreziGameViewportClient.h"
+#include "BreziLoadingScreen.h"
 #include "BreziDoors.h"
 #include "BreziTouchpadPolicy.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
@@ -58,6 +59,7 @@
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/SWindow.h"
+#include "Widgets/SViewport.h"
 #include "Widgets/Text/STextBlock.h"
 #if WITH_ACCESSIBILITY
 #include "Widgets/Accessibility/SlateAccessibleWidgetCache.h"
@@ -492,6 +494,7 @@ void ABreziPlayerController::Tick(float DeltaSeconds)
         if (Direction != 0) TwinPawn()->TurnFromScreen(Direction * FMath::Min(DeltaSeconds, 0.05f) * 80.0f);
     }
     TryCompleteInitialTour();
+    if (!bWalkthroughAutomation && !bHomeQa && !GIsEditor) CheckPointerMode();
     UpdateTechnicalRoom(DeltaSeconds);
     TickAvatarHeightRegression();
     if (DashboardPhase != INDEX_NONE) TickDashboardRegression();
@@ -523,7 +526,26 @@ void ABreziPlayerController::TryCompleteInitialTour()
     const bool bPresentationReady = !Presentation || GIsEditor || Presentation->IsPresentationReadyForCurrentOutput();
     const bool bReady = TwinPawn() && TwinPawn()->HasViewpoints() && bPresentationReady
         && GEngine && GEngine->GameViewport && GEngine->GameViewport->GetWindow().IsValid();
-    const BreziNavigation::TourStartupAction Action = InitialTour.CompleteIfReady(bReady, bWalkthroughAutomation || HasForegroundWindow());
+    // Do not race Cocoa's transition or turn the release of a launch click into
+    // a game gesture. A held button times out into a usable, unlocked menu.
+    const bool bForeground = HasForegroundWindow();
+    const bool bBlocked = bForeground && (!FSlateApplication::Get().GetPressedMouseButtons().IsEmpty()
+        || FSlateApplication::Get().IsDragDropping() || FSlateApplication::Get().GetActiveModalWindow().IsValid());
+    ReadyTicks = bReady && !bBlocked ? ReadyTicks + 1 : 0;
+    ++PendingTicks;
+    if (!bWalkthroughAutomation && ReadyTicks < 3)
+    {
+        if (PendingTicks < 300) return;
+        InitialTour.Pause();
+        if (!bReady)
+        {
+            // A resized drawable can temporarily fail the exact pixel check.
+            // Keep the menu accessible, and let a later resume retry entry.
+            if (PendingTicks == 300) PauseGameplay(false);
+            return;
+        }
+    }
+    const BreziNavigation::TourStartupAction Action = InitialTour.CompleteIfReady(bReady, bWalkthroughAutomation || bForeground);
     if (Action == BreziNavigation::TourStartupAction::Wait) return;
     const bool bEntered = TwinPawn()->StartWalkingTour();
     if (bEntered)
@@ -680,16 +702,8 @@ void ABreziPlayerController::StartNavigation(BreziNavigation::CaptureSource Sour
     ShowHudHints();
     bHudCursor = false;
     if (PlayerInput) PlayerInput->FlushPressedKeys();
-    bShowMouseCursor = false;
-    FInputModeGameOnly Mode;
-    Mode.SetConsumeCaptureMouseDown(false);
-    SetInputMode(Mode);
-    if (GEngine && GEngine->GameViewport)
-    {
-        GEngine->GameViewport->SetMouseCaptureMode(EMouseCaptureMode::CapturePermanently_IncludingInitialMouseDown);
-        GEngine->GameViewport->SetMouseLockMode(EMouseLockMode::LockAlways);
-    }
-    ClearMouseLookTransition();
+    PointerGuard.Reset();
+    ApplyPointerMode(true);
 }
 
 void ABreziPlayerController::ToggleNavigation()
@@ -711,18 +725,57 @@ void ABreziPlayerController::EndNavigation()
     if (ABreziPawn* Pawn = TwinPawn()) { Pawn->SetNavigating(false); Pawn->SetMouseLookEnabled(false); }
     if (PlayerInput) PlayerInput->FlushPressedKeys();
     if (bWalkthroughAutomation) return;
-    bShowMouseCursor = true;
-    FInputModeGameAndUI Mode;
-    Mode.SetHideCursorDuringCapture(false);
-    Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-    SetInputMode(Mode);
-    if (GEngine && GEngine->GameViewport)
+    PointerGuard.Reset();
+    ApplyPointerMode(false);
+    FocusBeforeNavigation.Reset();
+}
+
+void ABreziPlayerController::ApplyPointerMode(bool bLook)
+{
+    bShowMouseCursor = !bLook;
+    UGameViewportClient* Viewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
+    if (!Viewport) return;
+    if (bLook)
     {
-        GEngine->GameViewport->SetMouseCaptureMode(EMouseCaptureMode::NoCapture);
-        GEngine->GameViewport->SetMouseLockMode(EMouseLockMode::DoNotLock);
+        FInputModeGameOnly Mode;
+        Mode.SetConsumeCaptureMouseDown(false);
+        SetInputMode(Mode);
+        Viewport->SetMouseLockMode(EMouseLockMode::LockAlways);
+    }
+    else
+    {
+        FInputModeGameAndUI Mode;
+        Mode.SetHideCursorDuringCapture(false);
+        Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+        SetInputMode(Mode);
+        Viewport->SetMouseCaptureMode(bHudCursor ? EMouseCaptureMode::CaptureDuringMouseDown : EMouseCaptureMode::NoCapture);
     }
     ClearMouseLookTransition();
-    FocusBeforeNavigation.Reset();
+}
+
+void ABreziPlayerController::CheckPointerMode()
+{
+#if PLATFORM_MAC
+    if (InitialTour.IsPending() || !HasForegroundWindow() || !TwinPawn()
+        || FApp::IsUnattended() || NavigationCapture.GetSource() == BreziNavigation::CaptureSource::PointerHold) return;
+    auto& Slate = FSlateApplication::Get();
+    const TSharedPtr<SViewport> Scene = GEngine->GameViewport->GetGameViewportWidget();
+    if (!Scene || Slate.GetActiveModalWindow().IsValid() || Slate.IsDragDropping()
+        || Slate.AnyMenusVisible() || IsEditingText()) return;
+    const bool bLooking = NavigationCapture.GetSource() == BreziNavigation::CaptureSource::Latched
+        && TwinPawn()->IsNavigating() && !bControlsOpen && !bHudCursor;
+    if (!bLooking && !bControlsOpen && !bHudCursor) return;
+    const bool bCaptured = Scene->HasMouseCapture();
+    const bool bRaw = Slate.IsUsingHighPrecisionMouseMovment();
+    // An ordinary Slate button/slider can own capture, too. Do not steal it.
+    const bool bAvailable = Slate.GetPressedMouseButtons().IsEmpty()
+        && (!Slate.HasAnyMouseCaptor() || bCaptured || bRaw);
+    const auto Action = PointerGuard.Observe(bAvailable, bLooking, bCaptured, Scene->HasKeyboardFocus(), bRaw);
+    if (Action == BreziNavigation::Repair::None) return;
+    if (Action == BreziNavigation::Repair::Pause) { PauseGameplay(); return; }
+    ApplyPointerMode(Action == BreziNavigation::Repair::Capture);
+    Slate.QueryCursor();
+#endif
 }
 
 void ABreziPlayerController::ClearMouseLookTransition()
@@ -2558,6 +2611,10 @@ void ABreziPlayerController::BuildInterface()
                 .Visibility_Lambda([this] { return bControlsOpen ? EVisibility::Visible : EVisibility::Collapsed; })]
             + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(24)
             [BuildControlsMenu()]
+            + SOverlay::Slot()
+            [SNew(SBox).Visibility_Lambda([this] {
+                return InitialTour.IsPending() && PendingTicks < 300 ? EVisibility::Visible : EVisibility::Collapsed;
+            })[BreziLoading::Screen(true)]]
         ];
     ToolbarControls.Add(WeatherChip);
     ToolbarControls.Add(InteractionButton);

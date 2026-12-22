@@ -5,7 +5,40 @@
 
 namespace BreziNavigation
 {
+inline constexpr float DefaultSensitivity = 1.32f;
 enum class CaptureSource { None, PointerHold, Latched };
+
+enum class Repair { None, Capture, Release, Pause };
+
+// SetInputMode queues an FReply for the end of the engine tick. Wait for it,
+// then check the *observed* Slate and platform state. Never fight a drag.
+class PointerGuard
+{
+public:
+    void Reset() { Misses = Attempts = 0; }
+
+    Repair Observe(bool CanChange, bool Walking, bool OwnsPointer, bool HasFocus, bool Raw)
+    {
+        if (!CanChange)
+        {
+            Misses = 0;
+            return Repair::None;
+        }
+        if (Walking ? (OwnsPointer && HasFocus && Raw) : (!OwnsPointer && !Raw))
+        {
+            Reset();
+            return Repair::None;
+        }
+        if (++Misses < 3) return Repair::None;
+        Misses = 0;
+        if (Attempts >= 3) return Walking ? Repair::Pause : Repair::None;
+        ++Attempts;
+        return Walking ? Repair::Capture : Repair::Release;
+    }
+private:
+    int Misses = 0;
+    int Attempts = 0;
+};
 
 // A temporary overview gesture must not release persistent first-person capture.
 class Capture

@@ -153,6 +153,11 @@ private:
     FReply HandleDestinationKey(const FKeyEvent& Event);
     TSharedRef<SWidget> BuildDestinationMenu();
     void ClearMouseLookTransition();
+    void ApplyPointerMode(bool bLook);
+    void CheckPointerMode();
+    BreziNavigation::PointerGuard PointerGuard;
+    int32 ReadyTicks = 0;
+    int32 PendingTicks = 0;
     void ZoomIn();
     void ZoomOut();
     void TogglePersonCamera();
@@ -270,7 +275,7 @@ private:
     TSet<FKey> HudMovementKeys;
     TMap<FKey, double> HudPressTimes;
     TMap<FKey, double> HudReleaseTimes;
-    float MouseSensitivity = 1.2f;
+    float MouseSensitivity = BreziNavigation::DefaultSensitivity;
     FDelegateHandle ApplicationDeactivatedHandle;
     FDelegateHandle ApplicationBackgroundHandle;
     BreziRenderQuality::Origin RenderQualityOrigin = BreziRenderQuality::Origin::FreshDefault;

@@ -5,6 +5,7 @@
 #include "BreziWalkingContract.h"
 #include "BreziViewTransitionPolicy.h"
 #include "BreziFlightPolicy.h"
+#include "BreziNavigationPolicy.h"
 #include "BreziAvatarHeightPolicy.h"
 #include "BreziPawn.generated.h"
 
@@ -195,7 +196,7 @@ private:
     float RightInput = 0;
     float UpInput = 0;
     BreziFlight::Bounds FlightBounds;
-    float LookSensitivity = 1.2f;
+    float LookSensitivity = BreziNavigation::DefaultSensitivity;
     FVector2D LookInput = FVector2D::ZeroVector;
     EBreziCameraMode CameraMode = EBreziCameraMode::Orbit;
     bool bNavigating = false;
