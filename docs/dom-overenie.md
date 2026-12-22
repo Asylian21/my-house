@@ -2,6 +2,12 @@
 
 [Ovládanie](dom-prechadzka.md) · [Obnova editovateľnej scény](unreal-main-recovery.md)
 
+## Dom R34 · Obývačka a pozemok
+
+[Celok](../output/unreal/dom-salon-20261222-r34/Nahlady/Obyvacka.png) · [Detail stolíkov](../output/unreal/dom-salon-20261222-r34/Nahlady/Stoliky.png) · [Trávnik pri terase](../output/unreal/dom-salon-20261222-r34/Nahlady/Zahrada.png)
+
+[Kontrola mapy](../scripts/unreal/dom-salon-validation.mjs) porovnáva nové diely so spoločným modelom. Pred TV sa skrátil neviditeľný obrys stolíkov o 420 mm, na strane ležadla sa zúžil o 100 mm. Zostávajú pôvodné miesta na sedenie a ležanie. Odtokový rošt pri vjazde je oddelený od skrytých poklopov.
+
 ## Dom R33 · Záhrada a zvuk · 22. decembra 2026
 
 [Porovnanie pred a po](../output/unreal/dom-zahrada-20261222-r33/Nahlady/Porovnanie.html) obsahuje osem dvojíc nezmenených snímok z Unrealu pri rozlíšení 1 920 × 1 080 a rovnakom profile obrazu. Posuňte zvislú hranicu alebo vyberte jedno vydanie. Ďalších päť záberov ukazuje noc a dážď. Galéria je lokálna a na tomto Macu funguje aj bez servera.

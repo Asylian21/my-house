@@ -1,6 +1,6 @@
 # Dom pre macOS
 
-**Dom R33** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
+**Dom R34** sa spúšťa cez `/Applications/Dom.app` alebo `npm run unreal:open`. Beží samostatne bez editora. Pri prvom štarte používa profil **Automaticky**. Uložená voľba profilu má pri ďalšom spustení prednosť. Postava začína v obývačke, vybavenie domu sa vráti do východiskového stavu.
 
 Pri bežnom spustení sa Dom otvorí na celú obrazovku. Ukazovateľ načítania je viditeľný počas otvorenia mapy aj pri príprave ovládania. Ak pri štarte držíte tlačidlo myši, pred začatím chôdze ho pustite. Po prepnutí do inej aplikácie sa dá vrátiť cez pauzu. Skratky konkrétnych pohľadov so zadanou veľkosťou okna používajú vlastné parametre.
 
@@ -162,7 +162,7 @@ Ide o priestorovú štúdiu. [Odstupy, komín, preprava nádrže a vzduchotechni
 
 Ak je Dom spustený, pred výberom iného štartovacieho pohľadu ho ukončite. Všetky odkazy otvárajú tú istú aplikáciu. Z koreňa projektu funguje aj `npm run unreal:open -- room-1-07`.
 
-| Pohľad | Otvoriť v R33 |
+| Pohľad | Otvoriť v R34 |
 | --- | --- |
 | Technická miestnosť 1.07 po presune V1 na povalu | [Voľný strop nad bojlerom](../output/unreal/dom-povala-20261222-r32/Otvorit-digestor.command) |
 | V2 v samostatnom WC 1.06 | [Stropný ventil vo WC](../output/unreal/dom-povala-20261222-r32/Otvorit-odtah-wc.command) |
@@ -224,16 +224,16 @@ Náhľad z R1 ukazuje prvé otočenie kotla a [komín cez strechu](../output/unr
 
 [Hlavný webový pôdorys](http://localhost:5173/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje rozloženie **Čelom k bojleru**. [Archívny pôdorys B](http://localhost:5173/archiv/podorys?variant=c&heating=b&living=b&room=1.07) zobrazuje **Pôvodné**. Lokálne súbory v `output` sa do Gitu neukladajú.
 
-[Obnova editovateľnej mapy a zdrojov](unreal-main-recovery.md) používa lokálny ZIP overený oproti [výberu vydania](../unreal/current-release.json). R33 zachováva 90 kamier, 147 definícií vybavenia, 543 väzieb na pohyblivé objekty a 215 interakcií. Na kontrolu nainštalovaného Domu R33 použite z koreňa projektu tieto príkazy.
+[Obnova editovateľnej mapy a zdrojov](unreal-main-recovery.md) používa lokálny ZIP overený oproti [výberu vydania](../unreal/current-release.json). R34 má 95 kamier, 147 definícií vybavenia, 543 väzieb na pohyblivé objekty a 215 interakcií. Na kontrolu nainštalovaného Domu R34 použite z koreňa projektu tieto príkazy.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-zahrada-20261222-r33
+export DOM_VISUAL_OUTPUT=output/unreal/dom-salon-20261222-r34
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
 node scripts/unreal/dom-boiler-qa.mjs --installed hoodPath sanitaryWC sanitaryBath exhaustEast hoodDuct hoodOutlet
 node scripts/unreal/dom-boiler-qa.mjs --installed controls nook nookBooks nookSofa nookTerrace
 ```
 
-Kontrolu strechy a záhrady z [vydania R27](dom-overenie.md) možno zopakovať s voľbami `roofInlet roofRain rainTank rainGarden`. Pri [návrate z R33 na R32](unreal-main-recovery.md#balík-r33-na-pôvodnom-macu) použite zálohu vytvorenú pri inštalácii R33.
+Kontrolu strechy a záhrady z [vydania R27](dom-overenie.md) možno zopakovať s voľbami `roofInlet roofRain rainTank rainGarden`. Pri [návrate z R34 na R33](unreal-main-recovery.md#balík-r34-na-pôvodnom-macu) použite zálohu vytvorenú pri inštalácii R34.
 
 ## Pôvodná verzia r46a z októbra 2026
 

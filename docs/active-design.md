@@ -14,6 +14,12 @@ Používateľské označenie je **HLAVNÝ NÁVRH C / B / B**. V URL sú hodnoty 
 
 Referenčný pôdorys: <http://localhost:5173/koncept-2d?variant=c&heating=b&living=b>.
 
+### Obývačka a záhrada · R34
+
+[Sedačka a stolíky](/3d?variant=c&heating=b&living=b&view=salon) v miestnosti 1.03 používajú [rovnaký model](../lib/salon) na webe aj v Dome pre Mac. Sedačka zostáva na pôvodnom mieste so súvislým ležadlom. Nižší stolík má travertínovú dosku 1 060 × 840 mm vo výške 360 mm. Vedľa neho je dubový stolík s priemerom 540 mm a okrajom vo výške 440 mm. V pôdoryse otvoríte detail kliknutím na sedačku alebo stolík.
+
+V bežnom pohľade na pozemok je súvislý trávnik a drevená terasa bez kruhových poklopov. Rošt pri vjazde zostáva. [Štúdia vody](/3d?variant=c&heating=b&living=b&view=rain-tank) je samostatný návrh na neskoršie rozhodnutie.
+
 ### Záhrada a zvuk · Unreal R33
 
 V [Dome pre macOS](dom-macos-app.md) sa terén pri drevenej terase na posledných 60 cm plynulo zdvíha o 46,5 mm. Úzky tmavý lem oddeľuje trávnik od dosiek. Rozmery terasy, poloha bazéna, odvodnenie aj osadenie domu v pôdoryse ostávajú rovnaké. Nová hladina reaguje na ovládanie bazéna. Oba varianty komína majú rovnaké polená a plamene. Predvolený je murovaný komín.

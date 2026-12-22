@@ -4,7 +4,9 @@ Interaktívny technický model parcely a navrhovaného rodinného domu v Březí
 
 ## Hlavný návrh C / B / B
 
-**Aktuálne vydanie pre Mac je Dom R33 · Záhrada a zvuk.** Spustite `/Applications/Dom.app` alebo `npm run unreal:open`. Hlavná vetva je `main`. Presnú mapu a zálohu pre ďalšie úpravy určuje [unreal/current-release.json](unreal/current-release.json).
+**Aktuálne vydanie pre Mac je Dom R34 · Obývačka.** Spustite `/Applications/Dom.app` alebo `npm run unreal:open`. Hlavná vetva je `main`. Presnú mapu a zálohu pre ďalšie úpravy určuje [unreal/current-release.json](unreal/current-release.json).
+
+[Sedačka a stolíky](/3d?variant=c&heating=b&living=b&view=salon) a [detail stolíkov](/3d?variant=c&heating=b&living=b&view=tables) vychádzajú zo spoločného modelu pre web a Unreal. Poklopy na pozemku ostávajú len v samostatnej štúdii vody.
 
 Dom sa otvorí na celú obrazovku. V **Esc → Ovládanie** upravíte citlivosť myši a hlasitosť hudby. [Porovnanie záhrady, vody a ohňa](docs/dom-overenie.md) obsahuje aj výsledky kontroly kurzora.
 

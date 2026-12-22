@@ -1,6 +1,8 @@
 # Obnova hlavnej scény Unreal
 
-Hlavnú scénu **C/B/B · R33** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu.
+Hlavnú scénu **C/B/B · R34** určuje [unreal/current-release.json](../unreal/current-release.json). Obsahuje identifikátor vydania, SHA-256 uloženej mapy a názov aj kontrolné súčty editovateľného archívu.
+
+R34 pridáva [sedačku a stolíky](../lib/salon) z hlavného webu. Po obnove pozrite `living-salon`, `living-couch`, `living-tables`, `living-fabric` a `living-coffee`. V pohľade `rain-tank` skontrolujte trávnik a terasu bez kruhov. [Overenie R34](../scripts/unreal/dom-salon-validation.mjs) sleduje 6 937 pôvodných objektov, 33 nových dielov a posun kolízie pri stolíkoch.
 
 R33 zachováva rozloženie domu z R32. V `living-fire` skontrolujte tlejúce polená, v `pool` pohyb odrazov a v `exterior-lawn-edge` plynulý prechod z trávnika k terase. V nastaveniach má byť samostatná hlasitosť hudby. [Kontrola mapy R33](../scripts/unreal/dom-garden-validation.mjs) porovnáva všetkých 6 935 pôvodných objektov a dve nové časti okraja terasy. Zachováva kolízie, pôvodných 90 pohľadov aj rozmiestnenie vybavenia.
 
@@ -131,23 +133,23 @@ sha=$(python3 -c 'import json; print(json.load(open("unreal/current-release.json
 echo "$sha  output/unreal/restored-main/Project/BreziTwin/Content/Brezi/Maps/Brezi.umap" | shasum -a 256 -c -
 ```
 
-## Balík R33 na pôvodnom Macu
+## Balík R34 na pôvodnom Macu
 
-[Pracovný projekt R33](../output/unreal/dom-zahrada-20261222-r33/Project/BreziTwin/BreziTwin.uproject) aj lokálna záloha `output/unreal/source-backups/dom-cbb-20261222-zahrada-r33-editable.zip` obsahujú mapu, materiály, modely aj zvuk. [Generátor hudby](../scripts/unreal/dom-ambient.mjs) a [import do Editora](../scripts/unreal/dom-garden-import.py) slúžia na vytvorenie tejto verzie z kópie R32. Po obnove ich nespúšťajte znova.
+[Pracovný projekt R34](../output/unreal/dom-salon-20261222-r34/Project/BreziTwin/BreziTwin.uproject) aj lokálna záloha `output/unreal/source-backups/dom-cbb-20261222-salon-r34-editable.zip` obsahujú mapu, materiály, modely aj zvuk. [Generátor hudby](../scripts/unreal/dom-ambient.mjs) a [import do Editora](../scripts/unreal/dom-garden-import.py) slúžia na vytvorenie tejto verzie z kópie R32. Po obnove ich nespúšťajte znova.
 
 Na kontrolu nainštalovanej aplikácie najprv ukončite Dom. Nasledujúce skúšky otvoria samostatné okná na celej obrazovke, overia aktívny pohľad a zvuk a samy sa ukončia. Prvá používa čistý profil. Druhá začína s uloženým režimom okna, vlastnou citlivosťou a hlasitosťou. Obe zapisujú len do skúšobných profilov a záznamov kontroly.
 
 ```sh
-export DOM_VISUAL_OUTPUT=output/unreal/dom-zahrada-20261222-r33
+export DOM_VISUAL_OUTPUT=output/unreal/dom-salon-20261222-r34
 node scripts/unreal/visual-upgrade-qa.mjs --installed --verify-only
 node scripts/unreal/dom-pointer-qa.mjs --installed
 node scripts/unreal/dom-pointer-qa.mjs --installed --saved-controls
 ```
 
-Na návrat z **R33 na R32** ukončite Dom a skontrolujte zálohu `output/unreal/dom-zahrada-20261222-r33/installation-rollback/Dom.app`. Tento príkaz vráti nainštalovanú aplikáciu a lokálny výber. Výber editovateľnej scény v Gite zostane zachovaný.
+Na návrat z **R34 na R33** ukončite Dom a skontrolujte zálohu `output/unreal/dom-salon-20261222-r34/installation-rollback/Dom.app`. Tento príkaz vráti nainštalovanú aplikáciu a lokálny výber. Výber editovateľnej scény v Gite zostane zachovaný.
 
 ```sh
-DOM_VISUAL_OUTPUT=output/unreal/dom-zahrada-20261222-r33 \
+DOM_VISUAL_OUTPUT=output/unreal/dom-salon-20261222-r34 \
   node scripts/unreal/visual-upgrade-promotion.mjs rollback
 ```
 
